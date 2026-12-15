@@ -6,6 +6,7 @@
 /// <reference path="../interface/HttpCollection.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
 /// <reference path="../interface/URLSearchParams.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description The HTTP request message: what a server receives and what a client sends
  *
@@ -191,7 +192,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @param options the request options; see the detail for the keys that are read
      *
      */
-    constructor(url: string, options?: {
+    constructor(url: string | Class_UrlObject, options?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -463,6 +464,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      */
     flushHeaders(): Class_HttpRequest;
 
+    constructor(input: Class_HttpRequest | Class_HttpRequestPromise | Class_UrlObject | string, options?: FIBJS.HttpRequestOptions);
+
 }
 
 
@@ -474,6 +477,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
 /// <reference path="../interface/HttpCollection.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
 /// <reference path="../interface/URLSearchParams.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the HttpRequest class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -548,7 +552,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @param options the request options; see the detail for the keys that are read
      *
      */
-    constructor(url: string, options?: {
+    constructor(url: string | Class_UrlObject, options?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -819,6 +823,8 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *
      */
     flushHeaders(): Class_HttpRequest;
+
+    constructor(input: Class_HttpRequest | Class_HttpRequestPromise | Class_UrlObject | string, options?: FIBJS.HttpRequestOptions);
 
 }
 

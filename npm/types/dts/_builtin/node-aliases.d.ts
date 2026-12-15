@@ -35,4 +35,5 @@ declare module 'worker_threads' {
 
 declare module 'zlib' {
     type ZlibOptions = FIBJS.ZlibOptions;
+    type ZstdOptions = FIBJS.ZstdOptions;
 }

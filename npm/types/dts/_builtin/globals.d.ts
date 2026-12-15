@@ -95,6 +95,26 @@ declare var TransformStream: typeof import('stream/web').TransformStream;
 type ReadableStream<R = any> = import('stream/web').ReadableStream<R>;
 type WritableStream<W = any> = import('stream/web').WritableStream<W>;
 type TransformStream<I = any, O = any> = import('stream/web').TransformStream<I, O>;
+declare var ReadableStreamDefaultReader: typeof import('stream/web').ReadableStreamDefaultReader;
+declare var ReadableStreamDefaultController: typeof import('stream/web').ReadableStreamDefaultController;
+declare var ReadableStreamBYOBReader: typeof import('stream/web').ReadableStreamBYOBReader;
+declare var ReadableByteStreamController: typeof import('stream/web').ReadableByteStreamController;
+declare var ReadableStreamBYOBRequest: typeof import('stream/web').ReadableStreamBYOBRequest;
+declare var WritableStreamDefaultWriter: typeof import('stream/web').WritableStreamDefaultWriter;
+declare var WritableStreamDefaultController: typeof import('stream/web').WritableStreamDefaultController;
+declare var TransformStreamDefaultController: typeof import('stream/web').TransformStreamDefaultController;
+declare var CountQueuingStrategy: typeof import('stream/web').CountQueuingStrategy;
+declare var ByteLengthQueuingStrategy: typeof import('stream/web').ByteLengthQueuingStrategy;
+type ReadableStreamDefaultReader<R = any> = import('stream/web').ReadableStreamDefaultReader<R>;
+type ReadableStreamDefaultController<R = any> = import('stream/web').ReadableStreamDefaultController<R>;
+type ReadableStreamBYOBReader<R = any> = import('stream/web').ReadableStreamBYOBReader<R>;
+type ReadableByteStreamController = import('stream/web').ReadableByteStreamController;
+type ReadableStreamBYOBRequest = import('stream/web').ReadableStreamBYOBRequest;
+type WritableStreamDefaultWriter<W = any> = import('stream/web').WritableStreamDefaultWriter<W>;
+type WritableStreamDefaultController = import('stream/web').WritableStreamDefaultController;
+type TransformStreamDefaultController<O = any> = import('stream/web').TransformStreamDefaultController<O>;
+type CountQueuingStrategy = import('stream/web').CountQueuingStrategy;
+type ByteLengthQueuingStrategy = import('stream/web').ByteLengthQueuingStrategy;
 
 // CustomEvent is installed by internal/sandbox_init.js on top of the
 // globally exposed Event class; its init dictionary extends EventInit
@@ -150,14 +170,25 @@ interface Class_HttpRequest {
     [Symbol.asyncIterator](): AsyncIterableIterator<any>;
 }
 
+// The promise flavor exposes the same body members at runtime; declare
+// them alongside the fiber class so callers can inspect completion and
+// iteration on either flavor.
+interface Class_HttpRequestPromise {
+    readonly complete: boolean;
+    [Symbol.asyncIterator](): AsyncIterableIterator<any>;
+}
+
 // Web/Fetch type names used by Node ecosystem declarations. The named
 // structures live in the fibjs core corpus (HttpRequestOptions,
 // HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).
-type RequestInfo = string | Class_HttpRequest;
+type RequestInfo = string | Class_HttpRequest | Class_UrlObject;
 interface RequestInit extends FIBJS.HttpRequestOptions {}
 interface ResponseInit extends FIBJS.HttpResponseOptions {}
 type HeadersInit = FIBJS.HeadersInit;
 type BodyInit = FIBJS.BodyInit;
+type RequestRedirect = 'error' | 'follow' | 'manual';
+type BufferSource = ArrayBufferView | ArrayBufferLike;
+type BlobPart = string | Blob | BufferSource;
 // Standard WebCrypto JWA key shape. Keeping the named fields matches
 // Node/Web declarations and avoids the index-signature conflict the
 // previous `extends FIBJS.Jwk` alias created with DOM lib types.

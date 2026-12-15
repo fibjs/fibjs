@@ -10,6 +10,7 @@
 /// <reference path="../interface/Buffer.d.ts" />
 /// <reference path="../interface/SeekableStream.d.ts" />
 /// <reference path="../interface/BufferedStream.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the fs module: async members return a Promise as their primary form.
  */
@@ -178,7 +179,7 @@ declare module 'fs/promises' {
      *      @return true when the file or directory exists
      *
      */
-    function exists(path: string): Promise<boolean>;
+    function exists(path: string | Class_UrlObject): Promise<boolean>;
 
     /**
      * @description Checks whether the given file or directory exists
@@ -188,7 +189,7 @@ declare module 'fs/promises' {
      *      @return true when the file or directory exists
      *
      */
-    function existsSync(path: string): boolean;
+    function existsSync(path: string | Class_UrlObject): boolean;
 
     /**
      * @description Checks whether the given file or directory exists
@@ -198,7 +199,7 @@ declare module 'fs/promises' {
      *      @return true when the file or directory exists
      *
      */
-    function existsAsync(path: string): Promise<boolean>;
+    function existsAsync(path: string | Class_UrlObject): Promise<boolean>;
 
     /**
      * @description Checks whether the given file exists
@@ -209,7 +210,7 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function exists(path: string, options: {
+    function exists(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<boolean>;
 
@@ -222,7 +223,7 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function existsSync(path: string, options: {
+    function existsSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): boolean;
 
@@ -235,7 +236,7 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function existsAsync(path: string, options: {
+    function existsAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<boolean>;
 
@@ -247,7 +248,7 @@ declare module 'fs/promises' {
      *      @param mode the permissions to check, file existence by default
      *
      */
-    function access(path: string, mode?: number): Promise<void>;
+    function access(path: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Checks the permissions of the current user on the given file
@@ -257,7 +258,7 @@ declare module 'fs/promises' {
      *      @param mode the permissions to check, file existence by default
      *
      */
-    function accessSync(path: string, mode?: number): void;
+    function accessSync(path: string | Class_UrlObject, mode?: number): void;
 
     /**
      * @description Checks the permissions of the current user on the given file
@@ -267,7 +268,7 @@ declare module 'fs/promises' {
      *      @param mode the permissions to check, file existence by default
      *
      */
-    function accessAsync(path: string, mode?: number): Promise<void>;
+    function accessAsync(path: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Creates a hard link; not supported on Windows
@@ -278,7 +279,7 @@ declare module 'fs/promises' {
      *      @param newPath the file to create
      *
      */
-    function link(oldPath: string, newPath: string): Promise<void>;
+    function link(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Creates a hard link; not supported on Windows
@@ -289,7 +290,7 @@ declare module 'fs/promises' {
      *      @param newPath the file to create
      *
      */
-    function linkSync(oldPath: string, newPath: string): void;
+    function linkSync(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): void;
 
     /**
      * @description Creates a hard link; not supported on Windows
@@ -300,7 +301,7 @@ declare module 'fs/promises' {
      *      @param newPath the file to create
      *
      */
-    function linkAsync(oldPath: string, newPath: string): Promise<void>;
+    function linkAsync(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Removes the given file
@@ -309,7 +310,7 @@ declare module 'fs/promises' {
      *      @param path the path to remove
      *
      */
-    function unlink(path: string): Promise<void>;
+    function unlink(path: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Removes the given file
@@ -318,7 +319,7 @@ declare module 'fs/promises' {
      *      @param path the path to remove
      *
      */
-    function unlinkSync(path: string): void;
+    function unlinkSync(path: string | Class_UrlObject): void;
 
     /**
      * @description Removes the given file
@@ -327,7 +328,7 @@ declare module 'fs/promises' {
      *      @param path the path to remove
      *
      */
-    function unlinkAsync(path: string): Promise<void>;
+    function unlinkAsync(path: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Creates a directory
@@ -349,7 +350,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdir(path: string, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
+    function mkdir(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
 
     /**
      * @description Creates a directory
@@ -371,7 +372,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirSync(path: string, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
+    function mkdirSync(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
 
     /**
      * @description Creates a directory
@@ -393,7 +394,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirAsync(path: string, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
+    function mkdirAsync(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
 
     /**
      * @description Creates a unique temporary directory
@@ -475,7 +476,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmdir(path: string, opt?: {
+    function rmdir(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): Promise<void>;
 
@@ -493,7 +494,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmdirSync(path: string, opt?: {
+    function rmdirSync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): void;
 
@@ -511,7 +512,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmdirAsync(path: string, opt?: {
+    function rmdirAsync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): Promise<void>;
 
@@ -532,7 +533,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rm(path: string, opt?: {
+    function rm(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): Promise<void>;
@@ -554,7 +555,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmSync(path: string, opt?: {
+    function rmSync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): void;
@@ -576,7 +577,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmAsync(path: string, opt?: {
+    function rmAsync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): Promise<void>;
@@ -589,7 +590,7 @@ declare module 'fs/promises' {
      *      @param to the new file name
      *
      */
-    function rename(from: string, to: string): Promise<void>;
+    function rename(from: string | Class_UrlObject, to: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Renames a file
@@ -599,7 +600,7 @@ declare module 'fs/promises' {
      *      @param to the new file name
      *
      */
-    function renameSync(from: string, to: string): void;
+    function renameSync(from: string | Class_UrlObject, to: string | Class_UrlObject): void;
 
     /**
      * @description Renames a file
@@ -609,7 +610,7 @@ declare module 'fs/promises' {
      *      @param to the new file name
      *
      */
-    function renameAsync(from: string, to: string): Promise<void>;
+    function renameAsync(from: string | Class_UrlObject, to: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Copies src to dest. By default dest is overwritten when it already exists.
@@ -624,7 +625,7 @@ declare module 'fs/promises' {
      *      @param mode the modifiers of the copy operation, 0 by default
      *
      */
-    function copyFile(from: string, to: string, mode?: number): Promise<void>;
+    function copyFile(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Copies src to dest. By default dest is overwritten when it already exists.
@@ -639,7 +640,7 @@ declare module 'fs/promises' {
      *      @param mode the modifiers of the copy operation, 0 by default
      *
      */
-    function copyFileSync(from: string, to: string, mode?: number): void;
+    function copyFileSync(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): void;
 
     /**
      * @description Copies src to dest. By default dest is overwritten when it already exists.
@@ -654,7 +655,7 @@ declare module 'fs/promises' {
      *      @param mode the modifiers of the copy operation, 0 by default
      *
      */
-    function copyFileAsync(from: string, to: string, mode?: number): Promise<void>;
+    function copyFileAsync(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Copies src to dest asynchronously, including subdirectories and files.
@@ -679,7 +680,7 @@ declare module 'fs/promises' {
      *      @param opts the copy options
      *
      */
-    function cp(src: string, dest: string, opts?: {
+    function cp(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -709,7 +710,7 @@ declare module 'fs/promises' {
      *      @param opts the copy options
      *
      */
-    function cpSync(src: string, dest: string, opts?: {
+    function cpSync(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -739,7 +740,7 @@ declare module 'fs/promises' {
      *      @param opts the copy options
      *
      */
-    function cpAsync(src: string, dest: string, opts?: {
+    function cpAsync(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -754,7 +755,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmod(path: string, mode: string | number): Promise<void>;
+    function chmod(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file; not supported on Windows
@@ -764,7 +765,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmodSync(path: string, mode: string | number): void;
+    function chmodSync(path: string | Class_UrlObject, mode: string | number): void;
 
     /**
      * @description Sets the access permissions of the given file; not supported on Windows
@@ -774,7 +775,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmodAsync(path: string, mode: string | number): Promise<void>;
+    function chmodAsync(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -784,7 +785,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmod(path: string, mode: string | number): Promise<void>;
+    function lchmod(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -794,7 +795,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmodSync(path: string, mode: string | number): void;
+    function lchmodSync(path: string | Class_UrlObject, mode: string | number): void;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -804,7 +805,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmodAsync(path: string, mode: string | number): Promise<void>;
+    function lchmodAsync(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -816,7 +817,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function chown(path: string, uid: number, gid: number): Promise<void>;
+    function chown(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -828,7 +829,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function chownSync(path: string, uid: number, gid: number): void;
+    function chownSync(path: string | Class_UrlObject, uid: number, gid: number): void;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -840,7 +841,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function chownAsync(path: string, uid: number, gid: number): Promise<void>;
+    function chownAsync(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
@@ -852,7 +853,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function lchown(path: string, uid: number, gid: number): Promise<void>;
+    function lchown(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
@@ -864,7 +865,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function lchownSync(path: string, uid: number, gid: number): void;
+    function lchownSync(path: string | Class_UrlObject, uid: number, gid: number): void;
 
     /**
      * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
@@ -876,7 +877,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function lchownAsync(path: string, uid: number, gid: number): Promise<void>;
+    function lchownAsync(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the given file
@@ -888,7 +889,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimes(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function utimes(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the given file
@@ -900,7 +901,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimesSync(path: string, atime: number | Date | string, mtime: number | Date | string): void;
+    function utimesSync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): void;
 
     /**
      * @description Changes the access and modification time of the given file
@@ -912,7 +913,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimesAsync(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function utimesAsync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
@@ -924,7 +925,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimes(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function lutimes(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
@@ -936,7 +937,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimesSync(path: string, atime: number | Date | string, mtime: number | Date | string): void;
+    function lutimesSync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): void;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
@@ -948,7 +949,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimesAsync(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function lutimesAsync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Queries the basic information of the given file
@@ -988,7 +989,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function stat(path: string): Promise<Class_Stat>;
+    function stat(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file
@@ -1028,7 +1029,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function statSync(path: string): Class_Stat;
+    function statSync(path: string | Class_UrlObject): Class_Stat;
 
     /**
      * @description Queries the basic information of the given file
@@ -1068,7 +1069,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function statAsync(path: string): Promise<Class_Stat>;
+    function statAsync(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file
@@ -1080,7 +1081,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function stat(path: string, options: {
+    function stat(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -1094,7 +1095,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function statSync(path: string, options: {
+    function statSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Class_Stat;
 
@@ -1108,7 +1109,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function statAsync(path: string, options: {
+    function statAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -1134,7 +1135,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function lstat(path: string): Promise<Class_Stat>;
+    function lstat(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -1158,7 +1159,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function lstatSync(path: string): Class_Stat;
+    function lstatSync(path: string | Class_UrlObject): Class_Stat;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -1182,7 +1183,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function lstatAsync(path: string): Promise<Class_Stat>;
+    function lstatAsync(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -1194,7 +1195,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function lstat(path: string, options: {
+    function lstat(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -1208,7 +1209,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function lstatSync(path: string, options: {
+    function lstatSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Class_Stat;
 
@@ -1222,7 +1223,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when `throwIfNoEntry` is false and the path does not exist
      *
      */
-    function lstatAsync(path: string, options: {
+    function lstatAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -1307,17 +1308,17 @@ declare module 'fs/promises' {
     /**
      *  no options: the target is decoded
      */
-    function readlink(path: string): Promise<string>;
+    function readlink(path: string | Class_UrlObject): Promise<string>;
 
     /**
      *  no options: the target is decoded
      */
-    function readlinkSync(path: string): string;
+    function readlinkSync(path: string | Class_UrlObject): string;
 
     /**
      *  no options: the target is decoded
      */
-    function readlinkAsync(path: string): Promise<string>;
+    function readlinkAsync(path: string | Class_UrlObject): Promise<string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1337,7 +1338,7 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlink(path: string): Promise<Class_Buffer | string>;
+    function readlink(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1357,7 +1358,7 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkSync(path: string): Class_Buffer | string;
+    function readlinkSync(path: string | Class_UrlObject): Class_Buffer | string;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1377,43 +1378,43 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkAsync(path: string): Promise<Class_Buffer | string>;
+    function readlinkAsync(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function readlink(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function readlink(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function readlinkSync(path: string, options: "buffer"): Class_Buffer;
+    function readlinkSync(path: string | Class_UrlObject, options: "buffer"): Class_Buffer;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function readlinkAsync(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function readlinkAsync(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
-    function readlink(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+    function readlink(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
-    function readlinkSync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+    function readlinkSync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
 
-    function readlinkAsync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
-
-    /**
-     *  any other encoding decodes the target
-     */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function readlinkAsync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the target
      */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): string;
+    function readlink(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      *  any other encoding decodes the target
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function readlinkSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): string;
+
+    /**
+     *  any other encoding decodes the target
+     */
+    function readlinkAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1425,7 +1426,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function readlink(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1437,7 +1438,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+    function readlinkSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -1449,22 +1450,22 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function readlinkAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      *  no options: the path is decoded
      */
-    function realpath(path: string): Promise<string>;
+    function realpath(path: string | Class_UrlObject): Promise<string>;
 
     /**
      *  no options: the path is decoded
      */
-    function realpathSync(path: string): string;
+    function realpathSync(path: string | Class_UrlObject): string;
 
     /**
      *  no options: the path is decoded
      */
-    function realpathAsync(path: string): Promise<string>;
+    function realpathAsync(path: string | Class_UrlObject): Promise<string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1484,7 +1485,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpath(path: string): Promise<Class_Buffer | string>;
+    function realpath(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1504,7 +1505,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpathSync(path: string): Class_Buffer | string;
+    function realpathSync(path: string | Class_UrlObject): Class_Buffer | string;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1524,43 +1525,43 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpathAsync(path: string): Promise<Class_Buffer | string>;
+    function realpathAsync(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function realpath(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function realpath(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function realpathSync(path: string, options: "buffer"): Class_Buffer;
+    function realpathSync(path: string | Class_UrlObject, options: "buffer"): Class_Buffer;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function realpathAsync(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function realpathAsync(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
-    function realpath(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+    function realpath(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
-    function realpathSync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+    function realpathSync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
 
-    function realpathAsync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
-
-    /**
-     *  any other encoding decodes the path
-     */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function realpathAsync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the path
      */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): string;
+    function realpath(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      *  any other encoding decodes the path
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function realpathSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): string;
+
+    /**
+     *  any other encoding decodes the path
+     */
+    function realpathAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1572,7 +1573,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function realpath(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1584,7 +1585,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+    function realpathSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -1596,7 +1597,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function realpathAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Creates a symbolic link
@@ -1609,7 +1610,7 @@ declare module 'fs/promises' {
      *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
      *
      */
-    function symlink(target: string, linkpath: string, type?: string): Promise<void>;
+    function symlink(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): Promise<void>;
 
     /**
      * @description Creates a symbolic link
@@ -1622,7 +1623,7 @@ declare module 'fs/promises' {
      *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
      *
      */
-    function symlinkSync(target: string, linkpath: string, type?: string): void;
+    function symlinkSync(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): void;
 
     /**
      * @description Creates a symbolic link
@@ -1635,7 +1636,7 @@ declare module 'fs/promises' {
      *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
      *
      */
-    function symlinkAsync(target: string, linkpath: string, type?: string): Promise<void>;
+    function symlinkAsync(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): Promise<void>;
 
     /**
      * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\0', otherwise the exceeding content is lost
@@ -1645,7 +1646,7 @@ declare module 'fs/promises' {
      *      @param len the new size of the file
      *
      */
-    function truncate(path: string, len: number): Promise<void>;
+    function truncate(path: string | Class_UrlObject, len: number): Promise<void>;
 
     /**
      * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\0', otherwise the exceeding content is lost
@@ -1655,7 +1656,7 @@ declare module 'fs/promises' {
      *      @param len the new size of the file
      *
      */
-    function truncateSync(path: string, len: number): void;
+    function truncateSync(path: string | Class_UrlObject, len: number): void;
 
     /**
      * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\0', otherwise the exceeding content is lost
@@ -1665,7 +1666,7 @@ declare module 'fs/promises' {
      *      @param len the new size of the file
      *
      */
-    function truncateAsync(path: string, len: number): Promise<void>;
+    function truncateAsync(path: string | Class_UrlObject, len: number): Promise<void>;
 
     /**
      * @description Reads the content of a file by its file descriptor
@@ -1930,7 +1931,7 @@ declare module 'fs/promises' {
      *      @return the file system information object
      *
      */
-    function statfs(path: string): Promise<{
+    function statfs(path: string | Class_UrlObject): Promise<{
         type: number;
         bsize: number;
         blocks: number;
@@ -1948,7 +1949,7 @@ declare module 'fs/promises' {
      *      @return the file system information object
      *
      */
-    function statfsSync(path: string): {
+    function statfsSync(path: string | Class_UrlObject): {
         type: number;
         bsize: number;
         blocks: number;
@@ -1966,7 +1967,7 @@ declare module 'fs/promises' {
      *      @return the file system information object
      *
      */
-    function statfsAsync(path: string): Promise<{
+    function statfsAsync(path: string | Class_UrlObject): Promise<{
         type: number;
         bsize: number;
         blocks: number;
@@ -1985,7 +1986,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entry names
      *
      */
-    function readdir(path: string): Promise<string[]>;
+    function readdir(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -1996,7 +1997,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entry names
      *
      */
-    function readdirSync(path: string): string[];
+    function readdirSync(path: string | Class_UrlObject): string[];
 
     /**
      * @description Reads the entries of the given directory
@@ -2007,7 +2008,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entry names
      *
      */
-    function readdirAsync(path: string): Promise<string[]>;
+    function readdirAsync(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      * @description Opens a directory for iteration
@@ -2017,7 +2018,7 @@ declare module 'fs/promises' {
      *      @return the directory iteration object
      *
      */
-    function opendir(path: string): Promise<Class_DirPromise>;
+    function opendir(path: string | Class_UrlObject): Promise<Class_DirPromise>;
 
     /**
      * @description Opens a directory for iteration
@@ -2027,7 +2028,7 @@ declare module 'fs/promises' {
      *      @return the directory iteration object
      *
      */
-    function opendirSync(path: string): Class_Dir;
+    function opendirSync(path: string | Class_UrlObject): Class_Dir;
 
     /**
      * @description Opens a directory for iteration
@@ -2037,64 +2038,64 @@ declare module 'fs/promises' {
      *      @return the directory iteration object
      *
      */
-    function opendirAsync(path: string): Promise<Class_DirPromise>;
+    function opendirAsync(path: string | Class_UrlObject): Promise<Class_DirPromise>;
 
     /**
      *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+    function readdir(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
 
     /**
      *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdirSync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
+    function readdirSync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
 
     /**
      *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdirAsync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
 
-    function readdir(path: string, opts: "buffer"): Promise<Class_Buffer[]>;
+    function readdir(path: string | Class_UrlObject, opts: "buffer"): Promise<Class_Buffer[]>;
 
-    function readdirSync(path: string, opts: "buffer"): Class_Buffer[];
+    function readdirSync(path: string | Class_UrlObject, opts: "buffer"): Class_Buffer[];
 
-    function readdirAsync(path: string, opts: "buffer"): Promise<Class_Buffer[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts: "buffer"): Promise<Class_Buffer[]>;
 
-    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
+    function readdir(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
 
-    function readdirSync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
+    function readdirSync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
 
-    function readdirAsync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
-
-    /**
-     *  any other encoding returns names
-     */
-    function readdir(path: string, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirSync(path: string, opts: FIBJS.ReaddirOptions | string): string[];
+    function readdir(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirAsync(path: string, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
+    function readdirSync(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): string[];
 
     /**
      *  any other encoding returns names
      */
-    function readdir(path: string): Promise<string[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirSync(path: string): string[];
+    function readdir(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirAsync(path: string): Promise<string[]>;
+    function readdirSync(path: string | Class_UrlObject): string[];
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdirAsync(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -2139,7 +2140,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdir(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
+    function readdir(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -2184,7 +2185,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirSync(path: string, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
+    function readdirSync(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
 
     /**
      * @description Reads the entries of the given directory
@@ -2229,7 +2230,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirAsync(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -2589,7 +2590,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createReadStream(fname: string, options?: {
+    function createReadStream(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
@@ -2614,7 +2615,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createReadStreamSync(fname: string, options?: {
+    function createReadStreamSync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
@@ -2639,7 +2640,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createReadStreamAsync(fname: string, options?: {
+    function createReadStreamAsync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
@@ -2664,7 +2665,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createWriteStream(fname: string, options?: {
+    function createWriteStream(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Promise<Class_SeekableStreamPromise>;
@@ -2688,7 +2689,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createWriteStreamSync(fname: string, options?: {
+    function createWriteStreamSync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Class_SeekableStream;
@@ -2712,7 +2713,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createWriteStreamAsync(fname: string, options?: {
+    function createWriteStreamAsync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Promise<Class_SeekableStreamPromise>;
@@ -2736,7 +2737,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openFile(fname: string, flags?: string | number): Promise<Class_SeekableStreamPromise>;
+    function openFile(fname: string | Class_UrlObject, flags?: string | number): Promise<Class_SeekableStreamPromise>;
 
     /**
      * @description Opens a file for reading, writing, or both
@@ -2757,7 +2758,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openFileSync(fname: string, flags?: string | number): Class_SeekableStream;
+    function openFileSync(fname: string | Class_UrlObject, flags?: string | number): Class_SeekableStream;
 
     /**
      * @description Opens a file for reading, writing, or both
@@ -2778,7 +2779,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openFileAsync(fname: string, flags?: string | number): Promise<Class_SeekableStreamPromise>;
+    function openFileAsync(fname: string | Class_UrlObject, flags?: string | number): Promise<Class_SeekableStreamPromise>;
 
     /**
      * @description Opens a file descriptor, using integer fs.constants flags
@@ -2793,7 +2794,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function open(fname: string, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
+    function open(fname: string | Class_UrlObject, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file descriptor, using integer fs.constants flags
@@ -2808,7 +2809,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function openSync(fname: string, flags: number, mode?: number): Class_FileHandle;
+    function openSync(fname: string | Class_UrlObject, flags: number, mode?: number): Class_FileHandle;
 
     /**
      * @description Opens a file descriptor, using integer fs.constants flags
@@ -2823,7 +2824,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function openAsync(fname: string, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
+    function openAsync(fname: string | Class_UrlObject, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file
@@ -2835,7 +2836,7 @@ declare module 'fs/promises' {
      *      @return the file handle object
      *
      */
-    function open(fname: string, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
+    function open(fname: string | Class_UrlObject, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file
@@ -2847,7 +2848,7 @@ declare module 'fs/promises' {
      *      @return the file handle object
      *
      */
-    function openSync(fname: string, flags: string, mode: string | number): Class_FileHandle;
+    function openSync(fname: string | Class_UrlObject, flags: string, mode: string | number): Class_FileHandle;
 
     /**
      * @description Opens a file
@@ -2859,7 +2860,7 @@ declare module 'fs/promises' {
      *      @return the file handle object
      *
      */
-    function openAsync(fname: string, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
+    function openAsync(fname: string | Class_UrlObject, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file descriptor
@@ -2879,7 +2880,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function open(fname: string, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
+    function open(fname: string | Class_UrlObject, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file descriptor
@@ -2899,7 +2900,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function openSync(fname: string, flags?: string, mode?: number): Class_FileHandle;
+    function openSync(fname: string | Class_UrlObject, flags?: string, mode?: number): Class_FileHandle;
 
     /**
      * @description Opens a file descriptor
@@ -2919,7 +2920,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function openAsync(fname: string, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
+    function openAsync(fname: string | Class_UrlObject, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Closes the file descriptor
@@ -2965,7 +2966,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openTextStream(fname: string, flags?: string): Promise<Class_BufferedStreamPromise>;
+    function openTextStream(fname: string | Class_UrlObject, flags?: string): Promise<Class_BufferedStreamPromise>;
 
     /**
      * @description Opens a text file for reading, writing, or both
@@ -2984,7 +2985,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openTextStreamSync(fname: string, flags?: string): Class_BufferedStream;
+    function openTextStreamSync(fname: string | Class_UrlObject, flags?: string): Class_BufferedStream;
 
     /**
      * @description Opens a text file for reading, writing, or both
@@ -3003,7 +3004,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openTextStreamAsync(fname: string, flags?: string): Promise<Class_BufferedStreamPromise>;
+    function openTextStreamAsync(fname: string | Class_UrlObject, flags?: string): Promise<Class_BufferedStreamPromise>;
 
     /**
      * @description Opens a text file and reads its content
@@ -3013,7 +3014,7 @@ declare module 'fs/promises' {
      *      @return the text content of the file
      *
      */
-    function readTextFile(fname: string): Promise<string>;
+    function readTextFile(fname: string | Class_UrlObject): Promise<string>;
 
     /**
      * @description Opens a text file and reads its content
@@ -3023,7 +3024,7 @@ declare module 'fs/promises' {
      *      @return the text content of the file
      *
      */
-    function readTextFileSync(fname: string): string;
+    function readTextFileSync(fname: string | Class_UrlObject): string;
 
     /**
      * @description Opens a text file and reads its content
@@ -3033,27 +3034,27 @@ declare module 'fs/promises' {
      *      @return the text content of the file
      *
      */
-    function readTextFileAsync(fname: string): Promise<string>;
+    function readTextFileAsync(fname: string | Class_UrlObject): Promise<string>;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the content
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): Promise<string>;
@@ -3061,7 +3062,7 @@ declare module 'fs/promises' {
     /**
      *  any other encoding decodes the content
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): string;
@@ -3069,7 +3070,7 @@ declare module 'fs/promises' {
     /**
      *  any other encoding decodes the content
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): Promise<string>;
@@ -3077,17 +3078,17 @@ declare module 'fs/promises' {
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Promise<Class_Buffer>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Promise<Class_Buffer>;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Class_Buffer;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Class_Buffer;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Promise<Class_Buffer>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Promise<Class_Buffer>;
 
     /**
      * @description Reads the whole content of a file, by its file descriptor or by its name
@@ -3129,7 +3130,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Promise<Class_Buffer | string>;
@@ -3174,7 +3175,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Class_Buffer | string;
@@ -3219,7 +3220,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Promise<Class_Buffer | string>;
@@ -3227,32 +3228,32 @@ declare module 'fs/promises' {
     /**
      *  an empty or 'buffer' label returns the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Promise<Class_Buffer>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Promise<Class_Buffer>;
 
     /**
      *  an empty or 'buffer' label returns the raw bytes
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Class_Buffer;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Class_Buffer;
 
     /**
      *  an empty or 'buffer' label returns the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Promise<Class_Buffer>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Promise<Class_Buffer>;
 
     /**
      *  any other label decodes the content
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): Promise<string>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): Promise<string>;
 
     /**
      *  any other label decodes the content
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): string;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): string;
 
     /**
      *  any other label decodes the content
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): Promise<string>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): Promise<string>;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -3263,7 +3264,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<Class_Buffer | string>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -3274,7 +3275,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Class_Buffer | string;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Class_Buffer | string;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -3285,7 +3286,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<Class_Buffer | string>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Opens a file and reads a set of text lines into an array; the line ending follows the EOL property: "\n" on posix and "\r\n" on windows by default
@@ -3296,7 +3297,7 @@ declare module 'fs/promises' {
      *      @return the array of text lines read; an empty array when the file is empty or has no readable data
      *
      */
-    function readLines(fname: string, maxlines?: number): string[];
+    function readLines(fname: string | Class_UrlObject, maxlines?: number): string[];
 
     /**
      * @description Writes content into a file by its file descriptor
@@ -3400,7 +3401,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeTextFile(fname: string, txt: string): Promise<number>;
+    function writeTextFile(fname: string | Class_UrlObject, txt: string): Promise<number>;
 
     /**
      * @description Creates a text file and writes content into it
@@ -3411,7 +3412,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeTextFileSync(fname: string, txt: string): number;
+    function writeTextFileSync(fname: string | Class_UrlObject, txt: string): number;
 
     /**
      * @description Creates a text file and writes content into it
@@ -3422,7 +3423,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeTextFileAsync(fname: string, txt: string): Promise<number>;
+    function writeTextFileAsync(fname: string | Class_UrlObject, txt: string): Promise<number>;
 
     /**
      * @description Writes content into a file, by its file descriptor or by its name
@@ -3463,7 +3464,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -3508,7 +3509,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -3553,7 +3554,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -3570,7 +3571,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes written
      *
      */
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
 
     /**
      * @description Writes a file with string data encoded by a label
@@ -3583,7 +3584,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes written
      *
      */
-    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): number;
+    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): number;
 
     /**
      * @description Writes a file with string data encoded by a label
@@ -3596,7 +3597,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes written
      *
      */
-    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
+    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
 
     /**
      * @description Appends content to a file, by its file descriptor or by its name
@@ -3619,7 +3620,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -3646,7 +3647,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -3673,7 +3674,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -3690,7 +3691,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes appended
      *
      */
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
 
     /**
      * @description Appends to a file with string data encoded by a label
@@ -3703,7 +3704,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes appended
      *
      */
-    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): number;
+    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): number;
 
     /**
      * @description Appends to a file with string data encoded by a label
@@ -3716,7 +3717,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes appended
      *
      */
-    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
+    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
 
     /**
      * @description Sets a zip virtual file mapping
@@ -3728,7 +3729,7 @@ declare module 'fs/promises' {
      *      @param data the zip data to map
      *
      */
-    function setZipFS(fname: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): void;
+    function setZipFS(fname: string | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): void;
 
     /**
      * @description Clears zip virtual file mappings
@@ -3738,7 +3739,7 @@ declare module 'fs/promises' {
      *      @param fname the mapping path, all caches are cleared by default
      *
      */
-    function clearZipFS(fname?: string): void;
+    function clearZipFS(fname?: string | Class_UrlObject): void;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -3781,7 +3782,7 @@ declare module 'fs/promises' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string): Class_FSWatcher;
+    function watch(fname: string | Class_UrlObject): Class_FSWatcher;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -3793,7 +3794,7 @@ declare module 'fs/promises' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, callback: (eventType: string, filename: string | Class_Buffer)=>void): Class_FSWatcher;
+    function watch(fname: string | Class_UrlObject, callback: (eventType: string, filename: string | Class_Buffer)=>void): Class_FSWatcher;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -3804,7 +3805,7 @@ declare module 'fs/promises' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, options: {
+    function watch(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         recursive?: boolean;
         encoding?: string;
@@ -3828,7 +3829,7 @@ declare module 'fs/promises' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, options: {
+    function watch(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         recursive?: boolean;
         encoding?: string;
@@ -3854,7 +3855,7 @@ declare module 'fs/promises' {
      *      @return the StatsWatcher object
      *
      */
-    function watchFile(fname: string, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): Class_StatsWatcher;
+    function watchFile(fname: string | Class_UrlObject, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): Class_StatsWatcher;
 
     /**
      * @description Watches a file and returns the corresponding StatsWatcher object
@@ -3867,7 +3868,7 @@ declare module 'fs/promises' {
      *      @return the StatsWatcher object
      *
      */
-    function watchFile(fname: string, options: {
+    function watchFile(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         bigint?: boolean;
         interval?: number;
@@ -3880,7 +3881,7 @@ declare module 'fs/promises' {
      *      @param fname the file to watch
      *
      */
-    function unwatchFile(fname: string): void;
+    function unwatchFile(fname: string | Class_UrlObject): void;
 
     /**
      * @description Removes the `callback` handler from the watch event handlers of the StatsWatcher watching fname
@@ -3890,7 +3891,7 @@ declare module 'fs/promises' {
      *      @param callback the handler to remove
      *
      */
-    function unwatchFile(fname: string, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): void;
+    function unwatchFile(fname: string | Class_UrlObject, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): void;
 
 }
 

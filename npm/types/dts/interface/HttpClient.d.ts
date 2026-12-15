@@ -6,6 +6,7 @@
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description The HttpClient class provides an independent HTTP/HTTPS client: its own connection pool, cookie jar, defaults and optional TLS identity
  *
@@ -758,7 +759,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSync(url: string, opts?: {
+    requestSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -800,7 +801,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncSync(url: string, opts?: {
+    requestSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -842,7 +843,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncAsync(url: string, opts?: {
+    requestSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -884,7 +885,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSync(method: string, url: string, opts?: {
+    requestSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -926,7 +927,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncSync(method: string, url: string, opts?: {
+    requestSyncSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -968,7 +969,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncAsync(method: string, url: string, opts?: {
+    requestSyncAsync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1093,7 +1094,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    request(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -1107,7 +1108,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(url: string, opts?: {
+    request(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1149,7 +1150,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(url: string, opts: {
+    request(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1191,7 +1192,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    request(method: string, url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -1204,7 +1205,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(method: string, url: string, opts?: {
+    request(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1247,7 +1248,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(method: string, url: string, opts: {
+    request(method: string, url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1288,7 +1289,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSync(url: string, opts?: {
+    getSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1329,7 +1330,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSyncSync(url: string, opts?: {
+    getSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1370,7 +1371,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSyncAsync(url: string, opts?: {
+    getSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1412,7 +1413,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    get(url: string, opts?: {
+    get(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1454,7 +1455,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    get(url: string, opts: {
+    get(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1495,7 +1496,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    get(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -1508,7 +1509,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSync(url: string, opts?: {
+    postSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1550,7 +1551,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSyncSync(url: string, opts?: {
+    postSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1592,7 +1593,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSyncAsync(url: string, opts?: {
+    postSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1634,7 +1635,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    post(url: string, opts?: {
+    post(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1676,7 +1677,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    post(url: string, opts: {
+    post(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1717,7 +1718,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    post(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -1730,7 +1731,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSync(url: string, opts?: {
+    delSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1772,7 +1773,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSyncSync(url: string, opts?: {
+    delSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1814,7 +1815,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSyncAsync(url: string, opts?: {
+    delSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1855,7 +1856,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    del(url: string, opts?: {
+    del(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1896,7 +1897,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    del(url: string, opts: {
+    del(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1937,7 +1938,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    del(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -1950,7 +1951,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSync(url: string, opts?: {
+    putSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1992,7 +1993,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSyncSync(url: string, opts?: {
+    putSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2034,7 +2035,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSyncAsync(url: string, opts?: {
+    putSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2075,7 +2076,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    put(url: string, opts?: {
+    put(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2116,7 +2117,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    put(url: string, opts: {
+    put(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2157,7 +2158,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    put(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -2170,7 +2171,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSync(url: string, opts?: {
+    patchSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2212,7 +2213,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSyncSync(url: string, opts?: {
+    patchSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2254,7 +2255,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSyncAsync(url: string, opts?: {
+    patchSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2295,7 +2296,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    patch(url: string, opts?: {
+    patch(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2336,7 +2337,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    patch(url: string, opts: {
+    patch(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2377,7 +2378,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    patch(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -2391,7 +2392,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSync(url: string, opts?: {
+    headSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2434,7 +2435,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSyncSync(url: string, opts?: {
+    headSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2477,7 +2478,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSyncAsync(url: string, opts?: {
+    headSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2519,7 +2520,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    head(url: string, opts?: {
+    head(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2561,7 +2562,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    head(url: string, opts: {
+    head(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2602,7 +2603,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    head(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -2656,7 +2657,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2687,9 +2688,9 @@ declare class Class_HttpClient extends Class_EventEmitter {
         httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts: {
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2772,7 +2773,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2855,7 +2856,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2897,6 +2898,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the HttpClient class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -3511,7 +3513,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSync(url: string, opts?: {
+    requestSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3553,7 +3555,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncSync(url: string, opts?: {
+    requestSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3595,7 +3597,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncAsync(url: string, opts?: {
+    requestSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3637,7 +3639,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSync(method: string, url: string, opts?: {
+    requestSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3679,7 +3681,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncSync(method: string, url: string, opts?: {
+    requestSyncSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3721,7 +3723,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncAsync(method: string, url: string, opts?: {
+    requestSyncAsync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3846,7 +3848,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    request(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -3860,7 +3862,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(url: string, opts?: {
+    request(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3902,7 +3904,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(url: string, opts: {
+    request(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3944,7 +3946,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    request(method: string, url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -3957,7 +3959,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(method: string, url: string, opts?: {
+    request(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4000,7 +4002,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(method: string, url: string, opts: {
+    request(method: string, url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4041,7 +4043,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSync(url: string, opts?: {
+    getSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4082,7 +4084,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSyncSync(url: string, opts?: {
+    getSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4123,7 +4125,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSyncAsync(url: string, opts?: {
+    getSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4165,7 +4167,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    get(url: string, opts?: {
+    get(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4207,7 +4209,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    get(url: string, opts: {
+    get(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4248,7 +4250,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    get(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -4261,7 +4263,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSync(url: string, opts?: {
+    postSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4303,7 +4305,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSyncSync(url: string, opts?: {
+    postSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4345,7 +4347,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSyncAsync(url: string, opts?: {
+    postSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4387,7 +4389,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    post(url: string, opts?: {
+    post(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4429,7 +4431,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    post(url: string, opts: {
+    post(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4470,7 +4472,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    post(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -4483,7 +4485,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSync(url: string, opts?: {
+    delSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4525,7 +4527,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSyncSync(url: string, opts?: {
+    delSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4567,7 +4569,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSyncAsync(url: string, opts?: {
+    delSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4608,7 +4610,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    del(url: string, opts?: {
+    del(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4649,7 +4651,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    del(url: string, opts: {
+    del(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4690,7 +4692,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    del(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -4703,7 +4705,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSync(url: string, opts?: {
+    putSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4745,7 +4747,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSyncSync(url: string, opts?: {
+    putSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4787,7 +4789,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSyncAsync(url: string, opts?: {
+    putSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4828,7 +4830,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    put(url: string, opts?: {
+    put(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4869,7 +4871,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    put(url: string, opts: {
+    put(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4910,7 +4912,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    put(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -4923,7 +4925,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSync(url: string, opts?: {
+    patchSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -4965,7 +4967,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSyncSync(url: string, opts?: {
+    patchSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5007,7 +5009,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSyncAsync(url: string, opts?: {
+    patchSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5048,7 +5050,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    patch(url: string, opts?: {
+    patch(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5089,7 +5091,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    patch(url: string, opts: {
+    patch(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5130,7 +5132,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    patch(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -5144,7 +5146,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSync(url: string, opts?: {
+    headSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5187,7 +5189,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSyncSync(url: string, opts?: {
+    headSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5230,7 +5232,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSyncAsync(url: string, opts?: {
+    headSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5272,7 +5274,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    head(url: string, opts?: {
+    head(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5314,7 +5316,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    head(url: string, opts: {
+    head(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5355,7 +5357,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    head(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -5409,7 +5411,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5492,7 +5494,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -5575,7 +5577,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;

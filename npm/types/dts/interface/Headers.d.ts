@@ -114,7 +114,7 @@ declare class Class_Headers extends Class_HttpCollection {
      *      @param init the initial fields: an object, an array of [name, value] pairs or another Headers
      *
      */
-    constructor(init: FIBJS.HeaderMap | any[] | Class_Headers);
+    constructor(init?: FIBJS.HeaderMap | any[] | Class_Headers | null | undefined);
 
     /**
      * @description Queries the value of a header, joining repeated values

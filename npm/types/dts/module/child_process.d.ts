@@ -1784,6 +1784,27 @@ declare module 'child_process' {
         readonly stderr: Class_Stream;
     }
 
+    /** Node IPC message values accepted by fork() and ChildProcess#send(). */
+    type Serializable = string | object | number | boolean | bigint;
+
+    /** A spawned child whose three standard descriptors are all non-null pipes. */
+    interface ChildProcessWithoutNullStreams extends PipedChildProcess {}
+
+    /**
+     * A spawned child whose stdin/stdout/stderr descriptors are narrowed by
+     * the stdio tuple passed to spawn: null for an ignored/inherited slot and
+     * the stream type for a piped slot.
+     */
+    type ChildProcessByStdio<
+        I extends NodeJS.WritableStream | null = null,
+        O extends NodeJS.ReadableStream | null = null,
+        E extends NodeJS.ReadableStream | null = null
+    > = Omit<Class_ChildProcess, 'stdin' | 'stdout' | 'stderr'> & {
+        readonly stdin: I;
+        readonly stdout: O;
+        readonly stderr: E;
+    };
+
     /**
      * Error delivered to exec/execFile callbacks: a non-zero exit, a signal
      * death or a start failure, with the captured streams attached.

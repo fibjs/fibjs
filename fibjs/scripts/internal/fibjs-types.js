@@ -17,7 +17,7 @@
  *
  * source : npm/types (version 0.38.0-dev)
  * files  : 252 corpus files (including dts/_builtin/*.d.ts)
- * globals: Buffer URLSearchParams URL Blob File Headers FormData Request Response TextDecoder TextEncoder AbortController AbortSignal Event EventTarget MessageEvent CloseEvent ErrorEvent ProgressEvent MessagePort MessageChannel Worker CryptoKey DOMParser CSSStyleDeclaration DOMStringMap XMLSerializer XMLDocument WebSocket console process performance PerformanceObserver crypto run require setTimeout clearTimeout setInterval clearInterval setHrInterval clearHrInterval setImmediate clearImmediate btoa atob structuredClone fetch fetchSync fetchAsync queueMicrotask ReadableStream WritableStream TransformStream CustomEvent DOMException AbortError TimeoutError exports module
+ * globals: Buffer URLSearchParams URL Blob File Headers FormData Request Response TextDecoder TextEncoder AbortController AbortSignal Event EventTarget MessageEvent CloseEvent ErrorEvent ProgressEvent MessagePort MessageChannel Worker CryptoKey DOMParser CSSStyleDeclaration DOMStringMap XMLSerializer XMLDocument WebSocket console process performance PerformanceObserver crypto run require setTimeout clearTimeout setInterval clearInterval setHrInterval clearHrInterval setImmediate clearImmediate btoa atob structuredClone fetch fetchSync fetchAsync queueMicrotask ReadableStream WritableStream TransformStream ReadableStreamDefaultReader ReadableStreamDefaultController ReadableStreamBYOBReader ReadableByteStreamController ReadableStreamBYOBRequest WritableStreamDefaultWriter WritableStreamDefaultController TransformStreamDefaultController CountQueuingStrategy ByteLengthQueuingStrategy CustomEvent DOMException AbortError TimeoutError exports module
  */
 module.exports = {
     version: "0.38.0-dev",
@@ -14562,6 +14562,10 @@ declare class Class_CryptoKey extends Class_object {
  *  - **timeStamp**: milliseconds since the Unix epoch measured at construction, directly
  *    comparable with Date.now(); MDN specifies a high-resolution timestamp relative to the time
  *    origin instead.
+ *  - **String conversion**: DOM event objects inherit Object.prototype.toString, so
+ *    \`String(ev)\`, template literals and string concatenation produce \`[object Event]\`
+ *    (or the concrete event interface name such as \`[object ErrorEvent]\`) instead of
+ *    throwing.
  *
  *  Obtained from:
  *  - \`new Event(type, eventInitDict = {})\` — the only way to create one; \`type\` is required and
@@ -22401,7 +22405,8 @@ declare class Class_ECDH extends Class_object {
  *  ErrorEvent extends the DOM Event class with \`message\`, \`filename\`, \`lineno\`,
  *  \`colno\` and \`error\`. Construct one with \`new ErrorEvent(type, eventInitDict)\`
  *  for synthetic errors; WebSocket and EventSource listeners receive one as their
- *  \`error\` payload, where \`message\` carries the readable failure description and
+ *  \`error\` payload, where \`message\` carries the readable failure description,
+ *  \`error\` is a real Error constructed from the failure description and code, and
  *  the runtime keeps the additional protocol or transport fields available on the
  *  event object (for example \`code\`, \`reason\`, \`errno\`, \`syscall\` and \`hostname\`).
  *
@@ -22411,13 +22416,16 @@ declare class Class_ECDH extends Class_object {
  *    \`composed\` flags come from ErrorEventInit (or the inherited EventInit
  *    fields); \`preventDefault()\` updates \`defaultPrevented\` only when the event
  *    is cancelable.
- *  - **Error value**: \`error\` holds the value supplied in the init dictionary,
- *    including an explicit null, and defaults to null when the key is omitted;
- *    the other fields are read-only.
+ *  - **Error value**: for a constructed event, \`error\` holds the value supplied in
+ *    the init dictionary, including an explicit null, and defaults to null when
+ *    the key is omitted. Runtime-emitted WebSocket and EventSource error events
+ *    populate \`error\` with a real Error whose \`message\` is the failure description
+ *    (or a code-based message when the description is empty) and whose \`code\`
+ *    matches the event code; the other fields are read-only.
  *  - **Emitted events**: WebSocket and EventSource error events are instances of
  *    ErrorEvent whose \`target\` is the emitting object, so \`instanceof ErrorEvent\`
- *    and \`instanceof Event\` identify them while the legacy extension fields remain
- *    readable.
+ *    and \`instanceof Event\` identify them while the real \`error\` value and the
+ *    legacy extension fields remain readable.
  *
  *  Example 1 — construct an error event and read its fields:
  *  \`\`\`JavaScript
@@ -22535,8 +22543,9 @@ declare class Class_ErrorEvent extends Class_DOMEvent {
      * @description The error value associated with the event
      *
      *      The value passed as \`eventInitDict.error\` (an explicit null is preserved),
-     *      or null when the key was omitted or the event was emitted by a transport.
-     *      The property is read-only.
+     *      or null when the key was omitted on a constructed event. WebSocket and
+     *      EventSource emitted error events populate it with a real Error built from
+     *      their failure reason and code. The property is read-only.
      *
      *      Example — carry an Error instance:
      *      \`\`\`JavaScript
@@ -24143,12 +24152,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent with \`type\` "error" and \`target\` set
-     *      to this source: \`ev.message\` and the fibjs extension \`ev.reason\` carry
-     *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network failure,
-     *      and \`ev.code\` carries the HTTP status when one was rejected (0 when the
-     *      failure has no status). After an HTTP error readyState is CLOSED; after a
-     *      connection failure it stays CONNECTING.
+     *      to this source: \`ev.error\` is a real Error built from the failure
+     *      description and code, \`ev.message\` and the fibjs extension \`ev.reason\`
+     *      carry "Invalid status: ..." for a non-200 response, "Invalid
+     *      Content-Type: ..." for a different content type or "Connection error" for
+     *      a network failure, and \`ev.code\` carries the HTTP status when one was
+     *      rejected (0 when the failure has no status). After an HTTP error
+     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -24175,12 +24185,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent with \`type\` "error" and \`target\` set
-     *      to this source: \`ev.message\` and the fibjs extension \`ev.reason\` carry
-     *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network failure,
-     *      and \`ev.code\` carries the HTTP status when one was rejected (0 when the
-     *      failure has no status). After an HTTP error readyState is CLOSED; after a
-     *      connection failure it stays CONNECTING.
+     *      to this source: \`ev.error\` is a real Error built from the failure
+     *      description and code, \`ev.message\` and the fibjs extension \`ev.reason\`
+     *      carry "Invalid status: ..." for a non-200 response, "Invalid
+     *      Content-Type: ..." for a different content type or "Connection error" for
+     *      a network failure, and \`ev.code\` carries the HTTP status when one was
+     *      rejected (0 when the failure has no status). After an HTTP error
+     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -24661,12 +24672,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent with \`type\` "error" and \`target\` set
-     *      to this source: \`ev.message\` and the fibjs extension \`ev.reason\` carry
-     *      "Invalid status: ..." for a non-200 response, "Invalid Content-Type: ..."
-     *      for a different content type or "Connection error" for a network failure,
-     *      and \`ev.code\` carries the HTTP status when one was rejected (0 when the
-     *      failure has no status). After an HTTP error readyState is CLOSED; after a
-     *      connection failure it stays CONNECTING.
+     *      to this source: \`ev.error\` is a real Error built from the failure
+     *      description and code, \`ev.message\` and the fibjs extension \`ev.reason\`
+     *      carry "Invalid status: ..." for a non-200 response, "Invalid
+     *      Content-Type: ..." for a different content type or "Connection error" for
+     *      a network failure, and \`ev.code\` carries the HTTP status when one was
+     *      rejected (0 when the failure has no status). After an HTTP error
+     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -29452,7 +29464,7 @@ declare class Class_Headers extends Class_HttpCollection {
      *      @param init the initial fields: an object, an array of [name, value] pairs or another Headers
      *
      */
-    constructor(init: FIBJS.HeaderMap | any[] | Class_Headers);
+    constructor(init?: FIBJS.HeaderMap | any[] | Class_Headers | null | undefined);
 
     /**
      * @description Queries the value of a header, joining repeated values
@@ -33180,6 +33192,7 @@ declare namespace Class_Http2Stream {
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description The HttpClient class provides an independent HTTP/HTTPS client: its own connection pool, cookie jar, defaults and optional TLS identity
  *
@@ -33932,7 +33945,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSync(url: string, opts?: {
+    requestSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -33974,7 +33987,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncSync(url: string, opts?: {
+    requestSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34016,7 +34029,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncAsync(url: string, opts?: {
+    requestSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34058,7 +34071,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSync(method: string, url: string, opts?: {
+    requestSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34100,7 +34113,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncSync(method: string, url: string, opts?: {
+    requestSyncSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34142,7 +34155,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncAsync(method: string, url: string, opts?: {
+    requestSyncAsync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34267,7 +34280,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    request(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -34281,7 +34294,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(url: string, opts?: {
+    request(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34323,7 +34336,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(url: string, opts: {
+    request(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34365,7 +34378,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    request(method: string, url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -34378,7 +34391,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(method: string, url: string, opts?: {
+    request(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34421,7 +34434,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(method: string, url: string, opts: {
+    request(method: string, url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34462,7 +34475,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSync(url: string, opts?: {
+    getSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34503,7 +34516,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSyncSync(url: string, opts?: {
+    getSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34544,7 +34557,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSyncAsync(url: string, opts?: {
+    getSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34586,7 +34599,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    get(url: string, opts?: {
+    get(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34628,7 +34641,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    get(url: string, opts: {
+    get(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34669,7 +34682,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    get(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -34682,7 +34695,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSync(url: string, opts?: {
+    postSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34724,7 +34737,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSyncSync(url: string, opts?: {
+    postSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34766,7 +34779,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSyncAsync(url: string, opts?: {
+    postSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34808,7 +34821,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    post(url: string, opts?: {
+    post(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34850,7 +34863,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    post(url: string, opts: {
+    post(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34891,7 +34904,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    post(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -34904,7 +34917,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSync(url: string, opts?: {
+    delSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34946,7 +34959,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSyncSync(url: string, opts?: {
+    delSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -34988,7 +35001,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSyncAsync(url: string, opts?: {
+    delSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35029,7 +35042,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    del(url: string, opts?: {
+    del(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35070,7 +35083,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    del(url: string, opts: {
+    del(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35111,7 +35124,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    del(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -35124,7 +35137,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSync(url: string, opts?: {
+    putSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35166,7 +35179,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSyncSync(url: string, opts?: {
+    putSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35208,7 +35221,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSyncAsync(url: string, opts?: {
+    putSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35249,7 +35262,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    put(url: string, opts?: {
+    put(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35290,7 +35303,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    put(url: string, opts: {
+    put(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35331,7 +35344,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    put(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -35344,7 +35357,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSync(url: string, opts?: {
+    patchSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35386,7 +35399,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSyncSync(url: string, opts?: {
+    patchSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35428,7 +35441,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSyncAsync(url: string, opts?: {
+    patchSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35469,7 +35482,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    patch(url: string, opts?: {
+    patch(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35510,7 +35523,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    patch(url: string, opts: {
+    patch(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35551,7 +35564,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    patch(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -35565,7 +35578,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSync(url: string, opts?: {
+    headSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35608,7 +35621,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSyncSync(url: string, opts?: {
+    headSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35651,7 +35664,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSyncAsync(url: string, opts?: {
+    headSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35693,7 +35706,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    head(url: string, opts?: {
+    head(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35735,7 +35748,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    head(url: string, opts: {
+    head(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35776,7 +35789,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    head(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -35830,7 +35843,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35861,9 +35874,9 @@ declare class Class_HttpClient extends Class_EventEmitter {
         httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts: {
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -35946,7 +35959,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -36029,7 +36042,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -36071,6 +36084,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
 /// <reference path="../interface/HttpRequest.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
 /// <reference path="../interface/HttpResponse.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the HttpClient class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -36685,7 +36699,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSync(url: string, opts?: {
+    requestSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -36727,7 +36741,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncSync(url: string, opts?: {
+    requestSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -36769,7 +36783,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncAsync(url: string, opts?: {
+    requestSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -36811,7 +36825,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSync(method: string, url: string, opts?: {
+    requestSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -36853,7 +36867,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncSync(method: string, url: string, opts?: {
+    requestSyncSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -36895,7 +36909,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    requestSyncAsync(method: string, url: string, opts?: {
+    requestSyncAsync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37020,7 +37034,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    request(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -37034,7 +37048,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(url: string, opts?: {
+    request(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37076,7 +37090,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(url: string, opts: {
+    request(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37118,7 +37132,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    request(method: string, url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -37131,7 +37145,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    request(method: string, url: string, opts?: {
+    request(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37174,7 +37188,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    request(method: string, url: string, opts: {
+    request(method: string, url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37215,7 +37229,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSync(url: string, opts?: {
+    getSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37256,7 +37270,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSyncSync(url: string, opts?: {
+    getSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37297,7 +37311,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    getSyncAsync(url: string, opts?: {
+    getSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37339,7 +37353,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    get(url: string, opts?: {
+    get(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37381,7 +37395,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    get(url: string, opts: {
+    get(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37422,7 +37436,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    get(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -37435,7 +37449,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSync(url: string, opts?: {
+    postSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37477,7 +37491,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSyncSync(url: string, opts?: {
+    postSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37519,7 +37533,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    postSyncAsync(url: string, opts?: {
+    postSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37561,7 +37575,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    post(url: string, opts?: {
+    post(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37603,7 +37617,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    post(url: string, opts: {
+    post(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37644,7 +37658,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    post(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -37657,7 +37671,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSync(url: string, opts?: {
+    delSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37699,7 +37713,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSyncSync(url: string, opts?: {
+    delSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37741,7 +37755,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    delSyncAsync(url: string, opts?: {
+    delSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37782,7 +37796,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    del(url: string, opts?: {
+    del(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37823,7 +37837,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    del(url: string, opts: {
+    del(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37864,7 +37878,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    del(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -37877,7 +37891,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSync(url: string, opts?: {
+    putSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37919,7 +37933,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSyncSync(url: string, opts?: {
+    putSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -37961,7 +37975,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    putSyncAsync(url: string, opts?: {
+    putSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38002,7 +38016,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    put(url: string, opts?: {
+    put(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38043,7 +38057,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    put(url: string, opts: {
+    put(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38084,7 +38098,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    put(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -38097,7 +38111,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSync(url: string, opts?: {
+    patchSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38139,7 +38153,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSyncSync(url: string, opts?: {
+    patchSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38181,7 +38195,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    patchSyncAsync(url: string, opts?: {
+    patchSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38222,7 +38236,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    patch(url: string, opts?: {
+    patch(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38263,7 +38277,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    patch(url: string, opts: {
+    patch(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38304,7 +38318,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    patch(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -38318,7 +38332,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSync(url: string, opts?: {
+    headSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38361,7 +38375,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSyncSync(url: string, opts?: {
+    headSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38404,7 +38418,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response
      *
      */
-    headSyncAsync(url: string, opts?: {
+    headSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38446,7 +38460,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    head(url: string, opts?: {
+    head(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38488,7 +38502,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    head(url: string, opts: {
+    head(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38529,7 +38543,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return an HttpRequest object
      *
      */
-    head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    head(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Sends a request using the Web Fetch standard with an HttpRequest object as the request source and returns an HttpResponse object
@@ -38583,7 +38597,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38666,7 +38680,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -38749,7 +38763,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -41602,6 +41616,7 @@ declare namespace Class_HttpRepeater {
 /// <reference path="../interface/HttpCollection.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
 /// <reference path="../interface/URLSearchParams.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description The HTTP request message: what a server receives and what a client sends
  *
@@ -41787,7 +41802,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      *      @param options the request options; see the detail for the keys that are read
      *
      */
-    constructor(url: string, options?: {
+    constructor(url: string | Class_UrlObject, options?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -42059,6 +42074,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
      */
     flushHeaders(): Class_HttpRequest;
 
+    constructor(input: Class_HttpRequest | Class_HttpRequestPromise | Class_UrlObject | string, options?: FIBJS.HttpRequestOptions);
+
 }
 
 
@@ -42070,6 +42087,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
 /// <reference path="../interface/HttpCollection.d.ts" />
 /// <reference path="../interface/FormData.d.ts" />
 /// <reference path="../interface/URLSearchParams.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the HttpRequest class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -42144,7 +42162,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *      @param options the request options; see the detail for the keys that are read
      *
      */
-    constructor(url: string, options?: {
+    constructor(url: string | Class_UrlObject, options?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -42415,6 +42433,8 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
      *
      */
     flushHeaders(): Class_HttpRequest;
+
+    constructor(input: Class_HttpRequest | Class_HttpRequestPromise | Class_UrlObject | string, options?: FIBJS.HttpRequestOptions);
 
 }
 
@@ -77705,7 +77725,7 @@ declare class Class_UrlObject extends Class_object {
      *      @param base base URL string, UrlObject or components object
      *
      */
-    constructor(url: string, base?: string | Class_UrlObject | FIBJS.GeneralObject);
+    constructor(url: string | Class_UrlObject, base?: string | Class_UrlObject | FIBJS.GeneralObject);
 
     /**
      * @description Parses a URL string and returns a URL object
@@ -82336,7 +82356,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent: \`ev.type\` is "error", \`ev.target\` is
-     *      this WebSocket, \`ev.message\` describes the failure, and the fibjs
+     *      this WebSocket, \`ev.message\` describes the failure, \`ev.error\` is a real
+     *      Error carrying the failure description (with a \`code\` property matching the
+     *      event code), and the fibjs
      *      extension fields remain available: \`ev.code\` is the protocol or transport
      *      error code (1001 going away, 1002 protocol error, 1007 invalid payload,
      *      1009 message too big, for example), \`ev.reason\` describes the failure,
@@ -82369,7 +82391,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
      * @description Queries and binds the error event, equivalent to on("error", func)
      *
      *      The listener receives an ErrorEvent: \`ev.type\` is "error", \`ev.target\` is
-     *      this WebSocket, \`ev.message\` describes the failure, and the fibjs
+     *      this WebSocket, \`ev.message\` describes the failure, \`ev.error\` is a real
+     *      Error carrying the failure description (with a \`code\` property matching the
+     *      event code), and the fibjs
      *      extension fields remain available: \`ev.code\` is the protocol or transport
      *      error code (1001 going away, 1002 protocol error, 1007 invalid payload,
      *      1009 message too big, for example), \`ev.reason\` describes the failure,
@@ -85061,6 +85085,7 @@ declare class Class_WebView extends Class_EventEmitter {
 `,
         "dts/interface/Worker.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description Worker creates a JavaScript child thread and controls it; use it for CPU-bound work that would block the fiber scheduler of the main isolate
  *
@@ -85174,7 +85199,7 @@ declare class Class_Worker extends Class_EventEmitter {
      *      @param opts construction options, supports eval, workerData, file_system and safe_buffer
      *
      */
-    constructor(path: string, opts?: {
+    constructor(path: string | Class_UrlObject, opts?: {
         eval?: boolean;
         workerData?: any;
         file_system?: boolean;
@@ -85535,6 +85560,7 @@ declare class Class_Worker extends Class_EventEmitter {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the Worker class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -85568,7 +85594,7 @@ declare class Class_WorkerPromise extends Class_EventEmitter {
      *      @param opts construction options, supports eval, workerData, file_system and safe_buffer
      *
      */
-    constructor(path: string, opts?: {
+    constructor(path: string | Class_UrlObject, opts?: {
         eval?: boolean;
         workerData?: any;
         file_system?: boolean;
@@ -98260,6 +98286,27 @@ declare module 'child_process' {
         readonly stdout: Class_Stream;
         readonly stderr: Class_Stream;
     }
+
+    /** Node IPC message values accepted by fork() and ChildProcess#send(). */
+    type Serializable = string | object | number | boolean | bigint;
+
+    /** A spawned child whose three standard descriptors are all non-null pipes. */
+    interface ChildProcessWithoutNullStreams extends PipedChildProcess {}
+
+    /**
+     * A spawned child whose stdin/stdout/stderr descriptors are narrowed by
+     * the stdio tuple passed to spawn: null for an ignored/inherited slot and
+     * the stream type for a piped slot.
+     */
+    type ChildProcessByStdio<
+        I extends NodeJS.WritableStream | null = null,
+        O extends NodeJS.ReadableStream | null = null,
+        E extends NodeJS.ReadableStream | null = null
+    > = Omit<Class_ChildProcess, 'stdin' | 'stdout' | 'stderr'> & {
+        readonly stdin: I;
+        readonly stdout: O;
+        readonly stderr: E;
+    };
 
     /**
      * Error delivered to exec/execFile callbacks: a non-zero exit, a signal
@@ -115830,6 +115877,7 @@ declare module 'events' {
 /// <reference path="../interface/Buffer.d.ts" />
 /// <reference path="../interface/SeekableStream.d.ts" />
 /// <reference path="../interface/BufferedStream.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description The fs module provides file system operations: reading and writing files and directories, creating and removing them, changing permissions, querying status, resolving paths and watching files; useful for file management, logging and persisted configuration
  *
@@ -116106,19 +116154,9 @@ declare module 'fs' {
      *      @return true when the file or directory exists
      *
      */
-    function exists(path: string): boolean;
+    function exists(path: string | Class_UrlObject): boolean;
 
-    function exists(path: string, callback: (err: Error | undefined | null, retVal: boolean)=>any): void;
-
-    /**
-     * @description Checks whether the given file or directory exists
-     *
-     *      Returns false instead of throwing when the path does not exist.
-     *      @param path the path to check
-     *      @return true when the file or directory exists
-     *
-     */
-    function existsSync(path: string): boolean;
+    function exists(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: boolean)=>any): void;
 
     /**
      * @description Checks whether the given file or directory exists
@@ -116128,7 +116166,17 @@ declare module 'fs' {
      *      @return true when the file or directory exists
      *
      */
-    function existsAsync(path: string): Promise<boolean>;
+    function existsSync(path: string | Class_UrlObject): boolean;
+
+    /**
+     * @description Checks whether the given file or directory exists
+     *
+     *      Returns false instead of throwing when the path does not exist.
+     *      @param path the path to check
+     *      @return true when the file or directory exists
+     *
+     */
+    function existsAsync(path: string | Class_UrlObject): Promise<boolean>;
 
     /**
      * @description Checks whether the given file exists
@@ -116139,11 +116187,11 @@ declare module 'fs' {
      *      @return true when the file exists
      *
      */
-    function exists(path: string, options: {
+    function exists(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): boolean;
 
-    function exists(path: string, options: {
+    function exists(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }, callback: (err: Error | undefined | null, retVal: boolean)=>any): void;
 
@@ -116156,7 +116204,7 @@ declare module 'fs' {
      *      @return true when the file exists
      *
      */
-    function existsSync(path: string, options: {
+    function existsSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): boolean;
 
@@ -116169,7 +116217,7 @@ declare module 'fs' {
      *      @return true when the file exists
      *
      */
-    function existsAsync(path: string, options: {
+    function existsAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<boolean>;
 
@@ -116181,21 +116229,11 @@ declare module 'fs' {
      *      @param mode the permissions to check, file existence by default
      *
      */
-    function access(path: string, mode?: number): void;
+    function access(path: string | Class_UrlObject, mode?: number): void;
 
-    function access(path: string, callback: (err: Error | undefined | null)=>any): void;
+    function access(path: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
-    function access(path: string, mode: number, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Checks the permissions of the current user on the given file
-     *
-     *      mode specifies the permissions to check, a combination of F_OK, R_OK, W_OK and X_OK from fs.constants, F_OK (file existence) by default. A failed check throws an exception.
-     *      @param path the path to check
-     *      @param mode the permissions to check, file existence by default
-     *
-     */
-    function accessSync(path: string, mode?: number): void;
+    function access(path: string | Class_UrlObject, mode: number, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Checks the permissions of the current user on the given file
@@ -116205,7 +116243,17 @@ declare module 'fs' {
      *      @param mode the permissions to check, file existence by default
      *
      */
-    function accessAsync(path: string, mode?: number): Promise<void>;
+    function accessSync(path: string | Class_UrlObject, mode?: number): void;
+
+    /**
+     * @description Checks the permissions of the current user on the given file
+     *
+     *      mode specifies the permissions to check, a combination of F_OK, R_OK, W_OK and X_OK from fs.constants, F_OK (file existence) by default. A failed check throws an exception.
+     *      @param path the path to check
+     *      @param mode the permissions to check, file existence by default
+     *
+     */
+    function accessAsync(path: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Creates a hard link; not supported on Windows
@@ -116216,20 +116264,9 @@ declare module 'fs' {
      *      @param newPath the file to create
      *
      */
-    function link(oldPath: string, newPath: string): void;
+    function link(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): void;
 
-    function link(oldPath: string, newPath: string, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Creates a hard link; not supported on Windows
-     *
-     *      oldPath and newPath then refer to the same file content and share one inode, so removing
-     *      one name does not remove the other. Throws EEXIST when newPath already exists.
-     *      @param oldPath the source file
-     *      @param newPath the file to create
-     *
-     */
-    function linkSync(oldPath: string, newPath: string): void;
+    function link(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Creates a hard link; not supported on Windows
@@ -116240,7 +116277,18 @@ declare module 'fs' {
      *      @param newPath the file to create
      *
      */
-    function linkAsync(oldPath: string, newPath: string): Promise<void>;
+    function linkSync(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): void;
+
+    /**
+     * @description Creates a hard link; not supported on Windows
+     *
+     *      oldPath and newPath then refer to the same file content and share one inode, so removing
+     *      one name does not remove the other. Throws EEXIST when newPath already exists.
+     *      @param oldPath the source file
+     *      @param newPath the file to create
+     *
+     */
+    function linkAsync(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Removes the given file
@@ -116249,18 +116297,9 @@ declare module 'fs' {
      *      @param path the path to remove
      *
      */
-    function unlink(path: string): void;
+    function unlink(path: string | Class_UrlObject): void;
 
-    function unlink(path: string, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Removes the given file
-     *
-     *      Throws when the file does not exist. When the path points to a directory the behavior is platform dependent; use rmdir or rm to remove directories.
-     *      @param path the path to remove
-     *
-     */
-    function unlinkSync(path: string): void;
+    function unlink(path: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Removes the given file
@@ -116269,7 +116308,16 @@ declare module 'fs' {
      *      @param path the path to remove
      *
      */
-    function unlinkAsync(path: string): Promise<void>;
+    function unlinkSync(path: string | Class_UrlObject): void;
+
+    /**
+     * @description Removes the given file
+     *
+     *      Throws when the file does not exist. When the path points to a directory the behavior is platform dependent; use rmdir or rm to remove directories.
+     *      @param path the path to remove
+     *
+     */
+    function unlinkAsync(path: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Creates a directory
@@ -116291,33 +116339,11 @@ declare module 'fs' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdir(path: string, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
+    function mkdir(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
 
-    function mkdir(path: string, callback: (err: Error | undefined | null, retVal: string | undefined)=>any): void;
+    function mkdir(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: string | undefined)=>any): void;
 
-    function mkdir(path: string, mode: string | number | FIBJS.MkdirOptions, callback: (err: Error | undefined | null, retVal: string | undefined)=>any): void;
-
-    /**
-     * @description Creates a directory
-     *
-     *      mode specifies the directory permissions and is ignored on Windows; an existing directory throws, unless the recursive option is used to create parent directories. A string mode is an octal number (such as '755' or '0755'); an invalid mode throws.
-     *
-     *      The options object may contain:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          recursive: false, // specify whether parent directories should be created. Default: false
-     *          mode: 0777 // the file mode, a number or an octal string. Default: 0777
-     *      })
-     *      \`\`\`
-     *
-     *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
-     *      @param path the directory to create
-     *      @param mode the file mode or the creation options
-     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
-     *
-     */
-    function mkdirSync(path: string, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
+    function mkdir(path: string | Class_UrlObject, mode: string | number | FIBJS.MkdirOptions, callback: (err: Error | undefined | null, retVal: string | undefined)=>any): void;
 
     /**
      * @description Creates a directory
@@ -116339,7 +116365,29 @@ declare module 'fs' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirAsync(path: string, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
+    function mkdirSync(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
+
+    /**
+     * @description Creates a directory
+     *
+     *      mode specifies the directory permissions and is ignored on Windows; an existing directory throws, unless the recursive option is used to create parent directories. A string mode is an octal number (such as '755' or '0755'); an invalid mode throws.
+     *
+     *      The options object may contain:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          recursive: false, // specify whether parent directories should be created. Default: false
+     *          mode: 0777 // the file mode, a number or an octal string. Default: 0777
+     *      })
+     *      \`\`\`
+     *
+     *      When recursive is true, the path of the first created directory is returned; when the directory already exists, undefined is returned.
+     *      @param path the directory to create
+     *      @param mode the file mode or the creation options
+     *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
+     *
+     */
+    function mkdirAsync(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
 
     /**
      * @description Creates a unique temporary directory
@@ -116423,13 +116471,13 @@ declare module 'fs' {
      *      @param opt the removal options
      *
      */
-    function rmdir(path: string, opt?: {
+    function rmdir(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): void;
 
-    function rmdir(path: string, callback: (err: Error | undefined | null)=>any): void;
+    function rmdir(path: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
-    function rmdir(path: string, opt: {
+    function rmdir(path: string | Class_UrlObject, opt: {
         recursive?: boolean;
     }, callback: (err: Error | undefined | null)=>any): void;
 
@@ -116447,7 +116495,7 @@ declare module 'fs' {
      *      @param opt the removal options
      *
      */
-    function rmdirSync(path: string, opt?: {
+    function rmdirSync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): void;
 
@@ -116465,7 +116513,7 @@ declare module 'fs' {
      *      @param opt the removal options
      *
      */
-    function rmdirAsync(path: string, opt?: {
+    function rmdirAsync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): Promise<void>;
 
@@ -116486,14 +116534,14 @@ declare module 'fs' {
      *      @param opt the removal options
      *
      */
-    function rm(path: string, opt?: {
+    function rm(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): void;
 
-    function rm(path: string, callback: (err: Error | undefined | null)=>any): void;
+    function rm(path: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
-    function rm(path: string, opt: {
+    function rm(path: string | Class_UrlObject, opt: {
         recursive?: boolean;
         force?: boolean;
     }, callback: (err: Error | undefined | null)=>any): void;
@@ -116515,7 +116563,7 @@ declare module 'fs' {
      *      @param opt the removal options
      *
      */
-    function rmSync(path: string, opt?: {
+    function rmSync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): void;
@@ -116537,7 +116585,7 @@ declare module 'fs' {
      *      @param opt the removal options
      *
      */
-    function rmAsync(path: string, opt?: {
+    function rmAsync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): Promise<void>;
@@ -116550,19 +116598,9 @@ declare module 'fs' {
      *      @param to the new file name
      *
      */
-    function rename(from: string, to: string): void;
+    function rename(from: string | Class_UrlObject, to: string | Class_UrlObject): void;
 
-    function rename(from: string, to: string, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Renames a file
-     *
-     *      Throws when the file does not exist or the target already exists.
-     *      @param from the file to rename
-     *      @param to the new file name
-     *
-     */
-    function renameSync(from: string, to: string): void;
+    function rename(from: string | Class_UrlObject, to: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Renames a file
@@ -116572,7 +116610,17 @@ declare module 'fs' {
      *      @param to the new file name
      *
      */
-    function renameAsync(from: string, to: string): Promise<void>;
+    function renameSync(from: string | Class_UrlObject, to: string | Class_UrlObject): void;
+
+    /**
+     * @description Renames a file
+     *
+     *      Throws when the file does not exist or the target already exists.
+     *      @param from the file to rename
+     *      @param to the new file name
+     *
+     */
+    function renameAsync(from: string | Class_UrlObject, to: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Copies src to dest. By default dest is overwritten when it already exists.
@@ -116587,26 +116635,11 @@ declare module 'fs' {
      *      @param mode the modifiers of the copy operation, 0 by default
      *
      */
-    function copyFile(from: string, to: string, mode?: number): void;
+    function copyFile(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): void;
 
-    function copyFile(from: string, to: string, callback: (err: Error | undefined | null)=>any): void;
+    function copyFile(from: string | Class_UrlObject, to: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
-    function copyFile(from: string, to: string, mode: number, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Copies src to dest. By default dest is overwritten when it already exists.
-     *
-     *      mode is an optional integer specifying the copy behavior. A mask can be built by bitwise-or of two or more values (for example fs.constants.COPYFILE_EXCL | fs.constants.COPYFILE_FICLONE).
-     *      - fs.constants.COPYFILE_EXCL - the copy fails when dest already exists.
-     *      - fs.constants.COPYFILE_FICLONE - the copy tries to create a copy-on-write link. When the platform does not support copy-on-write, the fallback copy mechanism is used.
-     *      - fs.constants.COPYFILE_FICLONE_FORCE - the copy tries to create a copy-on-write link. When the platform does not support copy-on-write, the copy fails.
-     *
-     *      @param from the source file name
-     *      @param to the target file name
-     *      @param mode the modifiers of the copy operation, 0 by default
-     *
-     */
-    function copyFileSync(from: string, to: string, mode?: number): void;
+    function copyFile(from: string | Class_UrlObject, to: string | Class_UrlObject, mode: number, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Copies src to dest. By default dest is overwritten when it already exists.
@@ -116621,7 +116654,22 @@ declare module 'fs' {
      *      @param mode the modifiers of the copy operation, 0 by default
      *
      */
-    function copyFileAsync(from: string, to: string, mode?: number): Promise<void>;
+    function copyFileSync(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): void;
+
+    /**
+     * @description Copies src to dest. By default dest is overwritten when it already exists.
+     *
+     *      mode is an optional integer specifying the copy behavior. A mask can be built by bitwise-or of two or more values (for example fs.constants.COPYFILE_EXCL | fs.constants.COPYFILE_FICLONE).
+     *      - fs.constants.COPYFILE_EXCL - the copy fails when dest already exists.
+     *      - fs.constants.COPYFILE_FICLONE - the copy tries to create a copy-on-write link. When the platform does not support copy-on-write, the fallback copy mechanism is used.
+     *      - fs.constants.COPYFILE_FICLONE_FORCE - the copy tries to create a copy-on-write link. When the platform does not support copy-on-write, the copy fails.
+     *
+     *      @param from the source file name
+     *      @param to the target file name
+     *      @param mode the modifiers of the copy operation, 0 by default
+     *
+     */
+    function copyFileAsync(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Copies src to dest asynchronously, including subdirectories and files.
@@ -116646,16 +116694,16 @@ declare module 'fs' {
      *      @param opts the copy options
      *
      */
-    function cp(src: string, dest: string, opts?: {
+    function cp(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
         mode?: number;
     }): void;
 
-    function cp(src: string, dest: string, callback: (err: Error | undefined | null)=>any): void;
+    function cp(src: string | Class_UrlObject, dest: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
-    function cp(src: string, dest: string, opts: {
+    function cp(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -116685,7 +116733,7 @@ declare module 'fs' {
      *      @param opts the copy options
      *
      */
-    function cpSync(src: string, dest: string, opts?: {
+    function cpSync(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -116715,7 +116763,7 @@ declare module 'fs' {
      *      @param opts the copy options
      *
      */
-    function cpAsync(src: string, dest: string, opts?: {
+    function cpAsync(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -116730,19 +116778,9 @@ declare module 'fs' {
      *      @param mode the access permissions
      *
      */
-    function chmod(path: string, mode: string | number): void;
+    function chmod(path: string | Class_UrlObject, mode: string | number): void;
 
-    function chmod(path: string, mode: string | number, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Sets the access permissions of the given file; not supported on Windows
-     *
-     *      mode may be a number or an octal string (such as '755' or '0755').
-     *      @param path the file to operate on, a string is encoded as utf8
-     *      @param mode the access permissions
-     *
-     */
-    function chmodSync(path: string, mode: string | number): void;
+    function chmod(path: string | Class_UrlObject, mode: string | number, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Sets the access permissions of the given file; not supported on Windows
@@ -116752,7 +116790,17 @@ declare module 'fs' {
      *      @param mode the access permissions
      *
      */
-    function chmodAsync(path: string, mode: string | number): Promise<void>;
+    function chmodSync(path: string | Class_UrlObject, mode: string | number): void;
+
+    /**
+     * @description Sets the access permissions of the given file; not supported on Windows
+     *
+     *      mode may be a number or an octal string (such as '755' or '0755').
+     *      @param path the file to operate on, a string is encoded as utf8
+     *      @param mode the access permissions
+     *
+     */
+    function chmodAsync(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -116762,19 +116810,9 @@ declare module 'fs' {
      *      @param mode the access permissions
      *
      */
-    function lchmod(path: string, mode: string | number): void;
+    function lchmod(path: string | Class_UrlObject, mode: string | number): void;
 
-    function lchmod(path: string, mode: string | number, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
-     *
-     *      mode may be a number or an octal string (such as '755' or '0755').
-     *      @param path the file to operate on, a string is encoded as utf8
-     *      @param mode the access permissions
-     *
-     */
-    function lchmodSync(path: string, mode: string | number): void;
+    function lchmod(path: string | Class_UrlObject, mode: string | number, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -116784,7 +116822,17 @@ declare module 'fs' {
      *      @param mode the access permissions
      *
      */
-    function lchmodAsync(path: string, mode: string | number): Promise<void>;
+    function lchmodSync(path: string | Class_UrlObject, mode: string | number): void;
+
+    /**
+     * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
+     *
+     *      mode may be a number or an octal string (such as '755' or '0755').
+     *      @param path the file to operate on, a string is encoded as utf8
+     *      @param mode the access permissions
+     *
+     */
+    function lchmodAsync(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -116796,21 +116844,9 @@ declare module 'fs' {
      *      @param gid the group id of the owner
      *
      */
-    function chown(path: string, uid: number, gid: number): void;
+    function chown(path: string | Class_UrlObject, uid: number, gid: number): void;
 
-    function chown(path: string, uid: number, gid: number, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Sets the owner of the given file; not supported on Windows
-     *
-     *      Both uid and gid are required; pass -1 to keep the current value of one of them. Changing
-     *      the owner usually requires elevated privileges.
-     *      @param path the file to set
-     *      @param uid the user id of the owner
-     *      @param gid the group id of the owner
-     *
-     */
-    function chownSync(path: string, uid: number, gid: number): void;
+    function chown(path: string | Class_UrlObject, uid: number, gid: number, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -116822,7 +116858,19 @@ declare module 'fs' {
      *      @param gid the group id of the owner
      *
      */
-    function chownAsync(path: string, uid: number, gid: number): Promise<void>;
+    function chownSync(path: string | Class_UrlObject, uid: number, gid: number): void;
+
+    /**
+     * @description Sets the owner of the given file; not supported on Windows
+     *
+     *      Both uid and gid are required; pass -1 to keep the current value of one of them. Changing
+     *      the owner usually requires elevated privileges.
+     *      @param path the file to set
+     *      @param uid the user id of the owner
+     *      @param gid the group id of the owner
+     *
+     */
+    function chownAsync(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
@@ -116834,21 +116882,9 @@ declare module 'fs' {
      *      @param gid the group id of the owner
      *
      */
-    function lchown(path: string, uid: number, gid: number): void;
+    function lchown(path: string | Class_UrlObject, uid: number, gid: number): void;
 
-    function lchown(path: string, uid: number, gid: number, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
-     *
-     *      Identical to chown except that when path is a symbolic link the link itself is modified;
-     *      pass -1 for uid or gid to keep that value unchanged.
-     *      @param path the file to set
-     *      @param uid the user id of the owner
-     *      @param gid the group id of the owner
-     *
-     */
-    function lchownSync(path: string, uid: number, gid: number): void;
+    function lchown(path: string | Class_UrlObject, uid: number, gid: number, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
@@ -116860,7 +116896,19 @@ declare module 'fs' {
      *      @param gid the group id of the owner
      *
      */
-    function lchownAsync(path: string, uid: number, gid: number): Promise<void>;
+    function lchownSync(path: string | Class_UrlObject, uid: number, gid: number): void;
+
+    /**
+     * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
+     *
+     *      Identical to chown except that when path is a symbolic link the link itself is modified;
+     *      pass -1 for uid or gid to keep that value unchanged.
+     *      @param path the file to set
+     *      @param uid the user id of the owner
+     *      @param gid the group id of the owner
+     *
+     */
+    function lchownAsync(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the given file
@@ -116872,21 +116920,9 @@ declare module 'fs' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimes(path: string, atime: number | Date | string, mtime: number | Date | string): void;
+    function utimes(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): void;
 
-    function utimes(path: string, atime: number | Date | string, mtime: number | Date | string, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Changes the access and modification time of the given file
-     *
-     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
-     *      numeric string of seconds.
-     *      @param path the file to set
-     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
-     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
-     *
-     */
-    function utimesSync(path: string, atime: number | Date | string, mtime: number | Date | string): void;
+    function utimes(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Changes the access and modification time of the given file
@@ -116898,7 +116934,19 @@ declare module 'fs' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimesAsync(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function utimesSync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): void;
+
+    /**
+     * @description Changes the access and modification time of the given file
+     *
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
+     *      @param path the file to set
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
+     *
+     */
+    function utimesAsync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
@@ -116910,21 +116958,9 @@ declare module 'fs' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimes(path: string, atime: number | Date | string, mtime: number | Date | string): void;
+    function lutimes(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): void;
 
-    function lutimes(path: string, atime: number | Date | string, mtime: number | Date | string, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Changes the access and modification time of the symbolic link itself, without following it
-     *
-     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
-     *      numeric string of seconds.
-     *      @param path the symbolic link to set
-     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
-     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
-     *
-     */
-    function lutimesSync(path: string, atime: number | Date | string, mtime: number | Date | string): void;
+    function lutimes(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
@@ -116936,7 +116972,19 @@ declare module 'fs' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimesAsync(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function lutimesSync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): void;
+
+    /**
+     * @description Changes the access and modification time of the symbolic link itself, without following it
+     *
+     *      The time arguments may be a Date object, a number of seconds since the Unix epoch, or a
+     *      numeric string of seconds.
+     *      @param path the symbolic link to set
+     *      @param atime the last access time: a Date object, a number of seconds, or a numeric string
+     *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
+     *
+     */
+    function lutimesAsync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Queries the basic information of the given file
@@ -116976,49 +117024,9 @@ declare module 'fs' {
      *              the path does not exist
      *
      */
-    function stat(path: string): Class_Stat;
+    function stat(path: string | Class_UrlObject): Class_Stat;
 
-    function stat(path: string, callback: (err: Error | undefined | null, retVal: Class_Stat)=>any): void;
-
-    /**
-     * @description Queries the basic information of the given file
-     *
-     *      Follows symbolic links: when path is a link the returned Stat object describes its target,
-     *      use lstat to describe the link itself.
-     *
-     *      The options overload accepts:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          // throw when the path does not exist; false returns undefined instead. Default: true
-     *          "throwIfNoEntry": true
-     *      })
-     *      \`\`\`
-     *
-     *      \`throwIfNoEntry\` only takes effect for synchronous (no callback)
-     *      calls; the asynchronous form always throws.
-     *
-     *      Example — inspect a text file created in a temporary directory:
-     *      \`\`\`JavaScript
-     *      const fs = require('fs');
-     *      const os = require('os');
-     *      const path = require('path');
-     *
-     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-stat-'));
-     *      const file = path.join(dir, 'data.txt');
-     *      fs.writeFile(file, 'hello');
-     *
-     *      const st = fs.stat(file);
-     *      console.log(st.name, st.size, st.isFile()); // data.txt 5 true
-     *
-     *      fs.rmSync(dir, { recursive: true, force: true });
-     *      \`\`\`
-     *      @param path the file to query
-     *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and
-     *              the path does not exist
-     *
-     */
-    function statSync(path: string): Class_Stat;
+    function stat(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_Stat)=>any): void;
 
     /**
      * @description Queries the basic information of the given file
@@ -117058,7 +117066,47 @@ declare module 'fs' {
      *              the path does not exist
      *
      */
-    function statAsync(path: string): Promise<Class_Stat>;
+    function statSync(path: string | Class_UrlObject): Class_Stat;
+
+    /**
+     * @description Queries the basic information of the given file
+     *
+     *      Follows symbolic links: when path is a link the returned Stat object describes its target,
+     *      use lstat to describe the link itself.
+     *
+     *      The options overload accepts:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          // throw when the path does not exist; false returns undefined instead. Default: true
+     *          "throwIfNoEntry": true
+     *      })
+     *      \`\`\`
+     *
+     *      \`throwIfNoEntry\` only takes effect for synchronous (no callback)
+     *      calls; the asynchronous form always throws.
+     *
+     *      Example — inspect a text file created in a temporary directory:
+     *      \`\`\`JavaScript
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-stat-'));
+     *      const file = path.join(dir, 'data.txt');
+     *      fs.writeFile(file, 'hello');
+     *
+     *      const st = fs.stat(file);
+     *      console.log(st.name, st.size, st.isFile()); // data.txt 5 true
+     *
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *      @param path the file to query
+     *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and
+     *              the path does not exist
+     *
+     */
+    function statAsync(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file
@@ -117070,11 +117118,11 @@ declare module 'fs' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function stat(path: string, options: {
+    function stat(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Class_Stat;
 
-    function stat(path: string, options: {
+    function stat(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }, callback: (err: Error | undefined | null, retVal: Class_Stat)=>any): void;
 
@@ -117088,7 +117136,7 @@ declare module 'fs' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function statSync(path: string, options: {
+    function statSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Class_Stat;
 
@@ -117102,7 +117150,7 @@ declare module 'fs' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function statAsync(path: string, options: {
+    function statAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -117128,33 +117176,9 @@ declare module 'fs' {
      *              the path does not exist
      *
      */
-    function lstat(path: string): Class_Stat;
+    function lstat(path: string | Class_UrlObject): Class_Stat;
 
-    function lstat(path: string, callback: (err: Error | undefined | null, retVal: Class_Stat)=>any): void;
-
-    /**
-     * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
-     *
-     *      The described entry is the link itself: isSymbolicLink() returns true and
-     *      isFile()/isDirectory() report the link, not its target.
-     *
-     *      The options overload accepts:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          // throw when the path does not exist; false returns undefined instead. Default: true
-     *          "throwIfNoEntry": true
-     *      })
-     *      \`\`\`
-     *
-     *      \`throwIfNoEntry\` only takes effect for synchronous (no callback)
-     *      calls; the asynchronous form always throws.
-     *      @param path the file to query
-     *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and
-     *              the path does not exist
-     *
-     */
-    function lstatSync(path: string): Class_Stat;
+    function lstat(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_Stat)=>any): void;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -117178,7 +117202,31 @@ declare module 'fs' {
      *              the path does not exist
      *
      */
-    function lstatAsync(path: string): Promise<Class_Stat>;
+    function lstatSync(path: string | Class_UrlObject): Class_Stat;
+
+    /**
+     * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
+     *
+     *      The described entry is the link itself: isSymbolicLink() returns true and
+     *      isFile()/isDirectory() report the link, not its target.
+     *
+     *      The options overload accepts:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          // throw when the path does not exist; false returns undefined instead. Default: true
+     *          "throwIfNoEntry": true
+     *      })
+     *      \`\`\`
+     *
+     *      \`throwIfNoEntry\` only takes effect for synchronous (no callback)
+     *      calls; the asynchronous form always throws.
+     *      @param path the file to query
+     *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and
+     *              the path does not exist
+     *
+     */
+    function lstatAsync(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -117190,11 +117238,11 @@ declare module 'fs' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function lstat(path: string, options: {
+    function lstat(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Class_Stat;
 
-    function lstat(path: string, options: {
+    function lstat(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }, callback: (err: Error | undefined | null, retVal: Class_Stat)=>any): void;
 
@@ -117208,7 +117256,7 @@ declare module 'fs' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function lstatSync(path: string, options: {
+    function lstatSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Class_Stat;
 
@@ -117222,7 +117270,7 @@ declare module 'fs' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function lstatAsync(path: string, options: {
+    function lstatAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -117313,19 +117361,19 @@ declare module 'fs' {
     /**
      *  no options: the target is decoded
      */
-    function readlink(path: string): string;
+    function readlink(path: string | Class_UrlObject): string;
 
-    function readlink(path: string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
-
-    /**
-     *  no options: the target is decoded
-     */
-    function readlinkSync(path: string): string;
+    function readlink(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: string)=>any): void;
 
     /**
      *  no options: the target is decoded
      */
-    function readlinkAsync(path: string): Promise<string>;
+    function readlinkSync(path: string | Class_UrlObject): string;
+
+    /**
+     *  no options: the target is decoded
+     */
+    function readlinkAsync(path: string | Class_UrlObject): Promise<string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -117345,29 +117393,9 @@ declare module 'fs' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlink(path: string): Class_Buffer | string;
+    function readlink(path: string | Class_UrlObject): Class_Buffer | string;
 
-    function readlink(path: string, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
-
-    /**
-     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
-     *
-     *      The target is returned as stored in the link and may be relative or point to a nonexistent
-     *      path; the link itself must exist.
-     *
-     *      The options overload accepts either an encoding string or:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
-     *          "encoding": "utf8"
-     *      })
-     *      \`\`\`
-     *      @param path the symbolic link to read
-     *      @return the file name the symbolic link points to
-     *
-     */
-    function readlinkSync(path: string): Class_Buffer | string;
+    function readlink(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -117387,49 +117415,69 @@ declare module 'fs' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkAsync(path: string): Promise<Class_Buffer | string>;
+    function readlinkSync(path: string | Class_UrlObject): Class_Buffer | string;
+
+    /**
+     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
+     *
+     *      The target is returned as stored in the link and may be relative or point to a nonexistent
+     *      path; the link itself must exist.
+     *
+     *      The options overload accepts either an encoding string or:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
+     *          "encoding": "utf8"
+     *      })
+     *      \`\`\`
+     *      @param path the symbolic link to read
+     *      @return the file name the symbolic link points to
+     *
+     */
+    function readlinkAsync(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function readlink(path: string, options: "buffer"): Class_Buffer;
+    function readlink(path: string | Class_UrlObject, options: "buffer"): Class_Buffer;
 
-    function readlink(path: string, options: "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     *  'buffer' returns the raw bytes, as a string or in the record form
-     */
-    function readlinkSync(path: string, options: "buffer"): Class_Buffer;
+    function readlink(path: string | Class_UrlObject, options: "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function readlinkAsync(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function readlinkSync(path: string | Class_UrlObject, options: "buffer"): Class_Buffer;
 
-    function readlink(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+    /**
+     *  'buffer' returns the raw bytes, as a string or in the record form
+     */
+    function readlinkAsync(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
-    function readlink(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function readlink(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
 
-    function readlinkSync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+    function readlink(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function readlinkAsync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+    function readlinkSync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+
+    function readlinkAsync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the target
      */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): string;
+    function readlink(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): string;
 
-    function readlink(path: string, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
-
-    /**
-     *  any other encoding decodes the target
-     */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): string;
+    function readlink(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
 
     /**
      *  any other encoding decodes the target
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function readlinkSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): string;
+
+    /**
+     *  any other encoding decodes the target
+     */
+    function readlinkAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -117441,21 +117489,9 @@ declare module 'fs' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+    function readlink(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
 
-    function readlink(path: string, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
-
-    /**
-     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
-     *
-     *      The encoding is described on the first overload; it may be passed as a string or in an
-     *      options object, and 'buffer' returns a Buffer.
-     *      @param path the symbolic link to read
-     *      @param options the read options or the encoding of the returned value
-     *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
-     *
-     */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+    function readlink(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -117467,24 +117503,36 @@ declare module 'fs' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function readlinkSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+
+    /**
+     * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
+     *
+     *      The encoding is described on the first overload; it may be passed as a string or in an
+     *      options object, and 'buffer' returns a Buffer.
+     *      @param path the symbolic link to read
+     *      @param options the read options or the encoding of the returned value
+     *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
+     *
+     */
+    function readlinkAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      *  no options: the path is decoded
      */
-    function realpath(path: string): string;
+    function realpath(path: string | Class_UrlObject): string;
 
-    function realpath(path: string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
-
-    /**
-     *  no options: the path is decoded
-     */
-    function realpathSync(path: string): string;
+    function realpath(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: string)=>any): void;
 
     /**
      *  no options: the path is decoded
      */
-    function realpathAsync(path: string): Promise<string>;
+    function realpathSync(path: string | Class_UrlObject): string;
+
+    /**
+     *  no options: the path is decoded
+     */
+    function realpathAsync(path: string | Class_UrlObject): Promise<string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -117504,29 +117552,9 @@ declare module 'fs' {
      *      @return the resolved absolute path
      *
      */
-    function realpath(path: string): Class_Buffer | string;
+    function realpath(path: string | Class_UrlObject): Class_Buffer | string;
 
-    function realpath(path: string, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
-
-    /**
-     * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
-     *
-     *      Unfolds \`.\` and \`..\` segments and resolves every symbolic link; throws ENOENT
-     *      when the path does not exist.
-     *
-     *      The options overload accepts either an encoding string or:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
-     *          "encoding": "utf8"
-     *      })
-     *      \`\`\`
-     *      @param path the path to read
-     *      @return the resolved absolute path
-     *
-     */
-    function realpathSync(path: string): Class_Buffer | string;
+    function realpath(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -117546,49 +117574,69 @@ declare module 'fs' {
      *      @return the resolved absolute path
      *
      */
-    function realpathAsync(path: string): Promise<Class_Buffer | string>;
+    function realpathSync(path: string | Class_UrlObject): Class_Buffer | string;
+
+    /**
+     * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
+     *
+     *      Unfolds \`.\` and \`..\` segments and resolves every symbolic link; throws ENOENT
+     *      when the path does not exist.
+     *
+     *      The options overload accepts either an encoding string or:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          // the returned value encoding; 'buffer' returns a Buffer. Default: utf8
+     *          "encoding": "utf8"
+     *      })
+     *      \`\`\`
+     *      @param path the path to read
+     *      @return the resolved absolute path
+     *
+     */
+    function realpathAsync(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function realpath(path: string, options: "buffer"): Class_Buffer;
+    function realpath(path: string | Class_UrlObject, options: "buffer"): Class_Buffer;
 
-    function realpath(path: string, options: "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     *  'buffer' returns the raw bytes, as a string or in the record form
-     */
-    function realpathSync(path: string, options: "buffer"): Class_Buffer;
+    function realpath(path: string | Class_UrlObject, options: "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function realpathAsync(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function realpathSync(path: string | Class_UrlObject, options: "buffer"): Class_Buffer;
 
-    function realpath(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+    /**
+     *  'buffer' returns the raw bytes, as a string or in the record form
+     */
+    function realpathAsync(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
-    function realpath(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function realpath(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
 
-    function realpathSync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+    function realpath(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function realpathAsync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+    function realpathSync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+
+    function realpathAsync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the path
      */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): string;
+    function realpath(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): string;
 
-    function realpath(path: string, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
-
-    /**
-     *  any other encoding decodes the path
-     */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): string;
+    function realpath(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
 
     /**
      *  any other encoding decodes the path
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function realpathSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): string;
+
+    /**
+     *  any other encoding decodes the path
+     */
+    function realpathAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -117600,21 +117648,9 @@ declare module 'fs' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+    function realpath(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
 
-    function realpath(path: string, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
-
-    /**
-     * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
-     *
-     *      The encoding is described on the first overload; it may be passed as a string or in an
-     *      options object, and 'buffer' returns a Buffer.
-     *      @param path the path to read
-     *      @param options the read options or the encoding of the returned value
-     *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
-     *
-     */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+    function realpath(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -117626,7 +117662,19 @@ declare module 'fs' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function realpathSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+
+    /**
+     * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
+     *
+     *      The encoding is described on the first overload; it may be passed as a string or in an
+     *      options object, and 'buffer' returns a Buffer.
+     *      @param path the path to read
+     *      @param options the read options or the encoding of the returned value
+     *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
+     *
+     */
+    function realpathAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Creates a symbolic link
@@ -117639,24 +117687,11 @@ declare module 'fs' {
      *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
      *
      */
-    function symlink(target: string, linkpath: string, type?: string): void;
+    function symlink(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): void;
 
-    function symlink(target: string, linkpath: string, callback: (err: Error | undefined | null)=>any): void;
+    function symlink(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, callback: (err: Error | undefined | null)=>any): void;
 
-    function symlink(target: string, linkpath: string, type: string, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Creates a symbolic link
-     *
-     *      On POSIX systems the link stores target as given and type is ignored; a relative target is
-     *      interpreted relative to the directory of linkpath. On Windows type selects 'file', 'dir' or
-     *      'junction', and a junction target must be absolute. Throws EEXIST when linkpath exists.
-     *      @param target the target, which may be a file, a directory or a nonexistent path
-     *      @param linkpath the symbolic link to create
-     *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
-     *
-     */
-    function symlinkSync(target: string, linkpath: string, type?: string): void;
+    function symlink(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type: string, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Creates a symbolic link
@@ -117669,7 +117704,20 @@ declare module 'fs' {
      *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
      *
      */
-    function symlinkAsync(target: string, linkpath: string, type?: string): Promise<void>;
+    function symlinkSync(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): void;
+
+    /**
+     * @description Creates a symbolic link
+     *
+     *      On POSIX systems the link stores target as given and type is ignored; a relative target is
+     *      interpreted relative to the directory of linkpath. On Windows type selects 'file', 'dir' or
+     *      'junction', and a junction target must be absolute. Throws EEXIST when linkpath exists.
+     *      @param target the target, which may be a file, a directory or a nonexistent path
+     *      @param linkpath the symbolic link to create
+     *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
+     *
+     */
+    function symlinkAsync(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): Promise<void>;
 
     /**
      * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\\0', otherwise the exceeding content is lost
@@ -117679,19 +117727,9 @@ declare module 'fs' {
      *      @param len the new size of the file
      *
      */
-    function truncate(path: string, len: number): void;
+    function truncate(path: string | Class_UrlObject, len: number): void;
 
-    function truncate(path: string, len: number, callback: (err: Error | undefined | null)=>any): void;
-
-    /**
-     * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\\0', otherwise the exceeding content is lost
-     *
-     *      The file must exist and be writable; this is the path-based counterpart of ftruncate.
-     *      @param path the path of the file to change
-     *      @param len the new size of the file
-     *
-     */
-    function truncateSync(path: string, len: number): void;
+    function truncate(path: string | Class_UrlObject, len: number, callback: (err: Error | undefined | null)=>any): void;
 
     /**
      * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\\0', otherwise the exceeding content is lost
@@ -117701,7 +117739,17 @@ declare module 'fs' {
      *      @param len the new size of the file
      *
      */
-    function truncateAsync(path: string, len: number): Promise<void>;
+    function truncateSync(path: string | Class_UrlObject, len: number): void;
+
+    /**
+     * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\\0', otherwise the exceeding content is lost
+     *
+     *      The file must exist and be writable; this is the path-based counterpart of ftruncate.
+     *      @param path the path of the file to change
+     *      @param len the new size of the file
+     *
+     */
+    function truncateAsync(path: string | Class_UrlObject, len: number): Promise<void>;
 
     /**
      * @description Reads the content of a file by its file descriptor
@@ -117988,7 +118036,7 @@ declare module 'fs' {
      *      @return the file system information object
      *
      */
-    function statfs(path: string): {
+    function statfs(path: string | Class_UrlObject): {
         type: number;
         bsize: number;
         blocks: number;
@@ -117998,7 +118046,7 @@ declare module 'fs' {
         ffree: number;
     };
 
-    function statfs(path: string, callback: (err: Error | undefined | null, type: number, bsize: number, blocks: number, bfree: number, bavail: number, files: number, ffree: number)=>any): void;
+    function statfs(path: string | Class_UrlObject, callback: (err: Error | undefined | null, type: number, bsize: number, blocks: number, bfree: number, bavail: number, files: number, ffree: number)=>any): void;
 
     /**
      * @description Queries the information of the file system
@@ -118008,7 +118056,7 @@ declare module 'fs' {
      *      @return the file system information object
      *
      */
-    function statfsSync(path: string): {
+    function statfsSync(path: string | Class_UrlObject): {
         type: number;
         bsize: number;
         blocks: number;
@@ -118026,7 +118074,7 @@ declare module 'fs' {
      *      @return the file system information object
      *
      */
-    function statfsAsync(path: string): Promise<{
+    function statfsAsync(path: string | Class_UrlObject): Promise<{
         type: number;
         bsize: number;
         blocks: number;
@@ -118045,20 +118093,9 @@ declare module 'fs' {
      *      @return the array of directory entry names
      *
      */
-    function readdir(path: string): string[];
+    function readdir(path: string | Class_UrlObject): string[];
 
-    function readdir(path: string, callback: (err: Error | undefined | null, retVal: string[])=>any): void;
-
-    /**
-     * @description Reads the entries of the given directory
-     *
-     *      Returns an array of file names under the directory, without the content of subdirectories.
-     *      The overload with opts can list subdirectories recursively and return DirEntry objects.
-     *      @param path the directory to query
-     *      @return the array of directory entry names
-     *
-     */
-    function readdirSync(path: string): string[];
+    function readdir(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: string[])=>any): void;
 
     /**
      * @description Reads the entries of the given directory
@@ -118069,7 +118106,18 @@ declare module 'fs' {
      *      @return the array of directory entry names
      *
      */
-    function readdirAsync(path: string): Promise<string[]>;
+    function readdirSync(path: string | Class_UrlObject): string[];
+
+    /**
+     * @description Reads the entries of the given directory
+     *
+     *      Returns an array of file names under the directory, without the content of subdirectories.
+     *      The overload with opts can list subdirectories recursively and return DirEntry objects.
+     *      @param path the directory to query
+     *      @return the array of directory entry names
+     *
+     */
+    function readdirAsync(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      * @description Opens a directory for iteration
@@ -118079,19 +118127,9 @@ declare module 'fs' {
      *      @return the directory iteration object
      *
      */
-    function opendir(path: string): Class_Dir;
+    function opendir(path: string | Class_UrlObject): Class_Dir;
 
-    function opendir(path: string, callback: (err: Error | undefined | null, retVal: Class_Dir)=>any): void;
-
-    /**
-     * @description Opens a directory for iteration
-     *
-     *      Returns a Dir object; entries can be read one by one with read/readSync, or iterated with for await...of.
-     *      @param path the directory to iterate
-     *      @return the directory iteration object
-     *
-     */
-    function opendirSync(path: string): Class_Dir;
+    function opendir(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_Dir)=>any): void;
 
     /**
      * @description Opens a directory for iteration
@@ -118101,72 +118139,82 @@ declare module 'fs' {
      *      @return the directory iteration object
      *
      */
-    function opendirAsync(path: string): Promise<Class_DirPromise>;
+    function opendirSync(path: string | Class_UrlObject): Class_Dir;
+
+    /**
+     * @description Opens a directory for iteration
+     *
+     *      Returns a Dir object; entries can be read one by one with read/readSync, or iterated with for await...of.
+     *      @param path the directory to iterate
+     *      @return the directory iteration object
+     *
+     */
+    function opendirAsync(path: string | Class_UrlObject): Promise<Class_DirPromise>;
 
     /**
      *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
+    function readdir(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
 
-    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }, callback: (err: Error | undefined | null, retVal: Class_DirEntry[])=>any): void;
-
-    /**
-     *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
-     */
-    function readdirSync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
+    function readdir(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }, callback: (err: Error | undefined | null, retVal: Class_DirEntry[])=>any): void;
 
     /**
      *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdirAsync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+    function readdirSync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
 
-    function readdir(path: string, opts: "buffer"): Class_Buffer[];
+    /**
+     *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
+     */
+    function readdirAsync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
 
-    function readdir(path: string, opts: "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer[])=>any): void;
+    function readdir(path: string | Class_UrlObject, opts: "buffer"): Class_Buffer[];
 
-    function readdirSync(path: string, opts: "buffer"): Class_Buffer[];
+    function readdir(path: string | Class_UrlObject, opts: "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer[])=>any): void;
 
-    function readdirAsync(path: string, opts: "buffer"): Promise<Class_Buffer[]>;
+    function readdirSync(path: string | Class_UrlObject, opts: "buffer"): Class_Buffer[];
 
-    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
+    function readdirAsync(path: string | Class_UrlObject, opts: "buffer"): Promise<Class_Buffer[]>;
 
-    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer[])=>any): void;
+    function readdir(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
 
-    function readdirSync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
+    function readdir(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer[])=>any): void;
 
-    function readdirAsync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
+    function readdirSync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
+
+    function readdirAsync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdir(path: string, opts: FIBJS.ReaddirOptions | string): string[];
+    function readdir(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): string[];
 
-    function readdir(path: string, opts: FIBJS.ReaddirOptions | string, callback: (err: Error | undefined | null, retVal: string[])=>any): void;
-
-    /**
-     *  any other encoding returns names
-     */
-    function readdirSync(path: string, opts: FIBJS.ReaddirOptions | string): string[];
+    function readdir(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string, callback: (err: Error | undefined | null, retVal: string[])=>any): void;
 
     /**
      *  any other encoding returns names
      */
-    function readdirAsync(path: string, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
+    function readdirSync(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): string[];
 
     /**
      *  any other encoding returns names
      */
-    function readdir(path: string): string[];
+    function readdirAsync(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirSync(path: string): string[];
+    function readdir(path: string | Class_UrlObject): string[];
 
     /**
      *  any other encoding returns names
      */
-    function readdirAsync(path: string): Promise<string[]>;
+    function readdirSync(path: string | Class_UrlObject): string[];
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdirAsync(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -118211,56 +118259,11 @@ declare module 'fs' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdir(path: string, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
+    function readdir(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
 
-    function readdir(path: string, callback: (err: Error | undefined | null, retVal: Class_DirEntry[] | Class_Buffer[] | string[])=>any): void;
+    function readdir(path: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_DirEntry[] | Class_Buffer[] | string[])=>any): void;
 
-    function readdir(path: string, opts: FIBJS.ReaddirOptions | string, callback: (err: Error | undefined | null, retVal: Class_DirEntry[] | Class_Buffer[] | string[])=>any): void;
-
-    /**
-     * @description Reads the entries of the given directory
-     *
-     *      The opts parameter supports the following options, or a string is used as the encoding of the file names directly:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "recursive": false, // whether the content of subdirectories is listed too. Default: false
-     *          "withFileTypes": false, // specify whether to return DirEntry objects. Default: false
-     *          // the encoding of the file names; 'buffer' returns Buffer objects. Default: utf8
-     *          "encoding": "utf8"
-     *      })
-     *      \`\`\`
-     *
-     *      When withFileTypes is true an array of DirEntry objects is returned, otherwise an array of
-     *      file names. A string encoding is equivalent to passing it in the options; 'buffer' returns
-     *      an array of Buffer objects, but it cannot be combined with
-     *      withFileTypes (an error is thrown).
-     *      With recursive set to true the entries of subdirectories are included as paths relative to
-     *      the queried directory.
-     *
-     *      Example — list a directory with names and with types:
-     *      \`\`\`JavaScript
-     *      const fs = require('fs');
-     *      const os = require('os');
-     *      const path = require('path');
-     *
-     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-readdir-'));
-     *      fs.writeFile(path.join(dir, 'a.txt'), 'a');
-     *      fs.mkdir(path.join(dir, 'sub'));
-     *
-     *      fs.readdir(dir).forEach((name) => console.log(name));
-     *      fs.readdir(dir, { withFileTypes: true }).forEach((entry) => {
-     *          console.log(entry.name, entry.isDirectory());
-     *      });
-     *
-     *      fs.rmSync(dir, { recursive: true, force: true });
-     *      \`\`\`
-     *      @param path the directory to query
-     *      @param opts the options or the encoding of the returned file names
-     *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
-     *
-     */
-    function readdirSync(path: string, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
+    function readdir(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string, callback: (err: Error | undefined | null, retVal: Class_DirEntry[] | Class_Buffer[] | string[])=>any): void;
 
     /**
      * @description Reads the entries of the given directory
@@ -118305,7 +118308,52 @@ declare module 'fs' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirAsync(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
+    function readdirSync(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
+
+    /**
+     * @description Reads the entries of the given directory
+     *
+     *      The opts parameter supports the following options, or a string is used as the encoding of the file names directly:
+     *      \`\`\`JavaScript
+     *      // fragment: options
+     *      ({
+     *          "recursive": false, // whether the content of subdirectories is listed too. Default: false
+     *          "withFileTypes": false, // specify whether to return DirEntry objects. Default: false
+     *          // the encoding of the file names; 'buffer' returns Buffer objects. Default: utf8
+     *          "encoding": "utf8"
+     *      })
+     *      \`\`\`
+     *
+     *      When withFileTypes is true an array of DirEntry objects is returned, otherwise an array of
+     *      file names. A string encoding is equivalent to passing it in the options; 'buffer' returns
+     *      an array of Buffer objects, but it cannot be combined with
+     *      withFileTypes (an error is thrown).
+     *      With recursive set to true the entries of subdirectories are included as paths relative to
+     *      the queried directory.
+     *
+     *      Example — list a directory with names and with types:
+     *      \`\`\`JavaScript
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-readdir-'));
+     *      fs.writeFile(path.join(dir, 'a.txt'), 'a');
+     *      fs.mkdir(path.join(dir, 'sub'));
+     *
+     *      fs.readdir(dir).forEach((name) => console.log(name));
+     *      fs.readdir(dir, { withFileTypes: true }).forEach((entry) => {
+     *          console.log(entry.name, entry.isDirectory());
+     *      });
+     *
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *      @param path the directory to query
+     *      @param opts the options or the encoding of the returned file names
+     *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
+     *
+     */
+    function readdirAsync(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -118701,15 +118749,15 @@ declare module 'fs' {
      *      @return the file stream object
      *
      */
-    function createReadStream(fname: string, options?: {
+    function createReadStream(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
     }): Class_SeekableStream;
 
-    function createReadStream(fname: string, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
+    function createReadStream(fname: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
 
-    function createReadStream(fname: string, options: {
+    function createReadStream(fname: string | Class_UrlObject, options: {
         flags?: string;
         start?: number;
         end?: number;
@@ -118734,7 +118782,7 @@ declare module 'fs' {
      *      @return the file stream object
      *
      */
-    function createReadStreamSync(fname: string, options?: {
+    function createReadStreamSync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
@@ -118759,7 +118807,7 @@ declare module 'fs' {
      *      @return the file stream object
      *
      */
-    function createReadStreamAsync(fname: string, options?: {
+    function createReadStreamAsync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
@@ -118784,14 +118832,14 @@ declare module 'fs' {
      *      @return the file stream object
      *
      */
-    function createWriteStream(fname: string, options?: {
+    function createWriteStream(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Class_SeekableStream;
 
-    function createWriteStream(fname: string, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
+    function createWriteStream(fname: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
 
-    function createWriteStream(fname: string, options: {
+    function createWriteStream(fname: string | Class_UrlObject, options: {
         flags?: string;
         start?: number;
     }, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
@@ -118815,7 +118863,7 @@ declare module 'fs' {
      *      @return the file stream object
      *
      */
-    function createWriteStreamSync(fname: string, options?: {
+    function createWriteStreamSync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Class_SeekableStream;
@@ -118839,7 +118887,7 @@ declare module 'fs' {
      *      @return the file stream object
      *
      */
-    function createWriteStreamAsync(fname: string, options?: {
+    function createWriteStreamAsync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Promise<Class_SeekableStreamPromise>;
@@ -118863,32 +118911,11 @@ declare module 'fs' {
      *      @return the opened file object
      *
      */
-    function openFile(fname: string, flags?: string | number): Class_SeekableStream;
+    function openFile(fname: string | Class_UrlObject, flags?: string | number): Class_SeekableStream;
 
-    function openFile(fname: string, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
+    function openFile(fname: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
 
-    function openFile(fname: string, flags: string | number, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
-
-    /**
-     * @description Opens a file for reading, writing, or both
-     *
-     *      The flags parameter supports integer fs.constants flags (a combination of values such as fs.constants.O_WRONLY | fs.constants.O_CREAT), or one of the following strings:
-     *      - 'r' read only; throws when the file does not exist.
-     *      - 'r+' read and write; throws when the file does not exist.
-     *      - 'w' write only; the file is created when missing and truncated when existing.
-     *      - 'w+' read and write; the file is created when missing.
-     *      - 'a' write only, appending; the file is created when missing.
-     *      - 'a+' read and write, appending; the file is created when missing.
-     *
-     *      The returned file stream supports positioning operations such as seek, tell and rewind.
-     *
-     *      flags may be the integer fs.constants flags, or a string; "r" (read only) is the default.
-     *      @param fname the file name
-     *      @param flags the open mode
-     *      @return the opened file object
-     *
-     */
-    function openFileSync(fname: string, flags?: string | number): Class_SeekableStream;
+    function openFile(fname: string | Class_UrlObject, flags: string | number, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
 
     /**
      * @description Opens a file for reading, writing, or both
@@ -118909,7 +118936,28 @@ declare module 'fs' {
      *      @return the opened file object
      *
      */
-    function openFileAsync(fname: string, flags?: string | number): Promise<Class_SeekableStreamPromise>;
+    function openFileSync(fname: string | Class_UrlObject, flags?: string | number): Class_SeekableStream;
+
+    /**
+     * @description Opens a file for reading, writing, or both
+     *
+     *      The flags parameter supports integer fs.constants flags (a combination of values such as fs.constants.O_WRONLY | fs.constants.O_CREAT), or one of the following strings:
+     *      - 'r' read only; throws when the file does not exist.
+     *      - 'r+' read and write; throws when the file does not exist.
+     *      - 'w' write only; the file is created when missing and truncated when existing.
+     *      - 'w+' read and write; the file is created when missing.
+     *      - 'a' write only, appending; the file is created when missing.
+     *      - 'a+' read and write, appending; the file is created when missing.
+     *
+     *      The returned file stream supports positioning operations such as seek, tell and rewind.
+     *
+     *      flags may be the integer fs.constants flags, or a string; "r" (read only) is the default.
+     *      @param fname the file name
+     *      @param flags the open mode
+     *      @return the opened file object
+     *
+     */
+    function openFileAsync(fname: string | Class_UrlObject, flags?: string | number): Promise<Class_SeekableStreamPromise>;
 
     /**
      * @description Opens a file descriptor, using integer fs.constants flags
@@ -118924,26 +118972,11 @@ declare module 'fs' {
      *      @return the opened file descriptor
      *
      */
-    function open(fname: string, flags: number, mode?: number): Class_FileHandle;
+    function open(fname: string | Class_UrlObject, flags: number, mode?: number): Class_FileHandle;
 
-    function open(fname: string, flags: number, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
+    function open(fname: string | Class_UrlObject, flags: number, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
 
-    function open(fname: string, flags: number, mode: number, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
-
-    /**
-     * @description Opens a file descriptor, using integer fs.constants flags
-     *
-     *      The same operation is available with a string-flags form taking an octal string mode and a
-     *      string-flags form taking a numeric mode defaulting to 0666. \`open\` returns a FileHandle that
-     *      wraps the descriptor; use read, write, fstat and close on it. The
-     *      FileHandle is not a Stream, use createReadStream/createWriteStream for streams.
-     *      @param fname the file name
-     *      @param flags integer flags, a combination of fs.constants values (such as fs.constants.O_WRONLY | fs.constants.O_CREAT)
-     *      @param mode the file mode when the file is created, 0666 by default
-     *      @return the opened file descriptor
-     *
-     */
-    function openSync(fname: string, flags: number, mode?: number): Class_FileHandle;
+    function open(fname: string | Class_UrlObject, flags: number, mode: number, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
 
     /**
      * @description Opens a file descriptor, using integer fs.constants flags
@@ -118958,7 +118991,22 @@ declare module 'fs' {
      *      @return the opened file descriptor
      *
      */
-    function openAsync(fname: string, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
+    function openSync(fname: string | Class_UrlObject, flags: number, mode?: number): Class_FileHandle;
+
+    /**
+     * @description Opens a file descriptor, using integer fs.constants flags
+     *
+     *      The same operation is available with a string-flags form taking an octal string mode and a
+     *      string-flags form taking a numeric mode defaulting to 0666. \`open\` returns a FileHandle that
+     *      wraps the descriptor; use read, write, fstat and close on it. The
+     *      FileHandle is not a Stream, use createReadStream/createWriteStream for streams.
+     *      @param fname the file name
+     *      @param flags integer flags, a combination of fs.constants values (such as fs.constants.O_WRONLY | fs.constants.O_CREAT)
+     *      @param mode the file mode when the file is created, 0666 by default
+     *      @return the opened file descriptor
+     *
+     */
+    function openAsync(fname: string | Class_UrlObject, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file
@@ -118970,21 +119018,9 @@ declare module 'fs' {
      *      @return the file handle object
      *
      */
-    function open(fname: string, flags: string, mode: string | number): Class_FileHandle;
+    function open(fname: string | Class_UrlObject, flags: string, mode: string | number): Class_FileHandle;
 
-    function open(fname: string, flags: string, mode: string | number, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
-
-    /**
-     * @description Opens a file
-     *
-     *      mode may be a number or an octal string (such as '600' or '0600'); an invalid mode throws.
-     *      @param fname the file name
-     *      @param flags the open mode
-     *      @param mode the file permissions, a number or an octal string
-     *      @return the file handle object
-     *
-     */
-    function openSync(fname: string, flags: string, mode: string | number): Class_FileHandle;
+    function open(fname: string | Class_UrlObject, flags: string, mode: string | number, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
 
     /**
      * @description Opens a file
@@ -118996,7 +119032,19 @@ declare module 'fs' {
      *      @return the file handle object
      *
      */
-    function openAsync(fname: string, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
+    function openSync(fname: string | Class_UrlObject, flags: string, mode: string | number): Class_FileHandle;
+
+    /**
+     * @description Opens a file
+     *
+     *      mode may be a number or an octal string (such as '600' or '0600'); an invalid mode throws.
+     *      @param fname the file name
+     *      @param flags the open mode
+     *      @param mode the file permissions, a number or an octal string
+     *      @return the file handle object
+     *
+     */
+    function openAsync(fname: string | Class_UrlObject, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file descriptor
@@ -119016,33 +119064,13 @@ declare module 'fs' {
      *      @return the opened file descriptor
      *
      */
-    function open(fname: string, flags?: string, mode?: number): Class_FileHandle;
+    function open(fname: string | Class_UrlObject, flags?: string, mode?: number): Class_FileHandle;
 
-    function open(fname: string, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
+    function open(fname: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
 
-    function open(fname: string, flags: string, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
+    function open(fname: string | Class_UrlObject, flags: string, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
 
-    function open(fname: string, flags: string, mode: number, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
-
-    /**
-     * @description Opens a file descriptor
-     *
-     *      The flags parameter supports:
-     *      - 'r' read only; throws when the file does not exist.
-     *      - 'r+' read and write; throws when the file does not exist.
-     *      - 'w' write only; the file is created when missing and truncated when existing.
-     *      - 'w+' read and write; the file is created when missing.
-     *      - 'a' write only, appending; the file is created when missing.
-     *      - 'a+' read and write, appending; the file is created when missing.
-     *
-     *      The returned FileHandle object works with the descriptor functions fs.read, fs.write, fs.fstat and so on.
-     *      @param fname the file name
-     *      @param flags the open mode, "r" (read only) by default
-     *      @param mode the file mode when the file is created, 0666 by default
-     *      @return the opened file descriptor
-     *
-     */
-    function openSync(fname: string, flags?: string, mode?: number): Class_FileHandle;
+    function open(fname: string | Class_UrlObject, flags: string, mode: number, callback: (err: Error | undefined | null, retVal: Class_FileHandle)=>any): void;
 
     /**
      * @description Opens a file descriptor
@@ -119062,7 +119090,27 @@ declare module 'fs' {
      *      @return the opened file descriptor
      *
      */
-    function openAsync(fname: string, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
+    function openSync(fname: string | Class_UrlObject, flags?: string, mode?: number): Class_FileHandle;
+
+    /**
+     * @description Opens a file descriptor
+     *
+     *      The flags parameter supports:
+     *      - 'r' read only; throws when the file does not exist.
+     *      - 'r+' read and write; throws when the file does not exist.
+     *      - 'w' write only; the file is created when missing and truncated when existing.
+     *      - 'w+' read and write; the file is created when missing.
+     *      - 'a' write only, appending; the file is created when missing.
+     *      - 'a+' read and write, appending; the file is created when missing.
+     *
+     *      The returned FileHandle object works with the descriptor functions fs.read, fs.write, fs.fstat and so on.
+     *      @param fname the file name
+     *      @param flags the open mode, "r" (read only) by default
+     *      @param mode the file mode when the file is created, 0666 by default
+     *      @return the opened file descriptor
+     *
+     */
+    function openAsync(fname: string | Class_UrlObject, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Closes the file descriptor
@@ -119110,30 +119158,11 @@ declare module 'fs' {
      *      @return the opened file object
      *
      */
-    function openTextStream(fname: string, flags?: string): Class_BufferedStream;
+    function openTextStream(fname: string | Class_UrlObject, flags?: string): Class_BufferedStream;
 
-    function openTextStream(fname: string, callback: (err: Error | undefined | null, retVal: Class_BufferedStream)=>any): void;
+    function openTextStream(fname: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_BufferedStream)=>any): void;
 
-    function openTextStream(fname: string, flags: string, callback: (err: Error | undefined | null, retVal: Class_BufferedStream)=>any): void;
-
-    /**
-     * @description Opens a text file for reading, writing, or both
-     *
-     *      The flags parameter supports:
-     *      - 'r' read only; throws when the file does not exist.
-     *      - 'r+' read and write; throws when the file does not exist.
-     *      - 'w' write only; the file is created when missing and truncated when existing.
-     *      - 'w+' read and write; the file is created when missing.
-     *      - 'a' write only, appending; the file is created when missing.
-     *      - 'a+' read and write, appending; the file is created when missing.
-     *
-     *      The returned BufferedStream reads and writes text line by line; the line ending can be set through the EOL property.
-     *      @param fname the file name
-     *      @param flags the open mode, "r" (read only) by default
-     *      @return the opened file object
-     *
-     */
-    function openTextStreamSync(fname: string, flags?: string): Class_BufferedStream;
+    function openTextStream(fname: string | Class_UrlObject, flags: string, callback: (err: Error | undefined | null, retVal: Class_BufferedStream)=>any): void;
 
     /**
      * @description Opens a text file for reading, writing, or both
@@ -119152,7 +119181,26 @@ declare module 'fs' {
      *      @return the opened file object
      *
      */
-    function openTextStreamAsync(fname: string, flags?: string): Promise<Class_BufferedStreamPromise>;
+    function openTextStreamSync(fname: string | Class_UrlObject, flags?: string): Class_BufferedStream;
+
+    /**
+     * @description Opens a text file for reading, writing, or both
+     *
+     *      The flags parameter supports:
+     *      - 'r' read only; throws when the file does not exist.
+     *      - 'r+' read and write; throws when the file does not exist.
+     *      - 'w' write only; the file is created when missing and truncated when existing.
+     *      - 'w+' read and write; the file is created when missing.
+     *      - 'a' write only, appending; the file is created when missing.
+     *      - 'a+' read and write, appending; the file is created when missing.
+     *
+     *      The returned BufferedStream reads and writes text line by line; the line ending can be set through the EOL property.
+     *      @param fname the file name
+     *      @param flags the open mode, "r" (read only) by default
+     *      @return the opened file object
+     *
+     */
+    function openTextStreamAsync(fname: string | Class_UrlObject, flags?: string): Promise<Class_BufferedStreamPromise>;
 
     /**
      * @description Opens a text file and reads its content
@@ -119162,19 +119210,9 @@ declare module 'fs' {
      *      @return the text content of the file
      *
      */
-    function readTextFile(fname: string): string;
+    function readTextFile(fname: string | Class_UrlObject): string;
 
-    function readTextFile(fname: string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
-
-    /**
-     * @description Opens a text file and reads its content
-     *
-     *      The content is decoded as utf-8 and returned.
-     *      @param fname the file name
-     *      @return the text content of the file
-     *
-     */
-    function readTextFileSync(fname: string): string;
+    function readTextFile(fname: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: string)=>any): void;
 
     /**
      * @description Opens a text file and reads its content
@@ -119184,34 +119222,44 @@ declare module 'fs' {
      *      @return the text content of the file
      *
      */
-    function readTextFileAsync(fname: string): Promise<string>;
+    function readTextFileSync(fname: string | Class_UrlObject): string;
+
+    /**
+     * @description Opens a text file and reads its content
+     *
+     *      The content is decoded as utf-8 and returned.
+     *      @param fname the file name
+     *      @return the text content of the file
+     *
+     */
+    function readTextFileAsync(fname: string | Class_UrlObject): Promise<string>;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     *  no encoding, an empty label or the 'buffer' label: the raw bytes
-     */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+
+    /**
+     *  no encoding, an empty label or the 'buffer' label: the raw bytes
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the content
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): string;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }, callback: (err: Error | undefined | null, retVal: string)=>any): void;
@@ -119219,7 +119267,7 @@ declare module 'fs' {
     /**
      *  any other encoding decodes the content
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): string;
@@ -119227,7 +119275,7 @@ declare module 'fs' {
     /**
      *  any other encoding decodes the content
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): Promise<string>;
@@ -119235,17 +119283,17 @@ declare module 'fs' {
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Class_Buffer;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Class_Buffer;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Class_Buffer;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Class_Buffer;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Promise<Class_Buffer>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Promise<Class_Buffer>;
 
     /**
      * @description Reads the whole content of a file, by its file descriptor or by its name
@@ -119287,14 +119335,14 @@ declare module 'fs' {
      *      @return the file content
      *
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Class_Buffer | string;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
@@ -119339,7 +119387,7 @@ declare module 'fs' {
      *      @return the file content
      *
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Class_Buffer | string;
@@ -119384,7 +119432,7 @@ declare module 'fs' {
      *      @return the file content
      *
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Promise<Class_Buffer | string>;
@@ -119392,38 +119440,38 @@ declare module 'fs' {
     /**
      *  an empty or 'buffer' label returns the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Class_Buffer;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Class_Buffer;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: "" | "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
-
-    /**
-     *  an empty or 'buffer' label returns the raw bytes
-     */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Class_Buffer;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: "" | "buffer", callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
 
     /**
      *  an empty or 'buffer' label returns the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Promise<Class_Buffer>;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Class_Buffer;
+
+    /**
+     *  an empty or 'buffer' label returns the raw bytes
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Promise<Class_Buffer>;
 
     /**
      *  any other label decodes the content
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): string;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): string;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
-
-    /**
-     *  any other label decodes the content
-     */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): string;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string, callback: (err: Error | undefined | null, retVal: string)=>any): void;
 
     /**
      *  any other label decodes the content
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): Promise<string>;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): string;
+
+    /**
+     *  any other label decodes the content
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): Promise<string>;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -119434,22 +119482,11 @@ declare module 'fs' {
      *      @return the file content
      *
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Class_Buffer | string;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Class_Buffer | string;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
 
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
-
-    /**
-     * @description Reads a file and decodes it with an encoding label
-     *
-     *      The string form is the encoding; an empty label returns a Buffer.
-     *      @param fname the file name or descriptor
-     *      @param options the encoding label
-     *      @return the file content
-     *
-     */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Class_Buffer | string;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string, callback: (err: Error | undefined | null, retVal: Class_Buffer | string)=>any): void;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -119460,7 +119497,18 @@ declare module 'fs' {
      *      @return the file content
      *
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<Class_Buffer | string>;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Class_Buffer | string;
+
+    /**
+     * @description Reads a file and decodes it with an encoding label
+     *
+     *      The string form is the encoding; an empty label returns a Buffer.
+     *      @param fname the file name or descriptor
+     *      @param options the encoding label
+     *      @return the file content
+     *
+     */
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Opens a file and reads a set of text lines into an array; the line ending follows the EOL property: "\\n" on posix and "\\r\\n" on windows by default
@@ -119471,7 +119519,7 @@ declare module 'fs' {
      *      @return the array of text lines read; an empty array when the file is empty or has no readable data
      *
      */
-    function readLines(fname: string, maxlines?: number): string[];
+    function readLines(fname: string | Class_UrlObject, maxlines?: number): string[];
 
     /**
      * @description Writes content into a file by its file descriptor
@@ -119589,20 +119637,9 @@ declare module 'fs' {
      *      @return the number of bytes actually written
      *
      */
-    function writeTextFile(fname: string, txt: string): number;
+    function writeTextFile(fname: string | Class_UrlObject, txt: string): number;
 
-    function writeTextFile(fname: string, txt: string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
-
-    /**
-     * @description Creates a text file and writes content into it
-     *
-     *      The file is opened for overwriting; existing content is truncated.
-     *      @param fname the file name
-     *      @param txt the string to write
-     *      @return the number of bytes actually written
-     *
-     */
-    function writeTextFileSync(fname: string, txt: string): number;
+    function writeTextFile(fname: string | Class_UrlObject, txt: string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
     /**
      * @description Creates a text file and writes content into it
@@ -119613,7 +119650,18 @@ declare module 'fs' {
      *      @return the number of bytes actually written
      *
      */
-    function writeTextFileAsync(fname: string, txt: string): Promise<number>;
+    function writeTextFileSync(fname: string | Class_UrlObject, txt: string): number;
+
+    /**
+     * @description Creates a text file and writes content into it
+     *
+     *      The file is opened for overwriting; existing content is truncated.
+     *      @param fname the file name
+     *      @param txt the string to write
+     *      @return the number of bytes actually written
+     *
+     */
+    function writeTextFileAsync(fname: string | Class_UrlObject, txt: string): Promise<number>;
 
     /**
      * @description Writes content into a file, by its file descriptor or by its name
@@ -119654,15 +119702,15 @@ declare module 'fs' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
     }): number;
 
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt: {
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -119707,7 +119755,7 @@ declare module 'fs' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -119752,7 +119800,7 @@ declare module 'fs' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -119769,24 +119817,11 @@ declare module 'fs' {
      *      @return the number of bytes written
      *
      */
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): number;
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): number;
 
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt: string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
-
-    /**
-     * @description Writes a file with string data encoded by a label
-     *
-     *      The string form is the encoding used for string data; the open flag is 'w'
-     *      and the mode is 0o666.
-     *      @param fname the file name or descriptor
-     *      @param data the data to write
-     *      @param opt the encoding label
-     *      @return the number of bytes written
-     *
-     */
-    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): number;
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt: string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
     /**
      * @description Writes a file with string data encoded by a label
@@ -119799,7 +119834,20 @@ declare module 'fs' {
      *      @return the number of bytes written
      *
      */
-    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
+    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): number;
+
+    /**
+     * @description Writes a file with string data encoded by a label
+     *
+     *      The string form is the encoding used for string data; the open flag is 'w'
+     *      and the mode is 0o666.
+     *      @param fname the file name or descriptor
+     *      @param data the data to write
+     *      @param opt the encoding label
+     *      @return the number of bytes written
+     *
+     */
+    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
 
     /**
      * @description Appends content to a file, by its file descriptor or by its name
@@ -119822,15 +119870,15 @@ declare module 'fs' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
     }): number;
 
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -119857,7 +119905,7 @@ declare module 'fs' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -119884,7 +119932,7 @@ declare module 'fs' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -119901,24 +119949,11 @@ declare module 'fs' {
      *      @return the number of bytes appended
      *
      */
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): number;
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): number;
 
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
-
-    /**
-     * @description Appends to a file with string data encoded by a label
-     *
-     *      The string form is the encoding used for string data; the open flag is 'a'
-     *      and the mode is 0o666.
-     *      @param fname the file name or descriptor
-     *      @param data the data to append
-     *      @param options the encoding label
-     *      @return the number of bytes appended
-     *
-     */
-    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): number;
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options: string, callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
     /**
      * @description Appends to a file with string data encoded by a label
@@ -119931,7 +119966,20 @@ declare module 'fs' {
      *      @return the number of bytes appended
      *
      */
-    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
+    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): number;
+
+    /**
+     * @description Appends to a file with string data encoded by a label
+     *
+     *      The string form is the encoding used for string data; the open flag is 'a'
+     *      and the mode is 0o666.
+     *      @param fname the file name or descriptor
+     *      @param data the data to append
+     *      @param options the encoding label
+     *      @return the number of bytes appended
+     *
+     */
+    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
 
     /**
      * @description Sets a zip virtual file mapping
@@ -119943,7 +119991,7 @@ declare module 'fs' {
      *      @param data the zip data to map
      *
      */
-    function setZipFS(fname: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): void;
+    function setZipFS(fname: string | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): void;
 
     /**
      * @description Clears zip virtual file mappings
@@ -119953,7 +120001,7 @@ declare module 'fs' {
      *      @param fname the mapping path, all caches are cleared by default
      *
      */
-    function clearZipFS(fname?: string): void;
+    function clearZipFS(fname?: string | Class_UrlObject): void;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -119996,7 +120044,7 @@ declare module 'fs' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string): Class_FSWatcher;
+    function watch(fname: string | Class_UrlObject): Class_FSWatcher;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -120008,7 +120056,7 @@ declare module 'fs' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, callback: (eventType: string, filename: string | Class_Buffer)=>void): Class_FSWatcher;
+    function watch(fname: string | Class_UrlObject, callback: (eventType: string, filename: string | Class_Buffer)=>void): Class_FSWatcher;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -120019,7 +120067,7 @@ declare module 'fs' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, options: {
+    function watch(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         recursive?: boolean;
         encoding?: string;
@@ -120043,7 +120091,7 @@ declare module 'fs' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, options: {
+    function watch(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         recursive?: boolean;
         encoding?: string;
@@ -120069,7 +120117,7 @@ declare module 'fs' {
      *      @return the StatsWatcher object
      *
      */
-    function watchFile(fname: string, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): Class_StatsWatcher;
+    function watchFile(fname: string | Class_UrlObject, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): Class_StatsWatcher;
 
     /**
      * @description Watches a file and returns the corresponding StatsWatcher object
@@ -120082,7 +120130,7 @@ declare module 'fs' {
      *      @return the StatsWatcher object
      *
      */
-    function watchFile(fname: string, options: {
+    function watchFile(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         bigint?: boolean;
         interval?: number;
@@ -120095,7 +120143,7 @@ declare module 'fs' {
      *      @param fname the file to watch
      *
      */
-    function unwatchFile(fname: string): void;
+    function unwatchFile(fname: string | Class_UrlObject): void;
 
     /**
      * @description Removes the \`callback\` handler from the watch event handlers of the StatsWatcher watching fname
@@ -120105,7 +120153,7 @@ declare module 'fs' {
      *      @param callback the handler to remove
      *
      */
-    function unwatchFile(fname: string, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): void;
+    function unwatchFile(fname: string | Class_UrlObject, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): void;
 
 }
 
@@ -120122,6 +120170,7 @@ declare module 'fs' {
 /// <reference path="../interface/Buffer.d.ts" />
 /// <reference path="../interface/SeekableStream.d.ts" />
 /// <reference path="../interface/BufferedStream.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the fs module: async members return a Promise as their primary form.
  */
@@ -120290,7 +120339,7 @@ declare module 'fs/promises' {
      *      @return true when the file or directory exists
      *
      */
-    function exists(path: string): Promise<boolean>;
+    function exists(path: string | Class_UrlObject): Promise<boolean>;
 
     /**
      * @description Checks whether the given file or directory exists
@@ -120300,7 +120349,7 @@ declare module 'fs/promises' {
      *      @return true when the file or directory exists
      *
      */
-    function existsSync(path: string): boolean;
+    function existsSync(path: string | Class_UrlObject): boolean;
 
     /**
      * @description Checks whether the given file or directory exists
@@ -120310,7 +120359,7 @@ declare module 'fs/promises' {
      *      @return true when the file or directory exists
      *
      */
-    function existsAsync(path: string): Promise<boolean>;
+    function existsAsync(path: string | Class_UrlObject): Promise<boolean>;
 
     /**
      * @description Checks whether the given file exists
@@ -120321,7 +120370,7 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function exists(path: string, options: {
+    function exists(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<boolean>;
 
@@ -120334,7 +120383,7 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function existsSync(path: string, options: {
+    function existsSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): boolean;
 
@@ -120347,7 +120396,7 @@ declare module 'fs/promises' {
      *      @return true when the file exists
      *
      */
-    function existsAsync(path: string, options: {
+    function existsAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<boolean>;
 
@@ -120359,7 +120408,7 @@ declare module 'fs/promises' {
      *      @param mode the permissions to check, file existence by default
      *
      */
-    function access(path: string, mode?: number): Promise<void>;
+    function access(path: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Checks the permissions of the current user on the given file
@@ -120369,7 +120418,7 @@ declare module 'fs/promises' {
      *      @param mode the permissions to check, file existence by default
      *
      */
-    function accessSync(path: string, mode?: number): void;
+    function accessSync(path: string | Class_UrlObject, mode?: number): void;
 
     /**
      * @description Checks the permissions of the current user on the given file
@@ -120379,7 +120428,7 @@ declare module 'fs/promises' {
      *      @param mode the permissions to check, file existence by default
      *
      */
-    function accessAsync(path: string, mode?: number): Promise<void>;
+    function accessAsync(path: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Creates a hard link; not supported on Windows
@@ -120390,7 +120439,7 @@ declare module 'fs/promises' {
      *      @param newPath the file to create
      *
      */
-    function link(oldPath: string, newPath: string): Promise<void>;
+    function link(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Creates a hard link; not supported on Windows
@@ -120401,7 +120450,7 @@ declare module 'fs/promises' {
      *      @param newPath the file to create
      *
      */
-    function linkSync(oldPath: string, newPath: string): void;
+    function linkSync(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): void;
 
     /**
      * @description Creates a hard link; not supported on Windows
@@ -120412,7 +120461,7 @@ declare module 'fs/promises' {
      *      @param newPath the file to create
      *
      */
-    function linkAsync(oldPath: string, newPath: string): Promise<void>;
+    function linkAsync(oldPath: string | Class_UrlObject, newPath: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Removes the given file
@@ -120421,7 +120470,7 @@ declare module 'fs/promises' {
      *      @param path the path to remove
      *
      */
-    function unlink(path: string): Promise<void>;
+    function unlink(path: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Removes the given file
@@ -120430,7 +120479,7 @@ declare module 'fs/promises' {
      *      @param path the path to remove
      *
      */
-    function unlinkSync(path: string): void;
+    function unlinkSync(path: string | Class_UrlObject): void;
 
     /**
      * @description Removes the given file
@@ -120439,7 +120488,7 @@ declare module 'fs/promises' {
      *      @param path the path to remove
      *
      */
-    function unlinkAsync(path: string): Promise<void>;
+    function unlinkAsync(path: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Creates a directory
@@ -120461,7 +120510,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdir(path: string, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
+    function mkdir(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
 
     /**
      * @description Creates a directory
@@ -120483,7 +120532,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirSync(path: string, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
+    function mkdirSync(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): string | undefined;
 
     /**
      * @description Creates a directory
@@ -120505,7 +120554,7 @@ declare module 'fs/promises' {
      *      @return the path of the first created directory when recursive is true and a directory was actually created, undefined otherwise
      *
      */
-    function mkdirAsync(path: string, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
+    function mkdirAsync(path: string | Class_UrlObject, mode?: string | number | FIBJS.MkdirOptions): Promise<string | undefined>;
 
     /**
      * @description Creates a unique temporary directory
@@ -120587,7 +120636,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmdir(path: string, opt?: {
+    function rmdir(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): Promise<void>;
 
@@ -120605,7 +120654,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmdirSync(path: string, opt?: {
+    function rmdirSync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): void;
 
@@ -120623,7 +120672,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmdirAsync(path: string, opt?: {
+    function rmdirAsync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
     }): Promise<void>;
 
@@ -120644,7 +120693,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rm(path: string, opt?: {
+    function rm(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): Promise<void>;
@@ -120666,7 +120715,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmSync(path: string, opt?: {
+    function rmSync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): void;
@@ -120688,7 +120737,7 @@ declare module 'fs/promises' {
      *      @param opt the removal options
      *
      */
-    function rmAsync(path: string, opt?: {
+    function rmAsync(path: string | Class_UrlObject, opt?: {
         recursive?: boolean;
         force?: boolean;
     }): Promise<void>;
@@ -120701,7 +120750,7 @@ declare module 'fs/promises' {
      *      @param to the new file name
      *
      */
-    function rename(from: string, to: string): Promise<void>;
+    function rename(from: string | Class_UrlObject, to: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Renames a file
@@ -120711,7 +120760,7 @@ declare module 'fs/promises' {
      *      @param to the new file name
      *
      */
-    function renameSync(from: string, to: string): void;
+    function renameSync(from: string | Class_UrlObject, to: string | Class_UrlObject): void;
 
     /**
      * @description Renames a file
@@ -120721,7 +120770,7 @@ declare module 'fs/promises' {
      *      @param to the new file name
      *
      */
-    function renameAsync(from: string, to: string): Promise<void>;
+    function renameAsync(from: string | Class_UrlObject, to: string | Class_UrlObject): Promise<void>;
 
     /**
      * @description Copies src to dest. By default dest is overwritten when it already exists.
@@ -120736,7 +120785,7 @@ declare module 'fs/promises' {
      *      @param mode the modifiers of the copy operation, 0 by default
      *
      */
-    function copyFile(from: string, to: string, mode?: number): Promise<void>;
+    function copyFile(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Copies src to dest. By default dest is overwritten when it already exists.
@@ -120751,7 +120800,7 @@ declare module 'fs/promises' {
      *      @param mode the modifiers of the copy operation, 0 by default
      *
      */
-    function copyFileSync(from: string, to: string, mode?: number): void;
+    function copyFileSync(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): void;
 
     /**
      * @description Copies src to dest. By default dest is overwritten when it already exists.
@@ -120766,7 +120815,7 @@ declare module 'fs/promises' {
      *      @param mode the modifiers of the copy operation, 0 by default
      *
      */
-    function copyFileAsync(from: string, to: string, mode?: number): Promise<void>;
+    function copyFileAsync(from: string | Class_UrlObject, to: string | Class_UrlObject, mode?: number): Promise<void>;
 
     /**
      * @description Copies src to dest asynchronously, including subdirectories and files.
@@ -120791,7 +120840,7 @@ declare module 'fs/promises' {
      *      @param opts the copy options
      *
      */
-    function cp(src: string, dest: string, opts?: {
+    function cp(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -120821,7 +120870,7 @@ declare module 'fs/promises' {
      *      @param opts the copy options
      *
      */
-    function cpSync(src: string, dest: string, opts?: {
+    function cpSync(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -120851,7 +120900,7 @@ declare module 'fs/promises' {
      *      @param opts the copy options
      *
      */
-    function cpAsync(src: string, dest: string, opts?: {
+    function cpAsync(src: string | Class_UrlObject, dest: string | Class_UrlObject, opts?: {
         recursive?: boolean;
         force?: boolean;
         errorOnExist?: boolean;
@@ -120866,7 +120915,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmod(path: string, mode: string | number): Promise<void>;
+    function chmod(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file; not supported on Windows
@@ -120876,7 +120925,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmodSync(path: string, mode: string | number): void;
+    function chmodSync(path: string | Class_UrlObject, mode: string | number): void;
 
     /**
      * @description Sets the access permissions of the given file; not supported on Windows
@@ -120886,7 +120935,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function chmodAsync(path: string, mode: string | number): Promise<void>;
+    function chmodAsync(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -120896,7 +120945,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmod(path: string, mode: string | number): Promise<void>;
+    function lchmod(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -120906,7 +120955,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmodSync(path: string, mode: string | number): void;
+    function lchmodSync(path: string | Class_UrlObject, mode: string | number): void;
 
     /**
      * @description Sets the access permissions of the given file without changing the target of a symbolic link; available on macOS and BSD platforms only
@@ -120916,7 +120965,7 @@ declare module 'fs/promises' {
      *      @param mode the access permissions
      *
      */
-    function lchmodAsync(path: string, mode: string | number): Promise<void>;
+    function lchmodAsync(path: string | Class_UrlObject, mode: string | number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -120928,7 +120977,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function chown(path: string, uid: number, gid: number): Promise<void>;
+    function chown(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -120940,7 +120989,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function chownSync(path: string, uid: number, gid: number): void;
+    function chownSync(path: string | Class_UrlObject, uid: number, gid: number): void;
 
     /**
      * @description Sets the owner of the given file; not supported on Windows
@@ -120952,7 +121001,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function chownAsync(path: string, uid: number, gid: number): Promise<void>;
+    function chownAsync(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
@@ -120964,7 +121013,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function lchown(path: string, uid: number, gid: number): Promise<void>;
+    function lchown(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
@@ -120976,7 +121025,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function lchownSync(path: string, uid: number, gid: number): void;
+    function lchownSync(path: string | Class_UrlObject, uid: number, gid: number): void;
 
     /**
      * @description Sets the owner of the given file without changing the target of a symbolic link; not supported on Windows
@@ -120988,7 +121037,7 @@ declare module 'fs/promises' {
      *      @param gid the group id of the owner
      *
      */
-    function lchownAsync(path: string, uid: number, gid: number): Promise<void>;
+    function lchownAsync(path: string | Class_UrlObject, uid: number, gid: number): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the given file
@@ -121000,7 +121049,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimes(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function utimes(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the given file
@@ -121012,7 +121061,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimesSync(path: string, atime: number | Date | string, mtime: number | Date | string): void;
+    function utimesSync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): void;
 
     /**
      * @description Changes the access and modification time of the given file
@@ -121024,7 +121073,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function utimesAsync(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function utimesAsync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
@@ -121036,7 +121085,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimes(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function lutimes(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
@@ -121048,7 +121097,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimesSync(path: string, atime: number | Date | string, mtime: number | Date | string): void;
+    function lutimesSync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): void;
 
     /**
      * @description Changes the access and modification time of the symbolic link itself, without following it
@@ -121060,7 +121109,7 @@ declare module 'fs/promises' {
      *      @param mtime the last modification time: a Date object, a number of seconds, or a numeric string
      *
      */
-    function lutimesAsync(path: string, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
+    function lutimesAsync(path: string | Class_UrlObject, atime: number | Date | string, mtime: number | Date | string): Promise<void>;
 
     /**
      * @description Queries the basic information of the given file
@@ -121100,7 +121149,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function stat(path: string): Promise<Class_Stat>;
+    function stat(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file
@@ -121140,7 +121189,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function statSync(path: string): Class_Stat;
+    function statSync(path: string | Class_UrlObject): Class_Stat;
 
     /**
      * @description Queries the basic information of the given file
@@ -121180,7 +121229,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function statAsync(path: string): Promise<Class_Stat>;
+    function statAsync(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file
@@ -121192,7 +121241,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function stat(path: string, options: {
+    function stat(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -121206,7 +121255,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function statSync(path: string, options: {
+    function statSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Class_Stat;
 
@@ -121220,7 +121269,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function statAsync(path: string, options: {
+    function statAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -121246,7 +121295,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function lstat(path: string): Promise<Class_Stat>;
+    function lstat(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -121270,7 +121319,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function lstatSync(path: string): Class_Stat;
+    function lstatSync(path: string | Class_UrlObject): Class_Stat;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -121294,7 +121343,7 @@ declare module 'fs/promises' {
      *              the path does not exist
      *
      */
-    function lstatAsync(path: string): Promise<Class_Stat>;
+    function lstatAsync(path: string | Class_UrlObject): Promise<Class_Stat>;
 
     /**
      * @description Queries the basic information of the given file; unlike stat, when path is a symbolic link, the information of the link itself is returned instead of its target
@@ -121306,7 +121355,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function lstat(path: string, options: {
+    function lstat(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -121320,7 +121369,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function lstatSync(path: string, options: {
+    function lstatSync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Class_Stat;
 
@@ -121334,7 +121383,7 @@ declare module 'fs/promises' {
      *      @return the basic information of the file, or undefined when \`throwIfNoEntry\` is false and the path does not exist
      *
      */
-    function lstatAsync(path: string, options: {
+    function lstatAsync(path: string | Class_UrlObject, options: {
         throwIfNoEntry?: boolean | number | string;
     }): Promise<Class_Stat>;
 
@@ -121419,17 +121468,17 @@ declare module 'fs/promises' {
     /**
      *  no options: the target is decoded
      */
-    function readlink(path: string): Promise<string>;
+    function readlink(path: string | Class_UrlObject): Promise<string>;
 
     /**
      *  no options: the target is decoded
      */
-    function readlinkSync(path: string): string;
+    function readlinkSync(path: string | Class_UrlObject): string;
 
     /**
      *  no options: the target is decoded
      */
-    function readlinkAsync(path: string): Promise<string>;
+    function readlinkAsync(path: string | Class_UrlObject): Promise<string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -121449,7 +121498,7 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlink(path: string): Promise<Class_Buffer | string>;
+    function readlink(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -121469,7 +121518,7 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkSync(path: string): Class_Buffer | string;
+    function readlinkSync(path: string | Class_UrlObject): Class_Buffer | string;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -121489,43 +121538,43 @@ declare module 'fs/promises' {
      *      @return the file name the symbolic link points to
      *
      */
-    function readlinkAsync(path: string): Promise<Class_Buffer | string>;
+    function readlinkAsync(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function readlink(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function readlink(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function readlinkSync(path: string, options: "buffer"): Class_Buffer;
+    function readlinkSync(path: string | Class_UrlObject, options: "buffer"): Class_Buffer;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function readlinkAsync(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function readlinkAsync(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
-    function readlink(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+    function readlink(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
-    function readlinkSync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+    function readlinkSync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
 
-    function readlinkAsync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
-
-    /**
-     *  any other encoding decodes the target
-     */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function readlinkAsync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the target
      */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): string;
+    function readlink(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      *  any other encoding decodes the target
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function readlinkSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): string;
+
+    /**
+     *  any other encoding decodes the target
+     */
+    function readlinkAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -121537,7 +121586,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlink(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function readlink(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -121549,7 +121598,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkSync(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+    function readlinkSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
 
     /**
      * @description Reads the given symbolic link and returns the target path it points to; not supported on Windows
@@ -121561,22 +121610,22 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function readlinkAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function readlinkAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      *  no options: the path is decoded
      */
-    function realpath(path: string): Promise<string>;
+    function realpath(path: string | Class_UrlObject): Promise<string>;
 
     /**
      *  no options: the path is decoded
      */
-    function realpathSync(path: string): string;
+    function realpathSync(path: string | Class_UrlObject): string;
 
     /**
      *  no options: the path is decoded
      */
-    function realpathAsync(path: string): Promise<string>;
+    function realpathAsync(path: string | Class_UrlObject): Promise<string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -121596,7 +121645,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpath(path: string): Promise<Class_Buffer | string>;
+    function realpath(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -121616,7 +121665,7 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpathSync(path: string): Class_Buffer | string;
+    function realpathSync(path: string | Class_UrlObject): Class_Buffer | string;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -121636,43 +121685,43 @@ declare module 'fs/promises' {
      *      @return the resolved absolute path
      *
      */
-    function realpathAsync(path: string): Promise<Class_Buffer | string>;
+    function realpathAsync(path: string | Class_UrlObject): Promise<Class_Buffer | string>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function realpath(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function realpath(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function realpathSync(path: string, options: "buffer"): Class_Buffer;
+    function realpathSync(path: string | Class_UrlObject, options: "buffer"): Class_Buffer;
 
     /**
      *  'buffer' returns the raw bytes, as a string or in the record form
      */
-    function realpathAsync(path: string, options: "buffer"): Promise<Class_Buffer>;
+    function realpathAsync(path: string | Class_UrlObject, options: "buffer"): Promise<Class_Buffer>;
 
-    function realpath(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
+    function realpath(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
-    function realpathSync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
+    function realpathSync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Class_Buffer;
 
-    function realpathAsync(path: string, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
-
-    /**
-     *  any other encoding decodes the path
-     */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function realpathAsync(path: string | Class_UrlObject, options: ({ encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the path
      */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): string;
+    function realpath(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      *  any other encoding decodes the path
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<string>;
+    function realpathSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): string;
+
+    /**
+     *  any other encoding decodes the path
+     */
+    function realpathAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -121684,7 +121733,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpath(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function realpath(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -121696,7 +121745,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathSync(path: string, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
+    function realpathSync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Class_Buffer | string;
 
     /**
      * @description Returns the absolute path of the given path, unfolding relative segments and resolving symbolic links
@@ -121708,7 +121757,7 @@ declare module 'fs/promises' {
      *      @return the decoded string when an encoding is given, or a Buffer for 'buffer'
      *
      */
-    function realpathAsync(path: string, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
+    function realpathAsync(path: string | Class_UrlObject, options: FIBJS.EncodingOptions | string): Promise<Class_Buffer | string>;
 
     /**
      * @description Creates a symbolic link
@@ -121721,7 +121770,7 @@ declare module 'fs/promises' {
      *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
      *
      */
-    function symlink(target: string, linkpath: string, type?: string): Promise<void>;
+    function symlink(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): Promise<void>;
 
     /**
      * @description Creates a symbolic link
@@ -121734,7 +121783,7 @@ declare module 'fs/promises' {
      *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
      *
      */
-    function symlinkSync(target: string, linkpath: string, type?: string): void;
+    function symlinkSync(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): void;
 
     /**
      * @description Creates a symbolic link
@@ -121747,7 +121796,7 @@ declare module 'fs/promises' {
      *      @param type the type of the symbolic link: 'file', 'dir' or 'junction', 'file' by default; this parameter is only effective on Windows, and for 'junction' the target path linkpath must be absolute, while target is converted to an absolute path automatically.
      *
      */
-    function symlinkAsync(target: string, linkpath: string, type?: string): Promise<void>;
+    function symlinkAsync(target: string | Class_UrlObject, linkpath: string | Class_UrlObject, type?: string): Promise<void>;
 
     /**
      * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\\0', otherwise the exceeding content is lost
@@ -121757,7 +121806,7 @@ declare module 'fs/promises' {
      *      @param len the new size of the file
      *
      */
-    function truncate(path: string, len: number): Promise<void>;
+    function truncate(path: string | Class_UrlObject, len: number): Promise<void>;
 
     /**
      * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\\0', otherwise the exceeding content is lost
@@ -121767,7 +121816,7 @@ declare module 'fs/promises' {
      *      @param len the new size of the file
      *
      */
-    function truncateSync(path: string, len: number): void;
+    function truncateSync(path: string | Class_UrlObject, len: number): void;
 
     /**
      * @description Changes the size of a file; when the given length is larger than the source file, it is padded with '\\0', otherwise the exceeding content is lost
@@ -121777,7 +121826,7 @@ declare module 'fs/promises' {
      *      @param len the new size of the file
      *
      */
-    function truncateAsync(path: string, len: number): Promise<void>;
+    function truncateAsync(path: string | Class_UrlObject, len: number): Promise<void>;
 
     /**
      * @description Reads the content of a file by its file descriptor
@@ -122042,7 +122091,7 @@ declare module 'fs/promises' {
      *      @return the file system information object
      *
      */
-    function statfs(path: string): Promise<{
+    function statfs(path: string | Class_UrlObject): Promise<{
         type: number;
         bsize: number;
         blocks: number;
@@ -122060,7 +122109,7 @@ declare module 'fs/promises' {
      *      @return the file system information object
      *
      */
-    function statfsSync(path: string): {
+    function statfsSync(path: string | Class_UrlObject): {
         type: number;
         bsize: number;
         blocks: number;
@@ -122078,7 +122127,7 @@ declare module 'fs/promises' {
      *      @return the file system information object
      *
      */
-    function statfsAsync(path: string): Promise<{
+    function statfsAsync(path: string | Class_UrlObject): Promise<{
         type: number;
         bsize: number;
         blocks: number;
@@ -122097,7 +122146,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entry names
      *
      */
-    function readdir(path: string): Promise<string[]>;
+    function readdir(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -122108,7 +122157,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entry names
      *
      */
-    function readdirSync(path: string): string[];
+    function readdirSync(path: string | Class_UrlObject): string[];
 
     /**
      * @description Reads the entries of the given directory
@@ -122119,7 +122168,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entry names
      *
      */
-    function readdirAsync(path: string): Promise<string[]>;
+    function readdirAsync(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      * @description Opens a directory for iteration
@@ -122129,7 +122178,7 @@ declare module 'fs/promises' {
      *      @return the directory iteration object
      *
      */
-    function opendir(path: string): Promise<Class_DirPromise>;
+    function opendir(path: string | Class_UrlObject): Promise<Class_DirPromise>;
 
     /**
      * @description Opens a directory for iteration
@@ -122139,7 +122188,7 @@ declare module 'fs/promises' {
      *      @return the directory iteration object
      *
      */
-    function opendirSync(path: string): Class_Dir;
+    function opendirSync(path: string | Class_UrlObject): Class_Dir;
 
     /**
      * @description Opens a directory for iteration
@@ -122149,64 +122198,64 @@ declare module 'fs/promises' {
      *      @return the directory iteration object
      *
      */
-    function opendirAsync(path: string): Promise<Class_DirPromise>;
+    function opendirAsync(path: string | Class_UrlObject): Promise<Class_DirPromise>;
 
     /**
      *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+    function readdir(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
 
     /**
      *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdirSync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
+    function readdirSync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Class_DirEntry[];
 
     /**
      *  withFileTypes lists DirEntry objects; 'buffer' returns Buffer names
      */
-    function readdirAsync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { withFileTypes: true }): Promise<Class_DirEntry[]>;
 
-    function readdir(path: string, opts: "buffer"): Promise<Class_Buffer[]>;
+    function readdir(path: string | Class_UrlObject, opts: "buffer"): Promise<Class_Buffer[]>;
 
-    function readdirSync(path: string, opts: "buffer"): Class_Buffer[];
+    function readdirSync(path: string | Class_UrlObject, opts: "buffer"): Class_Buffer[];
 
-    function readdirAsync(path: string, opts: "buffer"): Promise<Class_Buffer[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts: "buffer"): Promise<Class_Buffer[]>;
 
-    function readdir(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
+    function readdir(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
 
-    function readdirSync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
+    function readdirSync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Class_Buffer[];
 
-    function readdirAsync(path: string, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
-
-    /**
-     *  any other encoding returns names
-     */
-    function readdir(path: string, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts: ({ recursive?: boolean; withFileTypes?: boolean | number | string; encoding?: string; }) & { encoding: "buffer" }): Promise<Class_Buffer[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirSync(path: string, opts: FIBJS.ReaddirOptions | string): string[];
+    function readdir(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirAsync(path: string, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
+    function readdirSync(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): string[];
 
     /**
      *  any other encoding returns names
      */
-    function readdir(path: string): Promise<string[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts: FIBJS.ReaddirOptions | string): Promise<string[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirSync(path: string): string[];
+    function readdir(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      *  any other encoding returns names
      */
-    function readdirAsync(path: string): Promise<string[]>;
+    function readdirSync(path: string | Class_UrlObject): string[];
+
+    /**
+     *  any other encoding returns names
+     */
+    function readdirAsync(path: string | Class_UrlObject): Promise<string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -122251,7 +122300,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdir(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
+    function readdir(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
 
     /**
      * @description Reads the entries of the given directory
@@ -122296,7 +122345,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirSync(path: string, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
+    function readdirSync(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Class_DirEntry[] | Class_Buffer[] | string[];
 
     /**
      * @description Reads the entries of the given directory
@@ -122341,7 +122390,7 @@ declare module 'fs/promises' {
      *      @return the array of directory entries: file names, Buffers with the 'buffer' encoding, or DirEntry objects with withFileTypes
      *
      */
-    function readdirAsync(path: string, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
+    function readdirAsync(path: string | Class_UrlObject, opts?: FIBJS.ReaddirOptions | string): Promise<Class_DirEntry[] | Class_Buffer[] | string[]>;
 
     /**
      * @description Searches the given directory for files matching a name pattern
@@ -122701,7 +122750,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createReadStream(fname: string, options?: {
+    function createReadStream(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
@@ -122726,7 +122775,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createReadStreamSync(fname: string, options?: {
+    function createReadStreamSync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
@@ -122751,7 +122800,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createReadStreamAsync(fname: string, options?: {
+    function createReadStreamAsync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
         end?: number;
@@ -122776,7 +122825,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createWriteStream(fname: string, options?: {
+    function createWriteStream(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Promise<Class_SeekableStreamPromise>;
@@ -122800,7 +122849,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createWriteStreamSync(fname: string, options?: {
+    function createWriteStreamSync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Class_SeekableStream;
@@ -122824,7 +122873,7 @@ declare module 'fs/promises' {
      *      @return the file stream object
      *
      */
-    function createWriteStreamAsync(fname: string, options?: {
+    function createWriteStreamAsync(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
     }): Promise<Class_SeekableStreamPromise>;
@@ -122848,7 +122897,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openFile(fname: string, flags?: string | number): Promise<Class_SeekableStreamPromise>;
+    function openFile(fname: string | Class_UrlObject, flags?: string | number): Promise<Class_SeekableStreamPromise>;
 
     /**
      * @description Opens a file for reading, writing, or both
@@ -122869,7 +122918,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openFileSync(fname: string, flags?: string | number): Class_SeekableStream;
+    function openFileSync(fname: string | Class_UrlObject, flags?: string | number): Class_SeekableStream;
 
     /**
      * @description Opens a file for reading, writing, or both
@@ -122890,7 +122939,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openFileAsync(fname: string, flags?: string | number): Promise<Class_SeekableStreamPromise>;
+    function openFileAsync(fname: string | Class_UrlObject, flags?: string | number): Promise<Class_SeekableStreamPromise>;
 
     /**
      * @description Opens a file descriptor, using integer fs.constants flags
@@ -122905,7 +122954,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function open(fname: string, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
+    function open(fname: string | Class_UrlObject, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file descriptor, using integer fs.constants flags
@@ -122920,7 +122969,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function openSync(fname: string, flags: number, mode?: number): Class_FileHandle;
+    function openSync(fname: string | Class_UrlObject, flags: number, mode?: number): Class_FileHandle;
 
     /**
      * @description Opens a file descriptor, using integer fs.constants flags
@@ -122935,7 +122984,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function openAsync(fname: string, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
+    function openAsync(fname: string | Class_UrlObject, flags: number, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file
@@ -122947,7 +122996,7 @@ declare module 'fs/promises' {
      *      @return the file handle object
      *
      */
-    function open(fname: string, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
+    function open(fname: string | Class_UrlObject, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file
@@ -122959,7 +123008,7 @@ declare module 'fs/promises' {
      *      @return the file handle object
      *
      */
-    function openSync(fname: string, flags: string, mode: string | number): Class_FileHandle;
+    function openSync(fname: string | Class_UrlObject, flags: string, mode: string | number): Class_FileHandle;
 
     /**
      * @description Opens a file
@@ -122971,7 +123020,7 @@ declare module 'fs/promises' {
      *      @return the file handle object
      *
      */
-    function openAsync(fname: string, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
+    function openAsync(fname: string | Class_UrlObject, flags: string, mode: string | number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file descriptor
@@ -122991,7 +123040,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function open(fname: string, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
+    function open(fname: string | Class_UrlObject, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Opens a file descriptor
@@ -123011,7 +123060,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function openSync(fname: string, flags?: string, mode?: number): Class_FileHandle;
+    function openSync(fname: string | Class_UrlObject, flags?: string, mode?: number): Class_FileHandle;
 
     /**
      * @description Opens a file descriptor
@@ -123031,7 +123080,7 @@ declare module 'fs/promises' {
      *      @return the opened file descriptor
      *
      */
-    function openAsync(fname: string, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
+    function openAsync(fname: string | Class_UrlObject, flags?: string, mode?: number): Promise<Class_FileHandlePromise>;
 
     /**
      * @description Closes the file descriptor
@@ -123077,7 +123126,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openTextStream(fname: string, flags?: string): Promise<Class_BufferedStreamPromise>;
+    function openTextStream(fname: string | Class_UrlObject, flags?: string): Promise<Class_BufferedStreamPromise>;
 
     /**
      * @description Opens a text file for reading, writing, or both
@@ -123096,7 +123145,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openTextStreamSync(fname: string, flags?: string): Class_BufferedStream;
+    function openTextStreamSync(fname: string | Class_UrlObject, flags?: string): Class_BufferedStream;
 
     /**
      * @description Opens a text file for reading, writing, or both
@@ -123115,7 +123164,7 @@ declare module 'fs/promises' {
      *      @return the opened file object
      *
      */
-    function openTextStreamAsync(fname: string, flags?: string): Promise<Class_BufferedStreamPromise>;
+    function openTextStreamAsync(fname: string | Class_UrlObject, flags?: string): Promise<Class_BufferedStreamPromise>;
 
     /**
      * @description Opens a text file and reads its content
@@ -123125,7 +123174,7 @@ declare module 'fs/promises' {
      *      @return the text content of the file
      *
      */
-    function readTextFile(fname: string): Promise<string>;
+    function readTextFile(fname: string | Class_UrlObject): Promise<string>;
 
     /**
      * @description Opens a text file and reads its content
@@ -123135,7 +123184,7 @@ declare module 'fs/promises' {
      *      @return the text content of the file
      *
      */
-    function readTextFileSync(fname: string): string;
+    function readTextFileSync(fname: string | Class_UrlObject): string;
 
     /**
      * @description Opens a text file and reads its content
@@ -123145,27 +123194,27 @@ declare module 'fs/promises' {
      *      @return the text content of the file
      *
      */
-    function readTextFileAsync(fname: string): Promise<string>;
+    function readTextFileAsync(fname: string | Class_UrlObject): Promise<string>;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Class_Buffer;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: ({ encoding?: string; flag?: string; }) & { encoding?: "" | "buffer" }): Promise<Class_Buffer>;
 
     /**
      *  any other encoding decodes the content
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): Promise<string>;
@@ -123173,7 +123222,7 @@ declare module 'fs/promises' {
     /**
      *  any other encoding decodes the content
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): string;
@@ -123181,7 +123230,7 @@ declare module 'fs/promises' {
     /**
      *  any other encoding decodes the content
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: {
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: {
         encoding?: string;
         flag?: string;
     }): Promise<string>;
@@ -123189,17 +123238,17 @@ declare module 'fs/promises' {
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Promise<Class_Buffer>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Promise<Class_Buffer>;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Class_Buffer;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Class_Buffer;
 
     /**
      *  no encoding, an empty label or the 'buffer' label: the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number): Promise<Class_Buffer>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject): Promise<Class_Buffer>;
 
     /**
      * @description Reads the whole content of a file, by its file descriptor or by its name
@@ -123241,7 +123290,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Promise<Class_Buffer | string>;
@@ -123286,7 +123335,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Class_Buffer | string;
@@ -123331,7 +123380,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: {
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: {
         encoding?: string;
         flag?: string;
     }): Promise<Class_Buffer | string>;
@@ -123339,32 +123388,32 @@ declare module 'fs/promises' {
     /**
      *  an empty or 'buffer' label returns the raw bytes
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Promise<Class_Buffer>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Promise<Class_Buffer>;
 
     /**
      *  an empty or 'buffer' label returns the raw bytes
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Class_Buffer;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Class_Buffer;
 
     /**
      *  an empty or 'buffer' label returns the raw bytes
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: "" | "buffer"): Promise<Class_Buffer>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: "" | "buffer"): Promise<Class_Buffer>;
 
     /**
      *  any other label decodes the content
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): Promise<string>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): Promise<string>;
 
     /**
      *  any other label decodes the content
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): string;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): string;
 
     /**
      *  any other label decodes the content
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options: string): Promise<string>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options: string): Promise<string>;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -123375,7 +123424,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<Class_Buffer | string>;
+    function readFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -123386,7 +123435,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Class_Buffer | string;
+    function readFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Class_Buffer | string;
 
     /**
      * @description Reads a file and decodes it with an encoding label
@@ -123397,7 +123446,7 @@ declare module 'fs/promises' {
      *      @return the file content
      *
      */
-    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, options?: string): Promise<Class_Buffer | string>;
+    function readFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, options?: string): Promise<Class_Buffer | string>;
 
     /**
      * @description Opens a file and reads a set of text lines into an array; the line ending follows the EOL property: "\\n" on posix and "\\r\\n" on windows by default
@@ -123408,7 +123457,7 @@ declare module 'fs/promises' {
      *      @return the array of text lines read; an empty array when the file is empty or has no readable data
      *
      */
-    function readLines(fname: string, maxlines?: number): string[];
+    function readLines(fname: string | Class_UrlObject, maxlines?: number): string[];
 
     /**
      * @description Writes content into a file by its file descriptor
@@ -123512,7 +123561,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeTextFile(fname: string, txt: string): Promise<number>;
+    function writeTextFile(fname: string | Class_UrlObject, txt: string): Promise<number>;
 
     /**
      * @description Creates a text file and writes content into it
@@ -123523,7 +123572,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeTextFileSync(fname: string, txt: string): number;
+    function writeTextFileSync(fname: string | Class_UrlObject, txt: string): number;
 
     /**
      * @description Creates a text file and writes content into it
@@ -123534,7 +123583,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeTextFileAsync(fname: string, txt: string): Promise<number>;
+    function writeTextFileAsync(fname: string | Class_UrlObject, txt: string): Promise<number>;
 
     /**
      * @description Writes content into a file, by its file descriptor or by its name
@@ -123575,7 +123624,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -123620,7 +123669,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -123665,7 +123714,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
+    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -123682,7 +123731,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes written
      *
      */
-    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
+    function writeFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
 
     /**
      * @description Writes a file with string data encoded by a label
@@ -123695,7 +123744,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes written
      *
      */
-    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): number;
+    function writeFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): number;
 
     /**
      * @description Writes a file with string data encoded by a label
@@ -123708,7 +123757,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes written
      *
      */
-    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
+    function writeFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, opt?: string): Promise<number>;
 
     /**
      * @description Appends content to a file, by its file descriptor or by its name
@@ -123731,7 +123780,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -123758,7 +123807,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -123785,7 +123834,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes actually written
      *
      */
-    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
+    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: {
         encoding?: string;
         flag?: string;
         mode?: number;
@@ -123802,7 +123851,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes appended
      *
      */
-    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
+    function appendFile(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
 
     /**
      * @description Appends to a file with string data encoded by a label
@@ -123815,7 +123864,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes appended
      *
      */
-    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): number;
+    function appendFileSync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): number;
 
     /**
      * @description Appends to a file with string data encoded by a label
@@ -123828,7 +123877,7 @@ declare module 'fs/promises' {
      *      @return the number of bytes appended
      *
      */
-    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
+    function appendFileAsync(fname: Class_FileHandle | Class_FileHandlePromise | string | number | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string, options?: string): Promise<number>;
 
     /**
      * @description Sets a zip virtual file mapping
@@ -123840,7 +123889,7 @@ declare module 'fs/promises' {
      *      @param data the zip data to map
      *
      */
-    function setZipFS(fname: string, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): void;
+    function setZipFS(fname: string | Class_UrlObject, data: Class_Buffer | ArrayBufferView | ArrayBufferLike | string): void;
 
     /**
      * @description Clears zip virtual file mappings
@@ -123850,7 +123899,7 @@ declare module 'fs/promises' {
      *      @param fname the mapping path, all caches are cleared by default
      *
      */
-    function clearZipFS(fname?: string): void;
+    function clearZipFS(fname?: string | Class_UrlObject): void;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -123893,7 +123942,7 @@ declare module 'fs/promises' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string): Class_FSWatcher;
+    function watch(fname: string | Class_UrlObject): Class_FSWatcher;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -123905,7 +123954,7 @@ declare module 'fs/promises' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, callback: (eventType: string, filename: string | Class_Buffer)=>void): Class_FSWatcher;
+    function watch(fname: string | Class_UrlObject, callback: (eventType: string, filename: string | Class_Buffer)=>void): Class_FSWatcher;
 
     /**
      * @description Watches a file and returns the corresponding watcher object
@@ -123916,7 +123965,7 @@ declare module 'fs/promises' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, options: {
+    function watch(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         recursive?: boolean;
         encoding?: string;
@@ -123940,7 +123989,7 @@ declare module 'fs/promises' {
      *      @return the FSWatcher object
      *
      */
-    function watch(fname: string, options: {
+    function watch(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         recursive?: boolean;
         encoding?: string;
@@ -123966,7 +124015,7 @@ declare module 'fs/promises' {
      *      @return the StatsWatcher object
      *
      */
-    function watchFile(fname: string, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): Class_StatsWatcher;
+    function watchFile(fname: string | Class_UrlObject, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): Class_StatsWatcher;
 
     /**
      * @description Watches a file and returns the corresponding StatsWatcher object
@@ -123979,7 +124028,7 @@ declare module 'fs/promises' {
      *      @return the StatsWatcher object
      *
      */
-    function watchFile(fname: string, options: {
+    function watchFile(fname: string | Class_UrlObject, options: {
         persistent?: boolean;
         bigint?: boolean;
         interval?: number;
@@ -123992,7 +124041,7 @@ declare module 'fs/promises' {
      *      @param fname the file to watch
      *
      */
-    function unwatchFile(fname: string): void;
+    function unwatchFile(fname: string | Class_UrlObject): void;
 
     /**
      * @description Removes the \`callback\` handler from the watch event handlers of the StatsWatcher watching fname
@@ -124002,7 +124051,7 @@ declare module 'fs/promises' {
      *      @param callback the handler to remove
      *
      */
-    function unwatchFile(fname: string, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): void;
+    function unwatchFile(fname: string | Class_UrlObject, callback: (curStats: Class_Stat, prevStats: Class_Stat)=>void): void;
 
 }
 
@@ -125500,7 +125549,7 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -125596,7 +125645,7 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -125692,7 +125741,7 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -126563,6 +126612,7 @@ declare module 'hex' {
 /// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description The http module provides HTTP client and server capabilities: creating HTTP/HTTPS servers, sending requests, handling requests and responses, cookies, proxies and compression
  *
@@ -127582,7 +127632,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function requestSync(url: string, opts?: {
+    function requestSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -127624,7 +127674,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function requestSyncSync(url: string, opts?: {
+    function requestSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -127666,7 +127716,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function requestSyncAsync(url: string, opts?: {
+    function requestSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -127725,7 +127775,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function requestSync(method: string, url: string, opts?: {
+    function requestSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -127784,7 +127834,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function requestSyncSync(method: string, url: string, opts?: {
+    function requestSyncSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -127843,7 +127893,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function requestSyncAsync(method: string, url: string, opts?: {
+    function requestSyncAsync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -127968,7 +128018,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function request(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -127982,7 +128032,7 @@ declare module 'http' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function request(url: string, opts?: {
+    function request(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128024,7 +128074,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function request(url: string, opts: {
+    function request(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128066,7 +128116,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function request(method: string, url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -128079,7 +128129,7 @@ declare module 'http' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function request(method: string, url: string, opts?: {
+    function request(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128122,7 +128172,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function request(method: string, url: string, opts: {
+    function request(method: string, url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128195,7 +128245,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function getSync(url: string, opts?: {
+    function getSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128268,7 +128318,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function getSyncSync(url: string, opts?: {
+    function getSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128341,7 +128391,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function getSyncAsync(url: string, opts?: {
+    function getSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128397,7 +128447,7 @@ declare module 'http' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function get(url: string, opts?: {
+    function get(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128439,7 +128489,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function get(url: string, opts: {
+    function get(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128480,7 +128530,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function get(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -128529,7 +128579,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function postSync(url: string, opts?: {
+    function postSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128607,7 +128657,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function postSyncSync(url: string, opts?: {
+    function postSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128685,7 +128735,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function postSyncAsync(url: string, opts?: {
+    function postSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128727,7 +128777,7 @@ declare module 'http' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function post(url: string, opts?: {
+    function post(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128769,7 +128819,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function post(url: string, opts: {
+    function post(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128810,7 +128860,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function post(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -128823,7 +128873,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function delSync(url: string, opts?: {
+    function delSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128865,7 +128915,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function delSyncSync(url: string, opts?: {
+    function delSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128907,7 +128957,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function delSyncAsync(url: string, opts?: {
+    function delSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128948,7 +128998,7 @@ declare module 'http' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function del(url: string, opts?: {
+    function del(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -128989,7 +129039,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function del(url: string, opts: {
+    function del(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129030,7 +129080,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function del(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -129043,7 +129093,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function putSync(url: string, opts?: {
+    function putSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129085,7 +129135,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function putSyncSync(url: string, opts?: {
+    function putSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129127,7 +129177,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function putSyncAsync(url: string, opts?: {
+    function putSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129168,7 +129218,7 @@ declare module 'http' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function put(url: string, opts?: {
+    function put(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129209,7 +129259,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function put(url: string, opts: {
+    function put(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129250,7 +129300,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function put(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -129263,7 +129313,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function patchSync(url: string, opts?: {
+    function patchSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129305,7 +129355,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function patchSyncSync(url: string, opts?: {
+    function patchSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129347,7 +129397,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function patchSyncAsync(url: string, opts?: {
+    function patchSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129388,7 +129438,7 @@ declare module 'http' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function patch(url: string, opts?: {
+    function patch(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129429,7 +129479,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function patch(url: string, opts: {
+    function patch(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129470,7 +129520,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function patch(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -129484,7 +129534,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function headSync(url: string, opts?: {
+    function headSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129527,7 +129577,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function headSyncSync(url: string, opts?: {
+    function headSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129570,7 +129620,7 @@ declare module 'http' {
      *      @return the server response
      *
      */
-    function headSyncAsync(url: string, opts?: {
+    function headSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129612,7 +129662,7 @@ declare module 'http' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function head(url: string, opts?: {
+    function head(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129654,7 +129704,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function head(url: string, opts: {
+    function head(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129695,7 +129745,7 @@ declare module 'http' {
      *      @return an HttpRequest object
      *
      */
-    function head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function head(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Dynamically configures proxy support from environment variables
@@ -129784,7 +129834,7 @@ declare module 'http' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129815,9 +129865,9 @@ declare module 'http' {
         httpClient?: Class_HttpClient;
     }): Class_HttpResponse;
 
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts: {
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129899,7 +129949,7 @@ declare module 'http' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -129981,7 +130031,7 @@ declare module 'http' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -130111,6 +130161,7 @@ declare module 'http' {
 /// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the http module: async members return a Promise as their primary form.
  */
@@ -130939,7 +130990,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSync(url: string, opts?: {
+    function requestSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -130981,7 +131032,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSyncSync(url: string, opts?: {
+    function requestSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131023,7 +131074,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSyncAsync(url: string, opts?: {
+    function requestSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131082,7 +131133,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSync(method: string, url: string, opts?: {
+    function requestSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131141,7 +131192,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSyncSync(method: string, url: string, opts?: {
+    function requestSyncSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131200,7 +131251,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSyncAsync(method: string, url: string, opts?: {
+    function requestSyncAsync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131325,7 +131376,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function request(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -131339,7 +131390,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function request(url: string, opts?: {
+    function request(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131381,7 +131432,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function request(url: string, opts: {
+    function request(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131423,7 +131474,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function request(method: string, url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -131436,7 +131487,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function request(method: string, url: string, opts?: {
+    function request(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131479,7 +131530,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function request(method: string, url: string, opts: {
+    function request(method: string, url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131552,7 +131603,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function getSync(url: string, opts?: {
+    function getSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131625,7 +131676,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function getSyncSync(url: string, opts?: {
+    function getSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131698,7 +131749,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function getSyncAsync(url: string, opts?: {
+    function getSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131754,7 +131805,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function get(url: string, opts?: {
+    function get(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131796,7 +131847,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function get(url: string, opts: {
+    function get(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131837,7 +131888,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function get(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -131886,7 +131937,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function postSync(url: string, opts?: {
+    function postSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -131964,7 +132015,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function postSyncSync(url: string, opts?: {
+    function postSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132042,7 +132093,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function postSyncAsync(url: string, opts?: {
+    function postSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132084,7 +132135,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function post(url: string, opts?: {
+    function post(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132126,7 +132177,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function post(url: string, opts: {
+    function post(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132167,7 +132218,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function post(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -132180,7 +132231,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function delSync(url: string, opts?: {
+    function delSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132222,7 +132273,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function delSyncSync(url: string, opts?: {
+    function delSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132264,7 +132315,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function delSyncAsync(url: string, opts?: {
+    function delSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132305,7 +132356,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function del(url: string, opts?: {
+    function del(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132346,7 +132397,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function del(url: string, opts: {
+    function del(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132387,7 +132438,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function del(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -132400,7 +132451,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function putSync(url: string, opts?: {
+    function putSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132442,7 +132493,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function putSyncSync(url: string, opts?: {
+    function putSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132484,7 +132535,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function putSyncAsync(url: string, opts?: {
+    function putSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132525,7 +132576,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function put(url: string, opts?: {
+    function put(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132566,7 +132617,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function put(url: string, opts: {
+    function put(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132607,7 +132658,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function put(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -132620,7 +132671,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function patchSync(url: string, opts?: {
+    function patchSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132662,7 +132713,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function patchSyncSync(url: string, opts?: {
+    function patchSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132704,7 +132755,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function patchSyncAsync(url: string, opts?: {
+    function patchSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132745,7 +132796,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function patch(url: string, opts?: {
+    function patch(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132786,7 +132837,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function patch(url: string, opts: {
+    function patch(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132827,7 +132878,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function patch(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -132841,7 +132892,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function headSync(url: string, opts?: {
+    function headSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132884,7 +132935,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function headSyncSync(url: string, opts?: {
+    function headSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132927,7 +132978,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function headSyncAsync(url: string, opts?: {
+    function headSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -132969,7 +133020,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function head(url: string, opts?: {
+    function head(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -133011,7 +133062,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function head(url: string, opts: {
+    function head(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -133052,7 +133103,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function head(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Dynamically configures proxy support from environment variables
@@ -133141,7 +133192,7 @@ declare module 'http/promises' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -133223,7 +133274,7 @@ declare module 'http/promises' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -133305,7 +133356,7 @@ declare module 'http/promises' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -144799,6 +144850,16 @@ declare module 'process' {
 
 }
 
+/// <reference path="../_import/_fibjs.d.ts" />
+// Additional declarations for the \`process\` module; TypeScript merges this
+// block with the generated declarations.
+
+declare module 'process' {
+    namespace hrtime {
+        /** High-resolution monotonic time as one bigint number of nanoseconds. */
+        function bigint(): bigint;
+    }
+}
 `,
         "dts/module/punycode.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /**
@@ -165903,6 +165964,26 @@ declare var TransformStream: typeof import('stream/web').TransformStream;
 type ReadableStream<R = any> = import('stream/web').ReadableStream<R>;
 type WritableStream<W = any> = import('stream/web').WritableStream<W>;
 type TransformStream<I = any, O = any> = import('stream/web').TransformStream<I, O>;
+declare var ReadableStreamDefaultReader: typeof import('stream/web').ReadableStreamDefaultReader;
+declare var ReadableStreamDefaultController: typeof import('stream/web').ReadableStreamDefaultController;
+declare var ReadableStreamBYOBReader: typeof import('stream/web').ReadableStreamBYOBReader;
+declare var ReadableByteStreamController: typeof import('stream/web').ReadableByteStreamController;
+declare var ReadableStreamBYOBRequest: typeof import('stream/web').ReadableStreamBYOBRequest;
+declare var WritableStreamDefaultWriter: typeof import('stream/web').WritableStreamDefaultWriter;
+declare var WritableStreamDefaultController: typeof import('stream/web').WritableStreamDefaultController;
+declare var TransformStreamDefaultController: typeof import('stream/web').TransformStreamDefaultController;
+declare var CountQueuingStrategy: typeof import('stream/web').CountQueuingStrategy;
+declare var ByteLengthQueuingStrategy: typeof import('stream/web').ByteLengthQueuingStrategy;
+type ReadableStreamDefaultReader<R = any> = import('stream/web').ReadableStreamDefaultReader<R>;
+type ReadableStreamDefaultController<R = any> = import('stream/web').ReadableStreamDefaultController<R>;
+type ReadableStreamBYOBReader<R = any> = import('stream/web').ReadableStreamBYOBReader<R>;
+type ReadableByteStreamController = import('stream/web').ReadableByteStreamController;
+type ReadableStreamBYOBRequest = import('stream/web').ReadableStreamBYOBRequest;
+type WritableStreamDefaultWriter<W = any> = import('stream/web').WritableStreamDefaultWriter<W>;
+type WritableStreamDefaultController = import('stream/web').WritableStreamDefaultController;
+type TransformStreamDefaultController<O = any> = import('stream/web').TransformStreamDefaultController<O>;
+type CountQueuingStrategy = import('stream/web').CountQueuingStrategy;
+type ByteLengthQueuingStrategy = import('stream/web').ByteLengthQueuingStrategy;
 
 // CustomEvent is installed by internal/sandbox_init.js on top of the
 // globally exposed Event class; its init dictionary extends EventInit
@@ -165958,14 +166039,25 @@ interface Class_HttpRequest {
     [Symbol.asyncIterator](): AsyncIterableIterator<any>;
 }
 
+// The promise flavor exposes the same body members at runtime; declare
+// them alongside the fiber class so callers can inspect completion and
+// iteration on either flavor.
+interface Class_HttpRequestPromise {
+    readonly complete: boolean;
+    [Symbol.asyncIterator](): AsyncIterableIterator<any>;
+}
+
 // Web/Fetch type names used by Node ecosystem declarations. The named
 // structures live in the fibjs core corpus (HttpRequestOptions,
 // HttpResponseOptions, EventListenerOptions, Jwk, HeadersInit).
-type RequestInfo = string | Class_HttpRequest;
+type RequestInfo = string | Class_HttpRequest | Class_UrlObject;
 interface RequestInit extends FIBJS.HttpRequestOptions {}
 interface ResponseInit extends FIBJS.HttpResponseOptions {}
 type HeadersInit = FIBJS.HeadersInit;
 type BodyInit = FIBJS.BodyInit;
+type RequestRedirect = 'error' | 'follow' | 'manual';
+type BufferSource = ArrayBufferView | ArrayBufferLike;
+type BlobPart = string | Blob | BufferSource;
 // Standard WebCrypto JWA key shape. Keeping the named fields matches
 // Node/Web declarations and avoids the index-signature conflict the
 // previous \`extends FIBJS.Jwk\` alias created with DOM lib types.
@@ -166075,6 +166167,7 @@ declare module 'worker_threads' {
 
 declare module 'zlib' {
     type ZlibOptions = FIBJS.ZlibOptions;
+    type ZstdOptions = FIBJS.ZstdOptions;
 }
 `,
         "dts/_builtin/nodejs.d.ts": `// NodeJS compatibility declarations, generated by tools/util/gen_compat_types.js.
@@ -166102,6 +166195,23 @@ declare namespace NodeJS {
 
     type Platform = FIBJS.Platform | 'aix' | 'cygwin' | 'haiku'
         | 'netbsd' | 'openbsd' | 'sunos';
+
+    type Architecture =
+        | 'arm' | 'arm64' | 'ia32' | 'loong64' | 'mips' | 'mipsel'
+        | 'ppc' | 'ppc64' | 'riscv64' | 's390' | 's390x' | 'x64';
+
+    interface Module {
+        children: Module[];
+        exports: any;
+        filename: string;
+        id: string;
+        isPreloading: boolean;
+        loaded: boolean;
+        parent: Module | null | undefined;
+        path: string;
+        paths: string[];
+        require(id: string): any;
+    }
 
     interface ErrnoException extends Error {
         errno?: number;

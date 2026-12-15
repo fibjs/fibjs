@@ -144,7 +144,7 @@ declare class Class_UrlObject extends Class_object {
      *      @param base base URL string, UrlObject or components object
      *
      */
-    constructor(url: string, base?: string | Class_UrlObject | FIBJS.GeneralObject);
+    constructor(url: string | Class_UrlObject, base?: string | Class_UrlObject | FIBJS.GeneralObject);
 
     /**
      * @description Parses a URL string and returns a URL object

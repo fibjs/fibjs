@@ -1054,7 +1054,7 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1150,7 +1150,7 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1246,7 +1246,7 @@ declare module 'global' {
      *      @return the server response object
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;

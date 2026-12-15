@@ -1,5 +1,6 @@
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * @description Worker creates a JavaScript child thread and controls it; use it for CPU-bound work that would block the fiber scheduler of the main isolate
  *
@@ -113,7 +114,7 @@ declare class Class_Worker extends Class_EventEmitter {
      *      @param opts construction options, supports eval, workerData, file_system and safe_buffer
      *
      */
-    constructor(path: string, opts?: {
+    constructor(path: string | Class_UrlObject, opts?: {
         eval?: boolean;
         workerData?: any;
         file_system?: boolean;
@@ -474,6 +475,7 @@ declare class Class_Worker extends Class_EventEmitter {
 
 /// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/EventEmitter.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the Worker class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -507,7 +509,7 @@ declare class Class_WorkerPromise extends Class_EventEmitter {
      *      @param opts construction options, supports eval, workerData, file_system and safe_buffer
      *
      */
-    constructor(path: string, opts?: {
+    constructor(path: string | Class_UrlObject, opts?: {
         eval?: boolean;
         workerData?: any;
         file_system?: boolean;

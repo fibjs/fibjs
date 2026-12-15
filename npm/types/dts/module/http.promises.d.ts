@@ -13,6 +13,7 @@
 /// <reference path="../interface/Handler.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/AbortSignal.d.ts" />
+/// <reference path="../interface/UrlObject.d.ts" />
 /**
  * The promise variant of the http module: async members return a Promise as their primary form.
  */
@@ -841,7 +842,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSync(url: string, opts?: {
+    function requestSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -883,7 +884,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSyncSync(url: string, opts?: {
+    function requestSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -925,7 +926,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSyncAsync(url: string, opts?: {
+    function requestSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -984,7 +985,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSync(method: string, url: string, opts?: {
+    function requestSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1043,7 +1044,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSyncSync(method: string, url: string, opts?: {
+    function requestSyncSync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1102,7 +1103,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function requestSyncAsync(method: string, url: string, opts?: {
+    function requestSyncAsync(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1227,7 +1228,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function request(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function request(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url and returns an HttpRequest object
@@ -1241,7 +1242,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function request(url: string, opts?: {
+    function request(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1283,7 +1284,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function request(url: string, opts: {
+    function request(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1325,7 +1326,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function request(method: string, url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function request(method: string, url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url, registers a callback to receive the response, and returns an HttpRequest object
@@ -1338,7 +1339,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function request(method: string, url: string, opts?: {
+    function request(method: string, url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1381,7 +1382,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function request(method: string, url: string, opts: {
+    function request(method: string, url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1454,7 +1455,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function getSync(url: string, opts?: {
+    function getSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1527,7 +1528,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function getSyncSync(url: string, opts?: {
+    function getSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1600,7 +1601,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function getSyncAsync(url: string, opts?: {
+    function getSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1656,7 +1657,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function get(url: string, opts?: {
+    function get(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1698,7 +1699,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function get(url: string, opts: {
+    function get(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1739,7 +1740,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function get(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function get(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the POST method and returns the result, equivalent to request("POST", ...)
@@ -1788,7 +1789,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function postSync(url: string, opts?: {
+    function postSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1866,7 +1867,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function postSyncSync(url: string, opts?: {
+    function postSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1944,7 +1945,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function postSyncAsync(url: string, opts?: {
+    function postSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -1986,7 +1987,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function post(url: string, opts?: {
+    function post(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2028,7 +2029,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function post(url: string, opts: {
+    function post(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2069,7 +2070,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function post(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function post(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the DELETE method and returns the result, equivalent to request("DELETE", ...)
@@ -2082,7 +2083,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function delSync(url: string, opts?: {
+    function delSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2124,7 +2125,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function delSyncSync(url: string, opts?: {
+    function delSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2166,7 +2167,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function delSyncAsync(url: string, opts?: {
+    function delSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2207,7 +2208,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function del(url: string, opts?: {
+    function del(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2248,7 +2249,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function del(url: string, opts: {
+    function del(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2289,7 +2290,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function del(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function del(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PUT method and returns the result, equivalent to request("PUT", ...)
@@ -2302,7 +2303,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function putSync(url: string, opts?: {
+    function putSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2344,7 +2345,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function putSyncSync(url: string, opts?: {
+    function putSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2386,7 +2387,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function putSyncAsync(url: string, opts?: {
+    function putSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2427,7 +2428,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function put(url: string, opts?: {
+    function put(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2468,7 +2469,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function put(url: string, opts: {
+    function put(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2509,7 +2510,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function put(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function put(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the PATCH method and returns the result, equivalent to request("PATCH", ...)
@@ -2522,7 +2523,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function patchSync(url: string, opts?: {
+    function patchSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2564,7 +2565,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function patchSyncSync(url: string, opts?: {
+    function patchSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2606,7 +2607,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function patchSyncAsync(url: string, opts?: {
+    function patchSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2647,7 +2648,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function patch(url: string, opts?: {
+    function patch(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2688,7 +2689,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function patch(url: string, opts: {
+    function patch(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2729,7 +2730,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function patch(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function patch(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Requests the specified url with the HEAD method and returns the result, equivalent to request("HEAD", ...)
@@ -2743,7 +2744,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function headSync(url: string, opts?: {
+    function headSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2786,7 +2787,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function headSyncSync(url: string, opts?: {
+    function headSyncSync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2829,7 +2830,7 @@ declare module 'http/promises' {
      *      @return the server response
      *
      */
-    function headSyncAsync(url: string, opts?: {
+    function headSyncAsync(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2871,7 +2872,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object (listen to the 'response' event to receive the response)
      *
      */
-    function head(url: string, opts?: {
+    function head(url: string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2913,7 +2914,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function head(url: string, opts: {
+    function head(url: string | Class_UrlObject, opts: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -2954,7 +2955,7 @@ declare module 'http/promises' {
      *      @return an HttpRequest object
      *
      */
-    function head(url: string, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
+    function head(url: string | Class_UrlObject, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
      * @description Dynamically configures proxy support from environment variables
@@ -3043,7 +3044,7 @@ declare module 'http/promises' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3125,7 +3126,7 @@ declare module 'http/promises' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchSync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;
@@ -3207,7 +3208,7 @@ declare module 'http/promises' {
      *      @return the server response, containing properties such as status, headers, body, ok, redirected, url and type
      *
      */
-    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string, opts?: {
+    function fetchAsync(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, opts?: {
         method?: string;
         protocol?: string;
         host?: string;

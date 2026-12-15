@@ -20,8 +20,61 @@ const getRandomValuesShape = {
     returns: 'T',
 };
 
+// fs entry points that accept URL paths through their String conversion.
+const fsUrlPathParams = [
+    'path', 'fname', 'from', 'to', 'oldPath', 'newPath', 'dest', 'src', 'target', 'linkpath',
+];
+
 module.exports = {
     classes: {
+        Headers: {
+            // The runtime treats an explicit null/undefined init as an empty
+            // collection, matching the Fetch constructor's nullish handling;
+            // the IDL signature only names the populated forms.
+            members: {
+                constructor: {
+                    params: [{
+                        name: 'init',
+                        optional: true,
+                        type: {
+                            union: [
+                                'FIBJS.HeaderMap',
+                                { array: 'any' },
+                                'Class_Headers',
+                                'null',
+                                'undefined',
+                            ],
+                        },
+                    }],
+                },
+            },
+        },
+        HttpRequest: {
+            // Node's Request constructor accepts the union of a string/URL
+            // target and an existing request object; the IDL splits those
+            // into two overloads, so a union-typed argument matches neither.
+            // Add the covering declaration-only constructor overload.
+            constructors: [{
+                params: [
+                    {
+                        name: 'input',
+                        type: {
+                            union: [
+                                'Class_HttpRequest',
+                                'Class_HttpRequestPromise',
+                                'Class_UrlObject',
+                                'string',
+                            ],
+                        },
+                    },
+                    {
+                        name: 'options',
+                        optional: true,
+                        type: 'FIBJS.HttpRequestOptions',
+                    },
+                ],
+            }],
+        },
         HttpResponse: {
             // Node/undici types Response.json() as Promise<unknown>: JSON.parse
             // can return any JSON value and callers must narrow before use.
@@ -152,6 +205,28 @@ module.exports = {
                 ],
                 forwardTypeParameters: true,
             },
+        },
+    },
+
+    // The runtime converts a URL object through its string form, so request
+    // targets, fs paths and Worker entry scripts accept a URL wherever the
+    // IDL declares a String target. gen_dts widens these parameters in the
+    // d.ts corpus only; the IDL and C++ stay on String.
+    urlParamTargets: {
+        modules: {
+            http: ['url', 'request'],
+            'http/promises': ['url', 'request'],
+            global: ['request'],
+            fs: fsUrlPathParams,
+            'fs/promises': fsUrlPathParams,
+        },
+        classes: {
+            HttpClient: ['url', 'request'],
+        },
+        constructors: {
+            HttpRequest: ['url'],
+            UrlObject: ['url'],
+            Worker: ['path'],
         },
     },
 

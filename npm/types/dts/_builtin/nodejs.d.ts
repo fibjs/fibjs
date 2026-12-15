@@ -24,6 +24,23 @@ declare namespace NodeJS {
     type Platform = FIBJS.Platform | 'aix' | 'cygwin' | 'haiku'
         | 'netbsd' | 'openbsd' | 'sunos';
 
+    type Architecture =
+        | 'arm' | 'arm64' | 'ia32' | 'loong64' | 'mips' | 'mipsel'
+        | 'ppc' | 'ppc64' | 'riscv64' | 's390' | 's390x' | 'x64';
+
+    interface Module {
+        children: Module[];
+        exports: any;
+        filename: string;
+        id: string;
+        isPreloading: boolean;
+        loaded: boolean;
+        parent: Module | null | undefined;
+        path: string;
+        paths: string[];
+        require(id: string): any;
+    }
+
     interface ErrnoException extends Error {
         errno?: number;
         code?: string;

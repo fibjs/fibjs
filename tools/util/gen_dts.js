@@ -183,7 +183,94 @@ function applyMethodShape(member, shape) {
         member.returnType = buildShapeType(shape.returns);
 }
 
-function applyModuleFunctionDtsShape(unitName, dtsUnit) {
+/**
+ * Add a named class alternative to a parameter whose type is string or a
+ * union that already contains string. Used by urlParamTargets to make the
+ * d.ts accept UrlObject for request-target parameters while the IDL and C++
+ * keep their String conversion.
+ */
+function addUrlParamAlternative(param, refName = 'Class_UrlObject') {
+    const type = param && param.type;
+    if (!type)
+        return false;
+
+    const ref = dom.create.namedTypeReference(refName);
+
+    if (type === 'string') {
+        param.type = dom.create.union([type, ref]);
+        return true;
+    }
+
+    if (type.kind === 'union' && Array.isArray(type.members)) {
+        if (type.members.some(member => member === 'string')) {
+            const exists = type.members.some(member =>
+                member && member.kind === 'name' && member.name === refName);
+            if (!exists) {
+                type.members.push(ref);
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+function applyUrlParamWidening(unitName, dtsUnit, scope, tripleSlashDirectiveMap) {
+    const targets = dtsNodeShapes.urlParamTargets;
+    if (!targets)
+        return;
+
+    let changed = false;
+
+    const widenParams = (member, names) => {
+        if (!names || !names.length)
+            return;
+        (member.parameters || []).forEach(param => {
+            if (param.name && names.includes(param.name))
+                changed = addUrlParamAlternative(param) || changed;
+        });
+    };
+
+    if (scope === 'module') {
+        const paramNames = (targets.modules || {})[unitName];
+        if (!paramNames)
+            return;
+
+        dtsUnit.members.forEach(member => {
+            if (member.kind !== 'function')
+                return;
+            widenParams(member, paramNames);
+        });
+    } else if (scope === 'class') {
+        const methodParamNames = (targets.classes || {})[unitName];
+        const ctorParamNames = (targets.constructors || {})[unitName];
+
+        if (!methodParamNames && !ctorParamNames)
+            return;
+
+        dtsUnit.members.forEach(member => {
+            if (member.kind === 'constructor') {
+                if (ctorParamNames)
+                    widenParams(member, ctorParamNames);
+                return;
+            }
+            if (!methodParamNames || member.kind !== 'method')
+                return;
+            if ((member.flags || 0) & dom.DeclarationFlags.Static)
+                return;
+            widenParams(member, methodParamNames);
+        });
+    }
+
+    if (changed && tripleSlashDirectiveMap && unitName !== 'UrlObject') {
+        tripleSlashDirectiveMap['UrlObject'] =
+            dom.create.tripleSlashReferencePathDirective('../interface/UrlObject.d.ts');
+    }
+}
+
+function applyModuleFunctionDtsShape(unitName, dtsUnit, tripleSlashDirectiveMap) {
+    applyUrlParamWidening(unitName, dtsUnit, 'module', tripleSlashDirectiveMap);
+
     const shapes = dtsNodeShapes.moduleFunctions && dtsNodeShapes.moduleFunctions[unitName];
     if (!shapes)
         return;
@@ -233,7 +320,9 @@ function applyModuleFunctionDtsShape(unitName, dtsUnit) {
  * types and make a selected trailing parameter optional (the runtime and the
  * manual are untouched).
  */
-function applyClassDtsShape(unitName, dtsUnit, unitFlavor) {
+function applyClassDtsShape(unitName, dtsUnit, unitFlavor, tripleSlashDirectiveMap) {
+    applyUrlParamWidening(unitName, dtsUnit, 'class', tripleSlashDirectiveMap);
+
     const shape = dtsNodeShapes.classes[unitName];
 
     if (!shape)
@@ -244,6 +333,12 @@ function applyClassDtsShape(unitName, dtsUnit, unitFlavor) {
 
     if (shape.members) {
         dtsUnit.members.forEach(member => {
+            if (member.kind === 'constructor') {
+                const ctorShape = shape.members.constructor;
+                if (ctorShape && (member.parameters || []).length)
+                    applyMethodShape(member, ctorShape);
+                return;
+            }
             if (member.kind !== 'method')
                 return;
             if ((member.flags || 0) & dom.DeclarationFlags.Static)
@@ -251,6 +346,21 @@ function applyClassDtsShape(unitName, dtsUnit, unitFlavor) {
             const memberShape = shape.members[member.name];
             if (memberShape)
                 applyMethodShape(member, memberShape);
+        });
+    }
+
+    if (shape.constructors) {
+        shape.constructors.forEach(spec => {
+            const params = (spec.params || []).map((p, i) => {
+                const flags = p.rest ? dom.ParameterFlags.Rest
+                    : (p.optional ? dom.ParameterFlags.Optional : dom.ParameterFlags.None);
+                return dom.create.parameter(
+                    p.name || `arg${i}`,
+                    buildShapeType(p.type),
+                    flags
+                );
+            });
+            dtsUnit.members.push(dom.create.constructor(params));
         });
     }
 
@@ -3329,7 +3439,7 @@ function processDeclareInterface(def, {
 
     // d.ts-only shapes (Node-compatible base-class surface); see
     // dts_node_shapes.js. The runtime and the IDL keep their own members.
-    applyClassDtsShape(unitName, dtsUnit, unitFlavor);
+    applyClassDtsShape(unitName, dtsUnit, unitFlavor, tripleSlashDirectiveMap);
 
     // console.notice(`:--- try to emit dts for ${unitCategory}: ${unitName} ---->`)
     let declared = dom.emit(dtsUnit, {
@@ -3777,7 +3887,7 @@ function processDeclareModule(def, {
         allInterfacesNames, allModuleNames, addRefToTripleSlashDirectivesHost,
     });
 
-    applyModuleFunctionDtsShape(unitName, dtsUnit);
+    applyModuleFunctionDtsShape(unitName, dtsUnit, tripleSlashDirectiveMap);
 
     if (callFunctions.length) {
         // function + namespace + `export =`: what the call overloads merge

@@ -164,6 +164,15 @@
       "reason": "Adds AddressInfo and the Node connect option/lookup type names to the generated net module."
     },
     {
+      "file": "idl/types/module/process.d.ts",
+      "declarations": [
+        "module:process"
+      ],
+      "target": "process",
+      "kind": "augmentation",
+      "reason": "Adds the runtime-supported process.hrtime.bigint() namespace method to the generated process module."
+    },
+    {
       "file": "idl/types/module/path.d.ts",
       "declarations": [
         "module:path"
