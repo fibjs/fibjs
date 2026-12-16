@@ -419,14 +419,29 @@ result_t AsyncIO::connect(exlib::string host, int32_t port, AsyncHandle ac, int3
         }
 
         // State of the non-blocking connect: the queued error (the real
-        // failure), success, or still in flight. A repeated connect() is not
-        // used: after a failed attempt Darwin leaves the socket half
-        // connected, and what the next connect() reports (EISCONN, EPIPE or
-        // the queued errno) changed between releases. SO_ERROR carries the
-        // failure verbatim on every version; getpeername() tells a finished
-        // handshake from one that is still running.
+        // failure), success, or still in flight.
         result_t connect_state()
         {
+#if defined(__linux__)
+            // On Linux a repeated connect() reports the error queued by the
+            // failed non-blocking attempt and clears it; a completed connect
+            // answers 0/EISCONN and one still in flight EALREADY/EINPROGRESS.
+            // The value arrives through the syscall return, so it is in the
+            // target's errno domain. SO_ERROR is not: under qemu-user it is
+            // copied raw from the host, e.g. mips64 gets 111 (x86
+            // ECONNREFUSED) where its own ECONNREFUSED is 146, and the error
+            // name lookup then finds nothing.
+            if (::connect(m_sockfd, (struct sockaddr*)&m_ai, m_ai.size()) == 0)
+                return result_t();
+
+            int32_t nError = errno;
+            if (nError == EISCONN)
+                return result_t();
+            if (nError == EALREADY || nError == EINPROGRESS)
+                return result_t::pending();
+
+            return result_t::from_system(-nError);
+#else
             int32_t nError = 0;
             socklen_t nErrorSize = sizeof(nError);
 
@@ -455,6 +470,7 @@ result_t AsyncIO::connect(exlib::string host, int32_t port, AsyncHandle ac, int3
             }
 
             return result_t();
+#endif
         }
 
         virtual void after_unwatch()
