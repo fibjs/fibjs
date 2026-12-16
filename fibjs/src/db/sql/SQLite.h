@@ -21,6 +21,8 @@ class SQLite : public db_tmpl<SQLite_base, SQLite> {
 public:
     SQLite()
         : m_nCmdTimeout(5000)
+        , m_initialized(false)
+        , m_keySet(false)
     {
     }
 
@@ -69,9 +71,11 @@ public:
     virtual result_t get_timeout(int32_t& retVal);
     virtual result_t set_timeout(int32_t newVal);
     virtual result_t backup(exlib::string fileName, AsyncHandle ac);
+    virtual result_t setKey(exlib::string key, AsyncHandle ac);
 
 public:
     result_t open(const char* file);
+    result_t ensureInitialized();
     int vec_init();
 
     // Engine implementation: create a prepared statement (compilation happens
@@ -104,6 +108,8 @@ private:
 private:
     exlib::string m_file;
     int32_t m_nCmdTimeout;
+    bool m_initialized; // per-connection PRAGMAs applied
+    bool m_keySet; // SQLite3MC key installed before first statement
     std::vector<SQLiteStmtImpl*> m_stmts; // active cursors (closed in cascade on connection close)
 };
 

@@ -60019,6 +60019,134 @@ declare class Class_SQLite extends Class_DbConnection {
      */
     backupAsync(fileName: string): Promise<void>;
 
+    /**
+     * @description Sets the encryption key for the current database
+     *
+     *      Must be called on an open connection before the first statement; once a
+     *      statement has run, the connection rejects the call with ERR_INVALID_STATE
+     *      (and the key cannot be changed with this method afterwards). A non-empty
+     *      passphrase is required, and calling setKey twice is rejected as well.
+     *
+     *      The key is handed to SQLite3MC and is never included in the connection
+     *      string or in the value of fileName. Connections that never call setKey
+     *      keep using plaintext SQLite exactly as before. Setting a key does not
+     *      convert an existing plaintext database in place: opening one with a key
+     *      fails when the first statement reads it; create a new encrypted database
+     *      or use a future rekey/export path for existing data. A wrong key is
+     *      likewise reported when the first statement reads the database.
+     *
+     *      Example — create and reopen an encrypted database:
+     *      \`\`\`JavaScript
+     *      const db = require('db');
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-sqlite-'));
+     *      const file = path.join(dir, 'secret.db');
+     *      const conn = db.openSQLite(file);
+     *      conn.setKey('secret');
+     *      conn.execute('CREATE TABLE note (body TEXT)');
+     *      conn.execute('INSERT INTO note (body) VALUES (?)', 'hello');
+     *      conn.close();
+     *
+     *      const reopened = db.openSQLite(file);
+     *      reopened.setKey('secret');
+     *      console.log(reopened.execute('SELECT body FROM note')[0].body); // hello
+     *      reopened.close();
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *
+     *      @param key the non-empty encryption passphrase
+     */
+    setKey(key: string): void;
+
+    setKey(key: string, callback: (err: Error | undefined | null)=>any): void;
+
+    /**
+     * @description Sets the encryption key for the current database
+     *
+     *      Must be called on an open connection before the first statement; once a
+     *      statement has run, the connection rejects the call with ERR_INVALID_STATE
+     *      (and the key cannot be changed with this method afterwards). A non-empty
+     *      passphrase is required, and calling setKey twice is rejected as well.
+     *
+     *      The key is handed to SQLite3MC and is never included in the connection
+     *      string or in the value of fileName. Connections that never call setKey
+     *      keep using plaintext SQLite exactly as before. Setting a key does not
+     *      convert an existing plaintext database in place: opening one with a key
+     *      fails when the first statement reads it; create a new encrypted database
+     *      or use a future rekey/export path for existing data. A wrong key is
+     *      likewise reported when the first statement reads the database.
+     *
+     *      Example — create and reopen an encrypted database:
+     *      \`\`\`JavaScript
+     *      const db = require('db');
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-sqlite-'));
+     *      const file = path.join(dir, 'secret.db');
+     *      const conn = db.openSQLite(file);
+     *      conn.setKey('secret');
+     *      conn.execute('CREATE TABLE note (body TEXT)');
+     *      conn.execute('INSERT INTO note (body) VALUES (?)', 'hello');
+     *      conn.close();
+     *
+     *      const reopened = db.openSQLite(file);
+     *      reopened.setKey('secret');
+     *      console.log(reopened.execute('SELECT body FROM note')[0].body); // hello
+     *      reopened.close();
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *
+     *      @param key the non-empty encryption passphrase
+     */
+    setKeySync(key: string): void;
+
+    /**
+     * @description Sets the encryption key for the current database
+     *
+     *      Must be called on an open connection before the first statement; once a
+     *      statement has run, the connection rejects the call with ERR_INVALID_STATE
+     *      (and the key cannot be changed with this method afterwards). A non-empty
+     *      passphrase is required, and calling setKey twice is rejected as well.
+     *
+     *      The key is handed to SQLite3MC and is never included in the connection
+     *      string or in the value of fileName. Connections that never call setKey
+     *      keep using plaintext SQLite exactly as before. Setting a key does not
+     *      convert an existing plaintext database in place: opening one with a key
+     *      fails when the first statement reads it; create a new encrypted database
+     *      or use a future rekey/export path for existing data. A wrong key is
+     *      likewise reported when the first statement reads the database.
+     *
+     *      Example — create and reopen an encrypted database:
+     *      \`\`\`JavaScript
+     *      const db = require('db');
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-sqlite-'));
+     *      const file = path.join(dir, 'secret.db');
+     *      const conn = db.openSQLite(file);
+     *      conn.setKey('secret');
+     *      conn.execute('CREATE TABLE note (body TEXT)');
+     *      conn.execute('INSERT INTO note (body) VALUES (?)', 'hello');
+     *      conn.close();
+     *
+     *      const reopened = db.openSQLite(file);
+     *      reopened.setKey('secret');
+     *      console.log(reopened.execute('SELECT body FROM note')[0].body); // hello
+     *      reopened.close();
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *
+     *      @param key the non-empty encryption passphrase
+     */
+    setKeyAsync(key: string): Promise<void>;
+
 }
 
 
@@ -60162,6 +60290,132 @@ declare class Class_SQLitePromise extends Class_DbConnectionPromise {
      *      @param fileName the database file name to back up to
      */
     backupAsync(fileName: string): Promise<void>;
+
+    /**
+     * @description Sets the encryption key for the current database
+     *
+     *      Must be called on an open connection before the first statement; once a
+     *      statement has run, the connection rejects the call with ERR_INVALID_STATE
+     *      (and the key cannot be changed with this method afterwards). A non-empty
+     *      passphrase is required, and calling setKey twice is rejected as well.
+     *
+     *      The key is handed to SQLite3MC and is never included in the connection
+     *      string or in the value of fileName. Connections that never call setKey
+     *      keep using plaintext SQLite exactly as before. Setting a key does not
+     *      convert an existing plaintext database in place: opening one with a key
+     *      fails when the first statement reads it; create a new encrypted database
+     *      or use a future rekey/export path for existing data. A wrong key is
+     *      likewise reported when the first statement reads the database.
+     *
+     *      Example — create and reopen an encrypted database:
+     *      \`\`\`JavaScript
+     *      const db = require('db');
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-sqlite-'));
+     *      const file = path.join(dir, 'secret.db');
+     *      const conn = db.openSQLite(file);
+     *      conn.setKey('secret');
+     *      conn.execute('CREATE TABLE note (body TEXT)');
+     *      conn.execute('INSERT INTO note (body) VALUES (?)', 'hello');
+     *      conn.close();
+     *
+     *      const reopened = db.openSQLite(file);
+     *      reopened.setKey('secret');
+     *      console.log(reopened.execute('SELECT body FROM note')[0].body); // hello
+     *      reopened.close();
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *
+     *      @param key the non-empty encryption passphrase
+     */
+    setKey(key: string): Promise<void>;
+
+    /**
+     * @description Sets the encryption key for the current database
+     *
+     *      Must be called on an open connection before the first statement; once a
+     *      statement has run, the connection rejects the call with ERR_INVALID_STATE
+     *      (and the key cannot be changed with this method afterwards). A non-empty
+     *      passphrase is required, and calling setKey twice is rejected as well.
+     *
+     *      The key is handed to SQLite3MC and is never included in the connection
+     *      string or in the value of fileName. Connections that never call setKey
+     *      keep using plaintext SQLite exactly as before. Setting a key does not
+     *      convert an existing plaintext database in place: opening one with a key
+     *      fails when the first statement reads it; create a new encrypted database
+     *      or use a future rekey/export path for existing data. A wrong key is
+     *      likewise reported when the first statement reads the database.
+     *
+     *      Example — create and reopen an encrypted database:
+     *      \`\`\`JavaScript
+     *      const db = require('db');
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-sqlite-'));
+     *      const file = path.join(dir, 'secret.db');
+     *      const conn = db.openSQLite(file);
+     *      conn.setKey('secret');
+     *      conn.execute('CREATE TABLE note (body TEXT)');
+     *      conn.execute('INSERT INTO note (body) VALUES (?)', 'hello');
+     *      conn.close();
+     *
+     *      const reopened = db.openSQLite(file);
+     *      reopened.setKey('secret');
+     *      console.log(reopened.execute('SELECT body FROM note')[0].body); // hello
+     *      reopened.close();
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *
+     *      @param key the non-empty encryption passphrase
+     */
+    setKeySync(key: string): void;
+
+    /**
+     * @description Sets the encryption key for the current database
+     *
+     *      Must be called on an open connection before the first statement; once a
+     *      statement has run, the connection rejects the call with ERR_INVALID_STATE
+     *      (and the key cannot be changed with this method afterwards). A non-empty
+     *      passphrase is required, and calling setKey twice is rejected as well.
+     *
+     *      The key is handed to SQLite3MC and is never included in the connection
+     *      string or in the value of fileName. Connections that never call setKey
+     *      keep using plaintext SQLite exactly as before. Setting a key does not
+     *      convert an existing plaintext database in place: opening one with a key
+     *      fails when the first statement reads it; create a new encrypted database
+     *      or use a future rekey/export path for existing data. A wrong key is
+     *      likewise reported when the first statement reads the database.
+     *
+     *      Example — create and reopen an encrypted database:
+     *      \`\`\`JavaScript
+     *      const db = require('db');
+     *      const fs = require('fs');
+     *      const os = require('os');
+     *      const path = require('path');
+     *
+     *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-sqlite-'));
+     *      const file = path.join(dir, 'secret.db');
+     *      const conn = db.openSQLite(file);
+     *      conn.setKey('secret');
+     *      conn.execute('CREATE TABLE note (body TEXT)');
+     *      conn.execute('INSERT INTO note (body) VALUES (?)', 'hello');
+     *      conn.close();
+     *
+     *      const reopened = db.openSQLite(file);
+     *      reopened.setKey('secret');
+     *      console.log(reopened.execute('SELECT body FROM note')[0].body); // hello
+     *      reopened.close();
+     *      fs.rmSync(dir, { recursive: true, force: true });
+     *      \`\`\`
+     *
+     *      @param key the non-empty encryption passphrase
+     */
+    setKeyAsync(key: string): Promise<void>;
 
 }
 

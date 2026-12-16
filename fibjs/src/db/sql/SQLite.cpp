@@ -83,6 +83,25 @@ result_t SQLite::open(const char* file)
 
     vec_init();
 
+    // Per-connection PRAGMA settings are deferred to ensureInitialized():
+    // SQLite3MC requires the encryption key (SQLite.setKey) before any
+    // statement accesses the database file, and these PRAGMAs read the file
+    // header. Plaintext connections still get the same settings before their
+    // first statement.
+
+    m_file = file;
+
+    return result_t();
+}
+
+result_t SQLite::ensureInitialized()
+{
+    if (!m_conn)
+        return db_closed();
+
+    if (m_initialized)
+        return result_t();
+
     // Per-connection PRAGMA settings (these three have no C API, SQL only).
     // Errors are ignored to keep the previous behavior: e.g. when the
     // filesystem does not support WAL, it silently falls back to rollback mode.
@@ -90,7 +109,46 @@ result_t SQLite::open(const char* file)
         "PRAGMA journal_mode=WAL; PRAGMA synchronous=normal; PRAGMA temp_store=memory;",
         0, 0, 0);
 
-    m_file = file;
+    m_initialized = true;
+
+    return result_t();
+}
+
+result_t SQLite::setKey(exlib::string key, AsyncHandle ac)
+{
+    if (ac.isSync())
+        return result_t::longsync();
+
+    if (!m_conn)
+        return db_closed();
+
+    if (m_activeStmt)
+        return db_stmt_busy_error();
+
+    if (m_initialized)
+        return result_t::make(CALL_E_INVALID_CALL)
+            .with_type_name(errtype::kError)
+            .with_code("ERR_INVALID_STATE")
+            .with_message("SQLite: setKey must be called before the first statement.");
+
+    if (m_keySet)
+        return result_t::make(CALL_E_INVALID_CALL)
+            .with_type_name(errtype::kError)
+            .with_code("ERR_INVALID_STATE")
+            .with_message("SQLite: the encryption key has already been set.");
+
+    if (key.empty())
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_type_name(errtype::kTypeError)
+            .with_code("ERR_INVALID_ARG_VALUE")
+            .with_message("SQLite: setKey requires a non-empty key.")
+            .with_result(result_t::invalid_arg());
+
+    if (sqlite3_key((sqlite3*)m_conn, key.c_str(), (int32_t)key.length())
+        != SQLITE_OK)
+        return sqlite_failure((sqlite3*)m_conn);
+
+    m_keySet = true;
 
     return result_t();
 }
@@ -460,6 +518,10 @@ result_t SQLite::prepareStmt(db_tmpl<SQLite_base, SQLite>* db,
     if (!db->m_conn)
         return db_closed();
 
+    result_t initHr = ((SQLite*)db)->ensureInitialized();
+    if (initHr.failed())
+        return initHr;
+
     sqlite3_stmt* stmt = NULL;
     const char* pTail = NULL;
 
@@ -520,6 +582,10 @@ result_t SQLite::execute(exlib::string sql, obj_ptr<NArray>& retVal, AsyncHandle
 
     if (m_activeStmt)
         return db_stmt_busy_error();
+
+    result_t initHr = ensureInitialized();
+    if (initHr.failed())
+        return initHr;
 
     const char* pStr = sql.c_str();
     int32_t sLen = (int32_t)sql.length();
@@ -642,6 +708,10 @@ result_t SQLite::backup(exlib::string fileName, AsyncHandle ac)
 
     if (!m_conn)
         return db_closed();
+
+    result_t initHr = ensureInitialized();
+    if (initHr.failed())
+        return initHr;
 
     int32_t rc;
     struct sqlite3* db2 = NULL;

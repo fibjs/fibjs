@@ -80,6 +80,13 @@ int __cxa_thread_atexit_impl(void (*dtor)(void*), void* obj, void* dso_symbol)
 long syscall(long number, ...);
 
 // GLIBC_2.25
+void explicit_bzero(void* s, size_t n)
+{
+    volatile unsigned char* p = (volatile unsigned char*)s;
+    while (n--)
+        *p++ = 0;
+}
+
 ssize_t getrandom(void* buffer, size_t length, unsigned int flags)
 {
     return syscall(SYS_getrandom, buffer, length, flags);

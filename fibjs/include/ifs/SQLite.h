@@ -27,6 +27,7 @@ public:
     virtual result_t get_timeout(int32_t& retVal) = 0;
     virtual result_t set_timeout(int32_t newVal) = 0;
     virtual result_t backup(exlib::string fileName, AsyncHandle ac) = 0;
+    virtual result_t setKey(exlib::string key, AsyncHandle ac) = 0;
 
 public:
     static void s__new(const v8::FunctionCallbackInfo<v8::Value>& args)
@@ -44,9 +45,11 @@ public:
     static void s_get_timeout(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_set_timeout(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_backup(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_setKey(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
     ASYNC_MEMBER1(SQLite_base, backup, exlib::string);
+    ASYNC_MEMBER1(SQLite_base, setKey, exlib::string);
 };
 }
 #include "SQLite.inl.h"

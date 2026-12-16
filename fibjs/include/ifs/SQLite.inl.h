@@ -14,7 +14,8 @@ namespace fibjs {
 inline ClassInfo& SQLite_base::class_info()
 {
     static ClassData::ClassMethod s_method[] = {
-        { "backup", s_backup, false, ClassData::ASYNC_ASYNC }
+        { "backup", s_backup, false, ClassData::ASYNC_ASYNC },
+        { "setKey", s_setKey, false, ClassData::ASYNC_ASYNC }
     };
 
     static ClassData::ClassProperty s_property[] = {
@@ -88,6 +89,23 @@ inline void SQLite_base::s_backup(const v8::FunctionCallbackInfo<v8::Value>& arg
         hr = pInst->acb_backup(v0, cb, args);
     else
         hr = pInst->ac_backup(v0);
+
+    ASYNC_METHOD_VOID();
+}
+
+inline void SQLite_base::s_setKey(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    ASYNC_METHOD_INSTANCE(SQLite_base);
+    ASYNC_METHOD_ENTER("SQLite.setKey");
+
+    METHOD_OVER_NAMED(1, 1, "key");
+
+    ARG_NAMED(exlib::string, 0, "key");
+
+    if (!cb.IsEmpty())
+        hr = pInst->acb_setKey(v0, cb, args);
+    else
+        hr = pInst->ac_setKey(v0);
 
     ASYNC_METHOD_VOID();
 }
