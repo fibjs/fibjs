@@ -129,6 +129,7 @@ public:
         , m_exited(false)
         , m_stdoutClosed(false)
         , m_collected(false)
+        , m_livenessDone(0)
         , m_killTimer(nullptr)
     {
         memset(&uv_options, 0, sizeof(uv_process_options_t));
@@ -266,6 +267,9 @@ public:
     bool m_exited;
     bool m_stdoutClosed;
     bool m_collected;
+    // Set once the child's liveness has been surrendered (exit or handle
+    // close): a later ref() has nothing left to keep alive.
+    exlib::atomic m_livenessDone;
 
     KillTimer* m_killTimer;
 

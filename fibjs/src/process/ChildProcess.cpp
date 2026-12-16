@@ -139,6 +139,7 @@ void ChildProcess::on_uv_close(uv_handle_t* handle)
     }
 
     cp->release_abort();
+    cp->m_livenessDone = 1;
     cp->isolate_unref();
 }
 
@@ -212,6 +213,11 @@ void ChildProcess::schedule_on_js(std::function<void(Isolate*)> fn)
 void ChildProcess::mark_spawn_failed(result_t hr)
 {
     m_exitCode = hr.is_system_error() ? hr.code() : -1;
+    // The child never started: it must not keep the parent alive while the
+    // uv handle close is still pending. The activity entry itself is released
+    // by on_uv_close(), which stop() can also reach.
+    m_livenessDone = 1;
+    isolate_keepalive_unref();
     m_ev.set();
 }
 
@@ -359,6 +365,13 @@ void ChildProcess::OnExit(uv_process_t* handle, int64_t exit_status, int term_si
     cp->m_exitCode = (int32_t)exit_status;
     cp->m_termSignal = (int32_t)term_signal;
     cp->release_channel();
+
+    // The exit ends the child's liveness even though uv_close() only runs
+    // on_uv_close on a later loop turn. Releasing the keepalive before waking
+    // join() lets getActiveResourcesInfo() see the exit immediately (the
+    // activity entry stays registered for teardown until on_uv_close()).
+    cp->m_livenessDone = 1;
+    cp->isolate_keepalive_unref();
     cp->m_ev.set();
 
     cp->_emit("exit", args, 2);
@@ -1330,7 +1343,11 @@ result_t ChildProcess::get_rows(int32_t& retVal)
 
 result_t ChildProcess::ref(obj_ptr<ChildProcess_base>& retVal)
 {
-    object_base::isolate_keepalive_ref();
+    // An exited child has no handle left to keep alive (Node treats ref() on
+    // a finished child as a no-op); taking the entry back would pin the
+    // process forever since on_uv_close() has already released the activity.
+    if (m_livenessDone == 0)
+        object_base::isolate_keepalive_ref();
     retVal = this;
     return result_t();
 }
