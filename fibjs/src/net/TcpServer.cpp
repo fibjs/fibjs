@@ -408,12 +408,16 @@ result_t TcpServer::address(obj_ptr<AddressType>& retVal)
 
 void TcpServer::addConnection(Socket_base* sock)
 {
-    if (sock)
+    if (sock) {
+        std::lock_guard<exlib::spinlock> lock(m_connectionsLock);
         m_connections.push_back(sock);
+    }
 }
 
 void TcpServer::removeConnection(Socket_base* sock)
 {
+    std::lock_guard<exlib::spinlock> lock(m_connectionsLock);
+
     for (auto it = m_connections.begin(); it != m_connections.end(); ++it) {
         if (*it == sock) {
             m_connections.erase(it);
@@ -424,15 +428,25 @@ void TcpServer::removeConnection(Socket_base* sock)
 
 void TcpServer::closeAllConnections()
 {
-    // Copy first: closing a socket schedules its close callback which may
-    // mutate the connection list when the handler returns.
-    auto conns = m_connections;
-    for (auto conn : conns)
+    // Copy under the lock and hold a reference on every socket: closing a
+    // socket schedules its close callback which may mutate the connection list
+    // (and drop the last owner of another socket) while we iterate.
+    std::vector<obj_ptr<Socket_base>> conns;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_connectionsLock);
+        conns.reserve(m_connections.size());
+        for (auto sock : m_connections)
+            if (sock)
+                conns.emplace_back(sock);
+    }
+
+    for (auto& conn : conns)
         conn->cc_close();
 }
 
 int32_t TcpServer::connectionCount()
 {
+    std::lock_guard<exlib::spinlock> lock(m_connectionsLock);
     return (int32_t)m_connections.size();
 }
 

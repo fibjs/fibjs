@@ -83,6 +83,7 @@ private:
     obj_ptr<Socket_base> m_socket;
     obj_ptr<Handler_base> m_hdlr;
     obj_ptr<object_base> m_eventDelegateRef;
+    exlib::spinlock m_connectionsLock;
     std::vector<Socket_base*> m_connections;
 };
 
