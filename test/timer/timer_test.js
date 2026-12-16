@@ -671,7 +671,7 @@ describe("timer ref/unref liveness", () => {
         var before = timerCount();
         var ticks = 0;
         var tick = timers.setInterval(() => ticks++, 10);
-        var keep = timers.setTimeout(() => {}, 200);
+        var keep = timers.setTimeout(() => {}, 5000);
 
         tick.unref();
 
@@ -679,7 +679,12 @@ describe("timer ref/unref liveness", () => {
         // out of the process lifetime, it does not cancel the deadline.
         assert.equal(timerCount(), before + 1); // only keep remains live
 
-        coroutine.sleep(60);
+        // Poll with a generous deadline instead of assuming two 10ms deadlines
+        // fit in a fixed sleep: a loaded CI runner can stall the timer thread
+        // well past the interval.
+        var deadline = Date.now() + 2000;
+        while (ticks < 2 && Date.now() < deadline)
+            coroutine.sleep(5);
         assert.isTrue(ticks >= 2, 'ticks ' + ticks);
 
         tick.clear();
