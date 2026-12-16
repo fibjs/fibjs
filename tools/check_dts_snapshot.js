@@ -26,10 +26,16 @@ const ROOT = path.resolve(__dirname, '..');
 const DTS_DIR = path.join(ROOT, 'npm/types/dts');
 const SNAPSHOT_FILE = path.join(__dirname, 'util/dts_snapshot.json');
 
-const args = process.argv.slice(2);
-const write = args.includes('--write');
-const list = args.includes('--list');
-const quiet = args.includes('--quiet');
+function isEntryPoint() {
+    const entry = process.argv && process.argv[1];
+    if (!entry)
+        return false;
+    try {
+        return path.resolve(entry) === __filename;
+    } catch (e) {
+        return false;
+    }
+}
 
 function walk(dir, out) {
     if (!fs.existsSync(dir))
@@ -96,36 +102,9 @@ function loadSnapshot() {
     }
 }
 
-function main() {
-    let current;
-    try {
-        current = buildSnapshot();
-    } catch (e) {
-        console.error(`❌ ${e.message}`);
-        process.exit(1);
-    }
-
-    if (write) {
-        fs.writeFileSync(SNAPSHOT_FILE, JSON.stringify(current, null, 2) + '\n');
-        console.log(`✅ wrote ${path.relative(ROOT, SNAPSHOT_FILE)} (${current.count} files)`);
-        return;
-    }
-
-    if (list) {
-        Object.keys(current.files).forEach((file) => {
-            console.log(`${current.files[file]}  ${file}`);
-        });
-    }
-
-    const previous = loadSnapshot();
-    if (!previous) {
-        console.error(`❌ snapshot not found: ${path.relative(ROOT, SNAPSHOT_FILE)}`);
-        console.error('   run `fibjs tools/check_dts_snapshot.js --write` and commit the result');
-        process.exit(1);
-    }
-
-    const before = previous.files || {};
-    const after = current.files;
+function diffSnapshots(previous, current) {
+    const before = (previous && previous.files) || {};
+    const after = (current && current.files) || {};
     const changed = [];
     const added = [];
     const removed = [];
@@ -141,16 +120,76 @@ function main() {
             removed.push(file);
     });
 
-    if (!changed.length && !added.length && !removed.length) {
+    return { changed, added, removed };
+}
+
+function checkSnapshot() {
+    const current = buildSnapshot();
+    const previous = loadSnapshot();
+    if (!previous)
+        return { ok: false, missing: true, current, changed: [], added: [], removed: [] };
+
+    const diff = diffSnapshots(previous, current);
+    return {
+        ok: !diff.changed.length && !diff.added.length && !diff.removed.length,
+        missing: false,
+        current,
+        changed: diff.changed,
+        added: diff.added,
+        removed: diff.removed
+    };
+}
+
+function main() {
+    const args = process.argv.slice(2);
+    const write = args.includes('--write');
+    const list = args.includes('--list');
+    const quiet = args.includes('--quiet');
+
+    if (write) {
+        let current;
+        try {
+            current = buildSnapshot();
+        } catch (e) {
+            console.error(`❌ ${e.message}`);
+            process.exit(1);
+        }
+
+        fs.writeFileSync(SNAPSHOT_FILE, JSON.stringify(current, null, 2) + '\n');
+        console.log(`✅ wrote ${path.relative(ROOT, SNAPSHOT_FILE)} (${current.count} files)`);
+        return;
+    }
+
+    let result;
+    try {
+        result = checkSnapshot();
+    } catch (e) {
+        console.error(`❌ ${e.message}`);
+        process.exit(1);
+    }
+
+    if (list) {
+        Object.keys(result.current.files).forEach((file) => {
+            console.log(`${result.current.files[file]}  ${file}`);
+        });
+    }
+
+    if (result.missing) {
+        console.error(`❌ snapshot not found: ${path.relative(ROOT, SNAPSHOT_FILE)}`);
+        console.error('   run `fibjs tools/check_dts_snapshot.js --write` and commit the result');
+        process.exit(1);
+    }
+
+    if (result.ok) {
         if (!quiet)
-            console.log(`✅ d.ts snapshot matches (${current.count} files)`);
+            console.log(`✅ d.ts snapshot matches (${result.current.count} files)`);
         return;
     }
 
     console.error('❌ d.ts corpus changed against the snapshot:');
-    changed.forEach((file) => console.error(`   modified: ${file}`));
-    added.forEach((file) => console.error(`   added:    ${file}`));
-    removed.forEach((file) => console.error(`   removed:  ${file}`));
+    result.changed.forEach((file) => console.error(`   modified: ${file}`));
+    result.added.forEach((file) => console.error(`   added:    ${file}`));
+    result.removed.forEach((file) => console.error(`   removed:  ${file}`));
     console.error('');
     console.error('   The refactor plan requires the d.ts shape to stay unchanged.');
     console.error('   If this change is intentional, review it and run:');
@@ -158,4 +197,14 @@ function main() {
     process.exit(1);
 }
 
-main();
+if (isEntryPoint())
+    main();
+
+module.exports = {
+    buildSnapshot,
+    loadSnapshot,
+    diffSnapshots,
+    checkSnapshot,
+    SNAPSHOT_FILE,
+    DTS_DIR
+};

@@ -104,7 +104,7 @@
     "interface/RedisSet.d.ts": "833c8356facbcbdceae6007bbb91fe542afc25ab25c5648ef9304ac18eab25c9",
     "interface/RedisSortedSet.d.ts": "e276f9a2903c969369190c18dfed7dc973a3fc47bc2f9cf844c28c012c61cd45",
     "interface/Routing.d.ts": "4bf5cd99e345093a78f99ab594510b76dbbbb21adb0b9b1153095f5ff2e62297",
-    "interface/SQLite.d.ts": "91f374fb269faaac27a9f55b68b0802c3ddcb979e6340af9997b1f764e1621d3",
+    "interface/SQLite.d.ts": "9ec59876370a44fb6424ee5a283ab3fd6e58c363cb1fea503455fbf217d218bc",
     "interface/SandBox.d.ts": "71946c390e8e66787683a692dbe9b4a95d430707f03604f05dcf745601e3856d",
     "interface/Script.d.ts": "45e825328654826f96ceeca76b8561f60c8bcbc4324b9d41a6cf805a3ab3e92c",
     "interface/SecureContext.d.ts": "9e651144a950a1f976292cdcfcfae9fa65f0a91b5112fb60cc7dd3a627ef5cb8",

@@ -242,6 +242,31 @@ struct fields and named maps. A named map that reaches a generic type is
 reported at each use site: narrow the map itself, or add an entry naming it; only
 a recursive map may carry one declaration entry marked "recursive": true.`);
 
+// The generated d.ts corpus is guarded by a golden snapshot in check_dts_snapshot.js.
+// Running idlc does not rewrite the snapshot automatically, so warn here when an
+// intentional shape change still needs the explicit --write + commit.
+console.log('\n🔎 Checking d.ts snapshot...');
+var dts_snapshot = require('./check_dts_snapshot').checkSnapshot();
+if (dts_snapshot.missing) {
+    console.log('   ⚠️  d.ts snapshot not found: tools/util/dts_snapshot.json');
+    console.log('   ⚠️  run `bin/<dist>/fibjs tools/check_dts_snapshot.js --write` and commit the result');
+} else if (!dts_snapshot.ok) {
+    console.log(`   ⚠️  ${dts_snapshot.changed.length + dts_snapshot.added.length + dts_snapshot.removed.length} d.ts snapshot difference(s):`);
+    dts_snapshot.changed.forEach((file) => {
+        console.log(`      modified: ${file}`);
+    });
+    dts_snapshot.added.forEach((file) => {
+        console.log(`      added:    ${file}`);
+    });
+    dts_snapshot.removed.forEach((file) => {
+        console.log(`      removed:  ${file}`);
+    });
+    console.log('   ⚠️  If the change is intentional, review it and run:');
+    console.log('       bin/<dist>/fibjs tools/check_dts_snapshot.js --write');
+    console.log('   ⚠️  and commit tools/util/dts_snapshot.json together with the generated files.');
+} else
+    console.log(`✅ d.ts snapshot matches (${dts_snapshot.current.count} files)`);
+
 console.log('\n🎉 IDL compilation completed successfully!');
 
 module.exports = defs;
