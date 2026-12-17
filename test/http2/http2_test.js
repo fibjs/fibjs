@@ -7,32 +7,17 @@ var tls = require('tls');
 var crypto = require('crypto');
 var coroutine = require('coroutine');
 var signCertificate = require('../_helpers/certificate').signCertificate;
+var helpers = require('./_http2_helpers');
 
 var base_port = coroutine.vmid * 10000;
 
 // -- Generate TLS certificates --
-var pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-var pk1 = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
-
-var ca = signCertificate(crypto.createCertificateRequest({
-    key: pk.privateKey,
-    subject: { CN: "fibjs.org" }
-}), {
-    key: pk.privateKey,
-    ca: true,
-    issuer: { CN: "fibjs.org" }
-});
-
-var crt = signCertificate(crypto.createCertificateRequest({
-    key: pk1.privateKey,
-    subject: { CN: "localhost" }
-}), {
-    key: pk.privateKey,
-    issuer: { CN: "fibjs.org" }
-});
+var pk1 = helpers.pk1;
+var ca = helpers.ca;
+var crt = helpers.crt;
 
 // Common connect options for client (skip cert verification for test)
-var connectOpts = { rejectUnauthorized: false, rejectUnverified: false };
+var connectOpts = helpers.connectOpts;
 
 describe('http2', () => {
     var h2_port = 9880 + base_port;
@@ -42,12 +27,7 @@ describe('http2', () => {
     var abortRetrySessionOnce = false;
 
     before(() => {
-        var ctx = tls.createSecureContext({
-            key: pk1.privateKey.export(),
-            cert: crt.toString(),
-            requestCert: false,
-            alpnProtocols: ['h2']
-        }, true);
+        var ctx = helpers.makeServerContext();
 
         svr = new http2.Server(ctx, h2_port, function (req) { });
 
