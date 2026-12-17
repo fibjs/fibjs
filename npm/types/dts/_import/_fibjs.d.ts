@@ -2389,8 +2389,8 @@ declare namespace FIBJS {
      * @description Options for the stream created by Http2Session.request.
      *
      *      `endStream` decides whether the HEADERS frame also ends the request side of
-     *      the stream. When the field is absent the method decides: GET and HEAD end
-     *      the stream, every other method leaves it open so a body can be written.
+     *      the stream. When the field is absent the method decides: GET, HEAD and DELETE
+     *      end the stream, every other method leaves it open so a body can be written.
      *
      *      Example 1 — a GET stream that ends with its headers:
      *      ```JavaScript
@@ -2476,7 +2476,7 @@ declare namespace FIBJS {
      */
     type Http2RequestOptions = {
         /**
-         * @description send HEADERS with END_STREAM; default true for GET/HEAD, false otherwise
+         * @description send HEADERS with END_STREAM; default true for GET/HEAD/DELETE, false otherwise
          */
         endStream?: boolean;
     };
@@ -2592,6 +2592,10 @@ declare namespace FIBJS {
          * @description SETTINGS_MAX_HEADER_LIST_SIZE value
          */
         maxHeaderListSize?: number;
+        /**
+         * @description SETTINGS_ENABLE_CONNECT_PROTOCOL value (extended CONNECT)
+         */
+        enableConnectProtocol?: boolean;
     };
 
     /**

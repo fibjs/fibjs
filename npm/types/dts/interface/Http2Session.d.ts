@@ -2,6 +2,7 @@
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Http2Stream.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * @description an HTTP/2 session: a TLS connection shared by many concurrent streams with its settings and lifecycle
  *
@@ -15,22 +16,34 @@
  *  - **Settings exchange**: each peer sends a SETTINGS frame with its limits (header table
  *    size, push, max concurrent streams, initial window size, max frame size, max header
  *    list size); `localSettings`/`remoteSettings` report the effective values of each side.
- *    Until the exchange completes the returned values can still be the protocol defaults.
+ *    connect() returns after the TLS/ALPN handshake; the peer's SETTINGS frame is processed
+ *    asynchronously and reflected in `remoteSettings` once received (before that the values
+ *    are protocol defaults). HttpClient waits for the peer SETTINGS with a bounded timeout
+ *    before sending the first request on a new session.
  *  - **Flow control**: streams and the connection have independent receive windows; fibjs
  *    enlarges them automatically while data is consumed, so applications rarely manage
  *    windows or WINDOW_UPDATE frames explicitly.
- *  - **Lifecycle**: `close()` is graceful - it sends GOAWAY(NO_ERROR), lets pending data
- *    finish and closes the connection; `destroy()` is immediate - it aborts the transport
- *    and kills every stream (a blocked read returns null). Both are idempotent. `closed`
- *    becomes true on close(), on a sent/received GOAWAY or when the transport ends;
- *    `destroyed` is true after destroy() or a transport failure.
+ *  - **Lifecycle**: `close()` is graceful - it sends GOAWAY(NO_ERROR) with the last
+ *    processed stream id, stops new requests, waits up to 5 seconds for active
+ *    streams to finish, then closes the transport; `destroy()` is immediate - it
+ *    aborts the transport and fails every stream (a blocked read returns null).
+ *    Both are idempotent. `closed` becomes true on close(), on a received GOAWAY
+ *    (or a sent GOAWAY after close()) or when the transport ends; `destroyed` is
+ *    true after destroy() or a transport failure. `close` and `error` events are
+ *    dispatched; `goaway` receives the peer's error code, last stream id and opaque
+ *    data.
  *  - **Request dispatch**: on a server session, `stream` is emitted for every request with
  *    the request headers; on a client session, use `request()` to create streams.
- *  - **Limits**: there is no `session.close` event and the declared `goaway`
- *    and `error` events are not dispatched by the current implementation - check `closed`
- *    instead; `ping()` returns 0 and takes no callback (the round-trip time is not
- *    measured); `request()` supports only the `endStream` option; there is no settings
- *    callback, no `type`/`originSet`/`connecting` properties and no server push API.
+ *  - **Limits**: `ping()` waits for the PING ACK and returns the round-trip time in
+ *    milliseconds synchronously (up to 10 outstanding pings, 10s timeout with
+ *    `ERR_HTTP2_PING_CANCEL`); peer PING frames emit the `ping` event. There is no
+ *    settings callback, no `type`/`originSet`/`connecting` properties and server
+ *    push is disabled (ENABLE_PUSH=0, PUSH_PROMISE is refused). Node-only members
+ *    such as `pendingSettingsAck`, `state`, `goawayCode`/`goawayLastStreamID`,
+ *    `altsvc`/`origin`, `setNextStreamID()`, `setLocalWindowSize()` and
+ *    `setTimeout()` are not exposed, and `request()` on a session that received a
+ *    GOAWAY or was closed throws `ERR_HTTP2_INVALID_SESSION` (Node uses
+ *    `ERR_HTTP2_GOAWAY_SESSION`). Both client and server require TLS ALPN `h2`.
  *
  *  Obtained from:
  *  - `http2.connect(authority, options)` — the client session of a new connection;
@@ -153,11 +166,12 @@ declare class Class_Http2Session extends Class_EventEmitter {
      * @description queries the effective settings advertised by the remote peer
      *
      *      Returns a new object with headerTableSize, enablePush, maxConcurrentStreams,
-     *      initialWindowSize, maxFrameSize and maxHeaderListSize. The values describe the
+     *      initialWindowSize, maxFrameSize, maxHeaderListSize and enableConnectProtocol. The values describe the
      *      limits the peer asked this session to respect. Before the peer's SETTINGS frame has
      *      been processed they can still be protocol defaults (maxConcurrentStreams
      *      4294967295, initialWindowSize 65535, maxFrameSize 16384); after a round trip they
-     *      reflect the exchange. Throws when the session is destroyed.
+     *      reflect the exchange. Throws `ERR_HTTP2_INVALID_SESSION` when the session is
+     *      destroyed.
      *
      */
     readonly remoteSettings: {
@@ -167,16 +181,17 @@ declare class Class_Http2Session extends Class_EventEmitter {
         initialWindowSize: number;
         maxFrameSize: number;
         maxHeaderListSize: number;
+        enableConnectProtocol: boolean;
     };
 
     /**
      * @description queries the settings this session advertises to the peer
      *
      *      Returns a new object with headerTableSize, enablePush, maxConcurrentStreams,
-     *      initialWindowSize, maxFrameSize and maxHeaderListSize. A new session advertises
+     *      initialWindowSize, maxFrameSize, maxHeaderListSize and enableConnectProtocol. A new session advertises
      *      maxConcurrentStreams 100 and initialWindowSize 1 MiB in its initial SETTINGS frame;
      *      the values become visible here after the peer acknowledges them, and settings()
-     *      updates them. Throws when the session is destroyed.
+     *      updates them. Throws `ERR_HTTP2_INVALID_SESSION` when the session is destroyed.
      *
      */
     readonly localSettings: {
@@ -186,6 +201,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
         initialWindowSize: number;
         maxFrameSize: number;
         maxHeaderListSize: number;
+        enableConnectProtocol: boolean;
     };
 
     /**
@@ -236,22 +252,33 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      headers is a plain object with the request headers. The pseudo-headers `:method`
      *      (default GET), `:path` (default /), `:scheme` (default https) and `:authority`
      *      (default the connect target) are filled in when missing and sent before the regular
-     *      headers.
+     *      headers. When a regular `host` header is present and `:authority` is omitted, the
+     *      `host` header is sent unchanged as the authority fallback and no default
+     *      `:authority` is added. A standard CONNECT request (`:method: CONNECT` without
+     *      `:protocol`) requires an explicit `:authority` and forbids `:scheme` and `:path`,
+     *      reporting `ERR_HTTP2_CONNECT_AUTHORITY`, `ERR_HTTP2_CONNECT_SCHEME` and
+     *      `ERR_HTTP2_CONNECT_PATH`; extended CONNECT requests carry `:protocol` alongside
+     *      the regular pseudo-headers and require the peer to enable the
+     *      enableConnectProtocol setting.
      *
      *      options is a Http2RequestOptions record; only endStream is read:
      *      ```JavaScript
      *      // fragment: options object
      *      ({
      *          "endStream": true // send the request headers with END_STREAM (no body);
-     *                            // default true for GET/HEAD, false for other methods
+     *                            // default true for GET/HEAD/DELETE, false for other methods
      *      })
      *      ```
      *
      *      With `endStream` true the returned stream has no request body to write; with false
-     *      the body must be sent with write()/end(), but closing a client stream closes the
-     *      whole stream in the current implementation, so the response can no longer be read.
-     *      Use HttpClient for requests with a body. Throws when called on a server session or
-     *      on a closed/destroyed session.
+     *      the body must be sent with write()/end(). Use end() to half-close the request
+     *      body while keeping the response read side open; close() on a client stream before
+     *      the response finishes cancels the stream. Regular header names are normalized to
+     *      lowercase, pseudo-headers are ordered before regular headers, and connection-
+     *      specific headers (connection, keep-alive, proxy-connection, transfer-encoding,
+     *      upgrade, http2-settings) are rejected; `te` is accepted only with the exact
+     *      value `trailers`. Throws when called on a server session or on a closed/destroyed
+     *      session.
      *
      *      Example — a request with custom headers:
      *      ```JavaScript
@@ -320,26 +347,45 @@ declare class Class_Http2Session extends Class_EventEmitter {
      * @description sends a GOAWAY frame to the peer
      *
      *      code is an HTTP/2 error code (0 = NGHTTP2_NO_ERROR; see http2_constants) and
-     *      lastStreamId the last stream this side will process (0 = none). The frame is queued
-     *      and flushed; the session is not closed locally by this call (`closed` stays false
-     *      until close(), destroy() or the transport ends, and a received GOAWAY also sets
-     *      `closed`). The declared `goaway` event is not dispatched by the current
-     *      implementation; poll `closed` instead. Throws when the session is destroyed.
+     *      lastStreamId the last stream initiated by the peer this side will process.
+     *      When lastStreamId is omitted or <= 0 the most recently processed stream id is
+     *      used, and a value larger than that (or of the wrong side's parity) is clamped to
+     *      the most recently processed stream id. The frame is queued and flushed; new
+     *      request() calls are rejected after
+     *      `goaway()`, while `closed` stays false until close(), destroy(), a received
+     *      GOAWAY or transport end. The `goaway` event is dispatched with the peer's
+     *      error code, last stream id and opaque data whenever a GOAWAY frame is received.
+     *      Throws when the session is destroyed.
      *
      *      @param code HTTP/2 error code, default is NGHTTP2_NO_ERROR (0)
-     *      @param lastStreamId the last locally processed stream ID, default is 0
+     *      @param lastStreamId the last peer-initiated stream ID processed, 0 uses the last processed id
      *
      */
     goaway(code?: number, lastStreamId?: number): void;
 
     /**
-     * @description sends a PING frame to the peer
+     * @description sends a GOAWAY frame with optional debug data
      *
-     *      The PING is submitted and written, and the call returns 0; it does not wait for the
-     *      PING ACK and the current implementation does not measure the round-trip time. Throws when
-     *      the session is destroyed; a broken transport fails with EPIPE.
+     *      Like goaway(code, lastStreamId), with opaqueData copied into the GOAWAY frame
+     *      and delivered as the third argument of the peer's `goaway` event.
      *
-     *      @return 0; the round-trip time is not measured currently
+     *      @param code HTTP/2 error code
+     *      @param lastStreamId the last peer-initiated stream ID processed
+     *      @param opaqueData diagnostic data carried by the GOAWAY frame
+     *
+     */
+    goaway(code: number, lastStreamId: number, opaqueData: Class_Buffer | ArrayBufferView | ArrayBufferLike): void;
+
+    /**
+     * @description sends a PING frame and waits for the ACK
+     *
+     *      The PING is submitted and written, and the call waits for the matching ACK.
+     *      It returns the measured round-trip time in milliseconds. At most 10 pings may
+     *      be outstanding; a timeout of 10 seconds fails with `ERR_HTTP2_PING_CANCEL`.
+     *      Peer PING frames emit the `ping` event with an 8-byte payload Buffer and are
+     *      acknowledged automatically. Throws when the session is closed/destroyed.
+     *
+     *      @return round-trip time in milliseconds
      *
      */
     ping(): number;
@@ -347,25 +393,29 @@ declare class Class_Http2Session extends Class_EventEmitter {
     ping(callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
     /**
-     * @description sends a PING frame to the peer
+     * @description sends a PING frame and waits for the ACK
      *
-     *      The PING is submitted and written, and the call returns 0; it does not wait for the
-     *      PING ACK and the current implementation does not measure the round-trip time. Throws when
-     *      the session is destroyed; a broken transport fails with EPIPE.
+     *      The PING is submitted and written, and the call waits for the matching ACK.
+     *      It returns the measured round-trip time in milliseconds. At most 10 pings may
+     *      be outstanding; a timeout of 10 seconds fails with `ERR_HTTP2_PING_CANCEL`.
+     *      Peer PING frames emit the `ping` event with an 8-byte payload Buffer and are
+     *      acknowledged automatically. Throws when the session is closed/destroyed.
      *
-     *      @return 0; the round-trip time is not measured currently
+     *      @return round-trip time in milliseconds
      *
      */
     pingSync(): number;
 
     /**
-     * @description sends a PING frame to the peer
+     * @description sends a PING frame and waits for the ACK
      *
-     *      The PING is submitted and written, and the call returns 0; it does not wait for the
-     *      PING ACK and the current implementation does not measure the round-trip time. Throws when
-     *      the session is destroyed; a broken transport fails with EPIPE.
+     *      The PING is submitted and written, and the call waits for the matching ACK.
+     *      It returns the measured round-trip time in milliseconds. At most 10 pings may
+     *      be outstanding; a timeout of 10 seconds fails with `ERR_HTTP2_PING_CANCEL`.
+     *      Peer PING frames emit the `ping` event with an 8-byte payload Buffer and are
+     *      acknowledged automatically. Throws when the session is closed/destroyed.
      *
-     *      @return 0; the round-trip time is not measured currently
+     *      @return round-trip time in milliseconds
      *
      */
     pingAsync(): Promise<number>;
@@ -374,11 +424,14 @@ declare class Class_Http2Session extends Class_EventEmitter {
      * @description updates the settings this session advertises to the peer
      *
      *      settings is a Http2Settings record carrying headerTableSize, enablePush,
-     *      maxConcurrentStreams, initialWindowSize, maxFrameSize and maxHeaderListSize; an
+     *      maxConcurrentStreams, initialWindowSize, maxFrameSize, maxHeaderListSize and
+     *      enableConnectProtocol; an
      *      absent field keeps the current value. A
      *      SETTINGS frame with the given values is submitted and flushed asynchronously, and
-     *      the peer applies them after acknowledging the frame. Throws when the session is
-     *      destroyed.
+     *      the peer applies them after acknowledging the frame. A session accepts at most
+     *      10 unacknowledged SETTINGS frames; exceeding the limit destroys the session
+     *      with `ERR_HTTP2_MAX_PENDING_SETTINGS_ACK`. After the session is destroyed this
+     *      method throws `ERR_HTTP2_INVALID_SESSION`, and invalid setting values throw.
      *
      *      Example — tune the session and ping the peer:
      *      ```JavaScript
@@ -427,11 +480,17 @@ declare class Class_Http2Session extends Class_EventEmitter {
      *      session.settings({ maxConcurrentStreams: 50, initialWindowSize: 1 << 20 });
      *      const stream = session.request({ ':method': 'GET', ':path': '/' });
      *      console.log(stream.read().toString()); // ok
-     *      console.log(session.ping()); // 0
+     *      console.log(session.ping()); // measured round-trip time in milliseconds
      *
      *      session.close();
      *      server.stop();
      *      ```
+     *
+     *      Invalid values throw a RangeError with code `ERR_HTTP2_INVALID_SETTINGS`:
+     *      headerTableSize, maxConcurrentStreams and maxHeaderListSize must be non-negative,
+     *      initialWindowSize must be non-negative, maxFrameSize must be between 16384 and
+     *      16777215, and enablePush must be a boolean or the integer 0/1.
+     *      enableConnectProtocol enables the extended CONNECT protocol when true.
      *
      *      @param settings the Http2Settings record to submit
      *
@@ -443,15 +502,23 @@ declare class Class_Http2Session extends Class_EventEmitter {
         initialWindowSize?: number;
         maxFrameSize?: number;
         maxHeaderListSize?: number;
+        enableConnectProtocol?: boolean;
     }): void;
 
     /**
      * @description gracefully closes the session
      *
-     *      Sends GOAWAY(NO_ERROR, 0), stops creating new streams, closes the transport and sets
-     *      `closed`. Streams that are still open finish (their reads return null, or throw when
-     *      they were reset); a broken transport is ignored. Calling close() on an already
-     *      closed session is a no-op; the method can be awaited.
+     *      Sends GOAWAY(NO_ERROR) with the last processed stream id, stops creating new
+     *      streams, waits up to 5 seconds for active streams to complete while draining
+     *      output, then closes the transport and sets `closed`. A `close` event is emitted
+     *      once at teardown. Streams accepted by the peer before the GOAWAY may still
+     *      finish; streams beyond the peer's `lastStreamId` fail with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`). If the
+     *      transport is torn down before a waiting read
+     *      completes, blocked reads end with null (EOF) rather than a read error;
+     *      RST_STREAM and protocol errors are reported on the stream's read/error path.
+     *      Calling close() on an already closing session is a no-op; the method can be
+     *      awaited.
      *
      *      See Example 1 of Http2Session for the full client lifecycle.
      *
@@ -463,10 +530,17 @@ declare class Class_Http2Session extends Class_EventEmitter {
     /**
      * @description gracefully closes the session
      *
-     *      Sends GOAWAY(NO_ERROR, 0), stops creating new streams, closes the transport and sets
-     *      `closed`. Streams that are still open finish (their reads return null, or throw when
-     *      they were reset); a broken transport is ignored. Calling close() on an already
-     *      closed session is a no-op; the method can be awaited.
+     *      Sends GOAWAY(NO_ERROR) with the last processed stream id, stops creating new
+     *      streams, waits up to 5 seconds for active streams to complete while draining
+     *      output, then closes the transport and sets `closed`. A `close` event is emitted
+     *      once at teardown. Streams accepted by the peer before the GOAWAY may still
+     *      finish; streams beyond the peer's `lastStreamId` fail with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`). If the
+     *      transport is torn down before a waiting read
+     *      completes, blocked reads end with null (EOF) rather than a read error;
+     *      RST_STREAM and protocol errors are reported on the stream's read/error path.
+     *      Calling close() on an already closing session is a no-op; the method can be
+     *      awaited.
      *
      *      See Example 1 of Http2Session for the full client lifecycle.
      *
@@ -476,10 +550,17 @@ declare class Class_Http2Session extends Class_EventEmitter {
     /**
      * @description gracefully closes the session
      *
-     *      Sends GOAWAY(NO_ERROR, 0), stops creating new streams, closes the transport and sets
-     *      `closed`. Streams that are still open finish (their reads return null, or throw when
-     *      they were reset); a broken transport is ignored. Calling close() on an already
-     *      closed session is a no-op; the method can be awaited.
+     *      Sends GOAWAY(NO_ERROR) with the last processed stream id, stops creating new
+     *      streams, waits up to 5 seconds for active streams to complete while draining
+     *      output, then closes the transport and sets `closed`. A `close` event is emitted
+     *      once at teardown. Streams accepted by the peer before the GOAWAY may still
+     *      finish; streams beyond the peer's `lastStreamId` fail with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`). If the
+     *      transport is torn down before a waiting read
+     *      completes, blocked reads end with null (EOF) rather than a read error;
+     *      RST_STREAM and protocol errors are reported on the stream's read/error path.
+     *      Calling close() on an already closing session is a no-op; the method can be
+     *      awaited.
      *
      *      See Example 1 of Http2Session for the full client lifecycle.
      *
@@ -593,44 +674,59 @@ declare class Class_Http2Session extends Class_EventEmitter {
     /**
      * @description emitted when the session receives a GOAWAY frame
      *
-     *      Note: the current implementation records a received GOAWAY in `closed` but does not
-     *      dispatch this event; listen on it only for forward compatibility and poll `closed`
-     *      instead.
+     *      The listener receives the peer's HTTP/2 error code, the last stream id the
+     *      peer processed, and a Buffer with any opaque debug data (or null when empty).
+     *      Client-side streams with an id greater than lastStreamId are failed with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`); valid
+     *      in-flight streams may still finish. A non-zero error code makes the session fail
+     *      after this event.
+     *
+     *      @param code HTTP/2 error code of the GOAWAY frame
+     *      @param lastStreamId last stream id the peer processed
+     *      @param opaqueData optional opaque debug data Buffer
      *
      */
-    on(event: "goaway", listener: ()=>void): this;
+    on(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void): this;
 
-    once(event: "goaway", listener: ()=>void): this;
+    once(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void): this;
 
-    off(event: "goaway", listener: ()=>void): this;
+    off(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void): this;
 
-    addListener(event: "goaway", listener: ()=>void): this;
+    addListener(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void): this;
 
-    removeListener(event: "goaway", listener: ()=>void): this;
+    removeListener(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void): this;
 
-    addEventListener(event: "goaway", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
+    addEventListener(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    removeEventListener(event: "goaway", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
+    removeEventListener(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void, options?: FIBJS.EventListenerOptions | boolean): this;
 
-    prependListener(event: "goaway", listener: ()=>void): this;
+    prependListener(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void): this;
 
-    prependOnceListener(event: "goaway", listener: ()=>void): this;
+    prependOnceListener(event: "goaway", listener: (code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void): this;
 
     /**
      * @description emitted when the session receives a GOAWAY frame
      *
-     *      Note: the current implementation records a received GOAWAY in `closed` but does not
-     *      dispatch this event; listen on it only for forward compatibility and poll `closed`
-     *      instead.
+     *      The listener receives the peer's HTTP/2 error code, the last stream id the
+     *      peer processed, and a Buffer with any opaque debug data (or null when empty).
+     *      Client-side streams with an id greater than lastStreamId are failed with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`); valid
+     *      in-flight streams may still finish. A non-zero error code makes the session fail
+     *      after this event.
+     *
+     *      @param code HTTP/2 error code of the GOAWAY frame
+     *      @param lastStreamId last stream id the peer processed
+     *      @param opaqueData optional opaque debug data Buffer
      *
      */
-    ongoaway: (()=>void) | null;
+    ongoaway: ((code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void) | null;
 
     /**
      * @description emitted when an error occurs on the session
      *
-     *      Note: the current implementation does not dispatch this event; transport failures
-     *      surface on the affected streams (read() throws or returns null) and on `closed`.
+     *      Dispatched before the `close` event when the transport fails, the peer
+     *      sends a GOAWAY with a non-zero error code, or nghttp2 reports a protocol
+     *      error. A listener must be registered to observe it.
      *
      *      @param err error object
      *
@@ -656,13 +752,48 @@ declare class Class_Http2Session extends Class_EventEmitter {
     /**
      * @description emitted when an error occurs on the session
      *
-     *      Note: the current implementation does not dispatch this event; transport failures
-     *      surface on the affected streams (read() throws or returns null) and on `closed`.
+     *      Dispatched before the `close` event when the transport fails, the peer
+     *      sends a GOAWAY with a non-zero error code, or nghttp2 reports a protocol
+     *      error. A listener must be registered to observe it.
      *
      *      @param err error object
      *
      */
     onerror: ((err: FIBJS.GeneralObject)=>void) | null;
+
+    /**
+     * @description emitted when the session has fully closed
+     *
+     *      Emitted once after the transport is aborted/closed and all streams have been
+     *      notified, including normal close(), destroy() and transport failure.
+     *
+     */
+    on(event: "close", listener: ()=>void): this;
+
+    once(event: "close", listener: ()=>void): this;
+
+    off(event: "close", listener: ()=>void): this;
+
+    addListener(event: "close", listener: ()=>void): this;
+
+    removeListener(event: "close", listener: ()=>void): this;
+
+    addEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
+
+    removeEventListener(event: "close", listener: ()=>void, options?: FIBJS.EventListenerOptions | boolean): this;
+
+    prependListener(event: "close", listener: ()=>void): this;
+
+    prependOnceListener(event: "close", listener: ()=>void): this;
+
+    /**
+     * @description emitted when the session has fully closed
+     *
+     *      Emitted once after the transport is aborted/closed and all streams have been
+     *      notified, including normal close(), destroy() and transport failure.
+     *
+     */
+    onclose: (()=>void) | null;
 
     on(ev: any, func: (...args: any[])=>void): this;
 
@@ -707,6 +838,7 @@ declare class Class_Http2Session extends Class_EventEmitter {
 /// <reference path="../interface/EventEmitter.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
 /// <reference path="../interface/Http2Stream.d.ts" />
+/// <reference path="../interface/Buffer.d.ts" />
 /**
  * The promise variant of the Http2Session class: async methods return a Promise as their primary form, and no callback overload is bound (the promise prototype rejects a callback with 20001).
  */
@@ -715,11 +847,12 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      * @description queries the effective settings advertised by the remote peer
      *
      *      Returns a new object with headerTableSize, enablePush, maxConcurrentStreams,
-     *      initialWindowSize, maxFrameSize and maxHeaderListSize. The values describe the
+     *      initialWindowSize, maxFrameSize, maxHeaderListSize and enableConnectProtocol. The values describe the
      *      limits the peer asked this session to respect. Before the peer's SETTINGS frame has
      *      been processed they can still be protocol defaults (maxConcurrentStreams
      *      4294967295, initialWindowSize 65535, maxFrameSize 16384); after a round trip they
-     *      reflect the exchange. Throws when the session is destroyed.
+     *      reflect the exchange. Throws `ERR_HTTP2_INVALID_SESSION` when the session is
+     *      destroyed.
      *
      */
     readonly remoteSettings: {
@@ -729,16 +862,17 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
         initialWindowSize: number;
         maxFrameSize: number;
         maxHeaderListSize: number;
+        enableConnectProtocol: boolean;
     };
 
     /**
      * @description queries the settings this session advertises to the peer
      *
      *      Returns a new object with headerTableSize, enablePush, maxConcurrentStreams,
-     *      initialWindowSize, maxFrameSize and maxHeaderListSize. A new session advertises
+     *      initialWindowSize, maxFrameSize, maxHeaderListSize and enableConnectProtocol. A new session advertises
      *      maxConcurrentStreams 100 and initialWindowSize 1 MiB in its initial SETTINGS frame;
      *      the values become visible here after the peer acknowledges them, and settings()
-     *      updates them. Throws when the session is destroyed.
+     *      updates them. Throws `ERR_HTTP2_INVALID_SESSION` when the session is destroyed.
      *
      */
     readonly localSettings: {
@@ -748,6 +882,7 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
         initialWindowSize: number;
         maxFrameSize: number;
         maxHeaderListSize: number;
+        enableConnectProtocol: boolean;
     };
 
     /**
@@ -798,22 +933,33 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      headers is a plain object with the request headers. The pseudo-headers `:method`
      *      (default GET), `:path` (default /), `:scheme` (default https) and `:authority`
      *      (default the connect target) are filled in when missing and sent before the regular
-     *      headers.
+     *      headers. When a regular `host` header is present and `:authority` is omitted, the
+     *      `host` header is sent unchanged as the authority fallback and no default
+     *      `:authority` is added. A standard CONNECT request (`:method: CONNECT` without
+     *      `:protocol`) requires an explicit `:authority` and forbids `:scheme` and `:path`,
+     *      reporting `ERR_HTTP2_CONNECT_AUTHORITY`, `ERR_HTTP2_CONNECT_SCHEME` and
+     *      `ERR_HTTP2_CONNECT_PATH`; extended CONNECT requests carry `:protocol` alongside
+     *      the regular pseudo-headers and require the peer to enable the
+     *      enableConnectProtocol setting.
      *
      *      options is a Http2RequestOptions record; only endStream is read:
      *      ```JavaScript
      *      // fragment: options object
      *      ({
      *          "endStream": true // send the request headers with END_STREAM (no body);
-     *                            // default true for GET/HEAD, false for other methods
+     *                            // default true for GET/HEAD/DELETE, false for other methods
      *      })
      *      ```
      *
      *      With `endStream` true the returned stream has no request body to write; with false
-     *      the body must be sent with write()/end(), but closing a client stream closes the
-     *      whole stream in the current implementation, so the response can no longer be read.
-     *      Use HttpClient for requests with a body. Throws when called on a server session or
-     *      on a closed/destroyed session.
+     *      the body must be sent with write()/end(). Use end() to half-close the request
+     *      body while keeping the response read side open; close() on a client stream before
+     *      the response finishes cancels the stream. Regular header names are normalized to
+     *      lowercase, pseudo-headers are ordered before regular headers, and connection-
+     *      specific headers (connection, keep-alive, proxy-connection, transfer-encoding,
+     *      upgrade, http2-settings) are rejected; `te` is accepted only with the exact
+     *      value `trailers`. Throws when called on a server session or on a closed/destroyed
+     *      session.
      *
      *      Example — a request with custom headers:
      *      ```JavaScript
@@ -882,50 +1028,73 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      * @description sends a GOAWAY frame to the peer
      *
      *      code is an HTTP/2 error code (0 = NGHTTP2_NO_ERROR; see http2_constants) and
-     *      lastStreamId the last stream this side will process (0 = none). The frame is queued
-     *      and flushed; the session is not closed locally by this call (`closed` stays false
-     *      until close(), destroy() or the transport ends, and a received GOAWAY also sets
-     *      `closed`). The declared `goaway` event is not dispatched by the current
-     *      implementation; poll `closed` instead. Throws when the session is destroyed.
+     *      lastStreamId the last stream initiated by the peer this side will process.
+     *      When lastStreamId is omitted or <= 0 the most recently processed stream id is
+     *      used, and a value larger than that (or of the wrong side's parity) is clamped to
+     *      the most recently processed stream id. The frame is queued and flushed; new
+     *      request() calls are rejected after
+     *      `goaway()`, while `closed` stays false until close(), destroy(), a received
+     *      GOAWAY or transport end. The `goaway` event is dispatched with the peer's
+     *      error code, last stream id and opaque data whenever a GOAWAY frame is received.
+     *      Throws when the session is destroyed.
      *
      *      @param code HTTP/2 error code, default is NGHTTP2_NO_ERROR (0)
-     *      @param lastStreamId the last locally processed stream ID, default is 0
+     *      @param lastStreamId the last peer-initiated stream ID processed, 0 uses the last processed id
      *
      */
     goaway(code?: number, lastStreamId?: number): void;
 
     /**
-     * @description sends a PING frame to the peer
+     * @description sends a GOAWAY frame with optional debug data
      *
-     *      The PING is submitted and written, and the call returns 0; it does not wait for the
-     *      PING ACK and the current implementation does not measure the round-trip time. Throws when
-     *      the session is destroyed; a broken transport fails with EPIPE.
+     *      Like goaway(code, lastStreamId), with opaqueData copied into the GOAWAY frame
+     *      and delivered as the third argument of the peer's `goaway` event.
      *
-     *      @return 0; the round-trip time is not measured currently
+     *      @param code HTTP/2 error code
+     *      @param lastStreamId the last peer-initiated stream ID processed
+     *      @param opaqueData diagnostic data carried by the GOAWAY frame
+     *
+     */
+    goaway(code: number, lastStreamId: number, opaqueData: Class_Buffer | ArrayBufferView | ArrayBufferLike): void;
+
+    /**
+     * @description sends a PING frame and waits for the ACK
+     *
+     *      The PING is submitted and written, and the call waits for the matching ACK.
+     *      It returns the measured round-trip time in milliseconds. At most 10 pings may
+     *      be outstanding; a timeout of 10 seconds fails with `ERR_HTTP2_PING_CANCEL`.
+     *      Peer PING frames emit the `ping` event with an 8-byte payload Buffer and are
+     *      acknowledged automatically. Throws when the session is closed/destroyed.
+     *
+     *      @return round-trip time in milliseconds
      *
      */
     ping(): Promise<number>;
 
     /**
-     * @description sends a PING frame to the peer
+     * @description sends a PING frame and waits for the ACK
      *
-     *      The PING is submitted and written, and the call returns 0; it does not wait for the
-     *      PING ACK and the current implementation does not measure the round-trip time. Throws when
-     *      the session is destroyed; a broken transport fails with EPIPE.
+     *      The PING is submitted and written, and the call waits for the matching ACK.
+     *      It returns the measured round-trip time in milliseconds. At most 10 pings may
+     *      be outstanding; a timeout of 10 seconds fails with `ERR_HTTP2_PING_CANCEL`.
+     *      Peer PING frames emit the `ping` event with an 8-byte payload Buffer and are
+     *      acknowledged automatically. Throws when the session is closed/destroyed.
      *
-     *      @return 0; the round-trip time is not measured currently
+     *      @return round-trip time in milliseconds
      *
      */
     pingSync(): number;
 
     /**
-     * @description sends a PING frame to the peer
+     * @description sends a PING frame and waits for the ACK
      *
-     *      The PING is submitted and written, and the call returns 0; it does not wait for the
-     *      PING ACK and the current implementation does not measure the round-trip time. Throws when
-     *      the session is destroyed; a broken transport fails with EPIPE.
+     *      The PING is submitted and written, and the call waits for the matching ACK.
+     *      It returns the measured round-trip time in milliseconds. At most 10 pings may
+     *      be outstanding; a timeout of 10 seconds fails with `ERR_HTTP2_PING_CANCEL`.
+     *      Peer PING frames emit the `ping` event with an 8-byte payload Buffer and are
+     *      acknowledged automatically. Throws when the session is closed/destroyed.
      *
-     *      @return 0; the round-trip time is not measured currently
+     *      @return round-trip time in milliseconds
      *
      */
     pingAsync(): Promise<number>;
@@ -934,11 +1103,14 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      * @description updates the settings this session advertises to the peer
      *
      *      settings is a Http2Settings record carrying headerTableSize, enablePush,
-     *      maxConcurrentStreams, initialWindowSize, maxFrameSize and maxHeaderListSize; an
+     *      maxConcurrentStreams, initialWindowSize, maxFrameSize, maxHeaderListSize and
+     *      enableConnectProtocol; an
      *      absent field keeps the current value. A
      *      SETTINGS frame with the given values is submitted and flushed asynchronously, and
-     *      the peer applies them after acknowledging the frame. Throws when the session is
-     *      destroyed.
+     *      the peer applies them after acknowledging the frame. A session accepts at most
+     *      10 unacknowledged SETTINGS frames; exceeding the limit destroys the session
+     *      with `ERR_HTTP2_MAX_PENDING_SETTINGS_ACK`. After the session is destroyed this
+     *      method throws `ERR_HTTP2_INVALID_SESSION`, and invalid setting values throw.
      *
      *      Example — tune the session and ping the peer:
      *      ```JavaScript
@@ -987,11 +1159,17 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
      *      session.settings({ maxConcurrentStreams: 50, initialWindowSize: 1 << 20 });
      *      const stream = session.request({ ':method': 'GET', ':path': '/' });
      *      console.log(stream.read().toString()); // ok
-     *      console.log(session.ping()); // 0
+     *      console.log(session.ping()); // measured round-trip time in milliseconds
      *
      *      session.close();
      *      server.stop();
      *      ```
+     *
+     *      Invalid values throw a RangeError with code `ERR_HTTP2_INVALID_SETTINGS`:
+     *      headerTableSize, maxConcurrentStreams and maxHeaderListSize must be non-negative,
+     *      initialWindowSize must be non-negative, maxFrameSize must be between 16384 and
+     *      16777215, and enablePush must be a boolean or the integer 0/1.
+     *      enableConnectProtocol enables the extended CONNECT protocol when true.
      *
      *      @param settings the Http2Settings record to submit
      *
@@ -1003,15 +1181,23 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
         initialWindowSize?: number;
         maxFrameSize?: number;
         maxHeaderListSize?: number;
+        enableConnectProtocol?: boolean;
     }): void;
 
     /**
      * @description gracefully closes the session
      *
-     *      Sends GOAWAY(NO_ERROR, 0), stops creating new streams, closes the transport and sets
-     *      `closed`. Streams that are still open finish (their reads return null, or throw when
-     *      they were reset); a broken transport is ignored. Calling close() on an already
-     *      closed session is a no-op; the method can be awaited.
+     *      Sends GOAWAY(NO_ERROR) with the last processed stream id, stops creating new
+     *      streams, waits up to 5 seconds for active streams to complete while draining
+     *      output, then closes the transport and sets `closed`. A `close` event is emitted
+     *      once at teardown. Streams accepted by the peer before the GOAWAY may still
+     *      finish; streams beyond the peer's `lastStreamId` fail with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`). If the
+     *      transport is torn down before a waiting read
+     *      completes, blocked reads end with null (EOF) rather than a read error;
+     *      RST_STREAM and protocol errors are reported on the stream's read/error path.
+     *      Calling close() on an already closing session is a no-op; the method can be
+     *      awaited.
      *
      *      See Example 1 of Http2Session for the full client lifecycle.
      *
@@ -1021,10 +1207,17 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
     /**
      * @description gracefully closes the session
      *
-     *      Sends GOAWAY(NO_ERROR, 0), stops creating new streams, closes the transport and sets
-     *      `closed`. Streams that are still open finish (their reads return null, or throw when
-     *      they were reset); a broken transport is ignored. Calling close() on an already
-     *      closed session is a no-op; the method can be awaited.
+     *      Sends GOAWAY(NO_ERROR) with the last processed stream id, stops creating new
+     *      streams, waits up to 5 seconds for active streams to complete while draining
+     *      output, then closes the transport and sets `closed`. A `close` event is emitted
+     *      once at teardown. Streams accepted by the peer before the GOAWAY may still
+     *      finish; streams beyond the peer's `lastStreamId` fail with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`). If the
+     *      transport is torn down before a waiting read
+     *      completes, blocked reads end with null (EOF) rather than a read error;
+     *      RST_STREAM and protocol errors are reported on the stream's read/error path.
+     *      Calling close() on an already closing session is a no-op; the method can be
+     *      awaited.
      *
      *      See Example 1 of Http2Session for the full client lifecycle.
      *
@@ -1034,10 +1227,17 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
     /**
      * @description gracefully closes the session
      *
-     *      Sends GOAWAY(NO_ERROR, 0), stops creating new streams, closes the transport and sets
-     *      `closed`. Streams that are still open finish (their reads return null, or throw when
-     *      they were reset); a broken transport is ignored. Calling close() on an already
-     *      closed session is a no-op; the method can be awaited.
+     *      Sends GOAWAY(NO_ERROR) with the last processed stream id, stops creating new
+     *      streams, waits up to 5 seconds for active streams to complete while draining
+     *      output, then closes the transport and sets `closed`. A `close` event is emitted
+     *      once at teardown. Streams accepted by the peer before the GOAWAY may still
+     *      finish; streams beyond the peer's `lastStreamId` fail with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`). If the
+     *      transport is torn down before a waiting read
+     *      completes, blocked reads end with null (EOF) rather than a read error;
+     *      RST_STREAM and protocol errors are reported on the stream's read/error path.
+     *      Calling close() on an already closing session is a no-op; the method can be
+     *      awaited.
      *
      *      See Example 1 of Http2Session for the full client lifecycle.
      *
@@ -1120,23 +1320,40 @@ declare class Class_Http2SessionPromise extends Class_EventEmitter {
     /**
      * @description emitted when the session receives a GOAWAY frame
      *
-     *      Note: the current implementation records a received GOAWAY in `closed` but does not
-     *      dispatch this event; listen on it only for forward compatibility and poll `closed`
-     *      instead.
+     *      The listener receives the peer's HTTP/2 error code, the last stream id the
+     *      peer processed, and a Buffer with any opaque debug data (or null when empty).
+     *      Client-side streams with an id greater than lastStreamId are failed with
+     *      `ERR_HTTP2_STREAM_ERROR` (message includes `NGHTTP2_REFUSED_STREAM`); valid
+     *      in-flight streams may still finish. A non-zero error code makes the session fail
+     *      after this event.
+     *
+     *      @param code HTTP/2 error code of the GOAWAY frame
+     *      @param lastStreamId last stream id the peer processed
+     *      @param opaqueData optional opaque debug data Buffer
      *
      */
-    ongoaway: (()=>void) | null;
+    ongoaway: ((code: number, lastStreamId: number, opaqueData: Class_Buffer)=>void) | null;
 
     /**
      * @description emitted when an error occurs on the session
      *
-     *      Note: the current implementation does not dispatch this event; transport failures
-     *      surface on the affected streams (read() throws or returns null) and on `closed`.
+     *      Dispatched before the `close` event when the transport fails, the peer
+     *      sends a GOAWAY with a non-zero error code, or nghttp2 reports a protocol
+     *      error. A listener must be registered to observe it.
      *
      *      @param err error object
      *
      */
     onerror: ((err: FIBJS.GeneralObject)=>void) | null;
+
+    /**
+     * @description emitted when the session has fully closed
+     *
+     *      Emitted once after the transport is aborted/closed and all streams have been
+     *      notified, including normal close(), destroy() and transport failure.
+     *
+     */
+    onclose: (()=>void) | null;
 
 }
 

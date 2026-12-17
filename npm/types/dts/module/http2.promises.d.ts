@@ -178,10 +178,12 @@ declare module 'http2/promises' {
      *      added to alpnProtocols automatically when the option is absent; the caller's options
      *      object is cloned, not modified.
      *
-     *      The call blocks the current fiber through the TCP connect, the TLS handshake (ALPN
-     *      `h2`) and the first SETTINGS frame, then returns the connected Http2Session. Use
-     *      session.request() to create streams and session.close()/destroy() to end the
-     *      session.
+     *      The call blocks the current fiber through the TCP connect and the TLS handshake (ALPN
+     *      `h2`), sends the session's initial SETTINGS frame, starts the session loops, and
+     *      returns the connected Http2Session. It does not wait for the peer's first SETTINGS
+     *      frame; `session.remoteSettings` reports the negotiated values once the peer's
+     *      SETTINGS frame arrives. Use session.request() to create streams and
+     *      session.close()/destroy() to end the session.
      *
      *      Example — connect and inspect the negotiated session:
      *      ```JavaScript
@@ -275,10 +277,12 @@ declare module 'http2/promises' {
      *      added to alpnProtocols automatically when the option is absent; the caller's options
      *      object is cloned, not modified.
      *
-     *      The call blocks the current fiber through the TCP connect, the TLS handshake (ALPN
-     *      `h2`) and the first SETTINGS frame, then returns the connected Http2Session. Use
-     *      session.request() to create streams and session.close()/destroy() to end the
-     *      session.
+     *      The call blocks the current fiber through the TCP connect and the TLS handshake (ALPN
+     *      `h2`), sends the session's initial SETTINGS frame, starts the session loops, and
+     *      returns the connected Http2Session. It does not wait for the peer's first SETTINGS
+     *      frame; `session.remoteSettings` reports the negotiated values once the peer's
+     *      SETTINGS frame arrives. Use session.request() to create streams and
+     *      session.close()/destroy() to end the session.
      *
      *      Example — connect and inspect the negotiated session:
      *      ```JavaScript
@@ -372,10 +376,12 @@ declare module 'http2/promises' {
      *      added to alpnProtocols automatically when the option is absent; the caller's options
      *      object is cloned, not modified.
      *
-     *      The call blocks the current fiber through the TCP connect, the TLS handshake (ALPN
-     *      `h2`) and the first SETTINGS frame, then returns the connected Http2Session. Use
-     *      session.request() to create streams and session.close()/destroy() to end the
-     *      session.
+     *      The call blocks the current fiber through the TCP connect and the TLS handshake (ALPN
+     *      `h2`), sends the session's initial SETTINGS frame, starts the session loops, and
+     *      returns the connected Http2Session. It does not wait for the peer's first SETTINGS
+     *      frame; `session.remoteSettings` reports the negotiated values once the peer's
+     *      SETTINGS frame arrives. Use session.request() to create streams and
+     *      session.close()/destroy() to end the session.
      *
      *      Example — connect and inspect the negotiated session:
      *      ```JavaScript
@@ -464,8 +470,8 @@ declare module 'http2/promises' {
      * @description returns the protocol default settings in a new object
      *
      *      The object contains headerTableSize, enablePush, maxConcurrentStreams,
-     *      initialWindowSize, maxFrameSize and maxHeaderListSize with the protocol defaults
-     *      (4096, true, 100, 65535, 16384 and 65535). These are the defaults of a new session;
+     *      initialWindowSize, maxFrameSize, maxHeaderListSize and enableConnectProtocol with the protocol defaults
+     *      (4096, true, 100, 65535, 16384, 65535 and false). These are the defaults of a new session;
      *      a live session advertises maxConcurrentStreams 100 but an initialWindowSize of
      *      1 MiB in its own SETTINGS frame, and the negotiated values are reported by
      *      Http2Session.localSettings/remoteSettings.
@@ -487,6 +493,7 @@ declare module 'http2/promises' {
         initialWindowSize: number;
         maxFrameSize: number;
         maxHeaderListSize: number;
+        enableConnectProtocol: boolean;
     };
 
     /**
