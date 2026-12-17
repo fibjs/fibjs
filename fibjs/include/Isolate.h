@@ -264,6 +264,7 @@ public:
 public:
     void RequestInterrupt(v8::InterruptCallback callback, void* data);
     void RunMicrotasks(MicrotaskCheckpointReason reason);
+    void RunMessageLoopTasks();
     void PerformMicrotaskCheckpoint();
     void EnsurePromiseHook();
 
@@ -649,6 +650,9 @@ public:
     exlib::LockedList<exlib::linkitem> m_urgentJobs;
     exlib::LockedList<exlib::linkitem> m_jobs;
     int32_t m_microtaskDepth = 0;
+    std::atomic<int32_t> m_pending_microtasks { 0 };
+    std::atomic_bool m_need_task_pump { false };
+    std::atomic_bool m_wake_message_loop { false };
     exlib::atomic m_ref;
     int32_t m_currentFibers;
     int32_t m_idleFibers;

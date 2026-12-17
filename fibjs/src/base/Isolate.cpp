@@ -283,6 +283,7 @@ bool Isolate::dispose_v8()
     // DefaultPlatform::NotifyIsolateShutdown() dereferences the foreground
     // task runner unconditionally; make sure the map entry exists first.
     g_default_platform->GetForegroundTaskRunner(m_isolate, v8::TaskPriority::kUserBlocking);
+    unregister_v8_platform_isolate(m_isolate, this);
     v8::platform::NotifyIsolateShutdown(g_default_platform, m_isolate);
 
     m_isolate->Dispose();
@@ -354,6 +355,11 @@ bool Isolate::SnapshotJsScope::is_terminating()
 static void fb_GCCallback(v8::Isolate* js_isolate, v8::GCType type, v8::GCCallbackFlags flags)
 {
     Isolate* isolate = Isolate::current(js_isolate);
+    // A major GC can post foreground tasks (FinalizationRegistry cleanup,
+    // GC jobs, ...). Ask the JS event loop to pump them once the current job
+    // and its microtask checkpoint are done.
+    isolate->m_need_task_pump.store(true, std::memory_order_release);
+
     exlib::linkitem* p;
     exlib::List<exlib::linkitem> freelist;
 
@@ -519,6 +525,7 @@ Isolate::Isolate(exlib::string jsFilename, exlib::string jsCode)
 
     m_isolate = v8::Isolate::New(create_params);
     m_isolate->SetData(0, this);
+    register_v8_platform_isolate(m_isolate, this);
     m_isolate->AddGCEpilogueCallback(fb_GCCallback, v8::kGCTypeMarkSweepCompact);
 
     m_currentFibers++;

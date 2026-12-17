@@ -91,12 +91,14 @@ void JSFiber::FiberProcRunJavascript(void* p)
                 if (!ae) {
                     if (isolate->is_stopping())
                         break;
+                    isolate->RunMessageLoopTasks();
                     continue;
                 }
 
                 hr = ae->js_invoke();
             }
 
+            isolate->RunMessageLoopTasks();
             isolate->Unref(hr);
         }
 

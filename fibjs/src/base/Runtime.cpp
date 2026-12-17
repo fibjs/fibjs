@@ -14,7 +14,19 @@
 #include "fibjs.h"
 #include "Buffer.h"
 #include <locale.h>
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
 #include "include/libplatform/libplatform.h"
+#include "v8/src/base/sys-info.h"
+#include "v8/src/libplatform/default-platform.h"
+#include <exlib/include/thread.h>
 
 #define POSTJECT_SENTINEL_FUSE "FIBJS_FUSE_fe21d3488eb4cdf267e5ea624f2006ce"
 #include "postject-api.h"
@@ -39,6 +51,514 @@ void init_tls();
 
 exlib::string s_root;
 v8::Platform* g_default_platform;
+
+namespace {
+
+static void wake_isolate_for_foreground_tasks(Isolate* isolate);
+
+class ForegroundTaskState : public std::enable_shared_from_this<ForegroundTaskState> {
+public:
+    std::atomic<Isolate*> isolate { nullptr };
+
+    ~ForegroundTaskState();
+
+    void set_isolate(Isolate* iso)
+    {
+        isolate.store(iso, std::memory_order_release);
+        reschedule_wake();
+    }
+
+    void clear_isolate()
+    {
+        std::lock_guard<std::mutex> lock(m_wakeLock);
+        isolate.store(nullptr, std::memory_order_release);
+        cancel_wake_locked();
+    }
+
+    uint64_t add_delayed(int64_t deadline_us)
+    {
+        uint64_t id;
+        {
+            std::lock_guard<std::mutex> lock(m_lock);
+            id = m_nextId++;
+            m_delayed[id] = deadline_us;
+            update_next_locked();
+        }
+        reschedule_wake();
+        return id;
+    }
+
+    void remove_delayed(uint64_t id)
+    {
+        {
+            std::lock_guard<std::mutex> lock(m_lock);
+            if (m_delayed.erase(id) == 0)
+                return;
+            update_next_locked();
+        }
+        reschedule_wake();
+    }
+
+    int64_t next_delayed() const
+    {
+        return m_next_delayed.load(std::memory_order_acquire);
+    }
+
+    void wake_from_timer(uint64_t id)
+    {
+        Isolate* iso = nullptr;
+
+        {
+            std::lock_guard<std::mutex> lock(m_wakeLock);
+            if (m_wake_id != id)
+                return;
+
+            m_wake_id = 0;
+            m_wake_deadline = INT64_MAX;
+            iso = isolate.load(std::memory_order_acquire);
+        }
+
+        if (iso)
+            wake_isolate_for_foreground_tasks(iso);
+    }
+
+private:
+    void update_next_locked()
+    {
+        int64_t next = INT64_MAX;
+        for (const auto& item : m_delayed) {
+            if (item.second < next)
+                next = item.second;
+        }
+        m_next_delayed.store(next, std::memory_order_release);
+    }
+
+    void reschedule_wake();
+    void cancel_wake_locked();
+
+private:
+    std::mutex m_lock;
+    std::map<uint64_t, int64_t> m_delayed;
+    uint64_t m_nextId = 1;
+    std::atomic<int64_t> m_next_delayed { INT64_MAX };
+
+    std::mutex m_wakeLock;
+    uint64_t m_wake_id = 0;
+    int64_t m_wake_deadline = INT64_MAX;
+};
+
+class ForegroundWakeScheduler : public exlib::OSThread {
+public:
+    struct Slot {
+        uint64_t id;
+        std::weak_ptr<ForegroundTaskState> state;
+    };
+
+    static ForegroundWakeScheduler* instance()
+    {
+        static ForegroundWakeScheduler* s_instance = new ForegroundWakeScheduler();
+        return s_instance;
+    }
+
+    static uint64_t schedule(int64_t deadline_us, const std::shared_ptr<ForegroundTaskState>& state)
+    {
+        return instance()->add(deadline_us, state);
+    }
+
+    static void cancel(uint64_t id)
+    {
+        instance()->remove(id);
+    }
+
+private:
+    using SlotMap = std::multimap<int64_t, Slot>;
+    using SlotIter = SlotMap::iterator;
+
+    ForegroundWakeScheduler()
+    {
+        // An exlib OSThread, not a raw std::thread: V8 in this tree uses
+        // exlib::fiber_local for its TLS (current isolate, TimeTicks, ...),
+        // which aborts on an unbound OS thread.  The singleton is leaked on
+        // purpose so process exit never joins/destructs it.
+        start();
+    }
+
+    uint64_t add(int64_t deadline_us, const std::shared_ptr<ForegroundTaskState>& state)
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        uint64_t id = m_nextId++;
+        auto it = m_slots.emplace(deadline_us, Slot { id, state });
+        m_byId[id] = it;
+        m_cv.notify_one();
+        return id;
+    }
+
+    void remove(uint64_t id)
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        auto i = m_byId.find(id);
+        if (i == m_byId.end())
+            return;
+        m_slots.erase(i->second);
+        m_byId.erase(i);
+    }
+
+    void loop();
+    virtual void Run() override
+    {
+        loop();
+    }
+
+private:
+    std::mutex m_mutex;
+    std::condition_variable m_cv;
+    SlotMap m_slots;
+    std::unordered_map<uint64_t, SlotIter> m_byId;
+    uint64_t m_nextId = 1;
+};
+
+std::mutex s_foreground_states_lock;
+std::unordered_map<v8::Isolate*, std::shared_ptr<ForegroundTaskState>> s_foreground_states;
+std::unordered_map<Isolate*, std::shared_ptr<ForegroundTaskState>> s_foreground_states_by_isolate;
+
+std::shared_ptr<ForegroundTaskState> foreground_state_for(v8::Isolate* v8_isolate)
+{
+    if (!v8_isolate)
+        return nullptr;
+
+    std::lock_guard<std::mutex> lock(s_foreground_states_lock);
+    auto it = s_foreground_states.find(v8_isolate);
+    if (it != s_foreground_states.end())
+        return it->second;
+
+    auto state = std::make_shared<ForegroundTaskState>();
+    s_foreground_states.emplace(v8_isolate, state);
+    return state;
+}
+
+int64_t foreground_now_us()
+{
+    return static_cast<int64_t>(g_default_platform->MonotonicallyIncreasingTime() * 1000000.0);
+}
+
+static void wake_isolate_for_foreground_tasks(Isolate* isolate)
+{
+    if (!isolate)
+        return;
+
+    if (isolate->is_stopping() || isolate->is_v8_disposed())
+        return;
+
+    isolate->m_need_task_pump.store(true, std::memory_order_release);
+
+    // Foreground tasks can be posted from V8 background threads (for
+    // example an Atomics.waitAsync waiter) or the delayed-task scheduler.
+    // If the isolate is idle there may be no JS job to wake its fiber loop,
+    // so post one wakeup job when we are not already on the isolate's JS
+    // thread.  v8::Isolate::TryGetCurrent() is safe on plain threads, unlike
+    // Runtime::current() (fiber_local) which requires a bound exlib unit.
+    if (isolate->m_ready.load(std::memory_order_acquire)) {
+        v8::Isolate* target = isolate->m_isolate;
+        if (target && v8::Isolate::TryGetCurrent() != target
+            && !isolate->is_stopping() && !isolate->is_v8_disposed()
+            && !isolate->m_wake_message_loop.exchange(true, std::memory_order_acq_rel)) {
+            isolate->sync([isolate]() {
+                isolate->m_wake_message_loop.store(false, std::memory_order_release);
+                isolate->RunMessageLoopTasks();
+            });
+        }
+    }
+}
+
+ForegroundTaskState::~ForegroundTaskState()
+{
+    cancel_wake_locked();
+}
+
+void ForegroundTaskState::cancel_wake_locked()
+{
+    if (!m_wake_id)
+        return;
+
+    uint64_t id = m_wake_id;
+    m_wake_id = 0;
+    m_wake_deadline = INT64_MAX;
+    ForegroundWakeScheduler::cancel(id);
+}
+
+void ForegroundTaskState::reschedule_wake()
+{
+    uint64_t old_id = 0;
+    {
+        std::lock_guard<std::mutex> lock(m_wakeLock);
+        Isolate* iso = isolate.load(std::memory_order_acquire);
+        int64_t next = m_next_delayed.load(std::memory_order_acquire);
+
+        if (!iso || next == INT64_MAX) {
+            if (m_wake_id) {
+                old_id = m_wake_id;
+                m_wake_id = 0;
+                m_wake_deadline = INT64_MAX;
+            }
+        } else if (m_wake_id && m_wake_deadline == next) {
+            return;
+        } else {
+            if (m_wake_id)
+                old_id = m_wake_id;
+
+            m_wake_deadline = next;
+            m_wake_id = ForegroundWakeScheduler::schedule(next + 1000, shared_from_this());
+        }
+    }
+
+    if (old_id)
+        ForegroundWakeScheduler::cancel(old_id);
+}
+
+void ForegroundWakeScheduler::loop()
+{
+    for (;;) {
+        std::unique_lock<std::mutex> lock(m_mutex);
+
+        if (m_slots.empty()) {
+            m_cv.wait(lock);
+            continue;
+        }
+
+        int64_t now = foreground_now_us();
+        int64_t deadline = m_slots.begin()->first;
+
+        if (deadline > now) {
+            m_cv.wait_for(lock, std::chrono::microseconds(deadline - now));
+            continue;
+        }
+
+        std::vector<std::pair<uint64_t, std::weak_ptr<ForegroundTaskState>>> due;
+        while (!m_slots.empty() && m_slots.begin()->first <= now) {
+            auto it = m_slots.begin();
+            due.emplace_back(it->second.id, it->second.state);
+            m_byId.erase(it->second.id);
+            m_slots.erase(it);
+        }
+
+        lock.unlock();
+
+        for (auto& item : due) {
+            std::shared_ptr<ForegroundTaskState> state = item.second.lock();
+            if (state)
+                state->wake_from_timer(item.first);
+        }
+    }
+}
+
+class TrackedDelayedTask : public v8::Task {
+public:
+    TrackedDelayedTask(std::unique_ptr<v8::Task> task, std::shared_ptr<ForegroundTaskState> state,
+        int64_t deadline_us)
+        : m_task(std::move(task))
+        , m_state(std::move(state))
+        , m_id(m_state ? m_state->add_delayed(deadline_us) : 0)
+    {
+    }
+
+    ~TrackedDelayedTask() override
+    {
+        release();
+    }
+
+    void Run() override
+    {
+        release();
+        m_task->Run();
+    }
+
+private:
+    void release()
+    {
+        if (m_state && !m_released.exchange(true, std::memory_order_acq_rel))
+            m_state->remove_delayed(m_id);
+    }
+
+    std::unique_ptr<v8::Task> m_task;
+    std::shared_ptr<ForegroundTaskState> m_state;
+    uint64_t m_id;
+    std::atomic_bool m_released { false };
+};
+
+// V8 posts foreground tasks (FinalizationRegistry cleanup, async GC,
+// Atomics.waitAsync notifications, GC jobs, ...) through the isolate's
+// TaskRunner.  The default platform's runner has no event-loop integration in
+// fibjs, so wrap it to flag the owning isolate whenever work is posted.
+class FibjsTaskRunner : public v8::TaskRunner {
+public:
+    FibjsTaskRunner(std::shared_ptr<v8::TaskRunner> inner,
+        std::shared_ptr<ForegroundTaskState> state)
+        : m_inner(std::move(inner))
+        , m_state(std::move(state))
+    {
+    }
+
+    bool IdleTasksEnabled() override
+    {
+        return m_inner->IdleTasksEnabled();
+    }
+
+    bool NonNestableTasksEnabled() const override
+    {
+        return m_inner->NonNestableTasksEnabled();
+    }
+
+    bool NonNestableDelayedTasksEnabled() const override
+    {
+        return m_inner->NonNestableDelayedTasksEnabled();
+    }
+
+protected:
+    void PostTaskImpl(std::unique_ptr<v8::Task> task, const v8::SourceLocation& location) override
+    {
+        // Enqueue before waking the isolate: a wake job that runs between the
+        // two calls must observe the task already in the runner queue.
+        m_inner->PostTask(std::move(task), location);
+        notify();
+    }
+
+    void PostNonNestableTaskImpl(std::unique_ptr<v8::Task> task, const v8::SourceLocation& location) override
+    {
+        m_inner->PostNonNestableTask(std::move(task), location);
+        notify();
+    }
+
+    void PostDelayedTaskImpl(std::unique_ptr<v8::Task> task, double delay_in_seconds,
+        const v8::SourceLocation& location) override
+    {
+        task = track_delayed(std::move(task), delay_in_seconds);
+        m_inner->PostDelayedTask(std::move(task), delay_in_seconds, location);
+        notify();
+    }
+
+    void PostNonNestableDelayedTaskImpl(std::unique_ptr<v8::Task> task, double delay_in_seconds,
+        const v8::SourceLocation& location) override
+    {
+        task = track_delayed(std::move(task), delay_in_seconds);
+        m_inner->PostNonNestableDelayedTask(std::move(task), delay_in_seconds, location);
+        notify();
+    }
+
+    void PostIdleTaskImpl(std::unique_ptr<v8::IdleTask> task, const v8::SourceLocation& location) override
+    {
+        m_inner->PostIdleTask(std::move(task), location);
+        notify();
+    }
+
+private:
+    std::unique_ptr<v8::Task> track_delayed(std::unique_ptr<v8::Task> task, double delay_in_seconds)
+    {
+        if (!m_state)
+            return task;
+
+        int64_t deadline_us = foreground_now_us()
+            + static_cast<int64_t>(delay_in_seconds * 1000000.0);
+        return std::make_unique<TrackedDelayedTask>(std::move(task), m_state, deadline_us);
+    }
+
+    void notify()
+    {
+        Isolate* isolate = m_state ? m_state->isolate.load(std::memory_order_acquire) : nullptr;
+        wake_isolate_for_foreground_tasks(isolate);
+    }
+
+    std::shared_ptr<v8::TaskRunner> m_inner;
+    std::shared_ptr<ForegroundTaskState> m_state;
+};
+
+class FibjsPlatform : public v8::platform::DefaultPlatform {
+public:
+    FibjsPlatform()
+        : DefaultPlatform(default_thread_pool_size(),
+            v8::platform::IdleTaskSupport::kDisabled, nullptr,
+            v8::platform::PriorityMode::kDontApply)
+    {
+    }
+
+    std::shared_ptr<v8::TaskRunner> GetForegroundTaskRunner(v8::Isolate* isolate,
+        v8::TaskPriority priority) override
+    {
+        return std::make_shared<FibjsTaskRunner>(
+            DefaultPlatform::GetForegroundTaskRunner(isolate, priority),
+            foreground_state_for(isolate));
+    }
+
+private:
+    static int default_thread_pool_size()
+    {
+        int32_t n = static_cast<int32_t>(v8::base::SysInfo::NumberOfProcessors()) - 1;
+        return std::max(std::min(n, 16), 1);
+    }
+};
+
+}
+
+void register_v8_platform_isolate(v8::Isolate* v8_isolate, Isolate* isolate)
+{
+    auto state = foreground_state_for(v8_isolate);
+    if (!state)
+        return;
+
+    {
+        std::lock_guard<std::mutex> lock(s_foreground_states_lock);
+        s_foreground_states_by_isolate[isolate] = state;
+    }
+    state->set_isolate(isolate);
+    // Pick up any foreground task posted while the isolate was being built.
+    isolate->m_need_task_pump.store(true, std::memory_order_release);
+}
+
+void unregister_v8_platform_isolate(v8::Isolate* v8_isolate, Isolate* isolate)
+{
+    std::shared_ptr<ForegroundTaskState> state;
+    {
+        std::lock_guard<std::mutex> lock(s_foreground_states_lock);
+        auto it = s_foreground_states.find(v8_isolate);
+        if (it != s_foreground_states.end()) {
+            state = it->second;
+            s_foreground_states.erase(it);
+        }
+        s_foreground_states_by_isolate.erase(isolate);
+    }
+    if (state)
+        state->clear_isolate();
+}
+
+bool has_due_v8_foreground_tasks(Isolate* isolate)
+{
+    thread_local Isolate* cached_isolate = nullptr;
+    thread_local int32_t cached_isolate_id = 0;
+    thread_local std::shared_ptr<ForegroundTaskState> cached_state;
+
+    // Isolate shells are address-stable tombstones; match m_id so a new
+    // isolate reusing an old address never sees the previous state (empty
+    // delayed set) forever.
+    if (cached_isolate != isolate || cached_isolate_id != isolate->m_id) {
+        std::lock_guard<std::mutex> lock(s_foreground_states_lock);
+        auto it = s_foreground_states_by_isolate.find(isolate);
+        cached_isolate = isolate;
+        cached_isolate_id = isolate->m_id;
+        cached_state = it != s_foreground_states_by_isolate.end() ? it->second : nullptr;
+        if (!cached_state)
+            return false;
+    }
+
+    if (!cached_state)
+        return false;
+
+    int64_t next = cached_state->next_delayed();
+    if (next == INT64_MAX)
+        return false;
+
+    // Give the platform runner's own deadline check a small margin so a pump
+    // triggered here cannot run just before V8 considers the task expired.
+    return foreground_now_us() >= next + 1000;
+}
 
 static void createBasisForFiberLoop(Isolate::platform_creator get_platform)
 {
@@ -65,7 +585,7 @@ static void createBasisForFiberLoop(Isolate::platform_creator get_platform)
 
     srand((unsigned int)time(0));
 
-    g_default_platform = get_platform ? get_platform() : v8::platform::NewDefaultPlatform().release();
+    g_default_platform = get_platform ? get_platform() : new FibjsPlatform();
     v8::V8::InitializePlatform(g_default_platform);
     v8::V8::Initialize();
 }

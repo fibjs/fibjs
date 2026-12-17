@@ -62,4 +62,9 @@ private:
     Isolate* m_isolate;
 };
 
+// V8 platform foreground-task integration (implemented in Runtime.cpp).
+void register_v8_platform_isolate(v8::Isolate* v8_isolate, Isolate* isolate);
+void unregister_v8_platform_isolate(v8::Isolate* v8_isolate, Isolate* isolate);
+bool has_due_v8_foreground_tasks(Isolate* isolate);
+
 } /* namespace fibjs */
