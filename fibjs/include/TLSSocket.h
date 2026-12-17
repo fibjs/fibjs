@@ -29,6 +29,13 @@ public:
     virtual result_t connect(Stream_base* socket, v8::Local<v8::Function> connectListener, AsyncHandle ac);
     virtual result_t connect(Stream_base* socket, exlib::string server_name, v8::Local<v8::Function> connectListener, AsyncHandle ac);
     virtual result_t accept(Stream_base* socket, AsyncHandle ac);
+
+    // Whether a 'connect' listener turns this socket into an event-mode
+    // connection (the tls.connect listener forms).
+    bool hasConnectListener() const
+    {
+        return m_connect_event;
+    }
     virtual result_t get_stream(obj_ptr<Stream_base>& retVal);
     virtual result_t getProtocol(exlib::string& retVal);
     virtual result_t getX509Certificate(obj_ptr<X509Certificate_base>& retVal);

@@ -48,7 +48,7 @@ result_t tls_base::get_secureContext(obj_ptr<SecureContext_base>& retVal)
 
 class asyncConnect : public AsyncState {
 public:
-    asyncConnect(const exlib::string host, int32_t port, int32_t family, TLSSocket_base* ssl_sock,
+    asyncConnect(const exlib::string& host, int32_t port, int32_t family, TLSSocket* ssl_sock,
         int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
         : AsyncState(ac)
         , m_host(host)
@@ -56,9 +56,39 @@ public:
         , m_family(family)
         , m_ssl_sock(ssl_sock)
         , m_timeout(timeout)
-        , m_retVal(retVal)
+        , m_retVal(&retVal)
+        , m_isolate(nullptr)
     {
         init(connect);
+    }
+
+    // Listener form: the caller gets the socket back immediately and the
+    // connect continues on its own; failures are delivered through the
+    // stream's 'error'/'close' events instead of being thrown from the call.
+    asyncConnect(const exlib::string& host, int32_t port, int32_t family, TLSSocket* ssl_sock,
+        int32_t timeout, Isolate* isolate)
+        : AsyncState(nullptr)
+        , m_host(host)
+        , m_port(port)
+        , m_family(family)
+        , m_ssl_sock(ssl_sock)
+        , m_timeout(timeout)
+        , m_retVal(nullptr)
+        , m_isolate(isolate)
+    {
+        m_isolate->Ref();
+        init(connect);
+    }
+
+    ~asyncConnect()
+    {
+        if (m_isolate)
+            m_isolate->Unref();
+    }
+
+    virtual Isolate* isolate() override
+    {
+        return m_isolate ? m_isolate : AsyncState::isolate();
     }
 
     ON_STATE(asyncConnect, connect)
@@ -85,19 +115,61 @@ public:
 
     ON_STATE(asyncConnect, ok)
     {
-        m_retVal = m_ssl_sock;
+        if (m_retVal)
+            *m_retVal = m_ssl_sock;
         return next();
+    }
+
+    virtual result_t error(result_t v) override
+    {
+        if (!m_isolate)
+            return v;
+
+        // Event mode: a transport-level failure (name resolution, socket
+        // creation, TCP connect) is delivered like a handshake failure: one
+        // 'error' event carrying the servername, followed by close(true).
+        if (v.is_system_error() && !m_host.empty())
+            v = result_t::from_system(std::move(v)).arg("servername", m_host);
+
+        obj_ptr<TLSSocket> sock = m_ssl_sock;
+        m_isolate->sync([sock, v]() {
+            JSFiber::EnterJsScope s;
+            v8::Local<v8::Value> err = FillError(v);
+            bool retVal;
+            sock->_emit("error", &err, 1, retVal);
+        });
+
+        m_ssl_sock->on_connected(v);
+        return v;
     }
 
 private:
     const exlib::string m_host;
     int32_t m_port;
     int32_t m_family;
-    obj_ptr<TLSSocket_base> m_ssl_sock;
+    obj_ptr<TLSSocket> m_ssl_sock;
     int32_t m_timeout;
-    obj_ptr<Stream_base>& m_retVal;
+    obj_ptr<Stream_base>* m_retVal;
+    Isolate* m_isolate;
     obj_ptr<Socket_base> m_sock;
 };
+
+static result_t start_async_connect(exlib::string host, int32_t port, int32_t family,
+    TLSSocket* ssl_sock, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+{
+    if (ssl_sock->hasConnectListener()) {
+        // The listener form must return the socket before the connect or
+        // handshake produces any event: blocking on the transport connect
+        // yields the JS fiber while the handshake is already running, and a
+        // fast handshake failure could be delivered to an empty listener list.
+        retVal = ssl_sock;
+        (new asyncConnect(host, port, family, ssl_sock, timeout, ssl_sock->holder()))->apost(result_t());
+        return result_t();
+    }
+
+    return (new asyncConnect(host, port, family, ssl_sock, timeout, retVal, std::move(ac)))
+        ->post(result_t());
+}
 
 result_t tls_base::connect(exlib::string url, SecureContext_base* secureContext, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
@@ -194,8 +266,8 @@ result_t tls_base::connect(exlib::string url, SecureContext_base* secureContext,
     } else
         ssl_sock = (TLSSocket*)ac.ctxv()[0].object();
 
-    return (new asyncConnect(u->hostname(), nPort, u->isIPv6() ? 6 : (Url::isIPv4(u->hostname()) ? 4 : 0), ssl_sock, timeout, retVal, std::move(ac)))
-        ->post(result_t());
+    return start_async_connect(u->hostname(), nPort, u->isIPv6() ? 6 : (Url::isIPv4(u->hostname()) ? 4 : 0),
+        ssl_sock, timeout, retVal, std::move(ac));
 }
 
 result_t tls_base::connect(exlib::string url, TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
@@ -294,8 +366,8 @@ result_t tls_base::connect(int32_t port, exlib::string host, TlsConnectOptions* 
         ssl_sock->init(ac.isolate()->m_ctx);
     }
 
-    return (new asyncConnect(host, port, Url::isIPv6(host) ? 6 : (Url::isIPv4(host) ? 4 : 0), ssl_sock, timeout, retVal, std::move(ac)))
-        ->post(result_t());
+    return start_async_connect(host, port, Url::isIPv6(host) ? 6 : (Url::isIPv4(host) ? 4 : 0),
+        ssl_sock, timeout, retVal, std::move(ac));
 }
 
 static result_t connect_by_options(TlsConnectOptions* options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
@@ -333,12 +405,12 @@ static result_t connect_by_options(TlsConnectOptions* options, v8::Local<v8::Fun
             return ctx_hr;
     }
 
-    TLSSocket_base* ssl_sock = (TLSSocket_base*)ac.ctxv()[0].object();
+    TLSSocket* ssl_sock = (TLSSocket*)ac.ctxv()[0].object();
     exlib::string host = ac.ctxv()[1].string();
     int32_t port = ac.ctxv()[2].intVal();
     int32_t timeout = ac.ctxv()[3].intVal();
-    return (new asyncConnect(host, port, Url::isIPv6(host) ? 6 : (Url::isIPv4(host) ? 4 : 0), ssl_sock, timeout, retVal, std::move(ac)))
-        ->post(result_t());
+    return start_async_connect(host, port, Url::isIPv6(host) ? 6 : (Url::isIPv4(host) ? 4 : 0),
+        ssl_sock, timeout, retVal, std::move(ac));
 }
 
 result_t tls_base::connect(Union_connect_options options, v8::Local<v8::Function> connectListener, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
