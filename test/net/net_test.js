@@ -1042,7 +1042,9 @@ function test_net(eng, use_uv) {
                 optionsFired = true;
             });
             assert.equal(c2b.recv(), 'alias');
-            assert.equal(optionsFired, true, "the options connect listener should have fired");
+            // 'connect' is delivered on the isolate job queue, so it can still
+            // be pending when the blocking recv() returns the peer's data.
+            waitFor(() => optionsFired, "the options connect listener should have fired");
             c2b.close();
 
             var c3 = net.createConnection('tcp://127.0.0.1:' + p);
@@ -1054,7 +1056,7 @@ function test_net(eng, use_uv) {
                 fired = true;
             });
             assert.equal(c4.recv(), 'alias');
-            assert.equal(fired, true, "the connect listener should have fired");
+            waitFor(() => fired, "the connect listener should have fired");
             c4.close();
 
             var timed = false;
@@ -1062,7 +1064,7 @@ function test_net(eng, use_uv) {
                 timed = true;
             });
             assert.equal(c5.recv(), 'alias');
-            assert.equal(timed, true, "the connect listener with timeout should have fired");
+            waitFor(() => timed, "the connect listener with timeout should have fired");
             c5.close();
 
             // net.Server is the TcpServer class under the node spelling
