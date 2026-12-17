@@ -11,6 +11,7 @@
 #include "HeaderMapUtil.h"
 #include "Http2Util.h"
 #include "Buffer.h"
+#include "EventEmitter.h"
 #include "Fiber.h"
 #include <nghttp2/nghttp2.h>
 
@@ -1317,15 +1318,17 @@ result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& re
         // synchronously when no 'error' listener is registered. When there is
         // no listener at destroy() time, skip emission instead of raising an
         // unhandled exception from the async event job.
+        //
+        // Use the v8::Local async emitter overload: a Variant carrying a JS
+        // value only holds the raw handle slot, which is invalidated before
+        // the queued job runs.
         if (has_err) {
             Isolate* isolate = holder();
             int32_t count = 0;
             if (isolate && !isolate->is_terminating())
                 listenerCount(isolate->NewString("error"), count);
-            if (count > 0) {
-                Variant v(err);
-                _emit("error", v);
-            }
+            if (count > 0)
+                (new JSTrigger::AsyncEmitter(isolate, this))->emit("error", &err, 1);
         }
 
         destroyInternal(rst_code, has_err);
