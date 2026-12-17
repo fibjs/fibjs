@@ -9,7 +9,10 @@
 #include "object.h"
 #include "RangeStream.h"
 #include "Buffer.h"
+#include "BufferedStream.h"
+#include "TLSSocket.h"
 #include "ifs/SeekableStream.h"
+#include "ifs/Socket.h"
 #include <limits>
 
 namespace fibjs {
@@ -384,6 +387,42 @@ result_t RangeStream::close(AsyncHandle ac)
         m_raw_stream = NULL;
 
     return result_t();
+}
+
+static void cancel_pending_read(Stream_base* stm)
+{
+    if (!stm)
+        return;
+
+    Socket_base* sock = Socket_base::getInstance(stm);
+    if (sock) {
+        sock->abort();
+        return;
+    }
+
+    RangeStream* range = dynamic_cast<RangeStream*>(stm);
+    if (range) {
+        range->cancelPendingRead();
+        return;
+    }
+
+    BufferedStream* buffered = dynamic_cast<BufferedStream*>(stm);
+    if (buffered) {
+        cancel_pending_read(buffered->m_stm);
+        return;
+    }
+
+    TLSSocket* tls = dynamic_cast<TLSSocket*>(stm);
+    if (tls)
+        cancel_pending_read(tls->m_stream);
+}
+
+void RangeStream::cancelPendingRead()
+{
+    if (m_seekable)
+        cancel_pending_read(m_stream);
+    else
+        cancel_pending_read(m_raw_stream);
 }
 
 result_t RangeStream::seek(int64_t offset, int32_t whence)

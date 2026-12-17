@@ -49,6 +49,7 @@ public:
     result_t init(TlsOptions* options, bool isServer);
     SSL_CTX* ctx() { return m_ctx; }
     bool hasAlpn() const { return !m_alpnProtos.empty(); }
+    const std::vector<unsigned char>& alpnProtos() const { return m_alpnProtos; }
 
 private:
     void init_ctx(const SSL_METHOD* method);

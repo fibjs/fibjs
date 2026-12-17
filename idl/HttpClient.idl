@@ -42,6 +42,9 @@
  - **HTTP/2**: with `enableH2` enabled (the default) HTTPS connections negotiate HTTP/2 through
    ALPN. HTTP/2 sessions are cached process-wide by origin, proxy, SNI and TLS identity, so
    clients with the same identity share them; `destroy()` clears that cache for every client.
+   HTTP/2 request bodies are buffered before the request is submitted (the body source is
+   read in chunks, with AbortSignal checks between chunks); HTTP/2 response bodies are
+   streamed.
  - **Client identity**: `getName` returns `protocol//host:port[:localAddress]`, and
    `defaultPort`/`protocol` only affect `getName()`. The client keeps a cookie jar and follows
    redirects and decompresses bodies automatically.

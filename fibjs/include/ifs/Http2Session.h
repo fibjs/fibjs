@@ -22,6 +22,7 @@ class EventEmitter_base;
 class Stream_base;
 class Http2Stream_base;
 class Http2RequestOptions;
+class Buffer_base;
 class Http2Settings;
 
 class Http2Session_base : public EventEmitter_base {
@@ -45,6 +46,7 @@ public:
             retVal->Set(context, isolate->NewStringLiteral("initialWindowSize"), GetReturnValue(isolate, initialWindowSize)).Check();
             retVal->Set(context, isolate->NewStringLiteral("maxFrameSize"), GetReturnValue(isolate, maxFrameSize)).Check();
             retVal->Set(context, isolate->NewStringLiteral("maxHeaderListSize"), GetReturnValue(isolate, maxHeaderListSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("enableConnectProtocol"), GetReturnValue(isolate, enableConnectProtocol)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -55,6 +57,7 @@ public:
             args.push_back(GetReturnValue(isolate, initialWindowSize));
             args.push_back(GetReturnValue(isolate, maxFrameSize));
             args.push_back(GetReturnValue(isolate, maxHeaderListSize));
+            args.push_back(GetReturnValue(isolate, enableConnectProtocol));
         }
 
     public:
@@ -64,6 +67,7 @@ public:
         double initialWindowSize;
         double maxFrameSize;
         double maxHeaderListSize;
+        bool enableConnectProtocol;
     };
     class LocalSettingsType : public NType {
     public:
@@ -81,6 +85,7 @@ public:
             retVal->Set(context, isolate->NewStringLiteral("initialWindowSize"), GetReturnValue(isolate, initialWindowSize)).Check();
             retVal->Set(context, isolate->NewStringLiteral("maxFrameSize"), GetReturnValue(isolate, maxFrameSize)).Check();
             retVal->Set(context, isolate->NewStringLiteral("maxHeaderListSize"), GetReturnValue(isolate, maxHeaderListSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("enableConnectProtocol"), GetReturnValue(isolate, enableConnectProtocol)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -91,6 +96,7 @@ public:
             args.push_back(GetReturnValue(isolate, initialWindowSize));
             args.push_back(GetReturnValue(isolate, maxFrameSize));
             args.push_back(GetReturnValue(isolate, maxHeaderListSize));
+            args.push_back(GetReturnValue(isolate, enableConnectProtocol));
         }
 
     public:
@@ -100,6 +106,7 @@ public:
         double initialWindowSize;
         double maxFrameSize;
         double maxHeaderListSize;
+        bool enableConnectProtocol;
     };
 
 public:
@@ -112,6 +119,7 @@ public:
     virtual result_t get_socket(obj_ptr<Stream_base>& retVal) = 0;
     virtual result_t request(HeaderMap& headers, Http2RequestOptions* options, obj_ptr<Http2Stream_base>& retVal) = 0;
     virtual result_t goaway(int32_t code, int32_t lastStreamId) = 0;
+    virtual result_t goaway(int32_t code, int32_t lastStreamId, Buffer_base* opaqueData) = 0;
     virtual result_t ping(int32_t& retVal, AsyncHandle ac) = 0;
     virtual result_t settings(Http2Settings* settings) = 0;
     virtual result_t close(AsyncHandle ac) = 0;
@@ -147,6 +155,8 @@ public:
     static void s_set_ongoaway(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_onerror(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_set_onerror(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_get_onclose(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_set_onclose(const v8::FunctionCallbackInfo<v8::Value>& args);
 
 public:
     ASYNC_MEMBERVALUE1(Http2Session_base, ping, int32_t);
@@ -157,5 +167,6 @@ public:
 #include "ifs/Stream.h"
 #include "ifs/Http2Stream.h"
 #include "ifs/Http2RequestOptions.h"
+#include "ifs/Buffer.h"
 #include "ifs/Http2Settings.h"
 #include "Http2Session.inl.h"

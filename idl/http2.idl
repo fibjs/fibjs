@@ -42,14 +42,17 @@
    fiber until they finish; `request` creates the stream and sends the request headers
    immediately. The event style is the `session`/`stream`/`headers`/`trailers` events;
    `ping` and `close` are async and can also be awaited.
- - **Limits**: the secure form is the default (there is no
-   `createSecureServer` and no h2c server); there is no server push API and no
-   `session.close`/`goaway`/`error` event (the declared `goaway`/`error` events are not
-   dispatched, watch `closed` instead); `ping()` returns 0 because the round-trip time is not
-   measured; the handler passed to a server constructor is accepted but not
-   invoked, because requests arrive through the `session`/`stream` events; and a request
-   body cannot be sent through the raw stream API (closing a client stream closes the
-   whole stream), so use HttpClient for requests with a body.
+ - **Limits**: HTTP/2 is available over TLS only (there is no plaintext h2c
+   server and no separate `createSecureServer` helper; use `Server` or
+   `createServer` with TLS options or a SecureContext); there is no server push
+   API and no `allowHTTP1` fallback to HTTP/1.1. Session `close()`, `goaway()` and
+   the `goaway`/`error`/`close` events are supported, `ping()` waits for the PING
+   ACK and returns the measured round-trip time in milliseconds (peer PING frames
+   emit the `ping` event), and a client request body can be written through the
+   stream with `write()`/`end()`/`sendTrailers()` (`close()` on a client stream
+   before the response finishes cancels that stream with RST_STREAM). The handler
+   passed to a server constructor is accepted but not invoked, because requests
+   arrive through the `session`/`stream` events.
 
  Import:
  ```JavaScript
@@ -316,10 +319,12 @@ module http2
      added to alpnProtocols automatically when the option is absent; the caller's options
      object is cloned, not modified.
 
-     The call blocks the current fiber through the TCP connect, the TLS handshake (ALPN
-     `h2`) and the first SETTINGS frame, then returns the connected Http2Session. Use
-     session.request() to create streams and session.close()/destroy() to end the
-     session.
+     The call blocks the current fiber through the TCP connect and the TLS handshake (ALPN
+     `h2`), sends the session's initial SETTINGS frame, starts the session loops, and
+     returns the connected Http2Session. It does not wait for the peer's first SETTINGS
+     frame; `session.remoteSettings` reports the negotiated values once the peer's
+     SETTINGS frame arrives. Use session.request() to create streams and
+     session.close()/destroy() to end the session.
 
      Example — connect and inspect the negotiated session:
      ```JavaScript
@@ -383,8 +388,8 @@ module http2
     /*! @brief returns the protocol default settings in a new object
 
      The object contains headerTableSize, enablePush, maxConcurrentStreams,
-     initialWindowSize, maxFrameSize and maxHeaderListSize with the protocol defaults
-     (4096, true, 100, 65535, 16384 and 65535). These are the defaults of a new session;
+     initialWindowSize, maxFrameSize, maxHeaderListSize and enableConnectProtocol with the protocol defaults
+     (4096, true, 100, 65535, 16384, 65535 and false). These are the defaults of a new session;
      a live session advertises maxConcurrentStreams 100 but an initialWindowSize of
      1 MiB in its own SETTINGS frame, and the negotiated values are reported by
      Http2Session.localSettings/remoteSettings.
@@ -398,7 +403,7 @@ module http2
      ```
      @return an object containing the default settings
     */
-    static (Number headerTableSize, Boolean enablePush, Number maxConcurrentStreams, Number initialWindowSize, Number maxFrameSize, Number maxHeaderListSize) getDefaultSettings();
+    static (Number headerTableSize, Boolean enablePush, Number maxConcurrentStreams, Number initialWindowSize, Number maxFrameSize, Number maxHeaderListSize, Boolean enableConnectProtocol) getDefaultSettings();
 
     /*! @brief the Http2Stream class, see Http2Stream
 

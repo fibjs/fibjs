@@ -94,6 +94,13 @@ public:
         // argument across threads on its own.
         Variant arg = hadError;
         stream->_emit("close", arg);
+        onCloseEmitted();
+    }
+
+    // Hook for stream implementations that defer a container/session close
+    // until every contained stream has queued its close event.
+    virtual void onCloseEmitted()
+    {
     }
 
     // Ends the liveness an explicit .ref() asked for, on the object the stream
@@ -116,6 +123,27 @@ public:
             return;
 
         stream->_emit("finish");
+    }
+
+    // A stream implementation that disables generic autoDestroy (for example a
+    // duplex HTTP/2 stream) can still request the normal end-of-readable
+    // 'close' notification once both directions are finished.
+    virtual bool shouldEmitCloseAfterReadEnd()
+    {
+        return false;
+    }
+
+    // Emit close after the write side's end() machine delivered 'finish' when
+    // the stream considers both directions complete.
+    virtual bool shouldEmitCloseAfterEnd()
+    {
+        return false;
+    }
+
+    // Whether the one-shot close emitted after end() should report hadError.
+    virtual bool shouldEmitCloseAfterEndHadError()
+    {
+        return false;
     }
 
     // Half-close the write side (a FIN on a socket, a close_notify on TLS and
@@ -351,6 +379,8 @@ public:
 
             if (m_base->m_autoDestroy && m_base->m_writeFinished && m_base->claimDestroyed())
                 return m_this->close(next(auto_destroy_done));
+            if (m_base->shouldEmitCloseAfterReadEnd())
+                m_base->emitClose(m_this);
             return next();
         }
 
@@ -1146,6 +1176,9 @@ public:
         ON_STATE(AsyncEndEmitter, emitFinish)
         {
             m_pThis->emitFinish(m_pThis);
+
+            if (m_pThis->shouldEmitCloseAfterEnd())
+                m_pThis->emitClose(m_pThis, m_pThis->shouldEmitCloseAfterEndHadError());
 
             // autoDestroy: if read side also ended (or no reader exists), close and emit close
             if (m_pThis->m_autoDestroy && (m_pThis->m_readEnded || !m_pThis->reader)

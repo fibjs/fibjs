@@ -18,7 +18,7 @@ namespace fibjs {
 
 class Http2Settings : public obj_base {
 public:
-    LOAD_OPTIONS(Http2Settings, (headerTableSize)(enablePush)(maxConcurrentStreams)(initialWindowSize)(maxFrameSize)(maxHeaderListSize));
+    LOAD_OPTIONS(Http2Settings, (headerTableSize)(enablePush)(maxConcurrentStreams)(initialWindowSize)(maxFrameSize)(maxHeaderListSize)(enableConnectProtocol));
 
 public:
     std::optional<int32_t> headerTableSize;
@@ -27,5 +27,6 @@ public:
     std::optional<int32_t> initialWindowSize;
     std::optional<int32_t> maxFrameSize;
     std::optional<int32_t> maxHeaderListSize;
+    std::optional<bool> enableConnectProtocol;
 };
 }

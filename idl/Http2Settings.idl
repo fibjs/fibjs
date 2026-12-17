@@ -100,4 +100,7 @@ struct Http2Settings {
 
     /*! @brief SETTINGS_MAX_HEADER_LIST_SIZE value */
     Integer maxHeaderListSize;
+
+    /*! @brief SETTINGS_ENABLE_CONNECT_PROTOCOL value (extended CONNECT) */
+    Boolean enableConnectProtocol;
 };

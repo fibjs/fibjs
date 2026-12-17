@@ -38,6 +38,7 @@
 #include <stdio.h>
 #include "Http2Session.h"
 #include "Http2Stream.h"
+#include "X509Certificate.h"
 #include "SecureContext.h"
 #include "Fiber.h"
 #include "Event.h"
@@ -190,6 +191,11 @@ public:
     {
     }
 
+    Stream_base* getInnerStream()
+    {
+        return m_rest;
+    }
+
     virtual result_t get_fd(int32_t& retVal)
     {
         return m_rest->get_fd(retVal);
@@ -199,6 +205,9 @@ public:
     {
         if (ac.isSync())
             return result_t::nosync();
+
+        if (bytes == 0)
+            return result_t::return_null();
 
         if (m_first) {
             Buffer* buf = Buffer::Cast(m_first);
@@ -244,13 +253,54 @@ private:
 };
 
 LruCache<obj_ptr<Http2Session>> HttpClient::s_h2sessions;
+std::unordered_map<Http2Session*, int32_t> HttpClient::s_h2_refs;
+exlib::spinlock HttpClient::s_h2_refs_lock;
+
+void HttpClient::track_h2session(Http2Session* session)
+{
+    if (!session)
+        return;
+
+    bool added = false;
+    m_h2_track_lock.lock();
+    if (m_h2_tracked.find(session) == m_h2_tracked.end()) {
+        m_h2_tracked[session] = session;
+        added = true;
+    }
+    m_h2_track_lock.unlock();
+
+    if (added) {
+        s_h2_refs_lock.lock();
+        s_h2_refs[session]++;
+        s_h2_refs_lock.unlock();
+    }
+}
+
+void HttpClient::untrack_h2session(Http2Session* session)
+{
+    if (!session)
+        return;
+
+    m_h2_track_lock.lock();
+    auto it = m_h2_tracked.find(session);
+    if (it != m_h2_tracked.end()) {
+        m_h2_tracked.erase(it);
+        s_h2_refs_lock.lock();
+        auto rit = s_h2_refs.find(session);
+        if (rit != s_h2_refs.end() && --rit->second <= 0)
+            s_h2_refs.erase(rit);
+        s_h2_refs_lock.unlock();
+    }
+    m_h2_track_lock.unlock();
+}
 std::unordered_map<exlib::string, HttpClient::H2PendingEntry*> HttpClient::s_h2_pending;
 exlib::spinlock HttpClient::s_h2_pending_lock;
 
 static inline exlib::string build_h2_pool_key(const exlib::string& connUrl,
     const exlib::string& proxyUrl,
     const exlib::string& sslHost,
-    SecureContext_base* context)
+    SecureContext_base* context,
+    bool enableH2)
 {
     exlib::string origin = "https://";
     if (connUrl.length() > 6)
@@ -264,36 +314,86 @@ static inline exlib::string build_h2_pool_key(const exlib::string& connUrl,
 
     SecureContext* ctx = static_cast<SecureContext*>(context);
     key.append("|alpn=");
-    key.append((ctx && ctx->hasAlpn()) ? "custom" : "auto");
+    if (ctx && ctx->hasAlpn()) {
+        // Serialize the actual ALPN wire list, not just a custom/auto flag:
+        // ['h2'] and ['http/1.1'] must never share a pooled session.
+        key.append("custom:");
+        static const char hex[] = "0123456789abcdef";
+        for (unsigned char c : ctx->alpnProtos()) {
+            key.append(1, hex[c >> 4]);
+            key.append(1, hex[c & 0x0f]);
+        }
+    } else {
+        key.append(enableH2 ? "auto:h2,http/1.1" : "auto:http/1.1");
+    }
+    key.append(enableH2 ? "|h2=1" : "|h2=0");
 
-    // Use content-based fingerprint of client cert and CA instead of the
-    // raw pointer value so that different Agent instances with identical
+    // TLS policy flags and protocol bounds are part of the transport identity:
+    // an insecure client must never reuse a verified client's H2 session.
+    if (ctx) {
+        bool requestCert = false, rejectUnverified = false, rejectUnauthorized = false;
+        ctx->get_requestCert(requestCert);
+        ctx->get_rejectUnverified(rejectUnverified);
+        ctx->get_rejectUnauthorized(rejectUnauthorized);
+
+        exlib::string minVersion, maxVersion, secureProtocol;
+        ctx->get_minVersion(minVersion);
+        ctx->get_maxVersion(maxVersion);
+        ctx->get_secureProtocol(secureProtocol);
+
+        key.append("|tls=");
+        key.append(requestCert ? "rc1" : "rc0");
+        key.append(rejectUnverified ? ":ru1" : ":ru0");
+        key.append(rejectUnauthorized ? ":ra1" : ":ra0");
+        key.append(":min=");
+        key.append(minVersion);
+        key.append(":max=");
+        key.append(maxVersion);
+        key.append(":proto=");
+        key.append(secureProtocol);
+    } else {
+        key.append("|tls=default");
+    }
+
+    // Use content-based fingerprint of full client cert and CA chains instead
+    // of the raw pointer value so that different Agent instances with identical
     // TLS configuration share the same H2 session pool entry.
+    auto append_chain = [&](X509Certificate_base* base) {
+        if (!base) {
+            key.append("none");
+            return;
+        }
+        X509Certificate* cert = (X509Certificate*)base;
+        obj_ptr<X509Certificate> cur = cert;
+        while (cur) {
+            obj_ptr<X509Certificate_base> item = cur;
+            exlib::string fp;
+            item->get_fingerprint256(fp);
+            key.append(fp);
+            obj_ptr<X509Certificate> next = cur->next();
+            cur = next;
+            if (cur)
+                key.append(",");
+        }
+    };
+
     key.append("|cert=");
     if (ctx) {
         obj_ptr<X509Certificate_base> certRes;
-        if (ctx->get_cert(certRes).has_value()) {
-            obj_ptr<X509Certificate_base> cert = certRes;
-            exlib::string fp;
-            cert->get_fingerprint256(fp);
-            key.append(fp);
-        } else {
+        if (ctx->get_cert(certRes).has_value())
+            append_chain(certRes);
+        else
             key.append("none");
-        }
     } else {
         key.append("none");
     }
     key.append("|ca=");
     if (ctx) {
         obj_ptr<X509Certificate_base> caRes;
-        if (ctx->get_ca(caRes).has_value()) {
-            obj_ptr<X509Certificate_base> ca = caRes;
-            exlib::string fp;
-            ca->get_fingerprint256(fp);
-            key.append(fp);
-        } else {
+        if (ctx->get_ca(caRes).has_value())
+            append_chain(caRes);
+        else
             key.append("default");
-        }
     } else {
         key.append("default");
     }
@@ -875,10 +975,38 @@ result_t HttpClient::destroy()
     m_conns.clear();
     m_lock.unlock();
 
-    s_h2sessions.forEach([](exlib::string key, obj_ptr<Http2Session>& session) {
+    std::vector<obj_ptr<Http2Session>> to_destroy;
+    m_h2_track_lock.lock();
+    for (auto& kv : m_h2_tracked) {
+        Http2Session* session = kv.first;
+        bool release = false;
+        s_h2_refs_lock.lock();
+        auto it = s_h2_refs.find(session);
+        if (it != s_h2_refs.end() && --it->second <= 0) {
+            s_h2_refs.erase(it);
+            release = true;
+        }
+        s_h2_refs_lock.unlock();
+        if (release)
+            to_destroy.push_back(kv.second);
+    }
+    m_h2_tracked.clear();
+    m_h2_track_lock.unlock();
+
+    // Remove sessions this client exclusively owned from the shared cache,
+    // then destroy them outside any cache lock. Sessions still used by another
+    // HttpClient stay alive for that client.
+    for (auto& session : to_destroy) {
+        std::vector<exlib::string> keys;
+        s_h2sessions.forEach([&](const exlib::string& key, obj_ptr<Http2Session>& cached) {
+            if (cached == session)
+                keys.push_back(key);
+        });
+        for (auto& k : keys)
+            s_h2sessions.erase(k);
+    }
+    for (auto& session : to_destroy)
         session->destroy();
-    });
-    s_h2sessions.clear();
 
     return result_t();
 }
@@ -1291,6 +1419,8 @@ class asyncRequest : public AsyncState {
 public:
     ~asyncRequest()
     {
+        if (m_h2_waiter)
+            HttpClient::cancel_h2_waiter(m_h2_waiter, result_t(), false);
         // Only clear abort callbacks on error paths; on success,
         // complete() already cleared them before do_wrap could
         // register new callbacks on the body stream.
@@ -1333,10 +1463,25 @@ public:
             if (!aborted) {
                 auto pthis = this;
                 m_o->abort_signal()->addAbortCallback([pthis]() {
+                    // Cancelling a queued waiter posts its error ticket; that
+                    // can complete and delete this asyncRequest before the
+                    // callback returns, so do not touch pthis afterwards.
+                    if (pthis->m_h2_waiter
+                        && HttpClient::cancel_h2_waiter(pthis->m_h2_waiter,
+                            result_t::make(CALL_E_ABORT), true))
+                        return;
                     if (pthis->m_h2stream)
-                        pthis->m_h2stream->onClose(NGHTTP2_CANCEL);
-                    if (pthis->m_req)
+                        pthis->m_h2stream->abortStream(NGHTTP2_CANCEL);
+                    else if (!pthis->m_h2session && pthis->m_req)
                         pthis->m_req->abort();
+                    else if (pthis->m_h2session && pthis->m_h2_bodyStream) {
+                        // Wake a pending request-body read (for example a
+                        // RangeStream over a socket) so the abort is observed
+                        // promptly instead of waiting for the body source.
+                        RangeStream* range = dynamic_cast<RangeStream*>(pthis->m_h2_bodyStream.get());
+                        if (range)
+                            range->cancelPendingRead();
+                    }
                 });
             }
         }
@@ -1486,18 +1631,19 @@ public:
 
         // Check for existing H2 session before creating a new TCP connection
         if (m_ssl && m_hc->m_enableH2) {
-            m_h2PoolKey = build_h2_pool_key(m_connUrl, m_http_proxy, m_sslhost, m_hc->m_context.get());
+            m_h2PoolKey = build_h2_pool_key(m_connUrl, m_http_proxy, m_sslhost, m_hc->m_context.get(), m_hc->m_enableH2);
             m_h2session = m_hc->get_h2session(m_h2PoolKey);
             if (m_h2session && !m_h2session->m_destroyed && !m_h2session->m_closed) {
                 m_h2_reused_session = true;
                 m_conn = m_h2session->m_conn;
+                m_hc->track_h2session(m_h2session);
                 return next(h2_wait_settings);
             }
             m_h2session.Release();
 
             // Try to become the H2 handshake leader for this URL.
             // If another fiber is already doing the handshake, queue up and wait.
-            if (!m_hc->h2_acquire(m_h2PoolKey, &m_h2session, &m_conn, this, h2_wait_settings)) {
+            if (!m_hc->h2_acquire(m_h2PoolKey, &m_h2session, &m_conn, this, h2_wait_settings, m_h2_waiter)) {
                 // Marked BEFORE suspending: when the leader wakes us, error()
                 // runs while the state machine is still parked in prepare()
                 // (AsyncState only switches m_state on the next loop pass), so
@@ -1765,24 +1911,32 @@ public:
         // Auto-negotiate ALPN: if user hasn't set ALPN on the context,
         // set ["h2", "http/1.1"] or ["http/1.1"] based on enableH2
         SecureContext* ctx = static_cast<SecureContext*>(m_hc->m_context.get());
-        if (!ctx->hasAlpn()) {
-            if (m_hc->m_enableH2) {
-                static const unsigned char alpn[] = {
-                    2, 'h', '2',
-                    8, 'h', 't', 't', 'p', '/', '1', '.', '1'
-                };
-                SSL_set_alpn_protos(ss->m_tls, alpn, sizeof(alpn));
-            } else {
-                static const unsigned char alpn[] = {
-                    8, 'h', 't', 't', 'p', '/', '1', '.', '1'
-                };
-                SSL_set_alpn_protos(ss->m_tls, alpn, sizeof(alpn));
-            }
+        if (!m_hc->m_enableH2) {
+            // enableH2:false promises HTTP/1.1 only; override any custom
+            // SecureContext ALPN list so h2 can never be negotiated.
+            static const unsigned char alpn[] = {
+                8, 'h', 't', 't', 'p', '/', '1', '.', '1'
+            };
+            SSL_set_alpn_protos(ss->m_tls, alpn, sizeof(alpn));
+        } else if (!ctx->hasAlpn()) {
+            static const unsigned char alpn[] = {
+                2, 'h', '2',
+                8, 'h', 't', 't', 'p', '/', '1', '.', '1'
+            };
+            SSL_set_alpn_protos(ss->m_tls, alpn, sizeof(alpn));
         }
 
         obj_ptr<Stream_base> conn = m_conn;
         m_conn = ss;
         m_req->_set_socket(m_conn);
+
+        int32_t t = timeout();
+        if (t > 0) {
+            Socket_base* raw = Socket_base::getInstance(conn);
+            if (raw)
+                raw->set_timeout(t);
+            ss->set_timeout(t);
+        }
 
         return ss->connect(conn, m_sslhost, next(connected));
     }
@@ -1794,13 +1948,17 @@ public:
             m_conn.As<Socket_base>()->set_timeout(timeout());
 
         // Check ALPN negotiation result for HTTP/2 auto-upgrade
-        if (m_ssl && !m_reuse) {
+        if (m_ssl && !m_reuse && m_hc->m_enableH2) {
             TLSSocket* tls = static_cast<TLSSocket*>(TLSSocket_base::getInstance(m_conn));
             if (tls) {
                 exlib::string alpn;
                 if (tls->get_alpnProtocol(alpn).has_value()
-                    && alpn == "h2")
+                    && alpn == "h2") {
+                    // H2 is multiplexed and shared across requests; request
+                    // timeouts are enforced per stream, never on the socket.
+                    tls->set_timeout(0);
                     return next(h2_init_session);
+                }
             }
         }
 
@@ -1833,6 +1991,7 @@ public:
         }
 
         m_hc->save_h2session(m_h2PoolKey, m_h2session);
+        m_hc->track_h2session(m_h2session);
         m_h2session->startLoops();
 
         // Wake all queued waiters with the new session
@@ -1847,22 +2006,54 @@ public:
         // Woken normally by the leader (h2_complete): we are no longer waiting.
         m_h2_waiting = false;
 
-        if (!m_h2session->m_remote_settings_ready.load(std::memory_order_acquire))
-            m_h2session->m_remote_settings_event.wait();
+        if (isSignalAborted())
+            return result_t::make(CALL_E_ABORT);
 
-        if (m_h2session->m_closed || m_h2session->m_destroyed)
+        int32_t wait_ms = timeout();
+        if (wait_ms <= 0)
+            wait_ms = 10000;
+        bool aborted = false;
+        m_h2session->m_settings_waiters.fetch_add(1, std::memory_order_acq_rel);
+        bool settings_ready = m_h2session->waitForRemoteSettings(wait_ms,
+            [this]() { return isSignalAborted(); }, &aborted);
+        int32_t remaining_waiters = m_h2session->m_settings_waiters.fetch_sub(1, std::memory_order_acq_rel) - 1;
+        if (!settings_ready) {
+            if (aborted) {
+                // If this was the last waiting request and the session has no
+                // active streams, drop the not-yet-ready pooled session so an
+                // aborted connect does not leave a stalled connection behind.
+                if (remaining_waiters == 0 && !m_h2session->hasActiveStreams())
+                    cleanup_failed_h2_session();
+                return result_t::make(CALL_E_ABORT);
+            }
+            bool closed = m_h2session->m_closed || m_h2session->m_destroyed;
+            cleanup_failed_h2_session();
+            if (closed)
+                return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session closed during SETTINGS exchange");
+            return result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError).with_code("ERR_HTTP2_SETTINGS_TIMEOUT").with_message("Http2Session: timed out waiting for peer SETTINGS");
+        }
+
+        if (isSignalAborted())
+            return result_t::make(CALL_E_ABORT);
+
+        if (m_h2session->m_closed || m_h2session->m_destroyed) {
+            cleanup_failed_h2_session();
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session closed during SETTINGS exchange");
+        }
 
+        m_hc->track_h2session(m_h2session);
         return next(h2_request);
     }
 
     ON_STATE(asyncRequest, h2_request)
     {
+        if (isSignalAborted())
+            return result_t::make(CALL_E_ABORT);
+
         // Build headers for H2 request from HttpRequest
         exlib::string method, path, host;
         m_req->get_method(method);
         m_req->get_address(path);
-        m_h2_path = path;
         firstHeaderValue(m_req, "Host", host);
 
         m_h2_hdrs.clear();
@@ -1896,99 +2087,100 @@ public:
                 m_h2_endStream = true;
         }
 
-        // Read body BEFORE submitting request to avoid a race where the
-        // readLoop's asyncFlushOutput sends the HEADERS frame before the
-        // DATA frame is ready, causing out-of-order frames if a fiber
-        // switch occurs during readAll.
+        // Read body BEFORE submitting request to avoid out-of-order frames:
+        // pull the whole body in chunked reads, then submit HEADERS + DATA
+        // atomically under the session io lock. Chunked reads also let an
+        // AbortSignal stop a large/slow upload between chunks (R6-03).
         if (!m_h2_endStream) {
             obj_ptr<Stream_base> bodyStream;
             m_req->get_body(bodyStream);
-            obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(bodyStream);
-            if (seekable) {
-                seekable->rewind();
-                return seekable->readAll(m_bodyBuffer, next(h2_submit_with_body));
+            if (bodyStream) {
+                obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(bodyStream);
+                if (seekable)
+                    seekable->rewind();
+                m_h2_bodyStream = bodyStream;
+                m_h2_bodyData.clear();
+                m_h2_bodyChunk.Release();
+                return next(h2_body_read);
             }
         }
 
         return next(h2_submit_no_body);
     }
 
+    ON_STATE(asyncRequest, h2_body_read)
+    {
+        if (isSignalAborted()) {
+            m_h2_bodyStream.Release();
+            m_h2_bodyData.clear();
+            m_h2_bodyChunk.Release();
+            return result_t::make(CALL_E_ABORT);
+        }
+
+        return m_h2_bodyStream->readBuffer(-1, m_h2_bodyChunk, next(h2_body_chunk));
+    }
+
+    ON_STATE(asyncRequest, h2_body_chunk)
+    {
+        if (isSignalAborted()) {
+            m_h2_bodyStream.Release();
+            m_h2_bodyData.clear();
+            m_h2_bodyChunk.Release();
+            return result_t::make(CALL_E_ABORT);
+        }
+
+        if (n.failed()) {
+            m_h2_bodyStream.Release();
+            m_h2_bodyData.clear();
+            m_h2_bodyChunk.Release();
+            return n;
+        }
+
+        if (n.is_return_null()) {
+            m_h2_bodyStream.Release();
+            m_h2_bodyChunk.Release();
+            return next(h2_submit_with_body);
+        }
+
+        if (m_h2_bodyChunk) {
+            Buffer* b = Buffer::Cast(m_h2_bodyChunk);
+            m_h2_bodyData.append((const char*)b->data(), b->length());
+            m_h2_bodyChunk.Release();
+        }
+        return next(h2_body_read);
+    }
+
     ON_STATE(asyncRequest, h2_submit_no_body)
     {
+        if (isSignalAborted())
+            return result_t::make(CALL_E_ABORT);
+
         result_t hr = m_h2session->request(m_h2_hdrs, m_h2_endStream, m_h2stream);
         if (hr.failed())
             return hr;
+        if (timeout() > 0)
+            m_h2stream->set_request_timeout(timeout());
 
-        // No asyncFlushOutput needed: request() atomically collects
-        // and enqueues output for endStream=true requests.
-        if (!m_h2_endStream)
-            m_h2session->asyncFlushOutput();
         return next(h2_request_sent);
     }
 
     ON_STATE(asyncRequest, h2_submit_with_body)
     {
-        // Body data is now in m_bodyBuffer. Prepare send buffer BEFORE
-        // submitting request so that submit + resume_data + collect
-        // can happen atomically under one lock.
-        exlib::string body_data;
-        if (!n.is_return_null() && m_bodyBuffer) {
-            Buffer* buf = Buffer::Cast(m_bodyBuffer);
-            body_data.append((const char*)buf->data(), buf->length());
-            m_bodyBuffer = obj_ptr<Buffer_base>();
-        }
+        if (isSignalAborted())
+            return result_t::make(CALL_E_ABORT);
 
-        // Build nghttp2_nv array
-        std::vector<nghttp2_nv> nva(m_h2_hdrs.size());
-        for (size_t i = 0; i < m_h2_hdrs.size(); i++) {
-            nva[i] = {
-                (uint8_t*)m_h2_hdrs[i].first.c_str(), (uint8_t*)m_h2_hdrs[i].second.c_str(),
-                m_h2_hdrs[i].first.length(), m_h2_hdrs[i].second.length(),
-                NGHTTP2_NV_FLAG_NO_COPY_NAME | NGHTTP2_NV_FLAG_NO_COPY_VALUE
-            };
-        }
+        // Body data is now in m_h2_bodyData. Submit HEADERS + body atomically
+        // through the session API so HPACK/frame order is preserved.
+        exlib::string body_data = std::move(m_h2_bodyData);
+        m_h2_bodyData.clear();
+        m_h2_bodyChunk.Release();
+        m_h2_bodyStream.Release();
 
-        nghttp2_data_provider data_prd;
-        data_prd.source.ptr = nullptr;
-        data_prd.read_callback = Http2Session::data_source_read_callback;
-
-        // Pre-create the stream to hold body data
-        obj_ptr<Http2Stream> stream = new Http2Stream(m_h2session, 0);
-        if (!body_data.empty()) {
-            stream->m_send_data = std::move(body_data);
-        }
-        stream->m_send_end = true;
-
-        // Atomically submit + addStream + resume + collect under one lock
-        int32_t stream_id;
-        exlib::string pending;
-
-        // Lock m_request_lock to ensure HPACK-encoded frames are enqueued
-        // in the same order they were encoded (prevents out-of-order delivery).
-        m_h2session->m_request_lock.lock();
-
-        m_h2session->m_nghttp2.submit_request_with_data(
-            nva.data(), nva.size(), &data_prd,
-            stream_id, pending,
-            [&](int32_t sid) {
-                stream->m_stream_id = sid;
-                m_h2session->addStream(sid, stream);
-            });
-
-        if (stream_id < 0) {
-            m_h2session->m_request_lock.unlock();
-            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message(exlib::string("Http2Session: submit request failed: ") + nghttp2_strerror(stream_id));
-        }
-
-        m_h2stream = stream;
-
-        // Send the atomically collected output
-        if (!pending.empty()) {
-            obj_ptr<Buffer_base> buf = new Buffer(pending.c_str(), pending.length());
-            m_h2session->enqueueFlush(new AsyncFlushItem(buf));
-        }
-
-        m_h2session->m_request_lock.unlock();
+        result_t hr = m_h2session->requestWithBody(m_h2_hdrs, std::move(body_data), m_h2stream);
+        if (hr.failed())
+            return hr;
+        if (timeout() > 0)
+            m_h2stream->set_request_timeout(timeout());
 
         return next(h2_request_sent);
     }
@@ -2011,8 +2203,8 @@ public:
         // Build HttpResponse from H2 stream headers and body
         obj_ptr<HttpResponse> resp = new HttpResponse();
 
-        // Get response headers from the H2 stream
-        obj_ptr<NObject> h2_headers = m_h2stream->m_headers;
+        // Get a locked snapshot of response headers from the H2 stream
+        obj_ptr<NObject> h2_headers = m_h2stream->getHeadersSnapshot();
         int32_t resp_status = 0;
         if (h2_headers) {
             // Extract :status
@@ -2023,13 +2215,25 @@ public:
                 resp->set_statusCode(resp_status);
             }
 
-            // Copy regular headers to HttpResponse
+            // Copy regular headers to HttpResponse, preserving multi-value
+            // headers (e.g. set-cookie or repeated x-* fields).
             obj_ptr<HttpMessage_base> hdrRet;
             for (auto& kv : h2_headers->m_keys) {
                 const exlib::string& key = kv.first;
                 if (key.length() > 0 && key[0] != ':') {
                     int32_t idx = kv.second;
-                    resp->appendHeader(key, h2_headers->m_values[idx].m_val.string(), hdrRet);
+                    Variant& val = h2_headers->m_values[idx].m_val;
+                    obj_ptr<NArray> list = val.object() ? NArray::getInstance(val.object()) : nullptr;
+                    if (list) {
+                        int32_t n = list->length();
+                        for (int32_t i = 0; i < n; i++) {
+                            Variant item;
+                            list->_indexed_getter(i, item);
+                            resp->appendHeader(key, item.string(), hdrRet);
+                        }
+                    } else {
+                        resp->appendHeader(key, val.string(), hdrRet);
+                    }
                 }
             }
         }
@@ -2039,7 +2243,7 @@ public:
         resp->m_message->m_bodyStream = m_h2stream;
 
         m_retVal = resp;
-        if (should_probe_h2_body(resp_status))
+        if (should_probe_h2_body(resp_status) && m_h2stream->hasReadableOrClosed())
             return next(h2_probe_body);
         return next(requested);
     }
@@ -2051,17 +2255,20 @@ public:
 
     ON_STATE(asyncRequest, h2_probe_done)
     {
-        if (n.is_return_null()) {
+        if (n.failed() || n.is_return_null()) {
             bool stream_lost_after_headers = !m_h2stream->m_recv_end
                 && (m_h2stream->m_closed || m_h2stream->m_destroyed
                     || (m_h2session && (m_h2session->m_closed || m_h2session->m_destroyed)));
 
-            if (stream_lost_after_headers && m_h2_retry_count == 0) {
+            if (stream_lost_after_headers && m_h2_retry_count == 0
+                && (n.is_return_null() || can_retry_transport_error(n))) {
                 m_h2_retry_count++;
-                if (m_h2session && !m_h2PoolKey.empty())
-                    m_hc->remove_h2session(m_h2PoolKey, m_h2session);
+                bool session_dead = m_h2session
+                    && (m_h2session->m_closed.load() || m_h2session->m_destroyed.load());
                 m_h2buf = obj_ptr<Buffer_base>();
                 m_h2stream.Release();
+                if (session_dead)
+                    cleanup_failed_h2_session();
                 m_h2session.Release();
                 m_conn.Release();
                 m_retVal.Release();
@@ -2069,6 +2276,8 @@ public:
                 return result_t();
             }
 
+            if (n.failed())
+                return n;
             return next(requested);
         }
 
@@ -2211,6 +2420,17 @@ public:
 
         m_o->redirected = true;
 
+        // The redirect response body will never be consumed by the caller.
+        // Cancel the previous HTTP/2 stream so it does not stay open and
+        // block the server's send side for large bodies (R3-09).
+        if (m_h2stream) {
+            if (!m_h2stream->m_closed.load() && !m_h2stream->m_destroyed.load())
+                m_h2stream->abortStream(NGHTTP2_CANCEL);
+            m_h2stream.Release();
+        }
+        m_h2buf = obj_ptr<Buffer_base>();
+        m_retVal.Release();
+
         return next(prepare);
     }
 
@@ -2226,7 +2446,9 @@ public:
             m_http1_retry_count++;
             m_reuse = false;
             m_buffer = obj_ptr<Buffer_base>();
-            m_bodyBuffer = obj_ptr<Buffer_base>();
+            m_h2_bodyData.clear();
+            m_h2_bodyChunk.Release();
+            m_h2_bodyStream.Release();
             m_decodeStream.Release();
             m_reqConn.Release();
             m_retVal.Release();
@@ -2252,16 +2474,21 @@ public:
                 next(prepare);
                 return result_t();
             }
-            return v;
+            // Non-retryable (AbortError/timeout): continue through the normal
+            // error conversion below so abort signals map to AbortError.
         }
 
         if (can_retry_transport_error(v) && can_retry_h2_request()) {
             m_h2_retry_count++;
-            if (m_h2session && !m_h2PoolKey.empty())
-                m_hc->remove_h2session(m_h2PoolKey, m_h2session);
+            bool session_dead = m_h2session
+                && (m_h2session->m_closed.load() || m_h2session->m_destroyed.load());
             m_h2stream.Release();
+            m_h2buf = obj_ptr<Buffer_base>();
+            if (session_dead)
+                cleanup_failed_h2_session();
             m_h2session.Release();
             m_conn.Release();
+            m_retVal.Release();
             next(prepare);
             return result_t();
         }
@@ -2271,6 +2498,17 @@ public:
         if (m_is_h2_leader) {
             m_hc->h2_fail(m_h2PoolKey, v);
             m_is_h2_leader = false;
+        }
+
+        // Normalize a bare transport timeout (TLS handshake, TCP read) into
+        // the same TimeoutError vocabulary used by request timers and
+        // AbortSignal.timeout(), instead of the generic script-timeout text
+        // bound to CALL_E_TIMEOUT.
+        if (v.is(CALL_E_TIMEOUT) && !v.has_payload()) {
+            v = result_t::make(CALL_E_TIMEOUT)
+                    .with_type_name(errtype::kTimeoutError)
+                    .with_code("TIMEOUT_ERR")
+                    .with_message("The operation timed out.");
         }
 
         // D.3: if abort was requested, convert the connection error to
@@ -2425,8 +2663,6 @@ private:
     exlib::string m_connUrl;
     exlib::string m_h2PoolKey;
     obj_ptr<HttpClient> m_hc;
-    // readAll's slot: the union the IDL declares (a Buffer or null)
-    obj_ptr<Buffer_base> m_bodyBuffer;
     // readBuffer's slot for the SOCKS handshake reads
     obj_ptr<Buffer_base> m_buffer;
     bool m_reuse;
@@ -2445,6 +2681,24 @@ private:
         return m_o->has_timeout ? m_o->timeout : m_hc->m_timeout;
     }
 
+    bool isSignalAborted()
+    {
+        if (!m_o->signal)
+            return false;
+        bool aborted = false;
+        return m_o->signal->get_aborted(aborted).ok() && aborted;
+    }
+
+    void cleanup_failed_h2_session()
+    {
+        if (!m_h2session)
+            return;
+        if (!m_h2PoolKey.empty())
+            m_hc->remove_h2session(m_h2PoolKey, m_h2session);
+        m_hc->untrack_h2session(m_h2session);
+        m_h2session->destroy();
+    }
+
     // Content-Encoding decompression state
     obj_ptr<MemoryStream> m_decodeStream;
 
@@ -2452,12 +2706,15 @@ private:
     obj_ptr<Http2Session> m_h2session;
     obj_ptr<Http2Stream> m_h2stream;
     obj_ptr<Buffer_base> m_h2buf;
-    exlib::string m_h2_path;
+    exlib::string m_h2_bodyData;
+    obj_ptr<Buffer_base> m_h2_bodyChunk;
+    obj_ptr<Stream_base> m_h2_bodyStream;
     std::vector<std::pair<exlib::string, exlib::string>> m_h2_hdrs;
     bool m_h2_endStream = true;
     bool m_h2_reused_session = false;
     bool m_is_h2_leader = false;
     bool m_h2_waiting = false;
+    std::shared_ptr<HttpClient::H2PendingWaiter> m_h2_waiter = std::make_shared<HttpClient::H2PendingWaiter>();
     int32_t m_http1_retry_count = 0;
     int32_t m_h2_retry_count = 0;
 
@@ -3318,11 +3575,16 @@ public:
             result_t body_hr = resp->get_body(bodyStream);
             if (body_hr.has_value()) {
                 Http2Stream_base* h2s = Http2Stream_base::getInstance(bodyStream);
+                if (!h2s) {
+                    H2PrefetchedBodyStream* prefetched = dynamic_cast<H2PrefetchedBodyStream*>(bodyStream.get());
+                    if (prefetched && prefetched->getInnerStream())
+                        h2s = Http2Stream_base::getInstance(prefetched->getInnerStream());
+                }
                 if (h2s) {
                     // HTTP/2: register abort callback to reset the stream
                     obj_ptr<Http2Stream_base> h2ref(h2s);
                     m_o->abort_signal()->addAbortCallback([h2ref]() {
-                        ((Http2Stream*)h2ref.get())->onClose(NGHTTP2_CANCEL);
+                        ((Http2Stream*)h2ref.get())->abortStream(NGHTTP2_CANCEL);
                     });
                 } else {
                     // HTTP/1.1: register abort callback on BodyStream.

@@ -64,6 +64,10 @@ public:
     virtual result_t get_rangeBegin(int64_t& retVal);
     virtual result_t get_rangeEnd(int64_t& retVal);
 
+public:
+    // Abort a pending read (used by HTTP/2 request-body abort).
+    void cancelPendingRead();
+
 private:
     obj_ptr<SeekableStream_base> m_stream; // seekable mode
     obj_ptr<Stream_base> m_raw_stream; // non-seekable mode

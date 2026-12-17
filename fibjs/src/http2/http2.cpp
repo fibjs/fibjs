@@ -102,12 +102,13 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
         if (port != 443)
             session->m_authority.append(1, ':').append(port_str);
 
-        ac.ctxv().resize(5);
+        ac.ctxv().resize(6);
         ac.ctxv()[0] = ssl_sock;
         ac.ctxv()[1] = hostname;
         ac.ctxv()[2] = port;
         ac.ctxv()[3] = u->isIPv6();
         ac.ctxv()[4] = session;
+        ac.ctxv()[5] = options->timeout.value_or(0);
 
         return result_t::nosync();
     }
@@ -127,21 +128,26 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
     ctx_hr = ac.ctx(4);
     if (ctx_hr.failed())
         return ctx_hr;
+    ctx_hr = ac.ctx(5);
+    if (ctx_hr.failed())
+        return ctx_hr;
 
     obj_ptr<TLSSocket> ssl_sock = (TLSSocket*)(object_base*)ac.ctxv()[0].object();
     exlib::string hostname = ac.ctxv()[1].string();
     int32_t port = ac.ctxv()[2].intVal();
     bool ipv6 = ac.ctxv()[3].boolVal();
     obj_ptr<Http2Session> session = (Http2Session*)(object_base*)ac.ctxv()[4].object();
+    int32_t timeout = ac.ctxv()[5].intVal();
 
     class asyncConnect : public AsyncState {
     public:
         asyncConnect(TLSSocket* ssl_sock, const exlib::string& host, int32_t port,
-            bool ipv6, Http2Session* session, obj_ptr<Http2Session_base>& retVal, AsyncHandle ac)
+            bool ipv6, Http2Session* session, int32_t timeout, obj_ptr<Http2Session_base>& retVal, AsyncHandle ac)
             : AsyncState(ac)
             , m_ssl_sock(ssl_sock)
             , m_host(host)
             , m_port(port)
+            , m_timeout(timeout)
             , m_ipv6(ipv6)
             , m_session(session)
             , m_retVal(retVal)
@@ -153,17 +159,32 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
         ON_STATE(asyncConnect, tcp_connect)
         {
             Socket_base::_new(m_ipv6 ? net_base::C_AF_INET6 : net_base::C_AF_INET, m_sock);
-            return m_sock->connect(m_port, m_host, 0,
+            return m_sock->connect(m_port, m_host, m_timeout,
                 reinterpret_cast<obj_ptr<Stream_base>&>(m_sock), next(tls_handshake));
         }
 
         ON_STATE(asyncConnect, tls_handshake)
         {
+            if (m_timeout > 0)
+                m_sock->set_timeout(m_timeout);
             return m_ssl_sock->connect(m_sock, m_host, next(init_session));
         }
 
         ON_STATE(asyncConnect, init_session)
         {
+            if (m_timeout > 0)
+                m_sock->set_timeout(0);
+            exlib::string alpn;
+            result_t alpn_hr = m_ssl_sock->get_alpnProtocol(alpn);
+            if (alpn_hr.failed() || alpn_hr.is_return_undefined() || alpn != "h2") {
+                if (m_sock)
+                    m_sock->abort();
+                return result_t::make(CALL_E_INVALID_DATA)
+                    .with_type_name(errtype::kError)
+                    .with_code("ERR_HTTP2_INVALID_PROTOCOL")
+                    .with_message("http2.connect: TLS ALPN did not negotiate h2.");
+            }
+
             result_t hr = m_session->init(m_ssl_sock);
             if (hr.failed())
                 return hr;
@@ -193,6 +214,7 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
         obj_ptr<TLSSocket> m_ssl_sock;
         exlib::string m_host;
         int32_t m_port;
+        int32_t m_timeout;
         bool m_ipv6;
         obj_ptr<Http2Session> m_session;
         obj_ptr<Http2Session_base>& m_retVal;
@@ -200,7 +222,7 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
         obj_ptr<Buffer_base> m_pending_buf;
     };
 
-    return (new asyncConnect(ssl_sock, hostname, port, ipv6, session, retVal, std::move(ac)))->post(result_t());
+    return (new asyncConnect(ssl_sock, hostname, port, ipv6, session, timeout, retVal, std::move(ac)))->post(result_t());
 }
 
 result_t http2_base::getDefaultSettings(obj_ptr<GetDefaultSettingsType>& retVal)
@@ -213,6 +235,7 @@ result_t http2_base::getDefaultSettings(obj_ptr<GetDefaultSettingsType>& retVal)
     retVal->initialWindowSize = 65535;
     retVal->maxFrameSize = 16384;
     retVal->maxHeaderListSize = 65535;
+    retVal->enableConnectProtocol = false;
 
     return result_t();
 }

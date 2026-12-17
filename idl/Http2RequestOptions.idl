@@ -1,8 +1,8 @@
 /*! @brief Options for the stream created by Http2Session.request.
 
      `endStream` decides whether the HEADERS frame also ends the request side of
-     the stream. When the field is absent the method decides: GET and HEAD end
-     the stream, every other method leaves it open so a body can be written.
+     the stream. When the field is absent the method decides: GET, HEAD and DELETE
+     end the stream, every other method leaves it open so a body can be written.
 
      Example 1 — a GET stream that ends with its headers:
      ```JavaScript
@@ -86,6 +86,6 @@
      ```
 */
 struct Http2RequestOptions {
-    /*! @brief send HEADERS with END_STREAM; default true for GET/HEAD, false otherwise */
+    /*! @brief send HEADERS with END_STREAM; default true for GET/HEAD/DELETE, false otherwise */
     Boolean endStream;
 };

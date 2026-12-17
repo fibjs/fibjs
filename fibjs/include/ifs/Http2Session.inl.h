@@ -31,7 +31,8 @@ inline ClassInfo& Http2Session_base::class_info()
         { "socket", s_get_socket, block_set, false },
         { "onstream", s_get_onstream, s_set_onstream, false },
         { "ongoaway", s_get_ongoaway, s_set_ongoaway, false },
-        { "onerror", s_get_onerror, s_set_onerror, false }
+        { "onerror", s_get_onerror, s_set_onerror, false },
+        { "onclose", s_get_onclose, s_set_onclose, false }
     };
 
     static ClassData s_cd = {
@@ -157,6 +158,14 @@ inline void Http2Session_base::s_goaway(const v8::FunctionCallbackInfo<v8::Value
     OPT_ARG_NAMED(int32_t, 1, 0, "lastStreamId");
 
     hr = pInst->goaway(v0, v1);
+
+    METHOD_OVER_NAMED(3, 3, "opaqueData");
+
+    ARG_NAMED(int32_t, 0, "code");
+    ARG_NAMED(int32_t, 1, "lastStreamId");
+    ARG_NAMED(obj_ptr<Buffer_base>, 2, "opaqueData");
+
+    hr = pInst->goaway(v0, v1, v2.get());
 
     METHOD_VOID();
 }
@@ -299,6 +308,34 @@ inline void Http2Session_base::s_set_onerror(const v8::FunctionCallbackInfo<v8::
     ARG_NAMED(v8::Local<v8::Function>, 0, "onerror");
 
     hr = pInst->setListener("error", v0);
+
+    METHOD_VOID();
+}
+
+inline void Http2Session_base::s_get_onclose(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    v8::Local<v8::Function> vr;
+
+    METHOD_INSTANCE(Http2Session_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->getListener("close", vr);
+
+    METHOD_RETURN();
+}
+
+inline void Http2Session_base::s_set_onclose(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    METHOD_INSTANCE(Http2Session_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(1, 1);
+
+    ARG_NAMED(v8::Local<v8::Function>, 0, "onclose");
+
+    hr = pInst->setListener("close", v0);
 
     METHOD_VOID();
 }

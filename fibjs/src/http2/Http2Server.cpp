@@ -10,9 +10,11 @@
 #include "Http2Session.h"
 #include "ifs/mq.h"
 #include "ifs/tls.h"
+#include "ifs/TLSSocket.h"
 #include "TLSServer.h"
 #include "SecureContext.h"
 #include "union_helpers.h"
+#include "Fiber.h"
 #include <list>
 #include <vector>
 
@@ -30,11 +32,21 @@ public:
     {
     }
 
-    void addSession(Http2Session* session)
+    void beginStop()
+    {
+        m_stopping.store(true);
+    }
+
+    bool addSession(Http2Session* session)
     {
         m_session_lock.lock();
+        if (m_stopping.load()) {
+            m_session_lock.unlock();
+            return false;
+        }
         m_sessions.push_back(session);
         m_session_lock.unlock();
+        return true;
     }
 
     void removeSession(Http2Session* session)
@@ -89,28 +101,53 @@ public:
         public:
             ON_STATE(asyncInvoke, init_session)
             {
+                obj_ptr<TLSSocket_base> tls = TLSSocket_base::getInstance(m_stm);
+                if (tls) {
+                    exlib::string alpn;
+                    result_t alpn_hr = tls->get_alpnProtocol(alpn);
+                    if (alpn_hr.failed() || alpn_hr.is_return_undefined() || alpn != "h2")
+                        return result_t::make(CALL_E_INVALID_DATA)
+                            .with_type_name(errtype::kError)
+                            .with_code("ERR_HTTP2_INVALID_PROTOCOL")
+                            .with_message("Http2Server: ALPN protocol must be h2.");
+                }
+
                 result_t hr = m_session->init(m_stm);
                 if (hr.failed())
                     return hr;
 
-                m_pThis->addSession(m_session);
+                if (!m_pThis->addSession(m_session)) {
+                    m_session->destroy();
+                    return result_t::return_null();
+                }
 
-                // Emit "session" event before starting loops,
-                // so user can register "stream" listener in time.
-                m_pThis->m_server->_emit("session", m_session);
-
-                // Wait for the session's readLoop to finish before
-                // completing; TcpServer closes the socket after
-                // the handler returns, so we must keep it alive.
-                // Must register the ticket BEFORE startLoops(), because
-                // readLoop could finish immediately and call signalDone().
+                // Emit "session" before starting loops, so user listeners
+                // (including error/close handlers) are registered before the
+                // read loop can fail immediately on malformed client input.
+                // Run the synchronous emit on the JS thread, then start the
+                // protocol loops after the JS scope has exited.
                 m_session->m_done_lock.lock();
                 m_session->m_done_ac = next(wait_done);
                 m_session->m_done_lock.unlock();
 
-                // startLoops() will send initial SETTINGS in its
-                // initial_write state.
-                m_session->startLoops();
+                Isolate* isolate = m_session->holder();
+                if (isolate && !isolate->is_terminating()) {
+                    obj_ptr<Http2Session> session = m_session;
+                    obj_ptr<EventEmitter_base> server = m_pThis->m_server;
+                    isolate->sync([server, session, isolate]() {
+                        {
+                            JSFiber::EnterJsScope s;
+                            v8::HandleScope handle_scope(isolate->m_isolate);
+                            Variant arg = (object_base*)session;
+                            v8::Local<v8::Value> args[] = { arg };
+                            bool retVal = false;
+                            server->_emit("session", args, 1, retVal);
+                        }
+                        session->startLoops();
+                    });
+                } else {
+                    m_session->startLoops();
+                }
 
                 return result_t::pending();
             }
@@ -143,6 +180,7 @@ private:
     obj_ptr<EventEmitter_base> m_server;
     exlib::spinlock m_session_lock;
     std::list<obj_ptr<Http2Session>> m_sessions;
+    std::atomic<bool> m_stopping { false };
 };
 
 // -- Http2Server_base constructors --
@@ -277,6 +315,8 @@ result_t Http2Server::stop(obj_ptr<TcpServer_base>& retVal, AsyncHandle ac)
 
         ON_STATE(asyncStop, stop_server)
         {
+            if (m_server->m_h2handler)
+                m_server->m_h2handler->beginStop();
             obj_ptr<TcpServer_base> r;
             return m_server->m_server->stop(r, next(destroy_sessions));
         }

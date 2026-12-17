@@ -12,6 +12,8 @@
 #include "HttpRequest.h"
 #include "Http2Session.h"
 #include "LruCache.h"
+#include <memory>
+#include <mutex>
 
 namespace fibjs {
 
@@ -304,16 +306,22 @@ public:
             s_h2sessions.erase(url);
     }
 
+    void track_h2session(Http2Session* session);
+    void untrack_h2session(Http2Session* session);
+
     // Pending H2 handshake queue: prevents redundant TCP+TLS connections
     // when multiple fibers request the same H2 host concurrently.
-    struct H2PendingItem {
-        obj_ptr<Http2Session>* session;
-        obj_ptr<Stream_base>* conn;
+    struct H2PendingWaiter {
+        std::mutex lock;
+        bool cancelled = false;
+        bool completed = false;
         AsyncHandle ac;
+        obj_ptr<Http2Session>* session = nullptr;
+        obj_ptr<Stream_base>* conn = nullptr;
     };
 
     struct H2PendingEntry {
-        std::vector<H2PendingItem> waiters;
+        std::vector<std::shared_ptr<H2PendingWaiter>> waiters;
     };
 
     // Try to acquire H2 session creation for the given URL.
@@ -323,17 +331,68 @@ public:
     bool h2_acquire(exlib::string url,
         obj_ptr<Http2Session>* retSession,
         obj_ptr<Stream_base>* retConn,
-        AsyncState* machine, result_t (*wait_fn)(AsyncState*, result_t))
+        AsyncState* machine, result_t (*wait_fn)(AsyncState*, result_t),
+        const std::shared_ptr<H2PendingWaiter>& waiter)
     {
         s_h2_pending_lock.lock();
         auto it = s_h2_pending.find(url);
         if (it != s_h2_pending.end()) {
-            it->second->waiters.push_back({ retSession, retConn, machine->next(wait_fn) });
+            {
+                std::lock_guard<std::mutex> guard(waiter->lock);
+                waiter->cancelled = false;
+                waiter->completed = false;
+                waiter->session = retSession;
+                waiter->conn = retConn;
+                waiter->ac = machine->next(wait_fn);
+            }
+            it->second->waiters.push_back(waiter);
             s_h2_pending_lock.unlock();
             return false;
         }
         s_h2_pending[url] = new H2PendingEntry();
         s_h2_pending_lock.unlock();
+        return true;
+    }
+
+    // Cancels a queued waiter, optionally posting an error to its async ticket.
+    // Returns true only if the waiter was still in the pending queue.
+    static bool cancel_h2_waiter(const std::shared_ptr<H2PendingWaiter>& waiter,
+        result_t hr, bool wake)
+    {
+        if (!waiter)
+            return false;
+
+        bool found = false;
+        s_h2_pending_lock.lock();
+        for (auto& kv : s_h2_pending) {
+            auto& waiters = kv.second->waiters;
+            for (auto it = waiters.begin(); it != waiters.end(); ++it) {
+                if (*it == waiter) {
+                    waiters.erase(it);
+                    found = true;
+                    break;
+                }
+            }
+            if (found)
+                break;
+        }
+        s_h2_pending_lock.unlock();
+
+        if (!found)
+            return false;
+
+        AsyncHandle ac;
+        {
+            std::lock_guard<std::mutex> guard(waiter->lock);
+            if (waiter->cancelled || waiter->completed)
+                return false;
+            waiter->cancelled = true;
+            waiter->session = nullptr;
+            waiter->conn = nullptr;
+            ac = std::move(waiter->ac);
+        }
+        if (wake && ac)
+            ac.post(hr);
         return true;
     }
 
@@ -352,10 +411,21 @@ public:
         s_h2_pending_lock.unlock();
 
         if (entry) {
-            for (auto& item : entry->waiters) {
-                *item.session = session;
-                *item.conn = conn;
-                item.ac.post(result_t());
+            for (auto& waiter : entry->waiters) {
+                AsyncHandle ac;
+                {
+                    std::lock_guard<std::mutex> guard(waiter->lock);
+                    if (waiter->cancelled || waiter->completed)
+                        continue;
+                    waiter->completed = true;
+                    if (waiter->session)
+                        *waiter->session = session;
+                    if (waiter->conn)
+                        *waiter->conn = conn;
+                    ac = std::move(waiter->ac);
+                }
+                if (ac)
+                    ac.post(result_t());
             }
             delete entry;
         }
@@ -375,8 +445,18 @@ public:
         s_h2_pending_lock.unlock();
 
         if (entry) {
-            for (auto& item : entry->waiters)
-                item.ac.post(hr);
+            for (auto& waiter : entry->waiters) {
+                AsyncHandle ac;
+                {
+                    std::lock_guard<std::mutex> guard(waiter->lock);
+                    if (waiter->cancelled || waiter->completed)
+                        continue;
+                    waiter->completed = true;
+                    ac = std::move(waiter->ac);
+                }
+                if (ac)
+                    ac.post(hr);
+            }
             delete entry;
         }
     }
@@ -385,6 +465,11 @@ private:
     static LruCache<obj_ptr<Http2Session>> s_h2sessions;
     static std::unordered_map<exlib::string, H2PendingEntry*> s_h2_pending;
     static exlib::spinlock s_h2_pending_lock;
+    static std::unordered_map<Http2Session*, int32_t> s_h2_refs;
+    static exlib::spinlock s_h2_refs_lock;
+
+    exlib::spinlock m_h2_track_lock;
+    std::unordered_map<Http2Session*, obj_ptr<Http2Session>> m_h2_tracked;
 
 public:
     exlib::string m_http_proxy;

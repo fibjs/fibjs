@@ -48,6 +48,7 @@ public:
             retVal->Set(context, isolate->NewStringLiteral("initialWindowSize"), GetReturnValue(isolate, initialWindowSize)).Check();
             retVal->Set(context, isolate->NewStringLiteral("maxFrameSize"), GetReturnValue(isolate, maxFrameSize)).Check();
             retVal->Set(context, isolate->NewStringLiteral("maxHeaderListSize"), GetReturnValue(isolate, maxHeaderListSize)).Check();
+            retVal->Set(context, isolate->NewStringLiteral("enableConnectProtocol"), GetReturnValue(isolate, enableConnectProtocol)).Check();
         }
 
         virtual void to_args(Isolate* isolate, std::vector<v8::Local<v8::Value>>& args)
@@ -58,6 +59,7 @@ public:
             args.push_back(GetReturnValue(isolate, initialWindowSize));
             args.push_back(GetReturnValue(isolate, maxFrameSize));
             args.push_back(GetReturnValue(isolate, maxHeaderListSize));
+            args.push_back(GetReturnValue(isolate, enableConnectProtocol));
         }
 
     public:
@@ -67,6 +69,7 @@ public:
         double initialWindowSize;
         double maxFrameSize;
         double maxHeaderListSize;
+        bool enableConnectProtocol;
     };
 
 public:
