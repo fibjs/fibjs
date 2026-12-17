@@ -704,6 +704,25 @@ private:
     Isolate* m_isolate;
 };
 
+// Root an object's existing JS wrapper for as long as the returned holder is
+// kept. The holder owns its own V8 Global and defers deletion back to the
+// owning isolate, so the host object stays a plain native object.
+inline obj_ptr<ValueHolder> create_wrapper_holder(object_base* obj)
+{
+    if (!obj->hasJSHandle())
+        return nullptr;
+
+    Isolate* isolate = obj->get_holder();
+    if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
+        return nullptr;
+
+    v8::Local<v8::Object> o = obj->wrap(isolate);
+    if (o.IsEmpty())
+        return nullptr;
+
+    return new ValueHolder(o, isolate);
+}
+
 class RootModule {
 public:
     RootModule()

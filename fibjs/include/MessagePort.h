@@ -88,6 +88,8 @@ private:
     void releaseKeepAliveRef();
     void ensureMessageHold();
     void releaseMessageHold();
+    void pinWrapper();
+    void unpinWrapper();
     result_t enqueueSerializedMessage(Buffer_base* data);
     result_t emitSerializedMessage(Buffer_base* data);
 
@@ -103,6 +105,7 @@ private:
     std::list<obj_ptr<Buffer_base>> m_queue;
     obj_ptr<object_base> m_keepalive_holder;
     obj_ptr<Worker> m_message_target;
+    obj_ptr<ValueHolder> m_pinned_wrapper;
 };
 
 } /* namespace fibjs */

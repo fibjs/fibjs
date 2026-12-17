@@ -699,14 +699,42 @@ result_t Worker::unref()
 
 result_t Worker::onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
 {
-    if (type == "newListener" && m_port) {
-        if (ev == "message") {
-            if (m_port)
-                m_port->start();
-        }
+    if (type == "newListener") {
+        pinWrapper();
+        if (m_port && ev == "message")
+            m_port->start();
     }
 
     return result_t();
+}
+
+void Worker::pinWrapper()
+{
+    // Worker event listeners live on the JS wrapper's private event table,
+    // while the native Worker is kept alive by its peer isolate and the parent
+    // isolate's activity reference.  Keep the wrapper rooted for the whole
+    // worker lifetime so message/error/exit listeners survive GC.
+    if (!m_pinned_wrapper)
+        m_pinned_wrapper = create_wrapper_holder(this);
+}
+
+void Worker::scheduleUnpinWrapper()
+{
+    if (!m_pinned_wrapper)
+        return;
+
+    Isolate* isolate = get_holder();
+    if (!isolate || !isolate->m_isolate)
+        return;
+
+    // emitExit() posts the "exit" event through AsyncEmitter; unpin in a
+    // later job on the owning isolate so the wrapper (and its listeners)
+    // stays alive until that event has been delivered.
+    obj_ptr<Worker> self = this;
+    isolate->sync([self]() {
+        if (self->m_pinned_wrapper)
+            self->m_pinned_wrapper = nullptr;
+    });
 }
 
 void Worker::onIsolateIdle(int32_t exitCode)
@@ -837,6 +865,7 @@ void Worker::emitExit(int32_t exitCode)
 
     Variant exitValue = static_cast<int32_t>(exitCode);
     _emit("exit", &exitValue, 1);
+    scheduleUnpinWrapper();
     isolate_unref();
 
     // Node 语义：terminate() 的 Promise 在 exit 之后以退出码 resolve。

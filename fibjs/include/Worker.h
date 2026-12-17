@@ -87,6 +87,8 @@ private:
     void requestTerminate();
     void emitExit(int32_t exitCode);
     bool hasExitListeners();
+    void pinWrapper();
+    void scheduleUnpinWrapper();
 
     // Node 语义：terminate() 返回 Promise，在 worker 退出时以退出码 resolve。
     // retVal 是调用方（AsyncCall 实例）持有的值槽，仅在本次调用完成前有效。
@@ -105,6 +107,7 @@ public:
     bool m_terminating;
     bool m_has_worker_data;
     obj_ptr<Buffer_base> m_workerData;
+    obj_ptr<ValueHolder> m_pinned_wrapper;
 
 private:
     exlib::spinlock m_terminate_lock;

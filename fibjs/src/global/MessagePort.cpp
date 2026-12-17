@@ -343,16 +343,47 @@ result_t MessagePort::start()
 
     if (!m_started) {
         m_started = true;
+        if (contributesKeepAlive())
+            pinWrapper();
         ensureKeepAliveRef();
         flush();
     }
     return result_t();
 }
 
+void MessagePort::pinWrapper()
+{
+    // Message listeners live on the JS wrapper's private event table, while
+    // the native port can be kept alive by the isolate or the peer port.  A
+    // started port is expected to keep receiving messages even if user code
+    // dropped its last reference (for example `parentPort.on('message', ...)`
+    // inside a worker), so root the wrapper until the port is closed; without
+    // this a V8 GC task collected the wrapper and silently lost its listeners.
+    if (!m_pinned_wrapper)
+        m_pinned_wrapper = create_wrapper_holder(this);
+}
+
+void MessagePort::unpinWrapper()
+{
+    // close() can run on a pool thread; only the owning JS thread may release
+    // the wrapper's V8 handle.  When skipped here, the holder is released when
+    // the port is destroyed.
+    if (!m_pinned_wrapper)
+        return;
+
+    Isolate* isolate = get_holder();
+    if (!isolate || !isolate->m_isolate)
+        return;
+
+    if (Isolate::safe_current() == isolate)
+        m_pinned_wrapper = nullptr;
+}
+
 result_t MessagePort::close()
 {
     if (!m_closed) {
         m_closed = true;
+        unpinWrapper();
         releaseKeepAliveRef();
 
         // D2：关闭不丢已入队消息，同时保留「立即进入 closed 状态 + 立即发 close 事件」的既有语义，
