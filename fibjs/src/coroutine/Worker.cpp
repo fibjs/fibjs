@@ -643,16 +643,24 @@ void worker_exit_from_inside(Isolate* isolate, int32_t code)
 // 终止动作仍然是在本次调用中同步发起的（不等下一 tick），等待退出码则是异步完成的。
 result_t Worker::terminate(int32_t& retVal, AsyncHandle ac)
 {
-    if (ac.isSync())
+    if (ac.isSync()) {
+        // 同步阶段就发起终止。promise/callback 形态的方法在同步阶段持有
+        // object_base 的任务锁，异步阶段要等锁释放后才在池线程上执行
+        // （AsyncCallBack::check_result -> enterTask），若把 requestTerminate()
+        // 留给异步阶段，terminate() 调用返回到异步阶段真正运行之间，同一 JS
+        // tick 里已排队的 message 事件仍会被投递、worker 也还在调度新 fiber。
+        requestTerminate();
         return result_t::nosync();
-
-    if (m_exited) {
-        // 已经退出：立即以记录到的退出码完成（与 Node 一致）
-        retVal = m_exitCode;
-        return result_t();
     }
 
     m_terminate_lock.lock();
+    if (m_exited) {
+        // 已经退出：立即以记录到的退出码完成（与 Node 一致）
+        int32_t exitCode = m_exitCode;
+        m_terminate_lock.unlock();
+        retVal = exitCode;
+        return result_t();
+    }
     m_terminate_waiters.push_back({ std::move(ac), &retVal });
     m_terminate_lock.unlock();
 
@@ -835,17 +843,32 @@ void Worker::onIsolateIdle(int32_t exitCode)
 
 result_t Worker::emitMessage(v8::Local<v8::Value> data)
 {
+    // terminate() 之后不再投递 message：终止请求置位 m_terminating 后，父侧
+    // MessagePort 里已排队的消息（close 的 D2 语义会继续投递）以及线程间
+    // 仍在途的 enqueue 任务都会陆续到达，但它们都是终止前产生的积压，不能
+    // 在 terminate() 之后变成新的 message 事件（也不能再借事件调度 JS fiber）。
+    if (m_terminating)
+        return result_t();
+
     bool retVal;
     return _emit("message", &data, 1, retVal);
 }
 
 void Worker::emitExit(int32_t exitCode)
 {
-    if (m_exited)
+    std::vector<TerminateWaiter> waiters;
+
+    m_terminate_lock.lock();
+    if (m_exited) {
+        m_terminate_lock.unlock();
         return;
+    }
 
     m_exited = true;
     m_exitCode = exitCode;
+    waiters.swap(m_terminate_waiters);
+    m_terminate_lock.unlock();
+
     set_worker_referenced(m_threadId, false);
 
     obj_ptr<MessagePort> mainPort = m_port;
@@ -869,12 +892,7 @@ void Worker::emitExit(int32_t exitCode)
     isolate_unref();
 
     // Node 语义：terminate() 的 Promise 在 exit 之后以退出码 resolve。
-    // 先取走等待者，避免在 post 回溯到 JS 时重复完成。
-    std::vector<TerminateWaiter> waiters;
-    m_terminate_lock.lock();
-    waiters.swap(m_terminate_waiters);
-    m_terminate_lock.unlock();
-
+    // 等待者在函数开头随 m_exited 一起取走，避免 post 回溯到 JS 时重复完成。
     for (auto& waiter : waiters) {
         *waiter.retVal = exitCode;
         waiter.ac.post(result_t());

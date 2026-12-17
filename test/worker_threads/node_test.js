@@ -647,6 +647,65 @@ describe('worker_threads node baseline', () => {
         });
     });
 
+    it('drops messages queued before terminate() is called from a listener', (ctx, done) => {
+        const finish = doneOnce(done);
+        const worker = new Worker([
+            "const { parentPort } = require('worker_threads');",
+            'let tick = 0;',
+            'setInterval(() => parentPort.postMessage({ tick: ++tick }), 20);'
+        ].join('\n'), {
+            eval: true
+        });
+
+        let beforeTerminate = 0;
+        let afterTerminate = 0;
+        let terminated = false;
+
+        worker.once('error', finish);
+        worker.on('message', (message) => {
+            try {
+                assert.ok(message.tick > 0);
+
+                if (!terminated) {
+                    beforeTerminate++;
+
+                    // Pause the parent so several ticks pile up in the port's
+                    // queue and are drained by the same flush task as the
+                    // message that calls terminate().
+                    if (beforeTerminate === 1) {
+                        const until = Date.now() + 250;
+                        while (Date.now() < until) {}
+                    }
+
+                    if (beforeTerminate === 3) {
+                        terminated = true;
+                        worker.once('exit', (exitCode) => {
+                            try {
+                                assert.strictEqual(exitCode, 1);
+                                setTimeout(() => {
+                                    try {
+                                        assert.strictEqual(beforeTerminate, 3);
+                                        assert.strictEqual(afterTerminate, 0);
+                                        finish();
+                                    } catch (err) {
+                                        finish(err);
+                                    }
+                                }, 100);
+                            } catch (err) {
+                                finish(err);
+                            }
+                        });
+                        worker.terminate();
+                    }
+                } else {
+                    afterTerminate++;
+                }
+            } catch (err) {
+                finish(err);
+            }
+        });
+    });
+
     it('does not keep a worker alive with an unconsumed parentPort message', (ctx, done) => {
         const finish = doneOnce(done);
         const worker = new Worker([
