@@ -2,3 +2,9 @@
 run(__dirname + "/http2_test.js");
 run(__dirname + "/http2_regression_test.js");
 run(__dirname + "/http2_stress_test.js");
+run(__dirname + "/http2_flow_control_test.js");
+run(__dirname + "/http2_headers_test.js");
+run(__dirname + "/http2_trailers_test.js");
+run(__dirname + "/http2_stream_lifecycle_test.js");
+run(__dirname + "/http2_session_lifecycle_test.js");
+run(__dirname + "/http2_client_test.js");
