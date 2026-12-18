@@ -10,6 +10,7 @@
 #include "ifs/DgramSocket.h"
 #include "AsyncUV.h"
 #include "Buffer.h"
+#include "EventScope.h"
 
 namespace fibjs {
 
@@ -79,6 +80,9 @@ public:
 
 public:
     void stop_bind();
+    bool ensureScope();
+    void cancelScope();
+    void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
 
 private:
     static void on_alloc(uv_handle_t* handle, size_t suggested_size, uv_buf_t* buf);
@@ -97,6 +101,6 @@ public:
 
     exlib::string m_buf;
 
-    obj_ptr<ValueHolder> m_holder;
+    shared_ptr<EventScope> m_scope;
 };
 }

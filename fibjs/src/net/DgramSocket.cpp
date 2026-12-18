@@ -158,15 +158,49 @@ void DgramSocket::on_recv(uv_udp_t* handle, ssize_t nread, const uv_buf_t* buf, 
         msg->add("size", (int32_t)nread);
         v[1] = msg;
 
-        pThis->post("message", v, 2);
+        pThis->postEvent("message", v, 2);
     }
+}
+
+bool DgramSocket::ensureScope()
+{
+    obj_ptr<EventScope> current = m_scope.load();
+    if (current && !current->closed())
+        return true;
+
+    // Called from the JS side of bind(); the wrapper exists before listeners
+    // or messages are queued on the scope.
+    wrap();
+    obj_ptr<EventScope> scope = EventScope::start(this);
+    if (!scope)
+        return false;
+
+    m_scope = scope;
+    return true;
+}
+
+void DgramSocket::cancelScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
+}
+
+void DgramSocket::postEvent(exlib::string ev, Variant* args, int32_t argCount)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed()) {
+        if (scope->post(ev, args, argCount).ok())
+            return;
+    }
+
+    post(std::move(ev), args, argCount);
 }
 
 void DgramSocket::stop_bind()
 {
     m_bound = false;
     uv_udp_recv_stop(&m_udp);
-    m_holder.Release();
     isolate_unref();
 }
 
@@ -175,7 +209,8 @@ result_t DgramSocket::bind(int32_t port, exlib::string addr, obj_ptr<DgramSocket
     retVal = this;
 
     if (ac.isSync()) {
-        m_holder = new ValueHolder(wrap());
+        if (!ensureScope())
+            return result_t::invalid_call();
         return result_t::nosync();
     }
 
@@ -202,13 +237,13 @@ result_t DgramSocket::bind_core(int32_t port, exlib::string addr)
     addr_info.setPort(port);
 
     if (addr_info.addr(addr) < 0) {
-        m_holder.Release();
+        cancelScope();
         return result_t::invalid_arg();
     }
 
     int32_t ret = uv_udp_bind(&m_udp, (sockaddr*)&addr_info, m_flags & (UV_UDP_IPV6ONLY | UV_UDP_REUSEADDR));
     if (ret) {
-        m_holder.Release();
+        cancelScope();
         return result_t::from_system(ret);
     }
 
@@ -218,7 +253,7 @@ result_t DgramSocket::bind_core(int32_t port, exlib::string addr)
     if (m_sendbuf_size > 0)
         uv_send_buffer_size(&m_handle, &m_sendbuf_size);
 
-    post("listening");
+    postEvent("listening");
 
     m_bound = true;
     isolate_ref();
@@ -239,7 +274,8 @@ result_t DgramSocket::bind(DgramBindOptions* opts, obj_ptr<DgramSocket_base>& re
     exlib::string addr = opts->address;
 
     if (ac.isSync()) {
-        m_holder = new ValueHolder(wrap());
+        if (!ensureScope())
+            return result_t::invalid_call();
         return result_t::nosync();
     }
 
@@ -428,9 +464,19 @@ result_t DgramSocket::address(obj_ptr<AddressType>& retVal)
 static void on_close(uv_handle_t* handle)
 {
     DgramSocket* pThis = container_of(handle, DgramSocket, m_handle);
-    pThis->post("close");
+    obj_ptr<EventScope> scope = pThis->m_scope.load();
+    bool active = scope && !scope->closed();
+
+    if (active)
+        scope->post("close");
+    else
+        pThis->post("close");
+
     if (pThis->m_bound)
         pThis->stop_bind();
+
+    if (active)
+        scope->finish();
 }
 
 result_t DgramSocket::close(obj_ptr<DgramSocket_base>& retVal)
