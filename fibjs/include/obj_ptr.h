@@ -9,6 +9,7 @@
 
 #include <exlib/include/utils.h>
 #include <atomic>
+#include <mutex>
 #include <type_traits>
 
 namespace fibjs {
@@ -167,7 +168,7 @@ public:
     Q* As() const
     {
         static_assert(std::is_base_of<T, Q>::value, "Q must be derived from T");
-        return (Q*)p.value();
+        return (Q*)p;
     }
 
     T* get() const
@@ -221,7 +222,8 @@ private:
 
     T* _attach(T* p2)
     {
-        T* p1 = p.xchg(p2);
+        T* p1 = p;
+        p = p2;
         if (p1)
             p1->Unref();
 
@@ -229,7 +231,126 @@ private:
     }
 
 private:
-    exlib::atomic_ptr<T> p;
+    // obj_ptr is a single-thread ownership handle. The pointer field is a
+    // plain memory read/write; use shared_ptr<T> for a pointer shared across
+    // threads.
+    T* p = nullptr;
+};
+
+// Thread-safe intrusive shared pointer for fields accessed from more than one
+// thread. The spinlock protects the pointer identity and the paired Ref/Unref
+// transition. load() returns an obj_ptr snapshot that keeps the object alive
+// after the lock is dropped; assignment swaps under the lock and releases the
+// old reference outside the lock.
+template <class T>
+class shared_ptr {
+public:
+    shared_ptr() = default;
+
+    shared_ptr(T* lp)
+    {
+        if (lp) {
+            lp->Ref();
+            m_p = lp;
+        }
+    }
+
+    shared_ptr(const obj_ptr<T>& lp)
+    {
+        T* raw = (T*)lp;
+        if (raw) {
+            raw->Ref();
+            m_p = raw;
+        }
+    }
+
+    shared_ptr(const shared_ptr<T>& lp)
+    {
+        std::lock_guard<exlib::spinlock> lock(lp.m_lock);
+        m_p = lp.m_p;
+        if (m_p)
+            m_p->Ref();
+    }
+
+    shared_ptr(shared_ptr<T>&& lp)
+    {
+        std::lock_guard<exlib::spinlock> lock(lp.m_lock);
+        m_p = lp.m_p;
+        lp.m_p = nullptr;
+    }
+
+    ~shared_ptr()
+    {
+        if (m_p)
+            m_p->Unref();
+    }
+
+    shared_ptr& operator=(T* lp)
+    {
+        if (lp)
+            lp->Ref();
+        swap_store(lp);
+        return *this;
+    }
+
+    shared_ptr& operator=(const obj_ptr<T>& lp)
+    {
+        return operator=((T*)lp);
+    }
+
+    shared_ptr& operator=(const shared_ptr<T>& lp)
+    {
+        if (this == &lp)
+            return *this;
+
+        T* np;
+        {
+            std::lock_guard<exlib::spinlock> lock(lp.m_lock);
+            np = lp.m_p;
+            if (np)
+                np->Ref();
+        }
+        swap_store(np);
+        return *this;
+    }
+
+    shared_ptr& operator=(shared_ptr<T>&& lp)
+    {
+        if (this == &lp)
+            return *this;
+
+        T* np;
+        {
+            std::lock_guard<exlib::spinlock> lock(lp.m_lock);
+            np = lp.m_p;
+            lp.m_p = nullptr;
+        }
+        swap_store(np);
+        return *this;
+    }
+
+    obj_ptr<T> load() const
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        return obj_ptr<T>(m_p);
+    }
+
+private:
+    void swap_store(T* np)
+    {
+        T* old;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_lock);
+            old = m_p;
+            m_p = np;
+        }
+        if (old)
+            old->Unref();
+    }
+
+private:
+    mutable exlib::spinlock m_lock;
+    T* m_p = nullptr;
 };
 
 template <class T>
