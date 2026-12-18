@@ -97,10 +97,11 @@ private:
             v[1] = "";
         }
 
-        if (m_scope) {
-            m_scope->post("change", v, 2);
+        obj_ptr<EventScope> scope = m_scope.load();
+        if (scope) {
+            scope->post("change", v, 2);
             if (only_evtType.length() > 0)
-                m_scope->post(only_evtType, v, 2);
+                scope->post(only_evtType, v, 2);
         }
     }
 
@@ -122,9 +123,12 @@ private:
 
     void onError(result_t hr, const char* msg)
     {
-        if (!m_closed && m_scope) {
-            obj_ptr<object_base> info = new EventInfo(this, "error", hr, msg);
-            m_scope->post("error", Variant(info));
+        if (!m_closed) {
+            obj_ptr<EventScope> scope = m_scope.load();
+            if (scope) {
+                obj_ptr<object_base> info = new EventInfo(this, "error", hr, msg);
+                scope->post("error", Variant(info));
+            }
         }
     }
 
@@ -140,11 +144,13 @@ public:
         // Keep the target wrapper rooted through EventScope while events are
         // queued or pending; the scope queue owns event ordering and root
         // release.
-        if (!m_scope || m_scope->closed()) {
+        obj_ptr<EventScope> scope = m_scope.load();
+        if (!scope || scope->closed()) {
             wrap();
-            m_scope = EventScope::start(this);
-            if (!m_scope)
+            scope = EventScope::start(this);
+            if (!scope)
                 return result_t::invalid_call();
+            m_scope = scope;
         }
 
         if (m_persistent)
@@ -183,7 +189,7 @@ public:
                 if (m_persistent)
                     isolate_unref();
                 onError(result_t::invalid_call(), uv_strerror(uv_err_no));
-                m_scope->finish();
+                scope->finish();
                 return uv_err_no;
             }
 
@@ -229,15 +235,20 @@ public:
             Unref();
         }
 
-        if ((!m_scope || m_scope->closed())
+        obj_ptr<EventScope> scope = m_scope.load();
+        if ((!scope || scope->closed())
             && holder() && Isolate::safe_current() == holder()) {
             wrap();
-            m_scope = EventScope::start(this);
+            obj_ptr<EventScope> next = EventScope::start(this);
+            if (next) {
+                m_scope = next;
+                scope = next;
+            }
         }
 
-        if (m_scope) {
-            m_scope->post("close");
-            m_scope->finish();
+        if (scope) {
+            scope->post("close");
+            scope->finish();
         }
 
         return result_t();
@@ -304,7 +315,7 @@ private:
     bool m_persistent;
     bool m_recursive;
     exlib::string m_encoding;
-    obj_ptr<EventScope> m_scope;
+    shared_ptr<EventScope> m_scope;
 };
 
 }

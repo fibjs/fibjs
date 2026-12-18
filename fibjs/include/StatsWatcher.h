@@ -71,9 +71,10 @@ public:
 public:
     void onError(result_t hr, const char* msg)
     {
-        if (m_scope) {
+        obj_ptr<EventScope> scope = m_scope.load();
+        if (scope) {
             obj_ptr<object_base> info = new EventInfo(this, "error", hr, msg);
-            m_scope->post("error", Variant(info));
+            scope->post("error", Variant(info));
         }
     }
 
@@ -120,9 +121,10 @@ public:
         if (m_Persistent)
             isolate_unref();
 
-        if (m_scope) {
-            m_scope->post("close");
-            m_scope->finish();
+        obj_ptr<EventScope> scope = m_scope.load();
+        if (scope) {
+            scope->post("close");
+            scope->finish();
         }
     }
 
@@ -132,11 +134,13 @@ public:
             return result_t();
 
         // 活跃期由 EventScope 持有 JS wrapper（事件监听列表挂在 wrapper 上）
-        if (!m_scope || m_scope->closed()) {
+        obj_ptr<EventScope> scope = m_scope.load();
+        if (!scope || scope->closed()) {
             wrap();
-            m_scope = EventScope::start(this);
-            if (!m_scope)
+            scope = EventScope::start(this);
+            if (!scope)
                 return result_t::invalid_call();
+            m_scope = scope;
         }
 
         m_started = true;
@@ -157,7 +161,7 @@ public:
                 // start 失败：立刻关闭句柄
                 close_timer();
 
-                // 收尾回到 JS 侧执行（事件投递/释放 ValueHolder）
+                // 收尾回到 JS 侧执行（事件投递与 scope 收尾）
                 obj_ptr<StatsWatcher> self = this;
                 async([self, uv_err_no]() {
                     self->onError(result_t::invalid_call(), uv_strerror(uv_err_no));
@@ -285,8 +289,9 @@ public:
             if (m_closed || holder()->is_terminating())
                 return;
 
-            if (m_scope)
-                m_scope->post("change", args, 2);
+            obj_ptr<EventScope> scope = m_scope.load();
+            if (scope)
+                scope->post("change", args, 2);
         });
 
         return result_t();
@@ -306,7 +311,7 @@ protected:
     bool m_Persistent;
     int32_t m_intervalMS;
     bool m_useBigInt;
-    obj_ptr<EventScope> m_scope;
+    shared_ptr<EventScope> m_scope;
     obj_ptr<Stat_base> prev;
     obj_ptr<Stat_base> cur;
 
