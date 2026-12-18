@@ -12,6 +12,7 @@
 #include "ifs/fs.h"
 #include "EventEmitter.h"
 #include "EventInfo.h"
+#include "EventScope.h"
 #include <uv/include/uv.h>
 #include "Timer.h"
 #include "utf8.h"
@@ -70,7 +71,10 @@ public:
 public:
     void onError(result_t hr, const char* msg)
     {
-        (new EventInfo(this, "error", hr, msg))->emit();
+        if (m_scope) {
+            obj_ptr<object_base> info = new EventInfo(this, "error", hr, msg);
+            m_scope->post("error", Variant(info));
+        }
     }
 
 public:
@@ -116,10 +120,10 @@ public:
         if (m_Persistent)
             isolate_unref();
 
-        if (m_vholder)
-            m_vholder.Release();
-
-        post("close");
+        if (m_scope) {
+            m_scope->post("close");
+            m_scope->finish();
+        }
     }
 
     result_t start()
@@ -127,10 +131,15 @@ public:
         if (m_closed || m_started)
             return result_t();
 
-        m_started = true;
+        // 活跃期由 EventScope 持有 JS wrapper（事件监听列表挂在 wrapper 上）
+        if (!m_scope || m_scope->closed()) {
+            wrap();
+            m_scope = EventScope::start(this);
+            if (!m_scope)
+                return result_t::invalid_call();
+        }
 
-        // 活跃期持有 JS wrapper（事件监听列表挂在 wrapper 上）
-        m_vholder = new ValueHolder(wrap());
+        m_started = true;
 
         if (m_Persistent)
             isolate_ref();
@@ -276,7 +285,8 @@ public:
             if (m_closed || holder()->is_terminating())
                 return;
 
-            post("change", args, 2);
+            if (m_scope)
+                m_scope->post("change", args, 2);
         });
 
         return result_t();
@@ -296,7 +306,7 @@ protected:
     bool m_Persistent;
     int32_t m_intervalMS;
     bool m_useBigInt;
-    obj_ptr<ValueHolder> m_vholder;
+    obj_ptr<EventScope> m_scope;
     obj_ptr<Stat_base> prev;
     obj_ptr<Stat_base> cur;
 

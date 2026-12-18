@@ -13,6 +13,7 @@
 #include "path.h"
 #include "EventEmitter.h"
 #include "EventInfo.h"
+#include "EventScope.h"
 #include "Buffer.h"
 #include <uv/include/uv.h>
 #include "Timer.h"
@@ -96,9 +97,11 @@ private:
             v[1] = "";
         }
 
-        post("change", v, 2);
-        if (only_evtType.length() > 0)
-            post(only_evtType, v, 2);
+        if (m_scope) {
+            m_scope->post("change", v, 2);
+            if (only_evtType.length() > 0)
+                m_scope->post(only_evtType, v, 2);
+        }
     }
 
     static void on_uv_close(uv_handle_t* handle)
@@ -119,8 +122,9 @@ private:
 
     void onError(result_t hr, const char* msg)
     {
-        if (!m_closed) {
-            (new EventInfo(this, "error", hr, msg))->emit();
+        if (!m_closed && m_scope) {
+            obj_ptr<object_base> info = new EventInfo(this, "error", hr, msg);
+            m_scope->post("error", Variant(info));
         }
     }
 
@@ -133,8 +137,15 @@ public:
         if (m_started)
             return result_t();
 
-        // Keep object alive
-        m_holder = new ValueHolder(wrap());
+        // Keep the target wrapper rooted through EventScope while events are
+        // queued or pending; the scope queue owns event ordering and root
+        // release.
+        if (!m_scope || m_scope->closed()) {
+            wrap();
+            m_scope = EventScope::start(this);
+            if (!m_scope)
+                return result_t::invalid_call();
+        }
 
         if (m_persistent)
             isolate_ref();
@@ -171,8 +182,8 @@ public:
                     Unref();
                 if (m_persistent)
                     isolate_unref();
-                m_holder.Release();
                 onError(result_t::invalid_call(), uv_strerror(uv_err_no));
+                m_scope->finish();
                 return uv_err_no;
             }
 
@@ -203,9 +214,6 @@ public:
         // that was ref()ed cannot keep the process alive after close.
         isolate_keepalive_unref();
 
-        if (m_holder)
-            m_holder.Release();
-
         if (m_started) {
             uv_call([&] {
                 if (m_self_recursive) {
@@ -221,7 +229,16 @@ public:
             Unref();
         }
 
-        post("close");
+        if ((!m_scope || m_scope->closed())
+            && holder() && Isolate::safe_current() == holder()) {
+            wrap();
+            m_scope = EventScope::start(this);
+        }
+
+        if (m_scope) {
+            m_scope->post("close");
+            m_scope->finish();
+        }
 
         return result_t();
     }
@@ -287,7 +304,7 @@ private:
     bool m_persistent;
     bool m_recursive;
     exlib::string m_encoding;
-    obj_ptr<ValueHolder> m_holder;
+    obj_ptr<EventScope> m_scope;
 };
 
 }
