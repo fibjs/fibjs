@@ -144,8 +144,7 @@ ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stre
             if (hr.failed())
                 return hr;
 
-            bool r;
-            emit_js_object(isolate, o, "message", &v, 1, r);
+            post_js_object(isolate, o, "message", &v, 1);
 
             return result_t();
         }
