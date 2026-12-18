@@ -657,7 +657,9 @@ describe('http2 stream lifecycle', () => {
             st.on('error', function (e) { ev.push('X:' + (e.message || e.code)); });
             st.on('close', function (he) { ev.push('C:' + (!!he)); });
             var readRes = 'PENDING';
+            var readStarted = false;
             coroutine.start(function () {
+                readStarted = true;
                 try {
                     var b = st.read();
                     readRes = b === null ? 'null' : (b ? b.toString() : String(b));
@@ -665,7 +667,9 @@ describe('http2 stream lifecycle', () => {
                     readRes = 'THROW:' + (e.code || e.message);
                 }
             });
-            coroutine.sleep(40);
+            assert.ok(waitUntil(function () { return readStarted; }, 500),
+                'blocked read fiber did not start');
+            coroutine.sleep(0);
             if (mode === 'err')
                 st.destroy(new Error('boom'));
             else

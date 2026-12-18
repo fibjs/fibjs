@@ -25,6 +25,7 @@ describe('http2 session lifecycle', () => {
     var sessions = [];
     var lastServerSession = null;
     var holdServerStream = null;
+    var slowStarted = false;
     var rawConns = [];
     var rawServers = [];
     var extraServers = [];
@@ -41,11 +42,16 @@ describe('http2 session lifecycle', () => {
                 try {
                     var path = headers[':path'] || '';
                     if (path === '/slow') {
-                        coroutine.sleep(120);
-                        if (!stream.closed && !stream.destroyed) {
-                            stream.respond({ ':status': 200 });
-                            stream.end('slow-ok');
-                        }
+                        slowStarted = true;
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(120);
+                                if (!stream.closed && !stream.destroyed) {
+                                    stream.respond({ ':status': 200 });
+                                    stream.end('slow-ok');
+                                }
+                            } catch (_) { }
+                        });
                     } else if (path === '/warm') {
                         stream.respond({ ':status': 200 });
                         stream.end('warm');
@@ -56,26 +62,45 @@ describe('http2 session lifecycle', () => {
                     } else if (path === '/goaway-err') {
                         stream.respond({ ':status': 200 });
                         stream.write('part');
-                        coroutine.sleep(20);
-                        session.goaway(2, stream.id);
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(20);
+                                session.goaway(2, stream.id);
+                            } catch (_) { }
+                        });
                     } else if (path === '/goaway-zero') {
                         stream.respond({ ':status': 200 });
                         stream.write('part');
-                        coroutine.sleep(50);
-                        session.goaway(0, stream.id);
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(50);
+                                session.goaway(0, stream.id);
+                            } catch (_) { }
+                        });
                     } else if (path === '/goaway-first') {
-                        coroutine.sleep(40);
-                        session.goaway(0, stream.id);
-                        coroutine.sleep(20);
-                        stream.respond({ ':status': 200 });
-                        stream.end('first');
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(40);
+                                session.goaway(0, stream.id);
+                                coroutine.sleep(20);
+                                stream.respond({ ':status': 200 });
+                                stream.end('first');
+                            } catch (e) {
+                                try { stream.destroy(e); } catch (_) { }
+                            }
+                        });
                     } else if (path === '/goaway-second') {
-                        coroutine.sleep(200);
+                        // Never respond: the GOAWAY from /goaway-first must
+                        // refuse this stream.
                     } else if (path === '/goaway-then-respond') {
                         session.goaway(0, stream.id);
-                        coroutine.sleep(50);
-                        stream.respond({ ':status': 200 });
-                        stream.end('after-goaway');
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(50);
+                                stream.respond({ ':status': 200 });
+                                stream.end('after-goaway');
+                            } catch (_) { }
+                        });
                     } else {
                         stream.respond({ ':status': 200 });
                         stream.end('ok');
@@ -107,9 +132,11 @@ describe('http2 session lifecycle', () => {
     });
 
     it('drains active streams during close() before tearing down transport', () => {
+        slowStarted = false;
         var session = http2.connect(baseUrl, connectOpts);
         var stream = session.request({ ':method': 'GET', ':path': '/slow' });
-        coroutine.sleep(20);
+        assert.ok(waitUntil(function () { return slowStarted; }, 500),
+            'server did not receive /slow request');
         var t1 = Date.now();
         session.close();
         var elapsed = Date.now() - t1;

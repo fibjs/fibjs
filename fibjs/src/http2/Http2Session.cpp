@@ -22,6 +22,32 @@
 
 namespace fibjs {
 
+Http2WriteDrainTimer::Http2WriteDrainTimer(Http2Session* session, uint64_t id, int32_t timeout_ms)
+    : m_session(session)
+    , m_id(id)
+{
+    Ref();
+    exlib::Fiber::sleep(timeout_ms, this);
+}
+
+Http2WriteDrainTimer::~Http2WriteDrainTimer()
+{
+}
+
+void Http2WriteDrainTimer::cancel()
+{
+    if (m_cancelled.exchange(true, std::memory_order_acq_rel))
+        return;
+    exlib::Fiber::cancel_sleep(this);
+}
+
+void Http2WriteDrainTimer::resume()
+{
+    if (!m_cancelled.load(std::memory_order_acquire) && m_session)
+        m_session->onWriteDrainTimeout(m_id);
+    Unref();
+}
+
 class PingTimer : public obj_base, public exlib::Task_base {
 public:
     PingTimer(Http2Session* session, const uint8_t payload[8], int32_t timeout)
@@ -1072,9 +1098,11 @@ void Http2Session::removeStream(int32_t stream_id)
 
             ON_STATE(asyncGracefulAbort, flush)
             {
-                if (!m_session->m_destroyed)
-                    (void)m_session->sendPendingData(5000);
-                return next(abort);
+                if (m_session->m_destroyed)
+                    return next(abort);
+                // Ignore flush timeouts/errors, matching the previous
+                // (void)sendPendingData() behavior; always abort afterwards.
+                return m_session->waitWriteDrain(5000, next(abort), true);
             }
 
             ON_STATE(asyncGracefulAbort, abort)
@@ -1398,49 +1426,79 @@ result_t Http2Session::collectPendingData(obj_ptr<Buffer_base>& buf)
     return result_t();
 }
 
-result_t Http2Session::sendPendingData(int32_t timeout_ms)
+result_t Http2Session::waitWriteDrain(int32_t timeout_ms, AsyncHandle ac, bool ignore_error)
 {
+    auto drain_failed = [ignore_error](result_t hr) -> result_t {
+        if (ignore_error)
+            return result_t();
+        return hr;
+    };
+
     if (m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
+        return drain_failed(result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed."));
 
     {
         std::lock_guard<std::mutex> lock(m_io_lock);
         if (m_destroyed)
-            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
+            return drain_failed(result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed."));
 
         result_t hr = drainOutputLocked();
         if (hr.failed())
-            return hr;
+            return drain_failed(hr);
     }
 
-    if (m_write_idle.load(std::memory_order_acquire))
+    m_write_spinlock.lock();
+    if (m_write_idle.load(std::memory_order_acquire)) {
+        m_write_spinlock.unlock();
         return result_t();
-
-    std::unique_lock<std::mutex> lock(m_write_done_lock);
-    bool done = false;
-    if (timeout_ms < 0) {
-        m_write_done_cv.wait(lock, [&] {
-            return m_write_idle.load(std::memory_order_acquire);
-        });
-        done = true;
-    } else {
-        done = m_write_done_cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&] {
-            return m_write_idle.load(std::memory_order_acquire);
-        });
     }
 
-    if (!done)
-        return result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError)
-            .with_code("ERR_HTTP2_FLUSH_TIMEOUT")
-            .with_message("Http2Session: timed out waiting for pending writes.");
-
-    return result_t();
+    WriteDrainWaiter waiter;
+    waiter.id = ++m_write_waiter_seq;
+    waiter.ac = std::move(ac);
+    waiter.ignore_error = ignore_error;
+    if (timeout_ms >= 0)
+        waiter.timer = new Http2WriteDrainTimer(this, waiter.id, timeout_ms);
+    m_write_waiters.push_back(std::move(waiter));
+    m_write_spinlock.unlock();
+    return result_t::pending();
 }
 
-void Http2Session::notifyWriteIdle()
+void Http2Session::wakeWriteWaiters(std::list<WriteDrainWaiter>& waiters, const result_t& result)
 {
-    std::lock_guard<std::mutex> lock(m_write_done_lock);
-    m_write_done_cv.notify_all();
+    for (auto& waiter : waiters) {
+        if (waiter.timer)
+            waiter.timer->cancel();
+        if (waiter.ac)
+            waiter.ac.apost(waiter.ignore_error ? result_t() : result);
+    }
+}
+
+void Http2Session::onWriteDrainTimeout(uint64_t id)
+{
+    AsyncHandle ac;
+    bool ignore_error = false;
+
+    m_write_spinlock.lock();
+    for (auto it = m_write_waiters.begin(); it != m_write_waiters.end(); ++it) {
+        if (it->id == id) {
+            ac = std::move(it->ac);
+            ignore_error = it->ignore_error;
+            it->timer.Release();
+            m_write_waiters.erase(it);
+            break;
+        }
+    }
+    m_write_spinlock.unlock();
+
+    if (ac) {
+        if (ignore_error)
+            ac.apost(result_t());
+        else
+            ac.apost(result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError)
+                .with_code("ERR_HTTP2_FLUSH_TIMEOUT")
+                .with_message("Http2Session: timed out waiting for pending writes."));
+    }
 }
 
 void Http2Session::asyncFlushOutput()
@@ -1472,42 +1530,19 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
             if (m_session->m_write_queue.empty()) {
                 m_session->m_writer_active = false;
                 m_session->m_write_idle.store(true, std::memory_order_release);
+                std::list<Http2Session::WriteDrainWaiter> waiters;
+                waiters.swap(m_session->m_write_waiters);
                 m_session->m_write_spinlock.unlock();
-                m_session->notifyWriteIdle();
+                m_session->wakeWriteWaiters(waiters, result_t());
                 return next(result_t::return_null());
             }
 
             AsyncFlushItem* head = m_session->m_write_queue.head();
-            if (head && !head->m_buf) {
-                // Null-buffer barrier: complete it immediately without a
-                // zero-length transport write.
-                head = m_session->m_write_queue.getHead();
-                bool has_more = !m_session->m_write_queue.empty();
-                if (!has_more) {
-                    m_session->m_writer_active = false;
-                    m_session->m_write_idle.store(true, std::memory_order_release);
-                }
-                m_session->m_write_spinlock.unlock();
-
-                if (head) {
-                    if (head->m_blocking) {
-                        head->m_result = result_t();
-                        head->m_event.set();
-                    } else {
-                        delete head;
-                    }
-                }
-                if (has_more)
-                    return next(do_write);
-                m_session->notifyWriteIdle();
-                return next(result_t::return_null());
-            }
-
             if (head) {
                 // Coalesce adjacent queued buffers into one write (bounded in
                 // bytes and item count) so bursts of small frames do not turn
                 // into one syscall/TLS record per frame.
-                for (AsyncFlushItem* p = head; p && p->m_buf && batch.size() < 32;
+                for (AsyncFlushItem* p = head; p && batch.size() < 32;
                      p = (AsyncFlushItem*)p->m_next) {
                     size_t len = Buffer::Cast(p->m_buf)->length();
                     if (!batch.empty() && total + len > 64 * 1024)
@@ -1554,21 +1589,18 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
                 AsyncFlushItem* item = m_session->m_write_queue.getHead();
                 if (!item)
                     break;
-                if (item->m_blocking) {
-                    item->m_result = result_t();
-                    item->m_event.set();
-                } else {
-                    delete item;
-                }
+                delete item;
             }
             bool has_more = !m_session->m_write_queue.empty();
+            std::list<Http2Session::WriteDrainWaiter> waiters;
             if (!has_more) {
                 m_session->m_writer_active = false;
                 m_session->m_write_idle.store(true, std::memory_order_release);
+                waiters.swap(m_session->m_write_waiters);
             }
             m_session->m_write_spinlock.unlock();
             if (!has_more)
-                m_session->notifyWriteIdle();
+                m_session->wakeWriteWaiters(waiters, result_t());
 
             if (has_more)
                 return next(do_write);
@@ -1580,23 +1612,23 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
             m_batch.clear();
             m_combined.Release();
 
-            // Drain entire queue on error
-            m_session->m_write_spinlock.lock();
-            while (m_session->m_write_queue.count()) {
+            // Drain entire queue on error. Items are deleted outside the
+            // spinlock because releasing their buffers may drop the last ref.
+            std::list<Http2Session::WriteDrainWaiter> waiters;
+            for (;;) {
+                m_session->m_write_spinlock.lock();
+                if (m_session->m_write_queue.empty()) {
+                    m_session->m_writer_active = false;
+                    m_session->m_write_idle.store(true, std::memory_order_release);
+                    waiters.swap(m_session->m_write_waiters);
+                    m_session->m_write_spinlock.unlock();
+                    break;
+                }
                 AsyncFlushItem* item = m_session->m_write_queue.getHead();
                 m_session->m_write_spinlock.unlock();
-                if (item->m_blocking) {
-                    item->m_result = v;
-                    item->m_event.set();
-                } else {
-                    delete item;
-                }
-                m_session->m_write_spinlock.lock();
+                delete item;
             }
-            m_session->m_writer_active = false;
-            m_session->m_write_idle.store(true, std::memory_order_release);
-            m_session->m_write_spinlock.unlock();
-            m_session->notifyWriteIdle();
+            m_session->wakeWriteWaiters(waiters, v);
 
             // Write-path failures (e.g. broken pipe) make the session unusable.
             m_session->failSession(v);
@@ -1672,13 +1704,7 @@ void Http2Session::startLoops()
                     // A received GOAWAY queues a reciprocal GOAWAY frame just
                     // before the last stream closes; give the ordered writer a
                     // short chance to flush it before tearing down the socket.
-                    (void)m_session->sendPendingData(200);
-                    m_session->finishTeardown(false);
-                    m_session->flushPendingEvents();
-                    releaseRef();
-                    m_session->signalDone();
-                    m_session->abortTransport();
-                    return next(result_t::return_null());
+                    return m_session->waitWriteDrain(200, next(closed_teardown), true);
                 }
             }
 
@@ -1756,16 +1782,8 @@ void Http2Session::startLoops()
                 // connection-level protocol error. Give the ordered writer a
                 // short chance to flush GOAWAY before tearing the transport
                 // down, then fail the session and every active stream.
-                m_session->sendPendingData(1000);
                 m_buf = obj_ptr<Buffer_base>();
-                m_session->failSession(result_t::make(CALL_E_CLOSED)
-                    .with_type_name(errtype::kError)
-                    .with_code("ERR_HTTP2_ERROR")
-                    .with_message("Http2Session: HTTP/2 protocol error"));
-                m_session->flushPendingEvents();
-                releaseRef();
-                m_session->signalDone();
-                return next(result_t::return_null());
+                return m_session->waitWriteDrain(1000, next(protocol_error_teardown), true);
             }
 
             if (rv < 0) {
@@ -1808,18 +1826,45 @@ void Http2Session::startLoops()
             if (m_session->takePendingFail(fail_err)) {
                 // Give the reciprocal GOAWAY queued during recv a chance to
                 // flush before aborting the transport.
-                m_session->sendPendingData(1000);
-                m_session->failSession(fail_err);
-                m_session->flushPendingEvents();
-                releaseRef();
-                m_session->signalDone();
-                return next(result_t::return_null());
+                m_fail_err = fail_err;
+                return m_session->waitWriteDrain(1000, next(pending_fail_teardown), true);
             }
 
             if (!m_pending_input.empty())
                 return next(process);
 
             return next(read);
+        }
+
+        ON_STATE(asyncReadLoop, closed_teardown)
+        {
+            m_session->finishTeardown(false);
+            m_session->flushPendingEvents();
+            releaseRef();
+            m_session->signalDone();
+            m_session->abortTransport();
+            return next(result_t::return_null());
+        }
+
+        ON_STATE(asyncReadLoop, protocol_error_teardown)
+        {
+            m_session->failSession(result_t::make(CALL_E_CLOSED)
+                .with_type_name(errtype::kError)
+                .with_code("ERR_HTTP2_ERROR")
+                .with_message("Http2Session: HTTP/2 protocol error"));
+            m_session->flushPendingEvents();
+            releaseRef();
+            m_session->signalDone();
+            return next(result_t::return_null());
+        }
+
+        ON_STATE(asyncReadLoop, pending_fail_teardown)
+        {
+            m_session->failSession(m_fail_err);
+            m_session->flushPendingEvents();
+            releaseRef();
+            m_session->signalDone();
+            return next(result_t::return_null());
         }
 
         virtual result_t error(result_t v)
@@ -1838,6 +1883,7 @@ void Http2Session::startLoops()
         obj_ptr<Http2Session> m_session;
         obj_ptr<Buffer_base> m_buf;
         exlib::string m_pending_input;
+        result_t m_fail_err;
     };
 
     (new asyncReadLoop(this))->apost(result_t());
@@ -2383,10 +2429,7 @@ result_t Http2Session::close(AsyncHandle ac)
             // so a stalled peer/transport cannot block close() before the
             // drain deadline starts.
             m_deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
-            result_t hr = m_session->sendPendingData(5000);
-            if (hr.failed())
-                return hr;
-            return next(wait_streams);
+            return m_session->waitWriteDrain(5000, next(wait_streams));
         }
 
         ON_STATE(asyncClose, wait_streams)

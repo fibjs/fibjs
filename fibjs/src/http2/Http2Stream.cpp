@@ -291,6 +291,17 @@ void Http2Stream::emitCloseNow(bool hadError)
     emitClose(this, hadError);
 }
 
+result_t Http2Stream::completeLocalClose(bool had_rac, result_t ret)
+{
+    // R6-01: local close() completes the write side, so the stream must emit
+    // 'finish' before 'close'. Explicit end()/no-body respond() already set
+    // the one-shot flag; emitFinish() is a CAS and keeps that single emission.
+    emitFinish(this);
+    if (!reader && !had_rac)
+        emitClose(this, ret.failed());
+    return ret;
+}
+
 void Http2Stream::emitFinishEvent()
 {
     m_finish_scheduled.store(false, std::memory_order_release);
@@ -1161,7 +1172,7 @@ result_t Http2Stream::flush(AsyncHandle ac)
         return result_t::nosync();
     if (!m_session)
         return result_t();
-    return m_session->sendPendingData(5000);
+    return m_session->waitWriteDrain(5000, std::move(ac));
 }
 
 result_t Http2Stream::close(AsyncHandle ac)
@@ -1255,20 +1266,53 @@ result_t Http2Stream::close(AsyncHandle ac)
 
     result_t ret = drain_hr;
     if (ret.ok() && m_session && !m_session->m_destroyed.load()) {
-        result_t flush_hr = m_session->sendPendingData(5000);
-        // A GOAWAY-closed session may finish tearing down while close() is
-        // flushing its final RST/GOAWAY; do not surface the session teardown
-        // as a stream close failure in that race.
-        if (flush_hr.failed() && !m_session->m_destroyed.load())
-            ret = flush_hr;
+        // Flush the final RST/GOAWAY/response bytes cooperatively before
+        // emitting finish/close; the state resumes the original close()
+        // continuation with the resulting status.
+        class asyncCloseFlush : public AsyncState {
+        public:
+            asyncCloseFlush(Http2Stream* stream, AsyncHandle ac, result_t ret, bool had_rac)
+                : AsyncState(ac)
+                , m_stream(stream)
+                , m_ret(ret)
+                , m_had_rac(had_rac)
+            {
+                init(flush);
+            }
+
+            ON_STATE(asyncCloseFlush, flush)
+            {
+                if (!m_stream->m_session || m_stream->m_session->m_destroyed.load())
+                    return next(after_flush);
+                return m_stream->m_session->waitWriteDrain(5000, next(after_flush));
+            }
+
+            ON_STATE(asyncCloseFlush, after_flush)
+            {
+                return next(m_stream->completeLocalClose(m_had_rac, m_ret));
+            }
+
+            virtual result_t error(result_t v) override
+            {
+                if (at(flush)) {
+                    if (v.failed() && m_stream->m_session && !m_stream->m_session->m_destroyed.load())
+                        m_ret = v;
+                    return next(after_flush);
+                }
+                return v;
+            }
+
+        private:
+            obj_ptr<Http2Stream> m_stream;
+            result_t m_ret;
+            bool m_had_rac;
+        };
+
+        (new asyncCloseFlush(this, std::move(ac), ret, had_rac))->apost(result_t());
+        return result_t::pending();
     }
-    // R6-01: local close() completes the write side, so the stream must emit
-    // 'finish' before 'close'. Explicit end()/no-body respond() already set
-    // the one-shot flag; emitFinish() is a CAS and keeps that single emission.
-    emitFinish(this);
-    if (!reader && !had_rac)
-        emitClose(this, ret.failed());
-    return ret;
+
+    return completeLocalClose(had_rac, ret);
 }
 
 void Http2Stream::destroyInternal(uint32_t rst_code, bool had_error)

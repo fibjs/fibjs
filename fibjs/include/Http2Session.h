@@ -16,7 +16,6 @@
 #include <atomic>
 #include <list>
 #include <mutex>
-#include <condition_variable>
 #include <chrono>
 #include <functional>
 #include <memory>
@@ -241,19 +240,15 @@ private:
     mutable exlib::spinlock m_lock;
 };
 
+// One ordered chunk of nghttp2 output waiting for the single session writer.
 class AsyncFlushItem : public exlib::linkitem {
 public:
-    AsyncFlushItem(obj_ptr<Buffer_base> buf, bool blocking = false)
+    AsyncFlushItem(obj_ptr<Buffer_base> buf)
         : m_buf(buf)
-        , m_result(0)
-        , m_blocking(blocking)
     {
     }
 
     obj_ptr<Buffer_base> m_buf;
-    exlib::Event m_event;
-    result_t m_result;
-    bool m_blocking;
 };
 
 // Stable storage for one outbound header block. nghttp2 is given the name/
@@ -297,10 +292,36 @@ public:
     }
 };
 
+class Http2Session;
+
+// Bounded-timeout notifier for a cooperative write-drain waiter. It never
+// blocks: the timer thread removes the waiter on timeout and resumes it with
+// ERR_HTTP2_FLUSH_TIMEOUT.
+class Http2WriteDrainTimer : public obj_base, public exlib::Task_base {
+public:
+    Http2WriteDrainTimer(Http2Session* session, uint64_t id, int32_t timeout_ms);
+    ~Http2WriteDrainTimer();
+
+    void cancel();
+    virtual void resume() override;
+
+private:
+    obj_ptr<Http2Session> m_session;
+    uint64_t m_id;
+    std::atomic<bool> m_cancelled { false };
+};
+
 class Http2Session : public Http2Session_base {
     FIBER_FREE();
 
 public:
+    struct WriteDrainWaiter {
+        uint64_t id = 0;
+        AsyncHandle ac;
+        obj_ptr<Http2WriteDrainTimer> timer;
+        bool ignore_error = false;
+    };
+
     Http2Session(bool is_server)
         : m_is_server(is_server)
     {
@@ -371,17 +392,18 @@ public:
     // Caller must hold m_io_lock.
     result_t drainOutputLocked();
 
-    // Send pending data synchronously (bounded wait for the ordered writer).
-    result_t sendPendingData(int32_t timeout_ms = 5000);
+    // Drain nghttp2 output into the ordered writer and wait cooperatively for
+    // the write queue to become idle. Returns synchronously when already idle
+    // (or on a synchronous drain failure unless ignore_error is set); otherwise
+    // takes ownership of ac and resumes it when the writer drains/fails or the
+    // timeout expires. Never blocks the calling OS thread.
+    result_t waitWriteDrain(int32_t timeout_ms, AsyncHandle ac, bool ignore_error = false);
 
     // Post async flush of pending nghttp2 output (safe from any thread)
     void asyncFlushOutput();
 
     // Enqueue a write item (starts writer if queue was empty)
     void enqueueFlush(AsyncFlushItem* item);
-
-    // Wake sendPendingData() waiters when the write queue drains.
-    void notifyWriteIdle();
 
     // Register a header arena for an already-submitted HEADERS frame; release
     // happens in on_frame_send / on_frame_not_send or at teardown.
@@ -509,6 +531,11 @@ private:
     void releaseHeaderArena(const nghttp2_frame* frame);
     void clearHeaderArenas();
 
+    // Write-drain completion paths (protected by m_write_spinlock).
+    void wakeWriteWaiters(std::list<WriteDrainWaiter>& waiters, const result_t& result);
+    void onWriteDrainTimeout(uint64_t id);
+    friend class Http2WriteDrainTimer;
+
 public:
     // Data provider callback for sending DATA frames
     static ssize_t data_source_read_callback(nghttp2_session* session,
@@ -587,8 +614,9 @@ public:
     exlib::List<AsyncFlushItem> m_write_queue;
     bool m_writer_active = false;
     std::atomic<bool> m_write_idle { true };
-    std::mutex m_write_done_lock;
-    std::condition_variable m_write_done_cv;
+
+    std::list<WriteDrainWaiter> m_write_waiters;
+    uint64_t m_write_waiter_seq = 0;
 
     exlib::spinlock m_pending_event_lock;
     std::list<PendingEvent> m_pending_events;

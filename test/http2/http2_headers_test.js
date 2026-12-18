@@ -189,7 +189,8 @@ describe('http2 headers', () => {
         var statuses = [];
         infoStream.on('headers', function (h) { statuses.push(h[':status']); });
         var infoBody = infoStream.readAll();
-        coroutine.sleep(20);
+        assert.ok(waitUntil(function () { return statuses.length === 2; }, 500),
+            'informational headers missing: ' + statuses.join(','));
         assert.strictEqual(infoBody.toString(), 'ok');
         assert.deepStrictEqual(statuses, ['103', '200']);
         assert.strictEqual(infoStream.headers['x-final'], 'yes');

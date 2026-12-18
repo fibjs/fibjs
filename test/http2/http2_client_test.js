@@ -23,6 +23,7 @@ describe('http2 client', () => {
     var holdStream = null;
     var redirStream = null;
     var redirWriteErr = null;
+    var localSlowStarted = false;
     var serverEvents = [];
     var serverPaths = [];
     var rawConns = [];
@@ -50,34 +51,50 @@ describe('http2 client', () => {
                         stream.end('warm');
                     } else if (path.indexOf('/slow-headers/') === 0) {
                         var hs = parseInt(path.split('/')[2], 10) || 0;
-                        coroutine.sleep(hs);
-                        if (!stream.closed && !stream.destroyed) {
-                            stream.respond({ ':status': 200 });
-                            stream.end('slow');
-                        }
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(hs);
+                                if (!stream.closed && !stream.destroyed) {
+                                    stream.respond({ ':status': 200 });
+                                    stream.end('slow');
+                                }
+                            } catch (_) { }
+                        });
                     } else if (path === '/slow-body') {
                         slowStream = stream;
                         stream.respond({ ':status': 200 });
                         stream.write('first');
-                        coroutine.sleep(250);
-                        if (!stream.closed && !stream.destroyed) {
-                            stream.write('second');
-                            stream.end();
-                        }
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(250);
+                                if (!stream.closed && !stream.destroyed) {
+                                    stream.write('second');
+                                    stream.end();
+                                }
+                            } catch (_) { }
+                        });
                     } else if (path.indexOf('/slow-body/') === 0) {
                         var bs = parseInt(path.split('/')[2], 10) || 0;
                         stream.respond({ ':status': 200 });
-                        coroutine.sleep(bs);
-                        if (!stream.closed && !stream.destroyed)
-                            stream.end('late');
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(bs);
+                                if (!stream.closed && !stream.destroyed)
+                                    stream.end('late');
+                            } catch (_) { }
+                        });
                     } else if (path === '/sse') {
                         stream.respond({ ':status': 200 });
                         stream.write('first');
-                        coroutine.sleep(250);
-                        if (!stream.closed && !stream.destroyed) {
-                            stream.write('second');
-                            stream.end();
-                        }
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(250);
+                                if (!stream.closed && !stream.destroyed) {
+                                    stream.write('second');
+                                    stream.end();
+                                }
+                            } catch (_) { }
+                        });
                     } else if (path === '/hold') {
                         holdStream = stream;
                     } else if (path === '/redir') {
@@ -436,10 +453,15 @@ describe('http2 client', () => {
                 var path = headers[':path'] || '';
                 try {
                     if (path === '/slow') {
+                        localSlowStarted = true;
                         stream.respond({ ':status': 200 });
-                        coroutine.sleep(150);
-                        if (!stream.closed && !stream.destroyed)
-                            stream.end('slow');
+                        coroutine.start(function () {
+                            try {
+                                coroutine.sleep(150);
+                                if (!stream.closed && !stream.destroyed)
+                                    stream.end('slow');
+                            } catch (_) { }
+                        });
                     } else if (path === '/rst-once') {
                         if (!rstOnce) {
                             rstOnce = true;
@@ -464,6 +486,7 @@ describe('http2 client', () => {
 
         var slowResult = null;
         var slowErr = null;
+        localSlowStarted = false;
         var fiber = coroutine.start(function () {
             try {
                 slowResult = agent.getSync(base + '/slow').body.read(-1).toString();
@@ -471,7 +494,8 @@ describe('http2 client', () => {
                 slowErr = e;
             }
         });
-        coroutine.sleep(20);
+        assert.ok(waitUntil(function () { return localSlowStarted; }, 500),
+            'server did not receive /slow before retry');
         var retryBody = null;
         var retryErr = null;
         try {
@@ -526,8 +550,12 @@ describe('http2 client', () => {
                 while (req && req.toString().indexOf('\r\n\r\n') < 0)
                     req = Buffer.concat([req, conn.read()]);
                 conn.write('HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok');
-                coroutine.sleep(20);
-                conn.close();
+                coroutine.start(function () {
+                    try {
+                        coroutine.sleep(20);
+                        conn.close();
+                    } catch (_) { }
+                });
             } catch (_) { }
         });
         rawServers.push(dualSvr);

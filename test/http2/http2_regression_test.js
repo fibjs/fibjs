@@ -6,6 +6,7 @@ var coroutine = require('coroutine');
 var helpers = require('./_http2_helpers');
 
 var connectOpts = helpers.connectOpts;
+var waitUntil = helpers.waitUntil;
 
 describe('http2 regression', () => {
     var svr;
@@ -46,11 +47,18 @@ describe('http2 regression', () => {
                 } else if (path === '/chunks') {
                     stream.respond({ ':status': 200 });
                     stream.write('abc');
-                    coroutine.sleep(5);
-                    stream.write('defgh');
-                    coroutine.sleep(5);
-                    stream.write('ijklmnopq');
-                    stream.end();
+                    coroutine.start(function () {
+                        try {
+                            coroutine.sleep(5);
+                            if (!stream.closed && !stream.destroyed)
+                                stream.write('defgh');
+                            coroutine.sleep(5);
+                            if (!stream.closed && !stream.destroyed)
+                                stream.write('ijklmnopq');
+                            if (!stream.closed && !stream.destroyed)
+                                stream.end();
+                        } catch (_) { }
+                    });
                 } else if (path === '/bad-header') {
                     try {
                         stream.respond({ ':status': 200, connection: 'close' });
@@ -68,6 +76,10 @@ describe('http2 regression', () => {
                 } else if (path === '/ping-goaway') {
                     stream.respond({ ':status': 200 });
                     stream.end('pong');
+                } else if (path === '/drain') {
+                    var body = stream.readAll();
+                    stream.respond({ ':status': 200 });
+                    stream.end(String(body ? body.length : 0));
                 } else {
                     stream.respond({ ':status': 200 });
                     stream.end('ok');
@@ -89,7 +101,8 @@ describe('http2 regression', () => {
         var trailers = [];
         stream.on('trailers', h => trailers.push(h['x-tr']));
         var body = stream.readAll();
-        coroutine.sleep(20);
+        assert.ok(waitUntil(function () { return trailers.length === 1; }, 500),
+            'trailers event missing');
 
         assert.strictEqual(body.toString(), 'body');
         assert.deepStrictEqual(stream.headers['x-a'], ['v1', 'v2', 'v3']);
@@ -104,7 +117,8 @@ describe('http2 regression', () => {
         var statuses = [];
         stream.on('headers', h => statuses.push(h[':status']));
         var body = stream.read();
-        coroutine.sleep(20);
+        assert.ok(waitUntil(function () { return statuses.length === 2; }, 500),
+            'informational headers missing: ' + statuses.join(','));
 
         assert.strictEqual(body.toString(), 'ok');
         assert.strictEqual(stream.headers[':status'], '200');
@@ -156,13 +170,16 @@ describe('http2 regression', () => {
         serverPings.length = 0;
         var rtt = session.ping();
         assert.strictEqual(typeof rtt, 'number');
-        assert.ok(rtt >= 0);
-        coroutine.sleep(20);
+        assert.ok(waitUntil(function () { return serverPings.length === 1; }, 500),
+            'server ping event missing');
         assert.deepStrictEqual(serverPings, [8]);
 
         var stream = session.request({ ':method': 'GET', ':path': '/goaway' });
         assert.strictEqual(stream.read().toString(), 'go');
-        coroutine.sleep(30);
+        assert.ok(waitUntil(function () { return !!goaway; }, 1000),
+            'goaway event missing');
+        assert.ok(waitUntil(function () { return session.closed; }, 500),
+            'session did not mark closed after GOAWAY');
         assert.ok(goaway);
         assert.strictEqual(goaway.code, 0);
         assert.strictEqual(goaway.last, stream.id);
@@ -214,5 +231,40 @@ describe('http2 regression', () => {
         assert.strictEqual(r3.statusCode, 200);
         assert.strictEqual(r3.body.readAll().toString(), 'ok');
         hc2.destroy();
+    });
+
+    it('completes concurrent flush waiters and keeps other fibers running', () => {
+        var session = http2.connect(`https://localhost:${port}`, connectOpts);
+        var st = session.request({ ':method': 'POST', ':path': '/drain' }, { endStream: false });
+        var bodySize = 512 * 1024;
+        st.write(Buffer.alloc(bodySize, 0x42));
+
+        var done = 0;
+        var errors = [];
+        var ticked = false;
+        coroutine.start(function () {
+            coroutine.sleep(1);
+            ticked = true;
+        });
+        for (var i = 0; i < 8; i++) {
+            coroutine.start(function () {
+                try {
+                    st.flush();
+                } catch (e) {
+                    errors.push(e);
+                }
+                done++;
+            });
+        }
+        assert.ok(waitUntil(function () { return done === 8 && ticked; }, 2000),
+            'flush waiters/fiber progress incomplete: done=' + done + ' ticked=' + ticked);
+        assert.strictEqual(errors.length, 0,
+            'flush failed: ' + (errors[0] && (errors[0].code || errors[0].message)));
+
+        st.end();
+        var body = st.readAll();
+        assert.ok(body && body.toString() === String(bodySize),
+            'server drain mismatch: ' + (body && body.toString()) + '/' + bodySize);
+        session.close();
     });
 });

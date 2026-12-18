@@ -90,6 +90,7 @@ public:
     void emitCloseNow(bool hadError);
     void emitFinishEvent();
     void emitStreamError(const result_t& err);
+    result_t completeLocalClose(bool had_rac, result_t ret);
     size_t queuedBytes();
     void setRequestMethod(const exlib::string& method) { m_request_method = method; }
     bool getCloseError(result_t& err);
