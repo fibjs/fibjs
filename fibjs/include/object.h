@@ -280,6 +280,9 @@ public:
     result_t post(exlib::string ev, Variant* args = NULL, int32_t argCount = 0);
     result_t post(exlib::string ev, Variant arg);
     result_t post_js(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount);
+    result_t post_error(result_t err, bool only_if_listened = false);
+    result_t post_error(result_t err, std::function<void(object_base*)> before,
+        bool only_if_listened = false);
     result_t eventNames(std::vector<std::variant<exlib::string, int64_t>>& retVal);
 
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)

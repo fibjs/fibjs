@@ -3144,17 +3144,12 @@ static result_t stream_open_error(exlib::string fname, exlib::string flags, resu
     retVal = failed;
 
     obj_ptr<SeekableStream_base> stm = failed;
-    Isolate* isolate = failed->holder();
 
-    // The error description rides with the value into the emit.
-    async([stm, hr, isolate]() {
-        // the emit must run on the JS thread with a valid context
-        isolate->sync([stm, hr]() {
-            v8::Local<v8::Value> err = FillError(hr);
-            bool retVal;
-
-            stm->emit("error", &err, 1, retVal);
-        });
+    // Defer one turn so the caller receives the stream wrapper and can attach
+    // its listener before the queued error event runs; direct post_error here
+    // could deliver before createReadStream returns to JS.
+    async([stm, hr]() {
+        stm->post_error(hr);
     });
 
     return result_t();

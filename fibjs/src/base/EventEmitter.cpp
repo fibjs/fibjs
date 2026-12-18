@@ -309,6 +309,20 @@ result_t object_base::post_js(exlib::string ev, v8::Local<v8::Value>* args, int3
     return result_t();
 }
 
+result_t object_base::post_error(result_t err, bool only_if_listened)
+{
+    return post_error(err, std::function<void(object_base*)>(), only_if_listened);
+}
+
+result_t object_base::post_error(result_t err, std::function<void(object_base*)> before,
+    bool only_if_listened)
+{
+    Isolate* isolate = get_holder();
+    if (isolate && !isolate->is_terminating())
+        (new JSTrigger::AsyncEmitter(isolate, this))->post_error(err, std::move(before), only_if_listened);
+    return result_t();
+}
+
 result_t object_base::emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal)
 {
     // onEventEmit only accepts string event names; Symbol events skip it

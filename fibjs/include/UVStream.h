@@ -445,24 +445,13 @@ public:
             : m_pThis(pThis)
             , m_retVal(true)
         {
-            m_isolate = pThis->holder();
             setAsync();
         }
 
         virtual result_t post(result_t v) override
         {
-            if (v.failed()) {
-                obj_ptr<Stream_base> stream = m_pThis;
-                Isolate* isolate = m_isolate;
-                // The description rides with the value into the emit fiber.
-                isolate->sync([stream, v]() {
-                    JSFiber::EnterJsScope s;
-
-                    v8::Local<v8::Value> err = FillError(v);
-                    bool retVal;
-                    stream->emit("error", &err, 1, retVal);
-                });
-            }
+            if (v.failed())
+                m_pThis->post_error(v);
             delete this;
 
             return result_t();
@@ -471,7 +460,6 @@ public:
         bool m_retVal;
 
     private:
-        Isolate* m_isolate;
         obj_ptr<UVStream_tmpl> m_pThis;
     };
 

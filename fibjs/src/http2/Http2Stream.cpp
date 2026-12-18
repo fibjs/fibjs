@@ -322,21 +322,7 @@ void Http2Stream::emitStreamError(const result_t& err)
     if (!err.failed())
         return;
 
-    Isolate* isolate = holder();
-    if (!isolate || isolate->is_terminating())
-        return;
-
-    obj_ptr<Http2Stream> self = this;
-    isolate->sync([self, err, isolate]() {
-        JSFiber::EnterJsScope s;
-        int32_t count = 0;
-        self->listenerCount(isolate->NewString("error"), count);
-        if (count > 0) {
-            v8::Local<v8::Value> errV = FillError(err);
-            bool retVal;
-            self->emit("error", &errV, 1, retVal);
-        }
-    });
+    post_error(err, true);
 }
 
 bool Http2Stream::getCloseError(result_t& err)

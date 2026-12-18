@@ -705,6 +705,7 @@ void Http2Session::scheduleFlushPendingEvents()
     Isolate* isolate = holder();
     if (isolate && !isolate->is_terminating()) {
         isolate->sync([self]() {
+            JSFiber::EnterJsScope s;
             self->flushPendingEvents();
         });
         return;
@@ -749,20 +750,7 @@ void Http2Session::flushPendingEvents()
             break;
         }
         case PendingEvent::kError: {
-            Isolate* isolate = holder();
-            if (isolate && !isolate->is_terminating()) {
-                result_t err = ev.error;
-                isolate->sync([this, err]() {
-                    JSFiber::EnterJsScope s;
-                    int32_t count = 0;
-                    listenerCount(holder()->NewString("error"), count);
-                    if (count > 0) {
-                        v8::Local<v8::Value> errV = FillError(err);
-                        bool retVal;
-                        emit("error", &errV, 1, retVal);
-                    }
-                });
-            }
+            post_error(ev.error, true);
             break;
         }
         case PendingEvent::kPing: {

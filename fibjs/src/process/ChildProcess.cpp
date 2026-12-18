@@ -176,14 +176,6 @@ void ChildProcess::emit_close()
     m_vholder.Release();
 }
 
-static bool has_error_listener(Isolate* isolate, object_base* target)
-{
-    int32_t listeners = 0;
-    if (target->listenerCount(isolate->NewString("error"), listeners).ok())
-        return listeners > 0;
-    return true;
-}
-
 result_t childProcessAbortError()
 {
     return result_t::make(CALL_E_ABORT)
@@ -225,35 +217,19 @@ void ChildProcess::schedule_spawn_error(result_t hr, bool with_close, bool only_
 {
     mark_spawn_failed(hr);
 
-    schedule_on_js([this, hr, with_close, only_if_listened](Isolate* isolate) {
-        bool emit_error = true;
-        if (only_if_listened)
-            emit_error = has_error_listener(isolate, this);
+    post_error(hr, only_if_listened);
 
-        bool r;
-        if (emit_error) {
-            v8::Local<v8::Value> err = FillError(hr);
-            emit("error", &err, 1, r);
-        }
-
-        if (with_close) {
-            v8::Local<v8::Value> args[2];
-            args[0] = v8::Integer::New(isolate->m_isolate, m_exitCode);
-            args[1] = v8::Null(isolate->m_isolate);
-            emit("close", args, 2, r);
-        }
-    });
+    if (with_close) {
+        Variant args[2];
+        args[0] = m_exitCode;
+        args[1].setNull();
+        post("close", args, 2);
+    }
 }
 
 void ChildProcess::schedule_abort_error()
 {
-    schedule_on_js([this](Isolate* isolate) {
-        if (!m_abortOnlyIfListened || has_error_listener(isolate, this)) {
-            v8::Local<v8::Value> err = FillError(childProcessAbortError());
-            bool r;
-            emit("error", &err, 1, r);
-        }
-    });
+    post_error(childProcessAbortError(), m_abortOnlyIfListened);
 }
 
 void ChildProcess::schedule_send_result(result_t hr, bool has_callback, v8::Local<v8::Function> callback, v8::Local<v8::Value> error)
@@ -309,10 +285,8 @@ void ChildProcess::schedule_send_result(result_t hr, bool has_callback, v8::Loca
             fn->Call(context, v8::Undefined(isolate->m_isolate), 1, &err).IsEmpty();
         }
 
-        if (st->has_error_value || st->hr.failed()) {
-            bool r;
-            emit("error", &err, 1, r);
-        }
+        if (st->has_error_value || st->hr.failed())
+            post_js("error", &err, 1);
     });
 }
 

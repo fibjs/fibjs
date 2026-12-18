@@ -11,6 +11,7 @@
 #include "Fiber.h"
 #include "ifs/coroutine.h"
 #include "QuickArray.h"
+#include <functional>
 
 namespace fibjs {
 
@@ -255,24 +256,9 @@ public:
                 return result_t();
             }
 
-            std::vector<v8::Local<v8::Value>> argv;
-
-            sz = m_variant_args.size();
-            if (sz) {
-                argv.resize(sz);
-                for (i = 0; i < sz; i++)
-                    argv[i] = m_variant_args[i];
-            } else {
-                sz = m_value_args.size();
-                if (sz) {
-                    argv.resize(sz);
-                    for (i = 0; i < sz; i++)
-                        argv[i] = m_value_args[i].Get(m_isolate->m_isolate);
-                }
-            }
-
+            v8::Local<v8::Object> target;
             if (!m_obj) {
-                v8::Local<v8::Object> target = m_o.Get(m_isolate->m_isolate);
+                target = m_o.Get(m_isolate->m_isolate);
                 if (target.IsEmpty()) {
                     delete this;
                     return result_t();
@@ -280,12 +266,51 @@ public:
                 m_obj = object_base::getInstance(target);
             }
 
+            if (m_is_error && m_only_if_listened) {
+                int32_t count = 0;
+                result_t hr;
+                if (m_obj)
+                    hr = m_obj->listenerCount(m_isolate->NewString(m_ev), count);
+                else
+                    hr = JSTrigger(m_isolate->m_isolate, target).listenerCount(m_ev, count);
+
+                if (hr.failed() || count == 0) {
+                    delete this;
+                    return result_t();
+                }
+            }
+
+            std::vector<v8::Local<v8::Value>> argv;
+
+            if (m_is_error) {
+                if (m_before) {
+                    m_before(m_obj);
+                    if (m_isolate->is_terminating() || m_isolate->m_isolate->IsExecutionTerminating()) {
+                        delete this;
+                        return result_t();
+                    }
+                }
+                argv.push_back(FillError(m_error));
+            } else {
+                sz = m_variant_args.size();
+                if (sz) {
+                    argv.resize(sz);
+                    for (i = 0; i < sz; i++)
+                        argv[i] = m_variant_args[i];
+                } else {
+                    sz = m_value_args.size();
+                    if (sz) {
+                        argv.resize(sz);
+                        for (i = 0; i < sz; i++)
+                            argv[i] = m_value_args[i].Get(m_isolate->m_isolate);
+                    }
+                }
+            }
+
             if (m_obj) {
                 JSTrigger(m_obj).dispatch(m_ev, argv.data(), (int32_t)argv.size(), r);
-            } else {
-                v8::Local<v8::Object> target = m_o.Get(m_isolate->m_isolate);
-                if (!target.IsEmpty())
-                    JSTrigger(m_isolate->m_isolate, target).dispatch(m_ev, argv.data(), (int32_t)argv.size(), r);
+            } else if (!target.IsEmpty()) {
+                JSTrigger(m_isolate->m_isolate, target).dispatch(m_ev, argv.data(), (int32_t)argv.size(), r);
             }
 
             delete this;
@@ -315,10 +340,7 @@ public:
             for (int32_t i = 0; i < argCount; i++)
                 m_variant_args[i] = args[i];
 
-            pin_wrapper();
-            m_isolate->sync([this]() {
-                emitter_func();
-            });
+            schedule();
         }
 
         void emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount)
@@ -342,13 +364,40 @@ public:
             for (int32_t i = 0; i < argCount; i++)
                 m_value_args[i].Reset(m_isolate->m_isolate, args[i]);
 
+            schedule();
+        }
+
+        // Post an 'error' event whose Error object is constructed with
+        // FillError(err) on the owning JS thread when the queued task runs.
+        // This keeps the result_t payload native-safe across threads and
+        // avoids a hand-rolled isolate->sync + FillError + synchronous emit
+        // round-trip at every native/uv error site.
+        void post_error(result_t err, bool only_if_listened = false)
+        {
+            post_error(err, std::function<void(object_base*)>(), only_if_listened);
+        }
+
+        void post_error(result_t err, std::function<void(object_base*)> before,
+            bool only_if_listened = false)
+        {
+            m_ev = "error";
+            m_is_error = true;
+            m_error = err;
+            m_only_if_listened = only_if_listened;
+            m_before = std::move(before);
+
+            schedule();
+        }
+
+    private:
+        void schedule()
+        {
             pin_wrapper();
             m_isolate->sync([this]() {
                 emitter_func();
             });
         }
 
-    private:
         // Events emitted by a native object are delivered asynchronously through
         // the isolate job queue.  Listeners live on the object's JS wrapper (the
         // private event table), while a native object only keeps its wrapper
@@ -376,6 +425,10 @@ public:
         exlib::string m_ev;
         std::vector<Variant> m_variant_args;
         std::vector<v8::Global<v8::Value>> m_value_args;
+        bool m_is_error = false;
+        bool m_only_if_listened = false;
+        result_t m_error;
+        std::function<void(object_base*)> m_before;
     };
 
     result_t emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal);

@@ -2550,15 +2550,9 @@ public:
         if (m_o->is_async && m_req && !static_cast<HttpRequest*>(m_req.get())->_is_destroyed()) {
             obj_ptr<HttpRequest> req = m_req;
             bool timed_out = v.is(CALL_E_TIMEOUT);
-            req->holder()->sync([req, v, timed_out]() {
-                JSFiber::EnterJsScope s;
-
+            req->post_error(v, [timed_out](object_base* target) {
                 if (timed_out)
-                    req->_fire_timeout();
-
-                v8::Local<v8::Value> err = FillError(v);
-                bool retVal;
-                req->emit("error", &err, 1, retVal);
+                    static_cast<HttpRequest*>(target)->_fire_timeout();
             });
         }
 

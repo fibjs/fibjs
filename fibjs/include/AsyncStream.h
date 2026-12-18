@@ -490,15 +490,7 @@ public:
             return result_t::pending();
         }
 
-        obj_ptr<Stream_base> stream = m_this;
-        // The description rides with the value into the emit fiber.
-        m_isolate->sync([stream, v]() {
-            JSFiber::EnterJsScope s;
-
-            v8::Local<v8::Value> err = FillError(v);
-            bool retVal;
-            stream->emit("error", &err, 1, retVal);
-        });
+        m_this->post_error(v);
 
         // A terminal read error finishes the stream. Node destroys the stream
         // on error, so 'close' follows 'error'; without this the read side just

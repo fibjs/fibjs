@@ -313,16 +313,8 @@ public:
         if (v.is_system_error() && !m_server_name.empty())
             v = result_t::from_system(std::move(v)).arg("servername", m_server_name);
 
-        if (m_isolate) {
-            obj_ptr<TLSSocket> sock = m_sock;
-            m_isolate->sync([sock, v]() {
-                JSFiber::EnterJsScope s;
-
-                v8::Local<v8::Value> err = FillError(v);
-                bool retVal;
-                sock->emit("error", &err, 1, retVal);
-            });
-        }
+        if (m_isolate)
+            m_sock->post_error(v);
 
         // Finish the stream only after the failure is delivered: on_connected()
         // hands it to the reader (which closes with hadError) or, when there is
