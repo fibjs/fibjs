@@ -100,7 +100,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     ei->add("left", (int32_t)(wcoord.x - screen_rect.origin.x));
     ei->add("top", (int32_t)(screen_rect.size.height + screen_rect.origin.y - (ws.height + wcoord.y)));
 
-    wv->_emit("move", ei);
+    ei->emit();
 }
 
 - (void)windowDidResize:(NSNotification*)notification
@@ -117,7 +117,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     ei->add("width", (int32_t)ws.width);
     ei->add("height", (int32_t)ws.height);
 
-    wv->_emit("resize", ei);
+    ei->emit();
 }
 
 - (void)windowDidBecomeMain:(NSNotification*)notification
@@ -147,7 +147,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     }
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "focus");
-    wv->_emit("focus", ei);
+    ei->emit();
 }
 
 - (void)windowDidResignMain:(NSNotification*)notification
@@ -159,7 +159,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "blur");
-    wv->_emit("blur", ei);
+    ei->emit();
 }
 
 - (void)windowDidMiniaturize:(NSNotification*)notification
@@ -169,7 +169,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "minimize");
-    wv->_emit("minimize", ei);
+    ei->emit();
 }
 
 - (void)windowDidDeminiaturize:(NSNotification*)notification
@@ -179,7 +179,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "restore");
-    wv->_emit("restore", ei);
+    ei->emit();
 }
 
 - (void)windowDidEnterFullScreen:(NSNotification*)notification
@@ -189,7 +189,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "enter-fullscreen");
-    wv->_emit("enter-fullscreen", ei);
+    ei->emit();
 }
 
 - (void)windowDidExitFullScreen:(NSNotification*)notification
@@ -199,7 +199,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "leave-fullscreen");
-    wv->_emit("leave-fullscreen", ei);
+    ei->emit();
 }
 @end
 

@@ -51,7 +51,7 @@
     }
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(item, "click");
-    item->_emit("click", ei);
+    ei->emit();
 }
 
 @end

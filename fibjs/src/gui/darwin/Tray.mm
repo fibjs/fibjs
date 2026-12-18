@@ -33,7 +33,7 @@
 - (void)onClick:(id)sender
 {
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(_tray, "click");
-    _tray->_emit("click", ei);
+    ei->emit();
 }
 
 @end
