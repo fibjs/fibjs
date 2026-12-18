@@ -25,6 +25,15 @@ static void emit_event(object_base* target, const char* ev,
     }
 }
 
+static void post_event(object_base* target, const char* ev,
+    obj_ptr<NObject> payload = nullptr)
+{
+    if (payload)
+        target->post(exlib::string(ev), Variant(payload));
+    else
+        target->post(exlib::string(ev));
+}
+
 RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::DataChannel>& dataChannel, bool negotiated)
     : m_dataChannel(dataChannel)
     , m_negotiated(negotiated)
@@ -36,9 +45,7 @@ RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::Data
     // event is queued before the `open` event and a handler attached there
     // still sees it, like in a browser.
     m_dataChannel->onOpen([this]() {
-        dispatch_to_js([this]() {
-            emit_event(this, "open");
-        });
+        post_event(this, "open");
     });
 
     m_dataChannel->onClosed([this]() {
@@ -50,34 +57,28 @@ RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::Data
     });
 
     m_dataChannel->onError([this](const exlib::string& error) {
-        dispatch_to_js([this, error]() {
-            obj_ptr<NObject> ev = new NObject();
+        obj_ptr<NObject> ev = new NObject();
 
-            ev->add("error", error);
-            emit_event(this, "error", ev);
-        });
+        ev->add("error", error);
+        post_event(this, "error", ev);
     });
 
     m_dataChannel->onMessage([this](rtc::message_variant data) {
-        dispatch_to_js([this, data = std::move(data)]() mutable {
-            obj_ptr<NObject> ev = new NObject();
+        obj_ptr<NObject> ev = new NObject();
 
-            if (std::holds_alternative<std::string>(data))
-                ev->add("data", std::get<std::string>(std::move(data)));
-            else {
-                auto bin = std::get<rtc::binary>(std::move(data));
-                obj_ptr<Buffer> buffer = new Buffer(bin.data(), bin.size());
-                ev->add("data", buffer);
-            }
+        if (std::holds_alternative<std::string>(data))
+            ev->add("data", std::get<std::string>(std::move(data)));
+        else {
+            auto bin = std::get<rtc::binary>(std::move(data));
+            obj_ptr<Buffer> buffer = new Buffer(bin.data(), bin.size());
+            ev->add("data", buffer);
+        }
 
-            emit_event(this, "message", ev);
-        });
+        post_event(this, "message", ev);
     });
 
     m_dataChannel->onBufferedAmountLow([this]() {
-        dispatch_to_js([this]() {
-            emit_event(this, "bufferedamountlow");
-        });
+        post_event(this, "bufferedamountlow");
     });
 }
 

@@ -29,6 +29,15 @@ static void emit_event(object_base* target, const char* ev,
     }
 }
 
+static void post_event(object_base* target, const char* ev,
+    obj_ptr<NObject> payload = nullptr)
+{
+    if (payload)
+        target->post(exlib::string(ev), Variant(payload));
+    else
+        target->post(exlib::string(ev));
+}
+
 result_t RTCPeerConnection_base::_new(RTCPeerConnectionOptions* options,
     obj_ptr<RTCPeerConnection_base>& retVal, v8::Local<v8::Object> This)
 {
@@ -755,7 +764,7 @@ void RTCPeerConnection::onDataChannel(obj_ptr<RTCDataChannel> channel)
 
     ev->add("channel", channel);
 
-    emit_event(this, "datachannel", ev);
+    post_event(this, "datachannel", ev);
 }
 
 void RTCPeerConnection::onLocalCandidate(rtc::Candidate candidate)
@@ -797,7 +806,7 @@ void RTCPeerConnection::onLocalCandidate(rtc::Candidate candidate)
 
     obj_candidate->add("type", candidate_type_str(candidate.type()));
 
-    emit_event(this, "icecandidate", ev);
+    post_event(this, "icecandidate", ev);
 }
 
 void RTCPeerConnection::onIceStateChange(rtc::PeerConnection::IceState state)
@@ -806,7 +815,7 @@ void RTCPeerConnection::onIceStateChange(rtc::PeerConnection::IceState state)
 
     ev->add("state", ice_connection_state_str(state));
 
-    emit_event(this, "iceconnectionstatechange", ev);
+    post_event(this, "iceconnectionstatechange", ev);
 }
 
 void RTCPeerConnection::onGatheringStateChange(rtc::PeerConnection::GatheringState state)
@@ -818,14 +827,14 @@ void RTCPeerConnection::onGatheringStateChange(rtc::PeerConnection::GatheringSta
         obj_ptr<NObject> ev = new NObject();
 
         ev->add("candidate", Variant());
-        emit_event(this, "icecandidate", ev);
+        post_event(this, "icecandidate", ev);
     }
 
     obj_ptr<NObject> ev = new NObject();
 
     ev->add("state", ice_gathering_state_str(state));
 
-    emit_event(this, "icegatheringstatechange", ev);
+    post_event(this, "icegatheringstatechange", ev);
 }
 
 void RTCPeerConnection::onLocalDescription(rtc::Description description)
@@ -862,12 +871,12 @@ void RTCPeerConnection::onSignalingStateChange(rtc::PeerConnection::SignalingSta
 
     ev->add("state", signaling_state_str(state));
 
-    emit_event(this, "signalingstatechange", ev);
+    post_event(this, "signalingstatechange", ev);
 }
 
 void RTCPeerConnection::onTrack()
 {
-    emit_event(this, "track");
+    post_event(this, "track");
 }
 
 result_t RTCPeerConnection::create(RTCPeerConnectionOptions* options)
@@ -1007,33 +1016,23 @@ result_t RTCPeerConnection::init(std::shared_ptr<rtc::PeerConnection> peer,
     });
 
     m_peerConnection->onLocalCandidate([this](rtc::Candidate candidate) {
-        dispatch_to_js([this, candidate = std::move(candidate)]() mutable {
-            onLocalCandidate(std::move(candidate));
-        });
+        onLocalCandidate(std::move(candidate));
     });
 
     m_peerConnection->onIceStateChange([this](rtc::PeerConnection::IceState state) {
-        dispatch_to_js([this, state]() {
-            onIceStateChange(state);
-        });
+        onIceStateChange(state);
     });
 
     m_peerConnection->onGatheringStateChange([this](rtc::PeerConnection::GatheringState state) {
-        dispatch_to_js([this, state]() {
-            onGatheringStateChange(state);
-        });
+        onGatheringStateChange(state);
     });
 
     m_peerConnection->onSignalingStateChange([this](rtc::PeerConnection::SignalingState state) {
-        dispatch_to_js([this, state]() {
-            onSignalingStateChange(state);
-        });
+        onSignalingStateChange(state);
     });
 
     m_peerConnection->onTrack([this](std::shared_ptr<rtc::Track>) {
-        dispatch_to_js([this]() {
-            onTrack();
-        });
+        onTrack();
     });
 
     m_peerConnection->onDataChannel([this](std::shared_ptr<rtc::DataChannel> dataChannel) {
@@ -1043,12 +1042,10 @@ result_t RTCPeerConnection::init(std::shared_ptr<rtc::PeerConnection> peer,
 
         // The library may fire the channel's open callback immediately after
         // this callback returns. Construct the channel and register its
-        // callbacks before queueing the JS event so 'datachannel' stays ahead
+        // callbacks before posting the JS event so 'datachannel' stays ahead
         // of 'open' in the isolate job queue.
         obj_ptr<RTCDataChannel> channel = new RTCDataChannel(isolate, dataChannel, false);
-        dispatch_to_js([this, channel]() {
-            onDataChannel(channel);
-        });
+        onDataChannel(channel);
     });
 
     return result_t();
