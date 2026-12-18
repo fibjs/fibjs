@@ -71,6 +71,7 @@ class PerformanceMark;
 class PerformanceObserver;
 class Timer_base;
 class object_base;
+class EventScope;
 
 class Isolate : public exlib::linkitem {
 public:
@@ -233,16 +234,13 @@ public:
     void unlink_from_global_list();
 
 public:
-    // Run func on the JS thread. The closure is a task, not a value producer:
-    // it returns nothing and its completion is always success (P5 settled the
-    // aggregation contract -- the return token was read by no caller, so the
-    // one place it reached, Unref()'s isolate-idle branch, never saw a failure
-    // from here).
-    void sync(std::function<void(void)> func);
+    // Run func on the JS thread. Returns true when the job was queued,
+    // false when the isolate/service is stopping and the job was dropped.
+    bool sync(std::function<void(void)> func);
     void sync_urgent(std::function<void(void)> func);
-    void post_task(exlib::linkitem* task)
+    bool post_task(exlib::linkitem* task)
     {
-        post_job(task, m_jobs);
+        return post_job(task, m_jobs);
     }
 
     void post_urgent_task(exlib::linkitem* task)
@@ -255,6 +253,13 @@ public:
     // is no fiber left to run the job.  Waking an idle job fiber at that point
     // resumes a fiber created on a freed service; see Worker::onIsolateIdle.
     bool post_job(exlib::linkitem* task, exlib::LockedList<exlib::linkitem>& queue);
+
+    // Native async EventScope registry and teardown hooks. The registry does
+    // not own the scope: EventScope unregisters on the owning JS thread, and
+    // cancel_active_event_scopes() runs during teardown while V8 is alive.
+    void register_event_scope(EventScope* scope);
+    void unregister_event_scope(EventScope* scope);
+    void cancel_active_event_scopes();
 
     enum class MicrotaskCheckpointReason {
         kRegularCheckpoint,
@@ -649,6 +654,8 @@ public:
     exlib::Semaphore m_sem;
     exlib::LockedList<exlib::linkitem> m_urgentJobs;
     exlib::LockedList<exlib::linkitem> m_jobs;
+    exlib::spinlock m_eventScopeLock;
+    std::unordered_set<EventScope*> m_eventScopes;
     int32_t m_microtaskDepth = 0;
     std::atomic<int32_t> m_pending_microtasks { 0 };
     std::atomic_bool m_need_task_pump { false };

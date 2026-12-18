@@ -18,6 +18,7 @@
 #include "SandBox.h"
 #include "TTYStream.h"
 #include "EventEmitter.h"
+#include "EventScope.h"
 #include "PerformanceObserver.h"
 #include "Fiber.h"
 #include "MessagePort.h"
@@ -125,6 +126,10 @@ void dns_cares_cleanup_isolate(Isolate* isolate);
 
 void Isolate::release_shell_resources()
 {
+    // Event scopes hold v8::Global wrapper roots. Reset them while V8 is still
+    // alive; no job fiber can run anymore after the JS service stop handshake.
+    cancel_active_event_scopes();
+
     // Cross-isolate strong references first: clearing them can delete the
     // child-side Worker/MessagePort objects, which may still need V8.
     m_parent_port = nullptr;
@@ -407,7 +412,7 @@ bool Isolate::post_job(exlib::linkitem* task, exlib::LockedList<exlib::linkitem>
     return true;
 }
 
-void Isolate::sync(std::function<void(void)> func)
+bool Isolate::sync(std::function<void(void)> func)
 {
     class SyncFunc : public AsyncEvent {
     public:
@@ -430,7 +435,7 @@ void Isolate::sync(std::function<void(void)> func)
         std::function<void(void)> m_func;
     };
 
-    post_task(new SyncFunc(func));
+    return post_task(new SyncFunc(func));
 }
 
 void Isolate::sync_urgent(std::function<void(void)> func)
@@ -454,6 +459,38 @@ void Isolate::sync_urgent(std::function<void(void)> func)
     };
 
     post_urgent_task(new SyncFunc(func));
+}
+
+void Isolate::register_event_scope(EventScope* scope)
+{
+    if (!scope)
+        return;
+
+    std::lock_guard<exlib::spinlock> lock(m_eventScopeLock);
+    m_eventScopes.insert(scope);
+}
+
+void Isolate::unregister_event_scope(EventScope* scope)
+{
+    if (!scope)
+        return;
+
+    std::lock_guard<exlib::spinlock> lock(m_eventScopeLock);
+    m_eventScopes.erase(scope);
+}
+
+void Isolate::cancel_active_event_scopes()
+{
+    std::vector<EventScope*> scopes;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_eventScopeLock);
+        scopes.reserve(m_eventScopes.size());
+        scopes.assign(m_eventScopes.begin(), m_eventScopes.end());
+        m_eventScopes.clear();
+    }
+
+    for (EventScope* scope : scopes)
+        scope->cancel_on_isolate_stop();
 }
 
 class ShellArrayBufferAllocator : public v8::ArrayBuffer::Allocator {

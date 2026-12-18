@@ -244,6 +244,15 @@ public:
         }
 
     public:
+        void finish_self()
+        {
+            std::function<void()> on_done = std::move(m_onDone);
+            m_cancelled = nullptr;
+            if (on_done)
+                on_done();
+            delete this;
+        }
+
         result_t emitter_func()
         {
             JSFiber::EnterJsScope s;
@@ -251,8 +260,9 @@ public:
             bool r;
 
             if (m_isolate->is_terminating() || m_isolate->m_isolate->IsExecutionTerminating()
+                || (m_cancelled && m_cancelled())
                 || (m_obj && !m_obj->canEmit(m_ev))) {
-                delete this;
+                finish_self();
                 return result_t();
             }
 
@@ -260,7 +270,7 @@ public:
             if (!m_obj) {
                 target = m_o.Get(m_isolate->m_isolate);
                 if (target.IsEmpty()) {
-                    delete this;
+                    finish_self();
                     return result_t();
                 }
                 m_obj = object_base::getInstance(target);
@@ -275,7 +285,7 @@ public:
                     hr = JSTrigger(m_isolate->m_isolate, target).listenerCount(m_ev, count);
 
                 if (hr.failed() || count == 0) {
-                    delete this;
+                    finish_self();
                     return result_t();
                 }
             }
@@ -285,8 +295,9 @@ public:
             if (m_is_error) {
                 if (m_before) {
                     m_before(m_obj);
-                    if (m_isolate->is_terminating() || m_isolate->m_isolate->IsExecutionTerminating()) {
-                        delete this;
+                    if (m_isolate->is_terminating() || m_isolate->m_isolate->IsExecutionTerminating()
+                        || (m_cancelled && m_cancelled())) {
+                        finish_self();
                         return result_t();
                     }
                 }
@@ -313,58 +324,69 @@ public:
                 JSTrigger(m_isolate->m_isolate, target).dispatch(m_ev, argv.data(), (int32_t)argv.size(), r);
             }
 
-            delete this;
+            finish_self();
 
             return result_t();
         }
 
-        void emit(exlib::string ev, Variant* args, int32_t argCount)
+        result_t emit(exlib::string ev, Variant* args, int32_t argCount,
+            std::function<void()> on_done = nullptr,
+            std::function<bool()> cancelled = nullptr)
         {
-            if (argCount < 0 || (argCount > 0 && !args)) {
-                ex_assert(false);
-                ex_report(false, "invalid async event arguments");
-                return;
+            if (!validate_native_event_args(args, argCount)) {
+                delete this;
+                return result_t::invalid_arg();
             }
 
-            for (int32_t i = 0; i < argCount; i++) {
-                if (args[i].type() == Variant::VT_JSValue) {
-                    ex_assert(args[i].type() != Variant::VT_JSValue);
-                    ex_report(false, "Variant VT_JSValue cannot be posted asynchronously");
-                    return;
-                }
+            if (!m_isolate || !m_isolate->m_isolate
+                || m_isolate->is_stopping() || m_isolate->is_terminating()) {
+                delete this;
+                return result_t::invalid_call();
             }
 
-            m_ev = ev;
+            m_ev = std::move(ev);
+            m_onDone = std::move(on_done);
+            m_cancelled = std::move(cancelled);
             m_variant_args.resize(argCount);
 
             for (int32_t i = 0; i < argCount; i++)
                 m_variant_args[i] = args[i];
 
-            schedule();
+            if (!schedule()) {
+                delete this;
+                return result_t::invalid_call();
+            }
+            return result_t();
         }
 
-        void emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount)
+        result_t emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount)
         {
             if (!m_isolate || !m_isolate->m_isolate || Isolate::safe_current() != m_isolate) {
                 ex_assert(m_isolate && m_isolate->m_isolate && Isolate::safe_current() == m_isolate);
                 ex_report(m_isolate && m_isolate->m_isolate && Isolate::safe_current() == m_isolate,
                     "JS Value async event must be emitted on the owning JS thread");
-                return;
+                delete this;
+                return result_t::invalid_call();
             }
 
             if (argCount < 0 || (argCount > 0 && !args)) {
                 ex_assert(false);
                 ex_report(false, "invalid async event arguments");
-                return;
+                delete this;
+                return result_t::invalid_arg();
             }
 
-            m_ev = ev;
+            m_ev = std::move(ev);
             m_value_args.resize(argCount);
 
             for (int32_t i = 0; i < argCount; i++)
                 m_value_args[i].Reset(m_isolate->m_isolate, args[i]);
 
-            schedule();
+            if (!schedule()) {
+                delete this;
+                return result_t::invalid_call();
+            }
+            return result_t();
         }
 
         // Post an 'error' event whose Error object is constructed with
@@ -377,23 +399,37 @@ public:
             post_error(err, std::function<void(object_base*)>(), only_if_listened);
         }
 
-        void post_error(result_t err, std::function<void(object_base*)> before,
-            bool only_if_listened = false)
+        result_t post_error(result_t err, std::function<void(object_base*)> before,
+            bool only_if_listened = false,
+            std::function<void()> on_done = nullptr,
+            std::function<bool()> cancelled = nullptr)
         {
+            if (!m_isolate || !m_isolate->m_isolate
+                || m_isolate->is_stopping() || m_isolate->is_terminating()) {
+                delete this;
+                return result_t::invalid_call();
+            }
+
             m_ev = "error";
             m_is_error = true;
             m_error = err;
             m_only_if_listened = only_if_listened;
             m_before = std::move(before);
+            m_onDone = std::move(on_done);
+            m_cancelled = std::move(cancelled);
 
-            schedule();
+            if (!schedule()) {
+                delete this;
+                return result_t::invalid_call();
+            }
+            return result_t();
         }
 
     private:
-        void schedule()
+        bool schedule()
         {
             pin_wrapper();
-            m_isolate->sync([this]() {
+            return m_isolate->sync([this]() {
                 emitter_func();
             });
         }
@@ -429,6 +465,8 @@ public:
         bool m_only_if_listened = false;
         result_t m_error;
         std::function<void(object_base*)> m_before;
+        std::function<void()> m_onDone;
+        std::function<bool()> m_cancelled;
     };
 
     result_t emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal);

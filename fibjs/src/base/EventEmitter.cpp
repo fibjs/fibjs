@@ -290,6 +290,21 @@ result_t object_base::post(exlib::string ev, Variant* args, int32_t argCount)
     return result_t();
 }
 
+result_t object_base::post(exlib::string ev, Variant* args, int32_t argCount,
+    std::function<void()> on_done, std::function<bool()> cancelled)
+{
+    if (!validate_native_event_args(args, argCount))
+        return result_t::invalid_arg();
+
+    Isolate* isolate = get_holder();
+    if (!isolate || !isolate->m_isolate
+        || isolate->is_stopping() || isolate->is_terminating())
+        return result_t::invalid_call();
+
+    return (new JSTrigger::AsyncEmitter(isolate, this))->emit(std::move(ev),
+        args, argCount, std::move(on_done), std::move(cancelled));
+}
+
 result_t object_base::post_js(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount)
 {
     if (argCount < 0 || (argCount > 0 && !args))
@@ -321,6 +336,20 @@ result_t object_base::post_error(result_t err, std::function<void(object_base*)>
     if (isolate && !isolate->is_terminating())
         (new JSTrigger::AsyncEmitter(isolate, this))->post_error(err, std::move(before), only_if_listened);
     return result_t();
+}
+
+result_t object_base::post_error(result_t err, std::function<void(object_base*)> before,
+    bool only_if_listened, std::function<void()> on_done,
+    std::function<bool()> cancelled)
+{
+    Isolate* isolate = get_holder();
+    if (!isolate || !isolate->m_isolate
+        || isolate->is_stopping() || isolate->is_terminating())
+        return result_t::invalid_call();
+
+    return (new JSTrigger::AsyncEmitter(isolate, this))->post_error(err,
+        std::move(before), only_if_listened, std::move(on_done),
+        std::move(cancelled));
 }
 
 result_t object_base::emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal)
