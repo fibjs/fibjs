@@ -96,9 +96,9 @@ private:
             v[1] = "";
         }
 
-        _emit("change", v, 2);
+        post("change", v, 2);
         if (only_evtType.length() > 0)
-            _emit(only_evtType, v, 2);
+            post(only_evtType, v, 2);
     }
 
     static void on_uv_close(uv_handle_t* handle)
@@ -221,7 +221,7 @@ public:
             Unref();
         }
 
-        _emit("close");
+        post("close");
 
         return result_t();
     }

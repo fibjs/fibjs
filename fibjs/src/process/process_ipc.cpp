@@ -131,8 +131,8 @@ ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stre
         result_t emit()
         {
             JSFiber::EnterJsScope s;
-            v8::Local<v8::Object> o = m_ipc->m_o.Get(m_ipc->m_isolate->m_isolate);
-            JSTrigger t(m_ipc->m_isolate->m_isolate, o);
+            Isolate* isolate = m_ipc->m_isolate;
+            v8::Local<v8::Object> o = m_ipc->m_o.Get(isolate->m_isolate);
             v8::Local<v8::Value> v;
 
             result_t hr = m_ipc->m_advanced
@@ -145,7 +145,7 @@ ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stre
                 return hr;
 
             bool r;
-            t._emit("message", &v, 1, r);
+            emit_js_object(isolate, o, "message", &v, 1, r);
 
             return result_t();
         }
@@ -194,7 +194,7 @@ ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stre
         ON_STATE(asyncRead, event)
         {
             if (n.is_return_null()) {
-                m_this->m_stream->_emit("close");
+                m_this->m_stream->post("close");
                 return next();
             }
 
@@ -246,10 +246,9 @@ void ChildProcess::Ipc::release_channel()
 
     if (released) {
         v8::Local<v8::Object> o = m_o.Get(m_isolate->m_isolate);
-        JSTrigger t(m_isolate->m_isolate, o);
         bool r;
 
-        t._emit("disconnect", NULL, 0, r);
+        emit_js_object(m_isolate, o, "disconnect", NULL, 0, r);
     }
 }
 

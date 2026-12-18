@@ -479,7 +479,7 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
             m_httprep->get_stream(m_this->m_stream);
 
             m_this->m_readyState = WebSocket_base::C_OPEN;
-            m_this->_emit("open");
+            m_this->post("open");
 
             m_this->startRecv(m_isolate);
 
@@ -633,7 +633,7 @@ void WebSocket::startRecv(Isolate* isolate)
             }
             case WebSocket_base::C_TEXT:
             case WebSocket_base::C_BINARY:
-                m_this->_emit("message", m_msg);
+                m_this->post("message", Variant(m_msg));
             }
 
             return next(recv);

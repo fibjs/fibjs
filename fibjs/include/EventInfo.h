@@ -70,7 +70,7 @@ public:
 
     result_t emit()
     {
-        return m_target->_emit(m_type, this);
+        return m_target->post(m_type, Variant(this));
     }
 
 private:

@@ -178,7 +178,7 @@ result_t WebView::createWebView()
 
                                 fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(this, "message");
                                 ei->add("data", receivedMessage.c_str());
-                                _emit("message", ei);
+                                post("message", Variant(ei));
                             } else {
                                 hr = args->get_WebMessageAsJson(&message);
                                 if (SUCCEEDED(hr)) {

@@ -24,7 +24,7 @@ namespace fibjs {
 class AsyncStreamReader;
 
 // Emits the stream 'connect' event through the standard pipeline (EventInfo +
-// _emit). Defined in src/base/EventEmitter.cpp so this header does not have to
+// post). Defined in src/base/EventEmitter.cpp so this header does not have to
 // pull in EventInfo.h.
 void emit_connect_event(object_base* obj);
 
@@ -93,7 +93,7 @@ public:
         // is closed because of an error). The Variant overload marshals the
         // argument across threads on its own.
         Variant arg = hadError;
-        stream->_emit("close", arg);
+        stream->post("close", arg);
         onCloseEmitted();
     }
 
@@ -122,7 +122,7 @@ public:
         if (m_finishEmitted.CompareAndSwap(0, 1) != 0)
             return;
 
-        stream->_emit("finish");
+        stream->post("finish");
     }
 
     // A stream implementation that disables generic autoDestroy (for example a
@@ -362,7 +362,7 @@ public:
         if (n.is_return_null()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
-            m_this->_emit("end");
+            m_this->post("end");
 
             // allowHalfOpen == false means the peer's EOF finishes the write
             // side too.  Do not gate this on !m_writeFinished: the end()
@@ -395,7 +395,7 @@ public:
             isFull = m_base->m_totalBytes >= m_base->m_highWaterMark;
             m_base->m_lock.unlock();
 
-            m_this->_emit("readable");
+            m_this->post("readable");
 
             if (isFull) {
                 m_wait = kWaitDrain;
@@ -430,7 +430,7 @@ public:
 
             v8::Local<v8::Value> arg = data;
             bool retVal;
-            stream->_emit("data", &arg, 1, retVal);
+            stream->emit("data", &arg, 1, retVal);
 
             resume->commit(AsyncStreamReader::wake_token(AsyncStreamReader::kWakeDeliveryDone));
         });
@@ -473,7 +473,7 @@ public:
             || v.is(UV_EINVAL)) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
-            m_this->_emit("end");
+            m_this->post("end");
 
             if (m_base->claimDestroyed())
                 m_base->emitClose(m_this);
@@ -484,7 +484,7 @@ public:
             obj_ptr<Stream_base> stream = m_this;
             m_isolate->sync([stream]() {
                 JSFiber::EnterJsScope s;
-                stream->_emit("timeout");
+                stream->post("timeout");
             });
             next(recv);
             return result_t::pending();
@@ -497,7 +497,7 @@ public:
 
             v8::Local<v8::Value> err = FillError(v);
             bool retVal;
-            stream->_emit("error", &err, 1, retVal);
+            stream->emit("error", &err, 1, retVal);
         });
 
         // A terminal read error finishes the stream. Node destroys the stream
@@ -575,7 +575,7 @@ public:
             this->get_fd(fd);
             if (fd >= 0) {
                 m_openEmitted = true;
-                this->_emit("open", Variant(fd));
+                this->post("open", Variant(fd));
             }
         }
 
@@ -980,7 +980,7 @@ public:
 
             if (!err.IsEmpty() && !err->IsUndefined() && !err->IsNull()) {
                 bool r;
-                this->_emit("error", &err, 1, r);
+                this->emit("error", &err, 1, r);
             }
             m_ended = true;
             retVal = this;
@@ -1066,7 +1066,7 @@ public:
                     w.apost(result_t());
 
                 if (needDrain)
-                    m_pThis->_emit("drain");
+                    m_pThis->post("drain");
 
                 return next();
             }

@@ -17,8 +17,87 @@
 
 namespace fibjs {
 
+// Validate native async event arguments. VT_JSValue keeps a raw v8::Local and
+// must never enter an asynchronous post; treating it as an error rather than
+// silently dropping it catches JS-value mismatch at the call site.
+bool validate_native_event_args(const Variant* args, int32_t argCount)
+{
+    if (argCount < 0 || (argCount > 0 && !args)) {
+        ex_assert(false);
+        ex_report(false, "invalid async event arguments");
+        return false;
+    }
+
+    for (int32_t i = 0; i < argCount; i++) {
+        if (args[i].type() == Variant::VT_JSValue) {
+            ex_assert(args[i].type() != Variant::VT_JSValue);
+            ex_report(false, "Variant VT_JSValue cannot be posted asynchronously");
+            return false;
+        }
+    }
+
+    return true;
+}
+
+result_t post_js_object(Isolate* isolate, v8::Local<v8::Object> target,
+    exlib::string ev, Variant* args, int32_t argCount)
+{
+    if (!isolate || !isolate->m_isolate || target.IsEmpty() || isolate->is_terminating())
+        return result_t();
+
+    if (Isolate::safe_current() != isolate) {
+        ex_assert(isolate && Isolate::safe_current() == isolate);
+        ex_report(false, "JS Value async event must be emitted on the owning JS thread");
+        return result_t::invalid_call();
+    }
+
+    if (!validate_native_event_args(args, argCount))
+        return result_t::invalid_arg();
+
+    (new JSTrigger::AsyncEmitter(isolate, target))->emit(ev, args, argCount);
+    return result_t();
+}
+
+result_t post_js_object(Isolate* isolate, v8::Local<v8::Object> target,
+    exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount)
+{
+    if (!isolate || !isolate->m_isolate || target.IsEmpty() || isolate->is_terminating())
+        return result_t();
+
+    if (Isolate::safe_current() != isolate) {
+        ex_assert(isolate && Isolate::safe_current() == isolate);
+        ex_report(false, "JS Value async event must be emitted on the owning JS thread");
+        return result_t::invalid_call();
+    }
+
+    if (argCount < 0 || (argCount > 0 && !args)) {
+        ex_assert(false);
+        ex_report(false, "invalid async event arguments");
+        return result_t::invalid_arg();
+    }
+
+    (new JSTrigger::AsyncEmitter(isolate, target))->emit(ev, args, argCount);
+    return result_t();
+}
+
+result_t emit_js_object(Isolate* isolate, v8::Local<v8::Object> target,
+    exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal)
+{
+    retVal = false;
+    if (!isolate || !isolate->m_isolate || target.IsEmpty() || isolate->is_terminating())
+        return result_t();
+
+    if (Isolate::safe_current() != isolate) {
+        ex_assert(isolate && Isolate::safe_current() == isolate);
+        ex_report(false, "sync event must be emitted on the owning JS thread");
+        return result_t::invalid_call();
+    }
+
+    return JSTrigger(isolate->m_isolate, target).dispatch(ev, args, argCount, retVal);
+}
+
 // Shared by every AsyncStream: the stream 'connect' event is delivered through
-// the standard pipeline (EventInfo + _emit), so it is queued on the isolate job
+// the standard pipeline (EventInfo + post), so it is queued on the isolate job
 // queue together with the other stream events and can never overtake them.
 void emit_connect_event(object_base* obj)
 {
@@ -31,7 +110,7 @@ result_t emit_event_object(obj_ptr<object_base> target, exlib::string type,
     if (!target || !event)
         return result_t::invalid_arg();
 
-    return target->_emit(type, event);
+    return target->post(type, Variant(event));
 }
 
 result_t EventEmitter_base::_new(EventEmitterOptions* options, obj_ptr<EventEmitter_base>& retVal, v8::Local<v8::Object> This)
@@ -188,22 +267,45 @@ result_t object_base::rawListeners(v8::Local<v8::Value> ev, std::vector<v8::Loca
     return JSTrigger(this).rawListeners(ev, retVal);
 }
 
-result_t object_base::_emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal)
+result_t object_base::emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal)
 {
-    return JSTrigger(this)._emit(ev, args, argCount, retVal);
+    return JSTrigger(this).dispatch(ev, args, argCount, retVal);
 }
 
-result_t object_base::_emit(exlib::string ev, Variant arg)
+result_t object_base::post(exlib::string ev, Variant arg)
 {
-    return _emit(ev, &arg, 1);
+    return post(ev, &arg, 1);
 }
 
-result_t object_base::_emit(exlib::string ev, Variant* args, int32_t argCount)
+result_t object_base::post(exlib::string ev, Variant* args, int32_t argCount)
 {
+    if (!validate_native_event_args(args, argCount))
+        return result_t::invalid_arg();
+
     Isolate* isolate = get_holder();
-    if (isolate && !isolate->is_terminating())
+    if (isolate && !isolate->is_terminating()) {
         (new JSTrigger::AsyncEmitter(isolate, this))->emit(ev, args, argCount);
+    }
 
+    return result_t();
+}
+
+result_t object_base::post_js(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount)
+{
+    if (argCount < 0 || (argCount > 0 && !args))
+        return result_t::invalid_arg();
+
+    Isolate* isolate = get_holder();
+    if (!isolate || isolate->is_terminating())
+        return result_t();
+
+    if (!isolate->m_isolate || Isolate::safe_current() != isolate) {
+        ex_assert(isolate->m_isolate && Isolate::safe_current() == isolate);
+        ex_report(false, "JS Value async event must be emitted on the owning JS thread");
+        return result_t::invalid_call();
+    }
+
+    (new JSTrigger::AsyncEmitter(isolate, this))->emit(ev, args, argCount);
     return result_t();
 }
 
@@ -310,7 +412,7 @@ result_t JSTrigger::onEventChange(exlib::string type, v8::Local<v8::Value> ev, v
         }
     }
 
-    return _emit(type, _args, 2, b);
+    return dispatch(type, _args, 2, b);
 }
 
 void JSTrigger::checkMaxListeners(v8::Local<v8::Value> ev, v8::Local<v8::Array> esa)
@@ -721,7 +823,7 @@ result_t JSTrigger::fireTrigger(v8::Local<v8::Array> esa, v8::Local<v8::Value>* 
     return result_t();
 }
 
-result_t JSTrigger::_emit(exlib::string ev, v8::Local<v8::Value>* args,
+result_t JSTrigger::dispatch(exlib::string ev, v8::Local<v8::Value>* args,
     int32_t argCount, bool& retVal)
 {
     result_t hr;
@@ -838,10 +940,10 @@ result_t JSTrigger::emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal)
         return !msg.empty() ? result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message(msg) : result_t();
     }
 
-    // String path: convert to exlib::string and use _emit (handles "error" etc.)
+    // String path: convert to exlib::string and use dispatch (handles "error" etc.)
     exlib::string evStr;
     GetArgumentValue(Isolate::current(isolate), ev, evStr, true);
-    return _emit(evStr, datas.data(), (int32_t)datas.size(), retVal);
+    return dispatch(evStr, datas.data(), (int32_t)datas.size(), retVal);
 }
 
 void JSTrigger::s__new(const v8::FunctionCallbackInfo<v8::Value>& args)

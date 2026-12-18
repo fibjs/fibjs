@@ -1382,7 +1382,7 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
             if (!m_retVal) {
                 static_cast<HttpRequest*>(m_req.get())->_set_response(m_response);
                 Variant resp_var = m_response;
-                static_cast<HttpRequest*>(m_req.get())->_emit("response", &resp_var, 1);
+                static_cast<HttpRequest*>(m_req.get())->post("response", &resp_var, 1);
             }
             return next();
         }
@@ -2558,7 +2558,7 @@ public:
 
                 v8::Local<v8::Value> err = FillError(v);
                 bool retVal;
-                req->_emit("error", &err, 1, retVal);
+                req->emit("error", &err, 1, retVal);
             });
         }
 
@@ -2638,7 +2638,7 @@ public:
 
         if (m_o->is_async) {
             m_req->_set_response(static_cast<HttpResponse_base*>(m_retVal.get()));
-            m_req->_emit("response", m_retVal);
+            m_req->post("response", Variant(m_retVal));
             m_retVal = m_req;
         } else if (m_respRetVal) {
             *m_respRetVal = static_cast<HttpResponse_base*>(m_retVal.get());

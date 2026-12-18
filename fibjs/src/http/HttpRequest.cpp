@@ -1404,7 +1404,7 @@ result_t HttpRequest::destroy(v8::Local<v8::Value> err, obj_ptr<HttpRequest_base
 
     if (has_error) {
         bool emitted;
-        return _emit("error", &err, 1, emitted);
+        return emit("error", &err, 1, emitted);
     }
 
     return result_t();

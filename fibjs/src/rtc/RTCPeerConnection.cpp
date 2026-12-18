@@ -5,6 +5,7 @@
  */
 
 #include "object.h"
+#include "Fiber.h"
 #include "RTCPeerConnection.h"
 #include "RTCDataChannel.h"
 #include "RTCSessionDescription.h"
@@ -13,6 +14,20 @@
 #include "union_helpers.h"
 
 namespace fibjs {
+
+static void emit_event(object_base* target, const char* ev,
+    obj_ptr<NObject> payload = nullptr)
+{
+    bool r;
+
+    if (payload) {
+        Variant v = payload;
+        v8::Local<v8::Value> arg = v;
+        target->emit(exlib::string(ev), &arg, 1, r);
+    } else {
+        target->emit(exlib::string(ev), nullptr, 0, r);
+    }
+}
 
 result_t RTCPeerConnection_base::_new(RTCPeerConnectionOptions* options,
     obj_ptr<RTCPeerConnection_base>& retVal, v8::Local<v8::Object> This)
@@ -704,7 +719,7 @@ void RTCPeerConnection::onStateChange(rtc::PeerConnection::State state)
             obj_ptr<NObject> ev = new NObject();
             obj_ptr<NObject> fp = fingerprint_to_object(m_peerConnection->remoteFingerprint());
             ev->add("fingerprint", fp);
-            _emit("secure", ev);
+            emit_event(this, "secure", ev);
         }
     } else if (state == rtc::PeerConnection::State::Closed) {
         m_peerConnection->resetCallbacks();
@@ -721,7 +736,7 @@ void RTCPeerConnection::onStateChange(rtc::PeerConnection::State state)
 
     ev->add("state", connection_state_str(state));
 
-    _emit("connectionstatechange", ev);
+    emit_event(this, "connectionstatechange", ev);
 
     if (state == rtc::PeerConnection::State::Closed) {
         auto on_close = std::move(m_on_close);
@@ -734,13 +749,13 @@ void RTCPeerConnection::onStateChange(rtc::PeerConnection::State state)
     }
 }
 
-void RTCPeerConnection::onDataChannel(std::shared_ptr<rtc::DataChannel> dataChannel)
+void RTCPeerConnection::onDataChannel(obj_ptr<RTCDataChannel> channel)
 {
     obj_ptr<NObject> ev = new NObject();
 
-    ev->add("channel", new RTCDataChannel(holder(), dataChannel, false));
+    ev->add("channel", channel);
 
-    _emit("datachannel", ev);
+    emit_event(this, "datachannel", ev);
 }
 
 void RTCPeerConnection::onLocalCandidate(rtc::Candidate candidate)
@@ -782,7 +797,7 @@ void RTCPeerConnection::onLocalCandidate(rtc::Candidate candidate)
 
     obj_candidate->add("type", candidate_type_str(candidate.type()));
 
-    _emit("icecandidate", ev);
+    emit_event(this, "icecandidate", ev);
 }
 
 void RTCPeerConnection::onIceStateChange(rtc::PeerConnection::IceState state)
@@ -791,7 +806,7 @@ void RTCPeerConnection::onIceStateChange(rtc::PeerConnection::IceState state)
 
     ev->add("state", ice_connection_state_str(state));
 
-    _emit("iceconnectionstatechange", ev);
+    emit_event(this, "iceconnectionstatechange", ev);
 }
 
 void RTCPeerConnection::onGatheringStateChange(rtc::PeerConnection::GatheringState state)
@@ -803,14 +818,14 @@ void RTCPeerConnection::onGatheringStateChange(rtc::PeerConnection::GatheringSta
         obj_ptr<NObject> ev = new NObject();
 
         ev->add("candidate", Variant());
-        _emit("icecandidate", ev);
+        emit_event(this, "icecandidate", ev);
     }
 
     obj_ptr<NObject> ev = new NObject();
 
     ev->add("state", ice_gathering_state_str(state));
 
-    _emit("icegatheringstatechange", ev);
+    emit_event(this, "icegatheringstatechange", ev);
 }
 
 void RTCPeerConnection::onLocalDescription(rtc::Description description)
@@ -838,7 +853,7 @@ void RTCPeerConnection::onLocalDescription(rtc::Description description)
     }
     m_lock.unlock();
 
-    _emit("localdescription", ev);
+    emit_event(this, "localdescription", ev);
 }
 
 void RTCPeerConnection::onSignalingStateChange(rtc::PeerConnection::SignalingState state)
@@ -847,12 +862,12 @@ void RTCPeerConnection::onSignalingStateChange(rtc::PeerConnection::SignalingSta
 
     ev->add("state", signaling_state_str(state));
 
-    _emit("signalingstatechange", ev);
+    emit_event(this, "signalingstatechange", ev);
 }
 
-void RTCPeerConnection::onTrack(std::shared_ptr<rtc::Track> track)
+void RTCPeerConnection::onTrack()
 {
-    _emit("track");
+    emit_event(this, "track");
 }
 
 result_t RTCPeerConnection::create(RTCPeerConnectionOptions* options)
@@ -956,6 +971,19 @@ result_t RTCPeerConnection::create(RTCPeerConnectionOptions* options)
     return init(std::move(peer), std::move(local_init));
 }
 
+void RTCPeerConnection::dispatch_to_js(std::function<void()> fn)
+{
+    Isolate* isolate = get_holder();
+    if (!isolate || isolate->is_terminating())
+        return;
+
+    obj_ptr<RTCPeerConnection> self = this;
+    isolate->sync([self, fn = std::move(fn)]() {
+        JSFiber::EnterJsScope s;
+        fn();
+    });
+}
+
 result_t RTCPeerConnection::init(std::shared_ptr<rtc::PeerConnection> peer,
     std::optional<rtc::LocalDescriptionInit> localInit)
 {
@@ -967,35 +995,60 @@ result_t RTCPeerConnection::init(std::shared_ptr<rtc::PeerConnection> peer,
     m_peerConnection = std::move(peer);
 
     m_peerConnection->onStateChange([this](rtc::PeerConnection::State state) {
-        onStateChange(state);
+        dispatch_to_js([this, state]() {
+            onStateChange(state);
+        });
     });
 
     m_peerConnection->onLocalDescription([this](rtc::Description description) {
-        onLocalDescription(description);
+        dispatch_to_js([this, description = std::move(description)]() mutable {
+            onLocalDescription(std::move(description));
+        });
     });
 
     m_peerConnection->onLocalCandidate([this](rtc::Candidate candidate) {
-        onLocalCandidate(candidate);
+        dispatch_to_js([this, candidate = std::move(candidate)]() mutable {
+            onLocalCandidate(std::move(candidate));
+        });
     });
 
     m_peerConnection->onIceStateChange([this](rtc::PeerConnection::IceState state) {
-        onIceStateChange(state);
+        dispatch_to_js([this, state]() {
+            onIceStateChange(state);
+        });
     });
 
     m_peerConnection->onGatheringStateChange([this](rtc::PeerConnection::GatheringState state) {
-        onGatheringStateChange(state);
+        dispatch_to_js([this, state]() {
+            onGatheringStateChange(state);
+        });
     });
 
     m_peerConnection->onSignalingStateChange([this](rtc::PeerConnection::SignalingState state) {
-        onSignalingStateChange(state);
+        dispatch_to_js([this, state]() {
+            onSignalingStateChange(state);
+        });
     });
 
-    m_peerConnection->onTrack([this](std::shared_ptr<rtc::Track> track) {
-        onTrack(track);
+    m_peerConnection->onTrack([this](std::shared_ptr<rtc::Track>) {
+        dispatch_to_js([this]() {
+            onTrack();
+        });
     });
 
     m_peerConnection->onDataChannel([this](std::shared_ptr<rtc::DataChannel> dataChannel) {
-        onDataChannel(dataChannel);
+        Isolate* isolate = get_holder();
+        if (!isolate || isolate->is_terminating())
+            return;
+
+        // The library may fire the channel's open callback immediately after
+        // this callback returns. Construct the channel and register its
+        // callbacks before queueing the JS event so 'datachannel' stays ahead
+        // of 'open' in the isolate job queue.
+        obj_ptr<RTCDataChannel> channel = new RTCDataChannel(isolate, dataChannel, false);
+        dispatch_to_js([this, channel]() {
+            onDataChannel(channel);
+        });
     });
 
     return result_t();

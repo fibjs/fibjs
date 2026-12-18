@@ -77,7 +77,7 @@ result_t EventSourceHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVa
             Variant vs[2];
             vs[0] = es;
             vs[1] = m_httpreq;
-            pHandler->_emit("accept", vs, 2);
+            pHandler->post("accept", vs, 2);
 
             return result_t::pending();
         }

@@ -5,10 +5,25 @@
  */
 
 #include "object.h"
+#include "Fiber.h"
 #include "RTCDataChannel.h"
 #include "Buffer.h"
 
 namespace fibjs {
+
+static void emit_event(object_base* target, const char* ev,
+    obj_ptr<NObject> payload = nullptr)
+{
+    bool r;
+
+    if (payload) {
+        Variant v = payload;
+        v8::Local<v8::Value> arg = v;
+        target->emit(exlib::string(ev), &arg, 1, r);
+    } else {
+        target->emit(exlib::string(ev), nullptr, 0, r);
+    }
+}
 
 RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::DataChannel>& dataChannel, bool negotiated)
     : m_dataChannel(dataChannel)
@@ -21,38 +36,61 @@ RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::Data
     // event is queued before the `open` event and a handler attached there
     // still sees it, like in a browser.
     m_dataChannel->onOpen([this]() {
-        this->_emit("open");
+        dispatch_to_js([this]() {
+            emit_event(this, "open");
+        });
     });
 
     m_dataChannel->onClosed([this]() {
         m_closed = true;
-        this->m_self.Release();
-        this->_emit("close");
+        dispatch_to_js([this]() {
+            emit_event(this, "close");
+            this->m_self.Release();
+        });
     });
 
     m_dataChannel->onError([this](const exlib::string& error) {
-        obj_ptr<NObject> ev = new NObject();
+        dispatch_to_js([this, error]() {
+            obj_ptr<NObject> ev = new NObject();
 
-        ev->add("error", error);
-        this->_emit("error", ev);
+            ev->add("error", error);
+            emit_event(this, "error", ev);
+        });
     });
 
     m_dataChannel->onMessage([this](rtc::message_variant data) {
-        obj_ptr<NObject> ev = new NObject();
+        dispatch_to_js([this, data = std::move(data)]() mutable {
+            obj_ptr<NObject> ev = new NObject();
 
-        if (std::holds_alternative<std::string>(data))
-            ev->add("data", std::get<std::string>(std::move(data)));
-        else {
-            auto bin = std::get<rtc::binary>(std::move(data));
-            obj_ptr<Buffer> buffer = new Buffer(bin.data(), bin.size());
-            ev->add("data", buffer);
-        }
+            if (std::holds_alternative<std::string>(data))
+                ev->add("data", std::get<std::string>(std::move(data)));
+            else {
+                auto bin = std::get<rtc::binary>(std::move(data));
+                obj_ptr<Buffer> buffer = new Buffer(bin.data(), bin.size());
+                ev->add("data", buffer);
+            }
 
-        this->_emit("message", ev);
+            emit_event(this, "message", ev);
+        });
     });
 
     m_dataChannel->onBufferedAmountLow([this]() {
-        this->_emit("bufferedamountlow");
+        dispatch_to_js([this]() {
+            emit_event(this, "bufferedamountlow");
+        });
+    });
+}
+
+void RTCDataChannel::dispatch_to_js(std::function<void()> fn)
+{
+    Isolate* isolate = get_holder();
+    if (!isolate || isolate->is_terminating())
+        return;
+
+    obj_ptr<RTCDataChannel> self = this;
+    isolate->sync([self, fn = std::move(fn)]() {
+        JSFiber::EnterJsScope s;
+        fn();
     });
 }
 
@@ -88,9 +126,10 @@ result_t RTCDataChannel::close()
 
     // libdatachannel runs the closed callback synchronously on the first
     // close, so the event is delivered through the same path as a close by
-    // the peer. Closing an already closed channel is a no-op.
+    // the peer. Closing an already closed channel is a no-op. The wrapper pin
+    // is released by the closed callback on the isolate job fiber after the
+    // close listeners have run.
     m_dataChannel->close();
-    m_self.Release();
 
     return result_t();
 }

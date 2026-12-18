@@ -512,11 +512,10 @@ result_t process_base::exit()
     if (!isolate->is_terminating() && !isolate->m_isolate->IsExecutionTerminating()) {
         v8::Local<v8::Object> processModule = class_info().getModule(isolate);
         if (!processModule.IsEmpty()) {
-            JSTrigger t(isolate->m_isolate, processModule);
             v8::Local<v8::Value> v = v8::Number::New(isolate->m_isolate, code);
             bool r;
 
-            t._emit("exit", &v, 1, r);
+            emit_js_object(isolate, processModule, "exit", &v, 1, r);
         }
     }
 
@@ -831,7 +830,7 @@ result_t process_base::emitWarning(v8::Local<v8::Value> warning, EmitWarningOpti
         opts->Set(context, isolate->NewString("detail"), isolate->NewString(*options->detail)).IsJust();
 
     v8::Local<v8::Value> v = opts;
-    (new JSTrigger::AsyncEmitter(isolate, class_info().getModule(isolate)))->emit("warning", &v, 1);
+    post_js_object(isolate, class_info().getModule(isolate), "warning", &v, 1);
 
     return result_t();
 }
@@ -856,7 +855,7 @@ result_t process_base::emitWarning(v8::Local<v8::Value> warning, exlib::string t
     opts->Set(context, isolate->NewString("code"), isolate->NewString(code)).IsJust();
 
     v8::Local<v8::Value> v = opts;
-    (new JSTrigger::AsyncEmitter(isolate, class_info().getModule(isolate)))->emit("warning", &v, 1);
+    post_js_object(isolate, class_info().getModule(isolate), "warning", &v, 1);
 
     return result_t();
 }
@@ -916,10 +915,9 @@ result_t process_base::disconnect()
     obj_ptr<Stream_base> _channel = isolate->m_channel;
     isolate->m_channel.Release();
 
-    JSTrigger t(isolate->m_isolate, process_base::class_info().getModule(isolate));
     bool r;
 
-    t._emit("disconnect", NULL, 0, r);
+    emit_js_object(isolate, process_base::class_info().getModule(isolate), "disconnect", NULL, 0, r);
 
     _channel->ac_close();
 

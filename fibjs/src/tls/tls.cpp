@@ -136,7 +136,7 @@ public:
             JSFiber::EnterJsScope s;
             v8::Local<v8::Value> err = FillError(v);
             bool retVal;
-            sock->_emit("error", &err, 1, retVal);
+            sock->emit("error", &err, 1, retVal);
         });
 
         m_ssl_sock->on_connected(v);

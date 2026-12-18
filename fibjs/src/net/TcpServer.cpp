@@ -228,9 +228,9 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
                 m_pThis->addConnection(m_accept);
                 // emit 'connection' with the accepted socket
                 Variant sockArg = m_accept;
-                m_pThis->_emit("connection", &sockArg, 1);
+                m_pThis->post("connection", &sockArg, 1);
                 if (m_pThis->m_eventDelegate)
-                    m_pThis->m_eventDelegate->_emit("connection", &sockArg, 1);
+                    m_pThis->m_eventDelegate->post("connection", &sockArg, 1);
 
                 (new asyncInvoke(m_pThis, m_accept, m_holder))->apost(result_t());
                 m_accept.Release();
@@ -263,9 +263,9 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
                 // only emit 'close' if stop() hasn't already done so
                 if (m_pThis->m_running) {
                     m_pThis->m_running = false;
-                    m_pThis->_emit("close");
+                    m_pThis->post("close");
                     if (m_pThis->m_eventDelegate)
-                        m_pThis->m_eventDelegate->_emit("close");
+                        m_pThis->m_eventDelegate->post("close");
                     m_pThis->clearEventDelegate();
                 }
                 m_pThis->isolate_unref();
@@ -273,9 +273,9 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
             }
 
             Variant errArg = getResultMessage(v);
-            m_pThis->_emit("error", &errArg, 1);
+            m_pThis->post("error", &errArg, 1);
             if (m_pThis->m_eventDelegate)
-                m_pThis->m_eventDelegate->_emit("error", &errArg, 1);
+                m_pThis->m_eventDelegate->post("error", &errArg, 1);
             return result_t();
         }
 
@@ -308,9 +308,9 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
     object_base* owner = m_eventDelegate ? m_eventDelegate : this;
     obj_ptr<ValueHolder> holder = new ValueHolder(owner->wrap());
     (new asyncAccept(this, holder))->apost(result_t());
-    _emit("listening");
+    post("listening");
     if (m_eventDelegate)
-        m_eventDelegate->_emit("listening");
+        m_eventDelegate->post("listening");
 
     retVal = this;
     return result_t();
@@ -329,9 +329,9 @@ result_t TcpServer::stop(obj_ptr<TcpServer_base>& retVal, AsyncHandle ac)
     // so JS listeners fire on next yield regardless of asyncAccept timing
     if (m_running) {
         m_running = false;
-        _emit("close");
+        post("close");
         if (m_eventDelegate)
-            m_eventDelegate->_emit("close");
+            m_eventDelegate->post("close");
         clearEventDelegate();
     }
 

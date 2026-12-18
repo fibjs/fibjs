@@ -131,7 +131,7 @@ result_t AbortSignal::do_abort(exlib::string reason, obj_ptr<AbortSignal_base>& 
     info->valueOf(_info);
 
     bool r;
-    return _emit("abort", &_info, 1, r);
+    return emit("abort", &_info, 1, r);
 }
 
 result_t AbortSignal::do_abort(v8::Local<v8::Value> reason, obj_ptr<AbortSignal_base>& retVal)
@@ -164,7 +164,7 @@ result_t AbortSignal::do_abort(v8::Local<v8::Value> reason, obj_ptr<AbortSignal_
     info->valueOf(_info);
 
     bool r;
-    return _emit("abort", &_info, 1, r);
+    return emit("abort", &_info, 1, r);
 }
 
 result_t AbortSignal::throwIfAborted()

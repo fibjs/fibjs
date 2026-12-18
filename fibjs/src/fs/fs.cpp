@@ -3153,8 +3153,7 @@ static result_t stream_open_error(exlib::string fname, exlib::string flags, resu
             v8::Local<v8::Value> err = FillError(hr);
             bool retVal;
 
-            JSTrigger stmTrigger(stm);
-            stmTrigger._emit("error", &err, 1, retVal);
+            stm->emit("error", &err, 1, retVal);
         });
     });
 

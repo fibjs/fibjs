@@ -57,7 +57,7 @@ public:
     }
 
     // Node 语义：terminate() 早于 online 上报时，不得再上报 online。
-    // online 是在 worker 线程上发出、经 JSTrigger::AsyncEmitter 异步投递到父 isolate
+    // online 是在 worker 线程上发出、经异步事件队列投递到父 isolate
     // 的循环的；投递窗口内父侧可能已经调用 terminate()（此时**子** isolate 的终止标志
     // 已置位）。因此在投递真正执行前用子 isolate 的状态收口。
     // 只拦 online —— exit / error / message 必须照常上报。

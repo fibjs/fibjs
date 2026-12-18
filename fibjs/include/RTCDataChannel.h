@@ -15,6 +15,7 @@
 #include "datachannel/include/rtc/rtc.hpp"
 
 #include <atomic>
+#include <functional>
 
 namespace fibjs {
 
@@ -54,6 +55,9 @@ public:
 
         return result_t();
     }
+
+private:
+    void dispatch_to_js(std::function<void()> fn);
 
 private:
     std::shared_ptr<rtc::DataChannel> m_dataChannel;

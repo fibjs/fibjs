@@ -14,6 +14,20 @@
 
 namespace fibjs {
 
+// Raise/report an invariant error for an async post that carries VT_JSValue.
+bool validate_native_event_args(const Variant* args, int32_t argCount);
+
+// Post an async event to a JS-only object target (no object_base wrapper);
+// used for internal module objects such as process.warning.
+result_t post_js_object(Isolate* isolate, v8::Local<v8::Object> target,
+    exlib::string ev, Variant* args, int32_t argCount);
+result_t post_js_object(Isolate* isolate, v8::Local<v8::Object> target,
+    exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount);
+
+// Synchronously dispatch an event on a JS-only object target.
+result_t emit_js_object(Isolate* isolate, v8::Local<v8::Object> target,
+    exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal);
+
 class JSTrigger {
 public:
     JSTrigger(v8::Isolate* _iso, v8::Local<v8::Object> _o)
@@ -212,7 +226,7 @@ public:
     }
     result_t fireTrigger(v8::Local<v8::Array> esa, v8::Local<v8::Value>* args, int32_t argCount,
         QuickArray<obj_ptr<Fiber_base>>& evs, v8::Local<v8::Function>& ff);
-    result_t _emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal);
+    result_t dispatch(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal);
 
     class AsyncEmitter {
     public:
@@ -267,11 +281,11 @@ public:
             }
 
             if (m_obj) {
-                JSTrigger(m_obj)._emit(m_ev, argv.data(), (int32_t)argv.size(), r);
+                JSTrigger(m_obj).dispatch(m_ev, argv.data(), (int32_t)argv.size(), r);
             } else {
                 v8::Local<v8::Object> target = m_o.Get(m_isolate->m_isolate);
                 if (!target.IsEmpty())
-                    JSTrigger(m_isolate->m_isolate, target)._emit(m_ev, argv.data(), (int32_t)argv.size(), r);
+                    JSTrigger(m_isolate->m_isolate, target).dispatch(m_ev, argv.data(), (int32_t)argv.size(), r);
             }
 
             delete this;
@@ -281,6 +295,20 @@ public:
 
         void emit(exlib::string ev, Variant* args, int32_t argCount)
         {
+            if (argCount < 0 || (argCount > 0 && !args)) {
+                ex_assert(false);
+                ex_report(false, "invalid async event arguments");
+                return;
+            }
+
+            for (int32_t i = 0; i < argCount; i++) {
+                if (args[i].type() == Variant::VT_JSValue) {
+                    ex_assert(args[i].type() != Variant::VT_JSValue);
+                    ex_report(false, "Variant VT_JSValue cannot be posted asynchronously");
+                    return;
+                }
+            }
+
             m_ev = ev;
             m_variant_args.resize(argCount);
 
@@ -295,6 +323,19 @@ public:
 
         void emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount)
         {
+            if (!m_isolate || !m_isolate->m_isolate || Isolate::safe_current() != m_isolate) {
+                ex_assert(m_isolate && m_isolate->m_isolate && Isolate::safe_current() == m_isolate);
+                ex_report(m_isolate && m_isolate->m_isolate && Isolate::safe_current() == m_isolate,
+                    "JS Value async event must be emitted on the owning JS thread");
+                return;
+            }
+
+            if (argCount < 0 || (argCount > 0 && !args)) {
+                ex_assert(false);
+                ex_report(false, "invalid async event arguments");
+                return;
+            }
+
             m_ev = ev;
             m_value_args.resize(argCount);
 

@@ -113,7 +113,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
             return m_stmBuffered->readLine(REDIS_MAX_LINE, m_strLine, next(read_ok));
         }
 
-        void _emit()
+        void emitMessage()
         {
             obj_ptr<NArray> list = (NArray*)m_val.object();
 
@@ -158,7 +158,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
                 } else
                     list->_indexed_getter(2, vs[1]);
 
-                m_pThis->_emit(s.c_str(), vs, sz);
+                m_pThis->post(s.c_str(), vs, sz);
             }
         }
 
@@ -189,7 +189,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
                 return next(hr);
             }
 
-            _emit();
+            emitMessage();
 
             m_val.clear();
             return next(read);
@@ -266,7 +266,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
         virtual result_t error(result_t v)
         {
             if (m_subMode == 1)
-                m_pThis->_emit("suberror");
+                m_pThis->post("suberror");
 
             return v;
         }

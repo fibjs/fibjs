@@ -248,7 +248,8 @@ static void handleUnhandledPromiseRejections(Isolate* isolate,
             return;
 
         JSFiber::EnterJsScope s;
-        JSTrigger t(isolate->m_isolate, process_base::class_info().getModule(isolate));
+        v8::Local<v8::Object> processModule = process_base::class_info().getModule(isolate);
+        JSTrigger t(isolate->m_isolate, processModule);
 
         int32_t count = 0;
         t.listenerCount("unhandledRejection", count);
@@ -260,7 +261,7 @@ static void handleUnhandledPromiseRejections(Isolate* isolate,
                     e.first.Get(isolate->m_isolate)
                 };
                 bool r;
-                t._emit("unhandledRejection", args, 2, r);
+                emit_js_object(isolate, processModule, "unhandledRejection", args, 2, r);
             }
             return;
         }

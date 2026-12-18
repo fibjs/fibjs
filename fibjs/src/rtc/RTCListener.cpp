@@ -391,7 +391,7 @@ void RTCListener::emitError(const std::string& message)
 {
     obj_ptr<NObject> ev = new NObject();
     ev->add("message", exlib::string(message));
-    _emit("error", ev);
+    post("error", Variant(ev));
 }
 
 bool RTCListener::authorize(const obj_ptr<NObject>& requestObject)
@@ -569,7 +569,7 @@ void RTCListener::handleRequest(ParsedRequest request)
     ev->add("peerConnection", pc);
     ev->add("request", requestObject);
 
-    _emit("connection", ev);
+    post("connection", Variant(ev));
 }
 
 result_t RTCListener::listen(int32_t port, exlib::string addr, obj_ptr<RTCListener_base>& retVal)

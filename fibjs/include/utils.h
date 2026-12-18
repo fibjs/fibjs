@@ -568,6 +568,9 @@ public:                                   \
 
 #define EVENT_SUPPORT()                                                                       \
 public:                                                                                       \
+    using object_base::emit;                                                                  \
+    using object_base::post;                                                                  \
+    using object_base::post_js;                                                               \
     virtual result_t on(v8::Local<v8::Value> ev, v8::Local<v8::Function> func,                       \
         v8::Local<v8::Object>& retVal)                                                        \
     {                                                                                         \

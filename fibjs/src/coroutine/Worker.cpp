@@ -374,7 +374,7 @@ void Worker::_main()
 
     m_isolate->start_profiler();
     m_peer_worker->wrap();
-    _emit("online");
+    post("online");
 
     m_isolate->m_topSandbox = new SandBox();
     m_isolate->m_topSandbox->addBuiltinModules();
@@ -417,7 +417,7 @@ void Worker::_main()
             if (!stack.empty())
                 err->setStack(stack);
 
-            _emit("error", err);
+            post("error", Variant(err));
         }
 
         emitExit(1);
@@ -735,7 +735,7 @@ void Worker::scheduleUnpinWrapper()
     if (!isolate || !isolate->m_isolate)
         return;
 
-    // emitExit() posts the "exit" event through AsyncEmitter; unpin in a
+    // emitExit() posts the "exit" event asynchronously; unpin in a
     // later job on the owning isolate so the wrapper (and its listeners)
     // stays alive until that event has been delivered.
     obj_ptr<Worker> self = this;
@@ -851,7 +851,7 @@ result_t Worker::emitMessage(v8::Local<v8::Value> data)
         return result_t();
 
     bool retVal;
-    return _emit("message", &data, 1, retVal);
+    return emit("message", &data, 1, retVal);
 }
 
 void Worker::emitExit(int32_t exitCode)
@@ -887,7 +887,7 @@ void Worker::emitExit(int32_t exitCode)
     }
 
     Variant exitValue = static_cast<int32_t>(exitCode);
-    _emit("exit", &exitValue, 1);
+    post("exit", &exitValue, 1);
     scheduleUnpinWrapper();
     isolate_unref();
 

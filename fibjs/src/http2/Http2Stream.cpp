@@ -323,7 +323,7 @@ void Http2Stream::emitStreamError(const result_t& err)
         if (count > 0) {
             v8::Local<v8::Value> errV = FillError(err);
             bool retVal;
-            self->_emit("error", &errV, 1, retVal);
+            self->emit("error", &errV, 1, retVal);
         }
     });
 }
@@ -1319,16 +1319,16 @@ result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& re
         // no listener at destroy() time, skip emission instead of raising an
         // unhandled exception from the async event job.
         //
-        // Use the v8::Local async emitter overload: a Variant carrying a JS
-        // value only holds the raw handle slot, which is invalidated before
-        // the queued job runs.
+        // Use the v8::Local async path: post_js snapshots the JS value into a
+        // Global before the queued job runs; a Variant carrying a JS value only
+        // holds the raw handle slot, invalidated before delivery.
         if (has_err) {
             Isolate* isolate = holder();
             int32_t count = 0;
             if (isolate && !isolate->is_terminating())
                 listenerCount(isolate->NewString("error"), count);
             if (count > 0)
-                (new JSTrigger::AsyncEmitter(isolate, this))->emit("error", &err, 1);
+                post_js("error", &err, 1);
         }
 
         destroyInternal(rst_code, has_err);
@@ -1518,7 +1518,7 @@ bool Http2Stream::emitPendingTrailersLocked()
     if (!trailers)
         return false;
     Variant v = trailers;
-    _emit("trailers", &v, 1);
+    post("trailers", &v, 1);
     return true;
 }
 

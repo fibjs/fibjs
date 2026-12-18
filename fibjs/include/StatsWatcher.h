@@ -119,7 +119,7 @@ public:
         if (m_vholder)
             m_vholder.Release();
 
-        _emit("close");
+        post("close");
     }
 
     result_t start()
@@ -276,7 +276,7 @@ public:
             if (m_closed || holder()->is_terminating())
                 return;
 
-            _emit("change", args, 2);
+            post("change", args, 2);
         });
 
         return result_t();

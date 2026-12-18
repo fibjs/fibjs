@@ -234,15 +234,15 @@ static void WINAPI service_ctrl(DWORD dwCtrlCode)
 
     switch (dwCtrlCode) {
     case SERVICE_CONTROL_STOP:
-        srv->_emit("stop");
+        srv->post("stop");
         break;
     case SERVICE_CONTROL_CONTINUE:
         ReportStatusToSCMgr(SERVICE_RUNNING, NO_ERROR, 0);
-        srv->_emit("continue");
+        srv->post("continue");
         break;
     case SERVICE_CONTROL_PAUSE:
         ReportStatusToSCMgr(SERVICE_PAUSED, NO_ERROR, 0);
-        srv->_emit("pause");
+        srv->post("pause");
         break;
     }
 }

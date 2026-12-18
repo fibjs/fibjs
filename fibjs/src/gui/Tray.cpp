@@ -47,7 +47,7 @@ void Tray::release()
     if (m_tray) {
         m_tray = nullptr;
 
-        _emit("close");
+        post("close");
 
         m_self.Release();
         isolate_unref();

@@ -241,13 +241,13 @@ result_t MessagePort::emitSerializedMessage(Buffer_base* data)
 
             v8::Local<v8::Value> args[] = { value };
             bool retVal;
-            return _emit("message", args, 1, retVal);
+            return emit("message", args, 1, retVal);
         }
 
         obj_ptr<MessageEvent> ev = new MessageEvent("message", false, false, false, value);
         ev->set_target(this);
         ev->holder(holder());
-        return _emit("message", ev);
+        return post("message", Variant(ev));
     }
 
     return hr;
@@ -404,7 +404,7 @@ result_t MessagePort::close()
             m_peer->m_peer = nullptr;
             m_peer = nullptr;
         }
-        _emit("close");
+        post("close");
     }
     return result_t();
 }

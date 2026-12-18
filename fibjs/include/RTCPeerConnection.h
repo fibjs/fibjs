@@ -62,15 +62,16 @@ private:
     result_t init(std::shared_ptr<rtc::PeerConnection> peer,
         std::optional<rtc::LocalDescriptionInit> localInit);
     obj_ptr<NObject> fingerprint_to_object(rtc::CertificateFingerprint fingerprint);
+    void dispatch_to_js(std::function<void()> fn);
 
     void onStateChange(rtc::PeerConnection::State state);
     void onLocalCandidate(rtc::Candidate candidate);
     void onLocalDescription(rtc::Description description);
-    void onDataChannel(std::shared_ptr<rtc::DataChannel> dataChannel);
+    void onDataChannel(obj_ptr<RTCDataChannel> channel);
     void onIceStateChange(rtc::PeerConnection::IceState state);
     void onGatheringStateChange(rtc::PeerConnection::GatheringState state);
     void onSignalingStateChange(rtc::PeerConnection::SignalingState state);
-    void onTrack(std::shared_ptr<rtc::Track> track);
+    void onTrack();
 
 private:
     std::shared_ptr<rtc::PeerConnection> m_peerConnection;

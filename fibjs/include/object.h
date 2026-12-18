@@ -273,10 +273,14 @@ public:
     result_t listenerCount(v8::Local<v8::Value> ev, int32_t& retVal);
     result_t listenerCount(v8::Local<v8::Value> o, v8::Local<v8::Value> ev, int32_t& retVal);
     result_t emit(v8::Local<v8::Value> ev, OptArgs args, bool& retVal);
+    // Canonical native event API: emit() is synchronous; post() is async
+    // native/Variant delivery; post_js() snapshots JS Values on the owning JS
+    // thread for async delivery.
+    result_t emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal);
+    result_t post(exlib::string ev, Variant* args = NULL, int32_t argCount = 0);
+    result_t post(exlib::string ev, Variant arg);
+    result_t post_js(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount);
     result_t eventNames(std::vector<std::variant<exlib::string, int64_t>>& retVal);
-    result_t _emit(exlib::string ev, v8::Local<v8::Value>* args, int32_t argCount, bool& retVal);
-    result_t _emit(exlib::string ev, Variant* args = NULL, int32_t argCount = 0);
-    result_t _emit(exlib::string ev, Variant arg);
 
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
     {
@@ -288,9 +292,8 @@ public:
         return result_t();
     }
 
-    // 异步投递事件的「投递前再确认」：_emit 是异步的（JSTrigger::AsyncEmitter 会在
-    // holder isolate 的循环里真正执行），期间对象状态可能已经变化。返回 false 则丢弃
-    // 本次投递。默认不干预。
+    // 异步投递事件的「投递前再确认」：post() 是异步的（内部在事件队列里真正
+    // 执行），期间对象状态可能已经变化。返回 false 则丢弃本次投递。默认不干预。
     virtual bool canEmit(exlib::string ev)
     {
         return true;

@@ -241,7 +241,7 @@ void TTYOutputStream::on_sigwinch(uv_signal_t* handle, int signum)
     TTYOutputStream* pThis = (TTYOutputStream*)handle->data;
     if (pThis) {
         // Emit 'resize' event
-        pThis->_emit("resize");
+        pThis->post("resize");
     }
 }
 

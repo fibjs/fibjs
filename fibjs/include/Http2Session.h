@@ -166,9 +166,9 @@ public:
     ssize_t recv(const uint8_t* data, size_t len)
     {
         // Lock is required: although recv is only called from readLoop,
-        // its callbacks (_emit) post async tasks to the JS thread, and
+        // its callbacks (post) post async tasks to the JS thread, and
         // those tasks may call submit_*/collect_output concurrently.
-        // All _emit calls in callbacks are fire-and-forget (post_task),
+        // All post calls in callbacks are fire-and-forget (post_task),
         // so they never re-acquire m_lock — no deadlock risk.
         m_lock.lock();
         if (!m_session) {

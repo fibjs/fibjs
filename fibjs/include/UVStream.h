@@ -460,7 +460,7 @@ public:
 
                     v8::Local<v8::Value> err = FillError(v);
                     bool retVal;
-                    stream->_emit("error", &err, 1, retVal);
+                    stream->emit("error", &err, 1, retVal);
                 });
             }
             delete this;

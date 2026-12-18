@@ -605,6 +605,12 @@ Isolate* Isolate::current()
 
 Isolate* Isolate::safe_current()
 {
+    // Runtime::current() reads exlib::fiber_local, which aborts on an OS thread
+    // with no bound exlib task (for example libdatachannel worker threads).
+    // Thread_base::current() is a plain thread-local read and is safe there.
+    if (!exlib::Thread_base::current())
+        return NULL;
+
     Runtime* rt = Runtime::current();
     if (rt == NULL)
         return NULL;
@@ -1117,8 +1123,7 @@ void Isolate::Unref(result_t hr)
                 v8::Local<v8::Object> processModule = process_base::class_info().getModule(isolate);
                 if (!processModule.IsEmpty()) {
                     bool r;
-                    JSTrigger t(isolate->m_isolate, processModule);
-                    t._emit("beforeExit", &code, 1, r);
+                    emit_js_object(isolate, processModule, "beforeExit", &code, 1, r);
                 }
             }
 

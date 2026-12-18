@@ -90,7 +90,7 @@ public:
                 , m_stm(stm)
             {
                 m_session = new Http2Session(true);
-                // Pre-set the isolate so _emit works from callbacks.
+                // Pre-set the isolate so post() works from callbacks.
                 // The V8 wrapper will be created lazily on first JS access.
                 // (the isolate is passed in: `ac` was moved into AsyncState above,
                 //  and reading a moved-from handle is a null dereference)
@@ -141,7 +141,7 @@ public:
                             Variant arg = (object_base*)session;
                             v8::Local<v8::Value> args[] = { arg };
                             bool retVal = false;
-                            server->_emit("session", args, 1, retVal);
+                            static_cast<object_base*>(server.get())->emit("session", args, 1, retVal);
                         }
                         session->startLoops();
                     });

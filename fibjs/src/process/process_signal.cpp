@@ -124,9 +124,8 @@ static void emit_signal(Isolate* isolate, const char* name)
 
     {
         JSFiber::EnterJsScope s;
-        JSTrigger t(isolate->m_isolate, process_base::class_info().getModule(isolate));
 
-        hr = t._emit(name, NULL, 0, r);
+        hr = emit_js_object(isolate, process_base::class_info().getModule(isolate), name, NULL, 0, r);
     }
 
     if (!r || hr.failed())

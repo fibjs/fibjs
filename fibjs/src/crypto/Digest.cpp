@@ -273,11 +273,11 @@ result_t Digest::emit_ready()
     // could run before the pipe's data listener had written the digest - a
     // destination read at 'finish' saw an empty stream, while Node runs every
     // data listener before end and finish. One task keeps that order across
-    // the async delivery: _emit joins the listener fibers before it returns, so
+    // the async delivery: emit joins the listener fibers before it returns, so
     // data is complete before end, and end before finish
     obj_ptr<Digest> self = this;
 
-    // Same wrapper lifetime rule as AsyncEmitter: the data/end/finish
+    // Same wrapper lifetime rule as the async post path: the data/end/finish
     // listeners live on the JS wrapper, which the native object only keeps
     // weakly.  Root the wrapper until the posted task has delivered them; a GC
     // while the task waits in the job queue would otherwise drop the pipe
@@ -301,11 +301,11 @@ result_t Digest::emit_ready()
 
         if (count > 0) {
             v8::Local<v8::Value> argv[] = { v };
-            self->_emit("data", argv, 1, r);
-            self->_emit("end", nullptr, 0, r);
+            self->emit("data", argv, 1, r);
+            self->emit("end", nullptr, 0, r);
         }
 
-        self->_emit("finish", nullptr, 0, r);
+        self->emit("finish", nullptr, 0, r);
     });
 
     return result_t();
@@ -483,10 +483,10 @@ result_t Digest::destroy(v8::Local<v8::Value> err, obj_ptr<Digest_base>& retVal)
         // lose a JS Error object's identity here.
         v8::Local<v8::Value> args[] = { err };
         bool emitted = false;
-        _emit("error", args, 1, emitted);
+        emit("error", args, 1, emitted);
     }
 
-    _emit("close");
+    post("close");
     return result_t();
 }
 

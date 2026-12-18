@@ -391,7 +391,7 @@ bool WebView::emit_close_requested()
     v8::Local<v8::Value> args[] = { arg };
 
     bool handled = false;
-    JSTrigger(this)._emit("close-requested", args, 1, handled);
+    emit("close-requested", args, 1, handled);
 
     bool prevented = false;
     ev->get_defaultPrevented(prevented);
@@ -513,7 +513,7 @@ void WebView::release()
         m_window = nullptr;
 
         postClose();
-        _emit("close");
+        post("close");
 
         m_self.Release();
         isolate_unref();

@@ -194,7 +194,7 @@ void Http2Session::scheduleListenerUnpin()
             return;
     }
 
-    // emitCloseEvent() queues the "close" AsyncEmitter job first; unpinning in
+    // emitCloseEvent() queues the "close" async event first; unpinning in
     // a subsequent isolate job keeps the JS wrapper (and its listeners) alive
     // until that event has actually been delivered.
     obj_ptr<Http2Session> self = this;
@@ -698,18 +698,18 @@ void Http2Session::flushPendingEvents()
     for (auto& ev : events) {
         switch (ev.type) {
         case PendingEvent::kHeaders:
-            ev.stream->_emit("headers", ev.headers);
+            ev.stream->post("headers", Variant(ev.headers));
             break;
         case PendingEvent::kStream: {
             Variant args[2];
             args[0] = ev.stream;
             args[1] = ev.headers;
-            _emit("stream", args, 2);
+            post("stream", args, 2);
             break;
         }
         case PendingEvent::kTrailers: {
             Variant v = ev.headers;
-            ev.stream->_emit("trailers", &v, 1);
+            ev.stream->post("trailers", &v, 1);
             ev.stream->m_trailers_queued.store(false, std::memory_order_release);
             break;
         }
@@ -719,7 +719,7 @@ void Http2Session::flushPendingEvents()
             args[1] = ev.last_stream_id;
             if (ev.buffer)
                 args[2] = ev.buffer;
-            _emit("goaway", args, 3);
+            post("goaway", args, 3);
             break;
         }
         case PendingEvent::kError: {
@@ -733,7 +733,7 @@ void Http2Session::flushPendingEvents()
                     if (count > 0) {
                         v8::Local<v8::Value> errV = FillError(err);
                         bool retVal;
-                        _emit("error", &errV, 1, retVal);
+                        emit("error", &errV, 1, retVal);
                     }
                 });
             }
@@ -741,7 +741,7 @@ void Http2Session::flushPendingEvents()
         }
         case PendingEvent::kPing: {
             Variant arg = ev.buffer;
-            _emit("ping", &arg, 1);
+            post("ping", &arg, 1);
             break;
         }
         case PendingEvent::kStreamClose:
@@ -757,7 +757,7 @@ void Http2Session::flushPendingEvents()
                 ev.stream->emitFinishEvent();
             break;
         case PendingEvent::kClose:
-            _emit("close");
+            post("close");
             scheduleListenerUnpin();
             break;
         }

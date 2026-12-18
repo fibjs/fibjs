@@ -158,7 +158,7 @@ void DgramSocket::on_recv(uv_udp_t* handle, ssize_t nread, const uv_buf_t* buf, 
         msg->add("size", (int32_t)nread);
         v[1] = msg;
 
-        pThis->_emit("message", v, 2);
+        pThis->post("message", v, 2);
     }
 }
 
@@ -218,7 +218,7 @@ result_t DgramSocket::bind_core(int32_t port, exlib::string addr)
     if (m_sendbuf_size > 0)
         uv_send_buffer_size(&m_handle, &m_sendbuf_size);
 
-    _emit("listening");
+    post("listening");
 
     m_bound = true;
     isolate_ref();
@@ -428,7 +428,7 @@ result_t DgramSocket::address(obj_ptr<AddressType>& retVal)
 static void on_close(uv_handle_t* handle)
 {
     DgramSocket* pThis = container_of(handle, DgramSocket, m_handle);
-    pThis->_emit("close");
+    pThis->post("close");
     if (pThis->m_bound)
         pThis->stop_bind();
 }

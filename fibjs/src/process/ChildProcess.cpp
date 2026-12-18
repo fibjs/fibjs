@@ -172,7 +172,7 @@ void ChildProcess::emit_close()
     }
 #endif
 
-    _emit("close", args, 2);
+    post("close", args, 2);
     m_vholder.Release();
 }
 
@@ -233,14 +233,14 @@ void ChildProcess::schedule_spawn_error(result_t hr, bool with_close, bool only_
         bool r;
         if (emit_error) {
             v8::Local<v8::Value> err = FillError(hr);
-            _emit("error", &err, 1, r);
+            emit("error", &err, 1, r);
         }
 
         if (with_close) {
             v8::Local<v8::Value> args[2];
             args[0] = v8::Integer::New(isolate->m_isolate, m_exitCode);
             args[1] = v8::Null(isolate->m_isolate);
-            _emit("close", args, 2, r);
+            emit("close", args, 2, r);
         }
     });
 }
@@ -251,7 +251,7 @@ void ChildProcess::schedule_abort_error()
         if (!m_abortOnlyIfListened || has_error_listener(isolate, this)) {
             v8::Local<v8::Value> err = FillError(childProcessAbortError());
             bool r;
-            _emit("error", &err, 1, r);
+            emit("error", &err, 1, r);
         }
     });
 }
@@ -311,7 +311,7 @@ void ChildProcess::schedule_send_result(result_t hr, bool has_callback, v8::Loca
 
         if (st->has_error_value || st->hr.failed()) {
             bool r;
-            _emit("error", &err, 1, r);
+            emit("error", &err, 1, r);
         }
     });
 }
@@ -374,7 +374,7 @@ void ChildProcess::OnExit(uv_process_t* handle, int64_t exit_status, int term_si
     cp->isolate_keepalive_unref();
     cp->m_ev.set();
 
-    cp->_emit("exit", args, 2);
+    cp->post("exit", args, 2);
     cp->m_exited = true;
     cp->try_emit_close();
 
@@ -855,7 +855,7 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
         else {
             registerChild(m_process.pid);
 
-            _emit("spawn");
+            post("spawn");
 
             // Start kill timer in the same uv loop iteration as spawn,
             // so OnExit cannot fire before the timer is initialized.
@@ -1076,7 +1076,7 @@ void ChildProcess::release_channel()
 {
     obj_ptr<Stream_base> channel = take_channel();
     if (channel)
-        _emit("disconnect");
+        post("disconnect");
 }
 
 result_t ChildProcess::get_connected(bool& retVal)
@@ -1091,7 +1091,7 @@ result_t ChildProcess::disconnect()
     if (!channel)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_IPC_DISCONNECTED").with_message("ChildProcess: IPC channel is already disconnected.");
 
-    _emit("disconnect");
+    post("disconnect");
     channel->ac_close();
 
     return result_t();

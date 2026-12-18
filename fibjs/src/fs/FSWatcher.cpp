@@ -96,12 +96,12 @@ void FSWatcher::emitChange(const char* type, const exlib::string& rel_path, bool
         v[1] = rel_path;
     }
 
-    _emit("change", v, 2);
+    post("change", v, 2);
 
     if (also_only) {
         exlib::string only(type);
         only += "only";
-        _emit(only, v, 2);
+        post(only, v, 2);
     }
 }
 
