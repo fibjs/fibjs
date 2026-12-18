@@ -225,6 +225,47 @@ describe('crypto', () => {
             hash.end('abc');
         });
 
+        it("Digest keeps its listeners alive until the queued events are delivered", (ctx, done) => {
+            var io = require('io');
+            var expected = crypto.hash('sha256', 'abc', 'hex');
+
+            (function () {
+                var hash = crypto.createHash('sha256');
+                var dst = new io.MemoryStream();
+                hash.on('finish', () => {
+                    try {
+                        dst.rewind();
+                        assert.strictEqual(dst.readAll().toString('hex'), expected);
+                        done();
+                    } catch (e) {
+                        done(e);
+                    }
+                });
+                hash.pipe(dst, { end: false });
+                hash.end('abc');
+            })();
+
+            // the emit task is still queued; the native Digest only holds its
+            // JS wrapper weakly, so a GC before delivery must not drop the
+            // listener table
+            global.gc();
+            global.gc();
+        });
+
+        it("MemoryStream keeps its finish listener alive until the event is delivered", (ctx, done) => {
+            var io = require('io');
+
+            (function () {
+                var stream = new io.MemoryStream();
+                stream.on('finish', () => { done(); });
+                stream.end();
+            })();
+
+            // same wrapper lifetime rule for AsyncEmitter
+            global.gc();
+            global.gc();
+        });
+
         it("Digest delivers every data listener before finish", () => {
             // the three events are posted for delivery, and the worker fibers
             // that run the posted jobs may overlap: with one task per event the

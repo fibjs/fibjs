@@ -14,6 +14,7 @@
 #include "KeyObject.h"
 #include "encoding.h"
 #include <string.h>
+#include <memory>
 
 namespace fibjs {
 
@@ -276,7 +277,19 @@ result_t Digest::emit_ready()
     // data is complete before end, and end before finish
     obj_ptr<Digest> self = this;
 
-    isolate->sync([self, v, count]() {
+    // Same wrapper lifetime rule as AsyncEmitter: the data/end/finish
+    // listeners live on the JS wrapper, which the native object only keeps
+    // weakly.  Root the wrapper until the posted task has delivered them; a GC
+    // while the task waits in the job queue would otherwise drop the pipe
+    // listeners and leave a waiting stream endpoint with no 'finish' event.
+    std::shared_ptr<v8::Global<v8::Object>> pinned;
+    if (isolate->m_isolate && hasJSHandle() && Isolate::safe_current() == isolate) {
+        v8::Local<v8::Object> target = wrap(isolate);
+        if (!target.IsEmpty())
+            pinned = std::make_shared<v8::Global<v8::Object>>(isolate->m_isolate, target);
+    }
+
+    isolate->sync([self, v, count, pinned]() {
         JSFiber::EnterJsScope s;
         Isolate* isolate = self->holder();
 

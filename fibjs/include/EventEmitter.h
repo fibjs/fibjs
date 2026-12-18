@@ -287,6 +287,7 @@ public:
             for (int32_t i = 0; i < argCount; i++)
                 m_variant_args[i] = args[i];
 
+            pin_wrapper();
             m_isolate->sync([this]() {
                 emitter_func();
             });
@@ -300,9 +301,31 @@ public:
             for (int32_t i = 0; i < argCount; i++)
                 m_value_args[i].Reset(m_isolate->m_isolate, args[i]);
 
+            pin_wrapper();
             m_isolate->sync([this]() {
                 emitter_func();
             });
+        }
+
+    private:
+        // Events emitted by a native object are delivered asynchronously through
+        // the isolate job queue.  Listeners live on the object's JS wrapper (the
+        // private event table), while a native object only keeps its wrapper
+        // weakly, so a GC between emitting and delivery collected the wrapper and
+        // silently dropped every listener.  Root the wrapper while the event is
+        // pending; only the owning JS thread may touch a V8 handle.
+        void pin_wrapper()
+        {
+            if (!m_o.IsEmpty() || !m_obj || !m_obj->hasJSHandle())
+                return;
+
+            Isolate* isolate = m_obj->get_holder();
+            if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
+                return;
+
+            v8::Local<v8::Object> target = m_obj->wrap(isolate);
+            if (!target.IsEmpty())
+                m_o.Reset(isolate->m_isolate, target);
         }
 
     public:
