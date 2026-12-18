@@ -53,3 +53,14 @@ endif()
 
 setup_result_library(${name})
 setup_result_library(js)
+
+if("${CMAKE_HOST_SYSTEM_NAME}" STREQUAL "Windows" AND "${BUILD_ARCH}" STREQUAL "ia32")
+	# A 32-bit Windows process only gets 2 GiB of user address space unless the
+	# image is marked LARGE_ADDRESS_AWARE.  The full test suite has grown the
+	# heap to ~1.7 GiB by the time the v8 suite takes a heap snapshot, and the
+	# snapshot's own allocations then fail inside V8 with
+	# "Out of memory: HashMap::Initialize"; the 32-bit Linux build gets 3 GiB
+	# and passes.  Marking the executable gives a WOW64 process the full 4 GiB
+	# on 64-bit Windows, while 32-bit Windows simply ignores the flag.
+	set_property(TARGET ${name} APPEND_STRING PROPERTY LINK_FLAGS " /LARGEADDRESSAWARE")
+endif()
