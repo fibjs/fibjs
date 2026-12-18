@@ -272,7 +272,7 @@ describe('state and events', () => {
             receivedData.push(data);
         });
 
-        coroutine.sleep(10);
+        assert.ok(test_util.waitUntil(() => receivedData.join('') === content, 1000));
 
         assert.equal(receivedData.join(''), content);
 
@@ -353,7 +353,7 @@ describe('state and events', () => {
             receivedData.push(data);
         });
 
-        coroutine.sleep(10);
+        assert.ok(test_util.waitUntil(() => receivedData.join('') === content, 1000));
         assert.equal(receivedData.join(''), content);
     });
 
@@ -396,15 +396,16 @@ describe('state and events', () => {
         // "中" = E4 B8 AD, "🌍" = F0 9F 8C 8D
         // Send "Hi" + first 2 bytes of "中"
         serverConn.send(Buffer.from([0x48, 0x69, 0xE4, 0xB8]));
-        coroutine.sleep(100);
+        // The incomplete sequence is held back: only "Hi" is decoded so far.
+        assert.ok(test_util.waitUntil(() => received.join('') === 'Hi', 1000));
 
         // Send last byte of "中" + "!" + first byte of 🌍
         serverConn.send(Buffer.from([0xAD, 0x21, 0xF0]));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('') === 'Hi中!', 1000));
 
         // Send remaining 3 bytes of 🌍
         serverConn.send(Buffer.from([0x9F, 0x8C, 0x8D]));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('') === 'Hi中!🌍', 1000));
 
         serverConn.close();
         closeEvent.wait();
@@ -453,15 +454,16 @@ describe('state and events', () => {
         // GBK: "中" = D6 D0, "国" = B9 FA, "人" = C8 CB
         // Send "A" + half of "中"
         serverConn.send(Buffer.from([0x41, 0xD6]));
-        coroutine.sleep(100);
+        // The incomplete GBK lead byte is held back: only "A" is decoded.
+        assert.ok(test_util.waitUntil(() => received.join('') === 'A', 1000));
 
         // Send complete "中" + half of "国"
         serverConn.send(Buffer.from([0xD0, 0xB9]));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('') === 'A中', 1000));
 
         // Send complete "国" + complete "人"
         serverConn.send(Buffer.from([0xFA, 0xC8, 0xCB]));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('') === 'A中国人', 1000));
 
         serverConn.close();
         closeEvent.wait();
@@ -586,9 +588,9 @@ describe('state and events', () => {
 
         // "中" = E4 B8 AD, send split across packets
         serverConn.send(Buffer.from([0x48, 0x69, 0xE4])); // "Hi" + half of "中"
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('') === 'Hi', 1000));
         serverConn.send(Buffer.from([0xB8, 0xAD, 0x21])); // rest of "中" + "!"
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('') === 'Hi中!', 1000));
 
         serverConn.close();
         closeEvent.wait();
@@ -636,11 +638,11 @@ describe('state and events', () => {
 
         // Send first chunk
         serverConn.send(Buffer.from("chunk1"));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.length === 1, 1000));
 
         // Send second chunk - pause will be called in data handler
         serverConn.send(Buffer.from("chunk2"));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => pauseAfterSecond, 1000));
 
         assert.ok(pauseAfterSecond);
         assert.equal(received.length, 2);
@@ -649,7 +651,9 @@ describe('state and events', () => {
 
         // Send third chunk while paused - should NOT trigger data event
         serverConn.send(Buffer.from("chunk3"));
-        coroutine.sleep(100);
+        // Negative observation window: give a paused reader a chance to
+        // deliver if it were still reading.
+        coroutine.sleep(50);
 
         // No new data events should have been received
         assert.equal(received.length, 2);
@@ -658,7 +662,7 @@ describe('state and events', () => {
         client.resume();
 
         // Wait for the buffered data to be delivered
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('').indexOf('chunk3') >= 0, 1000));
 
         // After resume, chunk3 should be delivered
         assert.ok(received.length >= 3);
@@ -686,12 +690,11 @@ describe('state and events', () => {
 
         // Pause should stop further events
         stm.pause();
-        coroutine.sleep(50);
-        var countAfterPause = received.length;
 
         // Resume
         stm.resume();
-        coroutine.sleep(50);
+        assert.ok(test_util.waitUntil(
+            () => received.join('') === 'hello world, this is a test for pause and resume', 1000));
 
         // All data should have been received
         assert.equal(received.join(''), 'hello world, this is a test for pause and resume');
@@ -732,16 +735,14 @@ describe('state and events', () => {
 
         // Send data exceeding the default highWaterMark (16384)
         var bigChunk = Buffer.alloc(8192, 0x41); // 'A' * 8192
-        serverConn.send(bigChunk);
-        coroutine.sleep(100);
-        serverConn.send(bigChunk);
-        coroutine.sleep(100);
-        serverConn.send(bigChunk);
-        coroutine.sleep(100);
+        for (var i = 0; i < 3; i++) {
+            serverConn.send(bigChunk);
+            assert.ok(test_util.waitUntil(() => allData.length >= 8192 * (i + 1), 1000));
+        }
 
         serverConn.close();
 
-        coroutine.sleep(200);
+        assert.ok(test_util.waitUntil(() => allData.length === 8192 * 3, 1000));
 
         // All data should eventually be received through readable events
         assert.equal(allData.length, 8192 * 3);
@@ -782,33 +783,35 @@ describe('state and events', () => {
 
         // Send chunk, handler will pause immediately
         serverConn.send(Buffer.from("first"));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.length === 1, 1000));
 
         assert.equal(received.length, 1);
         assert.equal(received[0], 'first');
 
         // Send more while paused
         serverConn.send(Buffer.from("second"));
-        coroutine.sleep(100);
+        // Negative observation window: paused stream must not deliver.
+        coroutine.sleep(50);
 
         // Should still be 1 - no data events while paused
         assert.equal(received.length, 1);
 
         // Resume - handler will pause again after receiving
         client.resume();
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.length === 2, 1000));
 
         assert.equal(received.length, 2);
         assert.equal(received[1], 'second');
 
         // Still paused after second handler ran
         serverConn.send(Buffer.from("third"));
-        coroutine.sleep(100);
+        // Negative observation window: paused stream must not deliver.
+        coroutine.sleep(50);
         assert.equal(received.length, 2);
 
         // Resume again
         client.resume();
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.length === 3, 1000));
 
         assert.equal(received.length, 3);
         assert.equal(received[2], 'third');
@@ -841,29 +844,28 @@ describe('state and events', () => {
         var inHandler = false;
         var concurrentCount = 0;
         var totalCount = 0;
+        var chunks = [];
 
         client.on('data', (data) => {
-            totalCount++;
             if (inHandler) concurrentCount++;
             inHandler = true;
 
-            // Busy wait to simulate slow handler
-            var start = Date.now();
-            while (Date.now() - start < 50) { }
+            totalCount++;
+            chunks.push(data.toString());
 
             inHandler = false;
         });
 
-        // Rapid sends with tiny gaps
+        // Send one chunk at a time and wait for its data event before sending
+        // the next, so each chunk must be delivered in its own handler turn.
         for (var i = 0; i < 5; i++) {
             serverConn.send(Buffer.from("chunk" + i));
-            coroutine.sleep(10);
+            assert.ok(test_util.waitUntil(() => totalCount === i + 1, 1000));
         }
-
-        coroutine.sleep(500);
 
         assert.equal(concurrentCount, 0);
         assert.equal(totalCount, 5);
+        assert.deepEqual(chunks, ['chunk0', 'chunk1', 'chunk2', 'chunk3', 'chunk4']);
 
     });
 
@@ -901,42 +903,42 @@ describe('state and events', () => {
 
         // Cycle 1: send, handler pauses after receiving
         serverConn.send(Buffer.from("a1"));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.length === 1, 1000));
         assert.equal(received.length, 1);
         assert.equal(received[0], 'a1');
 
         // Cycle 2: send while paused, verify nothing, resume
         serverConn.send(Buffer.from("b1"));
-        coroutine.sleep(100);
+        // Negative observation window: paused stream must not deliver.
+        coroutine.sleep(50);
         assert.equal(received.length, 1);
         client.resume();
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.length === 2, 1000));
         assert.equal(received.length, 2);
         assert.equal(received[1], 'b1');
 
         // Cycle 3: send multiple while paused, resume gets them
         serverConn.send(Buffer.from("c1"));
-        coroutine.sleep(10);
         serverConn.send(Buffer.from("c2"));
-        coroutine.sleep(100);
+        // Negative observation window: paused stream must not deliver.
+        coroutine.sleep(50);
         assert.equal(received.length, 2);
         client.resume();
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('').indexOf('c1') >= 0, 1000));
         // Handler pauses after first recv, so c1 received, c2 pending
         assert.equal(received.length, 3);
         client.resume();
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('').indexOf('c2') >= 0, 1000));
         var all = received.join('');
         assert.ok(all.indexOf('c1') >= 0);
         assert.ok(all.indexOf('c2') >= 0);
 
         // Cycle 4: rapid pause/resume (resume undoes the handler's pause)
         serverConn.send(Buffer.from("d1"));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.join('').indexOf('d1') >= 0, 1000));
         // Handler received d1 and paused
         assert.ok(received.join('').indexOf('d1') >= 0);
         client.resume();
-        coroutine.sleep(50);
 
     });
 
@@ -976,14 +978,14 @@ describe('state and events', () => {
 
         // Send small data - should buffer and emit readable
         serverConn.send(Buffer.from("hello"));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => chunks.join('') === 'hello', 1000));
         assert.ok(readableEvents >= 1);
         assert.ok(chunks.length >= 1);
         assert.equal(chunks.join(''), 'hello');
 
         // Send more data - reader should have resumed after drain
         serverConn.send(Buffer.from(" world"));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => chunks.join('') === 'hello world', 1000));
         assert.equal(chunks.join(''), 'hello world');
 
     });
@@ -1023,7 +1025,7 @@ describe('state and events', () => {
 
         // Send 9 bytes - should be readable as 3 x 3-byte chunks
         serverConn.send(Buffer.from("abcdefghi"));
-        coroutine.sleep(200);
+        assert.ok(test_util.waitUntil(() => chunks.length === 3, 1000));
 
         assert.equal(chunks.length, 3);
         assert.equal(chunks[0], 'abc');
@@ -1059,23 +1061,24 @@ describe('state and events', () => {
 
         client.on("readable", () => {
             readableEvents++;
-            // Intentionally delay reading to let buffer fill
-            coroutine.sleep(50);
             var chunk;
             while ((chunk = client.read()) !== null) {
                 totalRead += chunk.length;
             }
         });
 
-        // Send much more than highWaterMark (16384)
+        // Send much more than highWaterMark (16384): two chunks fill the
+        // buffer, and read() must resume the reader for the rest.
         var chunk = Buffer.alloc(8192, 0x42); // 'B' * 8192
-        for (var i = 0; i < 5; i++) {
+        serverConn.send(chunk);
+        serverConn.send(chunk);
+        assert.ok(test_util.waitUntil(() => totalRead >= 8192 * 2, 1000));
+
+        for (var i = 0; i < 3; i++)
             serverConn.send(chunk);
-            coroutine.sleep(20);
-        }
 
         serverConn.close();
-        coroutine.sleep(500);
+        assert.ok(test_util.waitUntil(() => totalRead === 8192 * 5, 1000));
 
         // All data must eventually be received despite drain pauses
         assert.equal(totalRead, 8192 * 5);
@@ -1101,12 +1104,13 @@ describe('state and events', () => {
         });
 
         // Wait for first data event + pause
-        coroutine.sleep(50);
+        assert.ok(test_util.waitUntil(() => received.length === 1, 1000));
         assert.equal(received.length, 1);
 
         // Resume to get remaining data
         stm.resume();
-        coroutine.sleep(50);
+        assert.ok(test_util.waitUntil(
+            () => received.join('') === 'abcdefghijklmnopqrstuvwxyz', 1000));
 
         // All data should be received, nothing lost
         assert.equal(received.join(''), 'abcdefghijklmnopqrstuvwxyz');
@@ -1138,13 +1142,12 @@ describe('state and events', () => {
         // Start flowing mode
         var received = '';
         client.on('data', (data) => received += data.toString());
-        coroutine.sleep(50);
 
         // unref()/ref() only change whether the stream keeps the process
         // alive; the stream itself keeps working either way.
         assert.strictEqual(client.unref(), client);
         serverConn.write('still flowing');
-        coroutine.sleep(50);
+        assert.ok(test_util.waitUntil(() => received === 'still flowing', 1000));
         assert.equal(received, 'still flowing');
 
         // ref should work
@@ -1196,19 +1199,20 @@ describe('state and events', () => {
 
         // Send first chunk with multibyte chars
         serverConn.send(Buffer.from('Hello, 世界!'));
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.length === 1, 1000));
         assert.equal(received.length, 1);
         assert.equal(received[0], 'Hello, 世界!');
 
         // Send second chunk while paused
         serverConn.send(Buffer.from('你好'));
-        coroutine.sleep(100);
+        // Negative observation window: paused stream must not deliver.
+        coroutine.sleep(50);
         // Should not have received it yet
         assert.equal(received.length, 1);
 
         // Resume
         client.resume();
-        coroutine.sleep(100);
+        assert.ok(test_util.waitUntil(() => received.length === 2, 1000));
 
         assert.equal(received.length, 2);
         assert.equal(received[1], '你好');

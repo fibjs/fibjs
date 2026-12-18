@@ -533,14 +533,13 @@ void report_connect_error_deferred(obj_ptr<Socket_base> keep, Isolate* isolate,
     if (!isolate || isolate->is_terminating())
         return;
 
-    async([keep, isolate, emit]() {
-        uv_sleep(1);
-        if (!isolate || isolate->is_terminating())
-            return;
-        isolate->sync([keep, isolate, emit]() {
-            if (!isolate->is_terminating())
-                emit();
-        });
+    // Post to the owner isolate's job queue instead of emitting inline:
+    // connect() can fail synchronously (resolution or argument errors) while
+    // the JS call is still on the stack, and the queued job runs only after
+    // connect() returns, so listeners attached later in the same turn see it.
+    isolate->sync([keep, isolate, emit]() {
+        if (!isolate->is_terminating())
+            emit();
     });
 }
 

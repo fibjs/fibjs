@@ -375,7 +375,7 @@ describe('backpressure and pipe', () => {
             var dst = new io.MemoryStream();
             assert.strictEqual(src.pipe(dst), dst);
 
-            coroutine.sleep(20);
+            assert.ok(test_util.waitUntil(() => dst.size() === 5, 1000));
             dst.rewind();
             assert.strictEqual(dst.readAll().toString(), 'piped');
         });
@@ -394,7 +394,7 @@ describe('backpressure and pipe', () => {
 
             assert.strictEqual(src.pipe(dst), dst);
 
-            coroutine.sleep(20);
+            assert.ok(test_util.waitUntil(() => chunks.join('') === 'piped', 1000));
             assert.strictEqual(chunks.join(''), 'piped');
         });
 

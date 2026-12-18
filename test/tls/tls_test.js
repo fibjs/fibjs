@@ -565,12 +565,17 @@ describe('protocol and socket', () => {
                     // event is emitted from the completing thread, so the
                     // description must travel with the payload; otherwise the
                     // event degenerates into "[0] Success".
+                    var replySecond = new coroutine.Event();
+                    var connections = 0;
                     var raw = net.createServer(function (s) {
-                        // Reply after a short delay: the convenience API returns
-                        // the socket before the handshake fails, and an error
-                        // event emitted before the listener is attached is an
-                        // unhandled error (same as Node).
-                        coroutine.sleep(100);
+                        connections++;
+                        // The listener form returns the socket before the
+                        // handshake fails; hold the second reply until its
+                        // error listener has been attached (an error emitted
+                        // with no listener is an unhandled error, same as
+                        // Node).
+                        if (connections > 1)
+                            replySecond.wait();
 
                         try {
                             s.write('not a tls server');
@@ -607,6 +612,7 @@ describe('protocol and socket', () => {
                             assert.equal(err.args.servername, '127.0.0.1');
                         });
                     });
+                    replySecond.set();
                 });
 
                 it("async connect error when handshake fails", () => {
@@ -700,7 +706,6 @@ describe('protocol and socket', () => {
                 it("read multi package", () => {
                     var ss = connect();
                     ss.write("double");
-                    coroutine.sleep(10);
                     assert.equal("123456789012345", ss.read(15));
                     assert.equal("67890", ss.read(15));
 
@@ -1602,12 +1607,15 @@ describe('protocol and socket', () => {
                 });
 
                 it("destroy() triggers close", () => {
+                    var release = new coroutine.Event();
                     var svr = new net.TcpServer(0, (s) => {
                         var ss = new tls.TLSSocket(ctx_svr);
                         try {
                             ss.accept(s);
                             ss.write('hi');
-                            coroutine.sleep(5000);
+                            // Hold the server side open until the client's
+                            // destroy has delivered its close.
+                            release.wait();
                             ss.close();
                         } catch (e) { }
                         s.close();
@@ -1626,17 +1634,21 @@ describe('protocol and socket', () => {
                     ss.on('close', () => { closed = true; done.set(); });
                     ss.destroy();
                     done.wait();
+                    release.set();
                     assert.strictEqual(closed, true);
                     svr.stop();
                 });
 
                 it("destroy(err) emits error then close", () => {
+                    var release = new coroutine.Event();
                     var svr = new net.TcpServer(0, (s) => {
                         var ss = new tls.TLSSocket(ctx_svr);
                         try {
                             ss.accept(s);
                             ss.write('hi');
-                            coroutine.sleep(5000);
+                            // Hold the server side open until the client's
+                            // destroy has delivered error then close.
+                            release.wait();
                             ss.close();
                         } catch (e) { }
                         s.close();
@@ -1656,6 +1668,7 @@ describe('protocol and socket', () => {
                     ss.on('close', () => { events.push('close'); done.set(); });
                     ss.destroy(new Error('test'));
                     done.wait();
+                    release.set();
                     assert.deepStrictEqual(events, ['error', 'close']);
                     svr.stop();
                 });

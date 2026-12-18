@@ -444,13 +444,25 @@ function test_net(eng, use_uv) {
             // baseline instead of leaking anything here.
             function settledSocketCount() {
                 var last = -1;
+                var same = 0;
+
+                // Let the previous case's server/client teardown fibers finish
+                // before sampling, then wait for the live count to stay equal
+                // across several GC passes: a wrapper from an earlier case may
+                // need more than one pass to be swept and would otherwise be
+                // taken as the baseline for this one.
+                coroutine.sleep(20);
 
                 for (var i = 0; i < 20; i++) {
                     test_util.gc();
                     var n = test_util.countObject('Socket');
-                    if (n === last)
-                        return n;
-                    last = n;
+                    if (n === last) {
+                        if (++same >= 2)
+                            return n;
+                    } else {
+                        last = n;
+                        same = 0;
+                    }
                     coroutine.sleep(10);
                 }
 
@@ -552,16 +564,15 @@ function test_net(eng, use_uv) {
                 assert.equal(client.isAlive(), true);
 
                 dataEvent.wait();
-                coroutine.sleep(10);
                 assert.equal(client.isAlive(), true);
                 assert.equal(client.recv().toString(), 'alive-data');
 
                 closeEvent.set();
-                coroutine.sleep(20);
+                assert.ok(test_util.waitUntil(() => !client.isAlive(), 1000));
                 assert.equal(client.isAlive(), false);
 
                 client.close();
-                coroutine.sleep(10);
+                assert.ok(test_util.waitUntil(() => !client.isAlive(), 1000));
                 assert.equal(client.isAlive(), false);
             });
         });
@@ -697,14 +708,11 @@ function test_net(eng, use_uv) {
             var c1 = new net.Socket();
             c1.connect(_port, '127.0.0.1');
 
-            coroutine.sleep(10);
-
             const cnt = 5;
             for (var i = 0; i < cnt; i++) {
                 var data = c1.read(5000);
                 assert.equal(data.length, 5000);
                 assert.equal(data.toString(), str.substr(5000 * i, 5000));
-                coroutine.sleep(10);
             }
         });
 
@@ -746,15 +754,12 @@ function test_net(eng, use_uv) {
                     datas[n] = data;
                     evs[n].set();
                 });
-                coroutine.sleep(10);
             }
 
             for (var i = 0; i < cnt; i++)
                 start_job(i);
 
             ev0.set();
-
-            coroutine.sleep(10);
 
             for (var i = 0; i < cnt; i++) {
                 evs[i].wait();
@@ -856,6 +861,8 @@ function test_net(eng, use_uv) {
         });
 
         it("data event", () => {
+            var receivedAll = new coroutine.Event();
+
             function accept3(s) {
                 try {
                     while (true) {
@@ -863,16 +870,14 @@ function test_net(eng, use_uv) {
 
                         // Send HTTP response data
                         c.write('HTTP/1.1 200 OK\r\n');
-                        coroutine.sleep(50);
                         c.write('Content-Type: text/plain\r\n');
-                        coroutine.sleep(50);
                         c.write('Content-Length: 13\r\n');
-                        coroutine.sleep(50);
                         c.write('\r\n');
-                        coroutine.sleep(50);
                         c.write('Hello, World!');
 
-                        coroutine.sleep(100);
+                        // Wait until the client observed the last chunk before
+                        // closing, so close cannot race the pending write.
+                        receivedAll.wait();
                         c.close();
                     }
                 } catch (e) { }
@@ -897,6 +902,8 @@ function test_net(eng, use_uv) {
             // Register data event handler
             c1.on('data', (data) => {
                 receivedData.push(data.toString());
+                if (receivedData.join('').includes('Hello, World!'))
+                    receivedAll.set();
             });
 
             // Register close event handler  
@@ -922,13 +929,9 @@ function test_net(eng, use_uv) {
             var p = getPort();
             var svr = net.createServer((conn) => {
                 conn.write('HTTP/1.1 200 OK\r\n');
-                coroutine.sleep(50);
                 conn.write('Content-Type: text/plain\r\n');
-                coroutine.sleep(50);
                 conn.write('\r\n');
-                coroutine.sleep(50);
                 conn.write('Hello from connect!');
-                coroutine.sleep(100);
                 conn.close();
             });
             svr.listen(p);
@@ -969,13 +972,9 @@ function test_net(eng, use_uv) {
             var p = getPort();
             var svr = net.createServer((conn) => {
                 conn.write('HTTP/1.1 200 OK\r\n');
-                coroutine.sleep(50);
                 conn.write('Content-Type: text/plain\r\n');
-                coroutine.sleep(50);
                 conn.write('\r\n');
-                coroutine.sleep(50);
                 conn.write('Hello from cb connect!');
-                coroutine.sleep(100);
                 conn.close();
             });
             svr.listen(p);
@@ -1212,9 +1211,7 @@ function test_net(eng, use_uv) {
                 s2.listen();
 
                 coroutine.start(accept2, s2, 1);
-                coroutine.sleep(10);
                 coroutine.start(accept2, s2, 2);
-                coroutine.sleep(10);
 
                 assert.equal(t, 0);
 
@@ -1234,8 +1231,10 @@ function test_net(eng, use_uv) {
 
             it("recv", () => {
                 var t = 0;
+                var started = 0;
 
                 function recv2(s, d, n) {
+                    started++;
                     var d = s.recv();
                     if (d.toString() == d)
                         t = n;
@@ -1244,7 +1243,6 @@ function test_net(eng, use_uv) {
                 function accept2(s) {
                     var c = s.accept();
                     coroutine.start(recv2, c, "1234", 1);
-                    coroutine.sleep(10);
                     coroutine.start(recv2, c, "4567", 2);
                 }
 
@@ -1260,7 +1258,7 @@ function test_net(eng, use_uv) {
 
                 var c1 = new net.Socket();
                 c1.connect(_port, '127.0.0.1');
-                coroutine.sleep(100);
+                waitFor(() => started === 2, 'both re-entrant reads did not start');
 
                 c1.send('1234');
                 waitFor(() => t === 1, 'first re-entrant recv did not complete');
@@ -1570,14 +1568,14 @@ function test_net(eng, use_uv) {
                 });
 
                 // Wait for first read to timeout
-                coroutine.sleep(500);
+                waitFor(() => timeoutResult !== null, 'the first read did not time out');
                 assert.equal(timeoutResult, 20021);  // CALL_E_TIMEOUT (absolute value)
 
                 // Now send data - should be received by the second read
                 serverConn.send(new Buffer("hello"));
 
                 // Wait for second read to complete
-                coroutine.sleep(100);
+                waitFor(() => normalResult !== null, 'the second read did not receive data');
                 assert.ok(Buffer.isBuffer(normalResult));
                 assert.equal(normalResult.toString(), "hello");
 
@@ -1610,10 +1608,12 @@ function test_net(eng, use_uv) {
                 var read1Err = null;
                 var read2Err = null;
                 var read2Data = null;
+                var read1Started = false;
                 var read1Done = new coroutine.Event();
                 var read2Done = new coroutine.Event();
 
                 coroutine.start(() => {
+                    read1Started = true;
                     try {
                         c1.timeout = 120;
                         c1.recv();
@@ -1624,7 +1624,7 @@ function test_net(eng, use_uv) {
                     }
                 });
 
-                coroutine.sleep(5);
+                waitFor(() => read1Started, 'first read did not start');
 
                 coroutine.start(() => {
                     try {
@@ -1637,16 +1637,16 @@ function test_net(eng, use_uv) {
                     }
                 });
 
-                read1Done.wait();
-                assert.equal(read1Err, 20021);
-
-                // If queued timeout is lost, this read may stay pending and then succeed after send.
-                coroutine.sleep(80);
-                serverConn.send(new Buffer("late-data"));
-
-                read2Done.wait();
+                // The queued read must time out while the first read still
+                // holds the lock, not after the late data arrives.
+                assert.ok(test_util.waitUntil(() => read2Done.isSet(), 1000),
+                    'queued read timeout did not fire while waiting for the locker');
                 assert.equal(read2Err, 20021);
                 assert.equal(read2Data, null);
+
+                serverConn.send(new Buffer("late-data"));
+                read1Done.wait();
+                assert.equal(read1Err, 20021);
 
                 c1.close();
             });
@@ -1677,12 +1677,14 @@ function test_net(eng, use_uv) {
 
                 var write1Err = null;
                 var write2Err = null;
+                var write1Started = false;
                 var write1Done = new coroutine.Event();
                 var write2Done = new coroutine.Event();
                 var largeData = new Buffer(2 * 1024 * 1024);
 
                 // Fiber A: write large data repeatedly to fill send buffer
                 coroutine.start(() => {
+                    write1Started = true;
                     try {
                         c1.timeout = 500;
                         while (true)
@@ -1694,7 +1696,7 @@ function test_net(eng, use_uv) {
                     }
                 });
 
-                coroutine.sleep(5);
+                waitFor(() => write1Started, 'first write did not start');
 
                 // Fiber B: write with short timeout, should queue behind A
                 coroutine.start(() => {
@@ -1961,8 +1963,6 @@ function test_net(eng, use_uv) {
                         });
 
                         // Ensure the second write is queued behind the blocked write path.
-                        coroutine.sleep(5);
-
                         coroutine.start(() => {
                             try {
                                 c1.send(marker);
@@ -2049,8 +2049,6 @@ function test_net(eng, use_uv) {
                                 write1Done.set();
                             }
                         });
-
-                        coroutine.sleep(5);
 
                         coroutine.start(() => {
                             try {
@@ -2233,9 +2231,11 @@ function test_net(eng, use_uv) {
                 waitAccepted(() => serverConn, _port);
 
                 var readResult = null;
+                var readStarted = false;
 
                 // Start a read that will be aborted
                 coroutine.start(() => {
+                    readStarted = true;
                     try {
                         c1.recv();
                         readResult = "success";
@@ -2244,14 +2244,13 @@ function test_net(eng, use_uv) {
                     }
                 });
 
-                // Give the read time to start
-                coroutine.sleep(50);
+                waitFor(() => readStarted, 'read did not start');
 
                 // Abort pending operations
                 c1.abort();
 
                 // Wait for the read to complete
-                coroutine.sleep(50);
+                waitFor(() => readResult !== null, 'aborted read did not complete');
                 assert.equal(readResult, 20022);  // CALL_E_ABORT (absolute value)
 
                 // Socket should still be valid
@@ -2280,9 +2279,11 @@ function test_net(eng, use_uv) {
                 waitAccepted(() => serverConn, _port);
 
                 var readResult = null;
+                var readStarted = false;
 
                 // Start a read that will be aborted
                 coroutine.start(() => {
+                    readStarted = true;
                     try {
                         c1.recv();
                     } catch (e) {
@@ -2290,9 +2291,10 @@ function test_net(eng, use_uv) {
                     }
                 });
 
-                coroutine.sleep(50);
+                waitFor(() => readStarted, 'read did not start');
+
                 c1.abort();
-                coroutine.sleep(50);
+                waitFor(() => readResult !== null, 'aborted read did not complete');
                 assert.equal(readResult, 20022);  // CALL_E_ABORT
 
                 // Should be able to read again after abort
@@ -2329,10 +2331,12 @@ function test_net(eng, use_uv) {
                 waitAccepted(() => serverConn, _port);
 
                 var results = [];
+                var started = 0;
 
                 // Start multiple reads
                 for (var i = 0; i < 3; i++) {
                     coroutine.start(() => {
+                        started++;
                         try {
                             c1.recv();
                             results.push("success");
@@ -2342,12 +2346,12 @@ function test_net(eng, use_uv) {
                     });
                 }
 
-                coroutine.sleep(50);
+                waitFor(() => started === 3, 'concurrent reads did not start');
 
                 // Abort all pending reads
                 c1.abort();
 
-                coroutine.sleep(50);
+                waitFor(() => results.length === 3, 'aborted reads did not all complete');
 
                 // All reads should be aborted
                 assert.equal(results.length, 3);
@@ -2383,10 +2387,12 @@ function test_net(eng, use_uv) {
                 c1.timeout = 0;  // No timeout
 
                 var writeResult = null;
+                var writeStarted = false;
                 var largeData = new Buffer(16 * 1024 * 1024);  // 16MB to fill buffer
 
                 // Start a write that should block
                 coroutine.start(() => {
+                    writeStarted = true;
                     try {
                         // Keep writing until blocked
                         for (var i = 0; i < 10; i++) {
@@ -2398,14 +2404,13 @@ function test_net(eng, use_uv) {
                     }
                 });
 
-                // Give the write time to start and block
-                coroutine.sleep(100);
+                waitFor(() => writeStarted, 'write did not start');
 
                 // Abort pending operations
                 c1.abort();
 
                 // Wait for the write to complete
-                coroutine.sleep(100);
+                waitFor(() => writeResult !== null, 'aborted write did not complete');
 
                 // Either aborted (20022) or completed successfully
                 assert.ok(writeResult === 20022 || writeResult === "success",
@@ -2438,10 +2443,13 @@ function test_net(eng, use_uv) {
 
                 var readResult = null;
                 var writeResult = null;
+                var readStarted = false;
+                var writeStarted = false;
                 var largeData = new Buffer(16 * 1024 * 1024);  // 16MB
 
                 // Start a read that will block
                 coroutine.start(() => {
+                    readStarted = true;
                     try {
                         c1.recv();
                         readResult = "success";
@@ -2452,6 +2460,7 @@ function test_net(eng, use_uv) {
 
                 // Start a write that will block
                 coroutine.start(() => {
+                    writeStarted = true;
                     try {
                         for (var i = 0; i < 10; i++) {
                             c1.send(largeData);
@@ -2462,14 +2471,14 @@ function test_net(eng, use_uv) {
                     }
                 });
 
-                // Give operations time to start and block
-                coroutine.sleep(100);
+                waitFor(() => readStarted && writeStarted, 'read/write did not start');
 
                 // Abort both pending operations
                 c1.abort();
 
                 // Wait for operations to complete
-                coroutine.sleep(100);
+                waitFor(() => readResult !== null && writeResult !== null,
+                    'aborted read/write did not complete');
 
                 // Read should be aborted
                 assert.equal(readResult, 20022, "Read should be aborted");
@@ -2555,7 +2564,9 @@ function test_net(eng, use_uv) {
 
                 // Start a read operation in background
                 var readError = null;
+                var readStarted = false;
                 coroutine.start(() => {
+                    readStarted = true;
                     try {
                         c1.recv();
                     } catch (e) {
@@ -2563,11 +2574,12 @@ function test_net(eng, use_uv) {
                     }
                 });
 
+                waitFor(() => readStarted, 'read did not start');
+
                 // Abort by closing (this will trigger abort internally)
-                coroutine.sleep(50);
                 c1.close();
 
-                coroutine.sleep(100);
+                waitFor(() => readError !== null, 'closing did not abort the pending read');
                 assert.ok(readError);
 
                 // Socket should be closed now
@@ -2675,7 +2687,9 @@ function test_net(eng, use_uv) {
 
                 // Start operation 1
                 var error1 = null;
+                var started = false;
                 coroutine.start(() => {
+                    started = true;
                     try {
                         c1.recv();
                     } catch (e) {
@@ -2683,12 +2697,12 @@ function test_net(eng, use_uv) {
                     }
                 });
 
-                coroutine.sleep(50);
+                waitFor(() => started, 'read did not start');
 
                 // Close socket (triggers abort)
                 c1.close();
 
-                coroutine.sleep(100);
+                waitFor(() => error1 !== null, 'closing did not abort the pending read');
 
                 // Operation should have been aborted
                 assert.ok(error1);
@@ -2789,8 +2803,6 @@ function test_net(eng, use_uv) {
 
             ss = new net.TcpServer(getPort(), (c) => { });
             ss.start();
-
-            coroutine.sleep(50);
             ss.stop();
             ss = undefined;
 
@@ -3781,6 +3793,7 @@ function test_net(eng, use_uv) {
             });
 
             it("end() keeps the read direction open (half-open)", () => {
+                var releaseClose = new coroutine.Event();
                 var srv = new net.Socket(net_config.family);
                 srv.bind(0);
                 srv.listen();
@@ -3795,7 +3808,9 @@ function test_net(eng, use_uv) {
                         while (c.recv())
                             ;
                         c.send('late');
-                        coroutine.sleep(200);
+                        // Hold the peer open until the client verified that
+                        // end() left the read direction open.
+                        releaseClose.wait();
                     } catch (e) { }
                     try { c.close(); } catch (e) { }
                 });
@@ -3818,6 +3833,7 @@ function test_net(eng, use_uv) {
                 assert.ok(events.indexOf('finish') < events.indexOf('data:late'));
                 assert.equal(events.indexOf('close'), -1);
 
+                releaseClose.set();
                 assert.ok(test_util.waitUntil(() => events.indexOf('close') >= 0, 3000));
                 assert.ok(events.indexOf('end') < events.indexOf('close'));
             });
@@ -4101,8 +4117,6 @@ function test_net(eng, use_uv) {
                                 var c = s.accept();
                                 test_util.push(c);
                                 c.send('hi');
-                                coroutine.sleep(200);
-                                c.close();
                             }
                         } catch (e) { }
                     });
