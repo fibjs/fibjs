@@ -179,8 +179,8 @@ void ChildProcess::emit_close()
     }
 #endif
 
-    post("close", args, 2);
-    m_vholder.Release();
+    postEvent("close", args, 2);
+    finishEventScope();
 }
 
 result_t childProcessAbortError()
@@ -224,19 +224,49 @@ void ChildProcess::schedule_spawn_error(result_t hr, bool with_close, bool only_
 {
     mark_spawn_failed(hr);
 
-    post_error(hr, only_if_listened);
+    postError(hr, only_if_listened);
 
     if (with_close) {
         Variant args[2];
         args[0] = m_exitCode;
         args[1].setNull();
-        post("close", args, 2);
+        postEvent("close", args, 2);
     }
+
+    finishEventScope();
 }
 
 void ChildProcess::schedule_abort_error()
 {
-    post_error(childProcessAbortError(), m_abortOnlyIfListened);
+    postError(childProcessAbortError(), m_abortOnlyIfListened);
+}
+
+void ChildProcess::postEvent(exlib::string ev, Variant* args, int32_t argCount)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->post(std::move(ev), args, argCount);
+}
+
+void ChildProcess::postError(result_t hr, bool only_if_listened)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->post_error(std::move(hr), only_if_listened);
+}
+
+void ChildProcess::finishEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->finish();
+}
+
+void ChildProcess::cancelEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
 }
 
 void ChildProcess::schedule_send_result(result_t hr, bool has_callback, v8::Local<v8::Function> callback, v8::Local<v8::Value> error)
@@ -380,7 +410,7 @@ void ChildProcess::OnExit(uv_process_t* handle, int64_t exit_status, int term_si
     cp->isolate_keepalive_unref();
     cp->m_ev.set();
 
-    cp->post("exit", args, 2);
+    cp->postEvent("exit", args, 2);
     cp->m_exited = true;
     cp->try_emit_close();
 
@@ -857,8 +887,13 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
         }
     }
 
+    wrap();
+    obj_ptr<EventScope> scope = EventScope::start(this);
+    if (!scope)
+        return result_t::invalid_call();
+    m_scope = scope;
+
     isolate_ref();
-    m_vholder = new ValueHolder(wrap());
 
     hr = uv_call([&] {
         int32_t err;
@@ -934,6 +969,9 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
             new Ipc(isolate, wrap(), rawChannel, m_serialization != 0,
                 [owner](Stream_base* expected) {
                     return owner->clear_channel(expected);
+                },
+                [owner]() {
+                    owner->postEvent("disconnect");
                 });
         }
     }
@@ -1139,7 +1177,7 @@ void ChildProcess::release_channel()
 {
     obj_ptr<Stream_base> channel = take_channel();
     if (channel)
-        post("disconnect");
+        postEvent("disconnect");
 }
 
 result_t ChildProcess::get_connected(bool& retVal)
@@ -1155,7 +1193,7 @@ result_t ChildProcess::disconnect()
     if (!channel)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_IPC_DISCONNECTED").with_message("ChildProcess: IPC channel is already disconnected.");
 
-    post("disconnect");
+    postEvent("disconnect");
     channel->ac_close();
 
     return result_t();

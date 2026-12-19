@@ -111,12 +111,13 @@ private:
 
 } // namespace
 
-ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, Stream_base* stream, bool advanced, std::function<bool(Stream_base*)> releaseChannel)
+ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, Stream_base* stream, bool advanced, std::function<bool(Stream_base*)> releaseChannel, std::function<void()> onDisconnect)
     : m_isolate(_isolate)
     , m_o(_isolate->m_isolate, _o)
     , m_stream(stream)
     , m_advanced(advanced)
     , m_releaseChannel(std::move(releaseChannel))
+    , m_onDisconnect(std::move(onDisconnect))
 {
     class EventMessage {
     public:
@@ -231,10 +232,14 @@ void ChildProcess::Ipc::release_channel()
     bool released = m_releaseChannel && m_releaseChannel(m_stream.get());
 
     if (released) {
-        v8::Local<v8::Object> o = m_o.Get(m_isolate->m_isolate);
-        bool r;
+        if (m_onDisconnect) {
+            m_onDisconnect();
+        } else {
+            v8::Local<v8::Object> o = m_o.Get(m_isolate->m_isolate);
+            bool r;
 
-        emit_js_object(m_isolate, o, "disconnect", NULL, 0, r);
+            emit_js_object(m_isolate, o, "disconnect", NULL, 0, r);
+        }
     }
 }
 

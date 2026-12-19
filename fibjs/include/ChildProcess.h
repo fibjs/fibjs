@@ -10,6 +10,7 @@
 #include "ifs/ChildProcess.h"
 #include "AsyncUV.h"
 #include "UVStream.h"
+#include "EventScope.h"
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -94,7 +95,7 @@ public:
 
     class Ipc {
     public:
-        Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, Stream_base* stream, bool advanced = false, std::function<bool(Stream_base*)> releaseChannel = nullptr);
+        Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, Stream_base* stream, bool advanced = false, std::function<bool(Stream_base*)> releaseChannel = nullptr, std::function<void()> onDisconnect = nullptr);
 
         static result_t send(Stream_base* stream, v8::Local<v8::Value> msg, bool advanced = false);
         static result_t sync_delete(Ipc* pThis);
@@ -107,6 +108,7 @@ public:
         obj_ptr<Stream_base> m_stream;
         bool m_advanced;
         std::function<bool(Stream_base*)> m_releaseChannel;
+        std::function<void()> m_onDisconnect;
     };
 
 public:
@@ -139,6 +141,7 @@ public:
     ~ChildProcess()
     {
         release_abort();
+        cancelEventScope();
     }
 
     FIBER_FREE();
@@ -218,6 +221,10 @@ private:
     void publish_abort_state(std::shared_ptr<AbortState> state);
     void schedule_send_result(result_t hr, bool has_callback, v8::Local<v8::Function> callback, v8::Local<v8::Value> error = v8::Local<v8::Value>());
     void schedule_on_js(std::function<void(Isolate*)> fn);
+    void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
+    void postError(result_t hr, bool only_if_listened = false);
+    void finishEventScope();
+    void cancelEventScope();
     obj_ptr<Stream_base> take_channel();
     bool clear_channel(Stream_base* expected);
     obj_ptr<UVStream> stdio_stream(size_t idx);
@@ -236,7 +243,7 @@ public:
 
 public:
     exlib::Event m_ev;
-    obj_ptr<ValueHolder> m_vholder;
+    shared_ptr<EventScope> m_scope;
 
     // stdio slots: 0=stdin, 1=stdout, 2=stderr, 3+ extra descriptors; the
     // vector grows to the configured descriptor count. Elements are shared_ptr
