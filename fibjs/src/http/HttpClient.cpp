@@ -166,8 +166,11 @@ static inline bool http_conn_looks_alive(Stream_base* conn)
     Socket_base* sock = Socket_base::getInstance(conn);
     if (!sock) {
         TLSSocket* tls = (TLSSocket*)TLSSocket_base::getInstance(conn);
-        if (tls && tls->m_stream)
-            sock = Socket_base::getInstance(tls->m_stream);
+        if (tls) {
+            obj_ptr<Stream_base> inner = tls->stream_snapshot();
+            if (inner)
+                sock = Socket_base::getInstance(inner.get());
+        }
     }
 
     if (!sock)

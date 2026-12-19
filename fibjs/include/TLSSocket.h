@@ -74,10 +74,25 @@ public:
         return static_cast<TLSSocket*>(BIO_get_data(bio));
     }
 
+    // Publish/read the transport handle safely across the handshake thread and
+    // JS getters/abort paths.
+    obj_ptr<Stream_base> stream_snapshot() const;
+    void set_stream(Stream_base* stream);
+
+    // BIO buffer helpers. All access is performed while the caller holds
+    // m_write_lock; retired buffers are released by the lock owner outside the
+    // lock via take_retired_locked().
+    void publish_input_locked(obj_ptr<Buffer_base>& input);
+    void retire_in_locked();
+    void retire_out_locked();
+    void retire_locked(const obj_ptr<Buffer_base>& buf);
+    obj_ptr<Buffer_base> take_out_locked();
+    void take_retired_locked(std::vector<obj_ptr<Buffer_base>>& out);
+
 private:
     result_t is_ready()
     {
-        if (!m_stream)
+        if (!stream_snapshot())
             return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_SOCKET_NOT_CONNECTED").with_message("socket not connected.");
 
         if (m_closed)
@@ -88,7 +103,7 @@ private:
 
     result_t is_not_connected()
     {
-        if (m_stream)
+        if (stream_snapshot())
             return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_SOCKET_ALREADY_CONNECTED").with_message("socket already connected.");
 
         return result_t();
@@ -104,9 +119,15 @@ public:
     obj_ptr<Buffer_base> m_out;
     obj_ptr<Buffer_base> m_in;
     int32_t m_inpos = 0;
-    long m_eof = 0;
-    int32_t m_timeout = 0;
+    exlib::atomic m_eof = 0;
+    exlib::atomic m_timeout = 0;
     exlib::atomic m_closed;
+
+    // Retired BIO buffers, protected by m_write_lock.
+    std::vector<obj_ptr<Buffer_base>> m_retired;
+
+private:
+    mutable exlib::spinlock m_stream_lock;
 
 public:
     exlib::Locker m_read_lock;

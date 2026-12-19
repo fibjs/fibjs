@@ -1396,8 +1396,10 @@ static void abort_socket_impl(Stream_base* socket)
         sock->abort();
     } else {
         TLSSocket* tls = (TLSSocket*)TLSSocket_base::getInstance(socket);
-        if (tls && tls->m_stream) {
-            sock = Socket_base::getInstance(tls->m_stream);
+        if (tls) {
+            obj_ptr<Stream_base> inner = tls->stream_snapshot();
+            if (inner)
+                sock = Socket_base::getInstance(inner.get());
             if (sock)
                 sock->abort();
         }
@@ -1440,10 +1442,13 @@ void HttpRequest::_apply_timeout()
     // a TLS stream carries no timer of its own: the timeout belongs to the TCP
     // socket underneath it
     TLSSocket* tls = (TLSSocket*)TLSSocket_base::getInstance(socket.get());
-    if (tls && tls->m_stream) {
-        Socket_base* inner = Socket_base::getInstance(tls->m_stream);
-        if (inner)
-            inner->set_timeout(timeout);
+    if (tls) {
+        obj_ptr<Stream_base> inner_stream = tls->stream_snapshot();
+        if (inner_stream) {
+            Socket_base* inner = Socket_base::getInstance(inner_stream.get());
+            if (inner)
+                inner->set_timeout(timeout);
+        }
     }
 }
 

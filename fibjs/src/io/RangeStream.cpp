@@ -432,8 +432,11 @@ static void cancel_pending_read(Stream_base* stm)
     }
 
     TLSSocket* tls = dynamic_cast<TLSSocket*>(stm);
-    if (tls)
-        cancel_pending_read(tls->m_stream);
+    if (tls) {
+        obj_ptr<Stream_base> inner = tls->stream_snapshot();
+        if (inner)
+            cancel_pending_read(inner.get());
+    }
 }
 
 void RangeStream::cancelPendingRead()

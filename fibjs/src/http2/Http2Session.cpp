@@ -98,10 +98,13 @@ static void abort_transport_raw(Stream_base* conn)
     }
 
     TLSSocket* tls = (TLSSocket*)TLSSocket_base::getInstance(conn);
-    if (tls && tls->m_stream) {
-        sock = Socket_base::getInstance(tls->m_stream);
-        if (sock)
-            sock->abort();
+    if (tls) {
+        obj_ptr<Stream_base> inner = tls->stream_snapshot();
+        if (inner) {
+            sock = Socket_base::getInstance(inner.get());
+            if (sock)
+                sock->abort();
+        }
     }
 }
 
@@ -114,8 +117,11 @@ static obj_ptr<Stream_base> raw_transport_stream(Stream_base* conn)
         return conn;
 
     TLSSocket* tls = (TLSSocket*)TLSSocket_base::getInstance(conn);
-    if (tls && tls->m_stream)
-        return tls->m_stream;
+    if (tls) {
+        obj_ptr<Stream_base> inner = tls->stream_snapshot();
+        if (inner)
+            return inner;
+    }
 
     return conn;
 }

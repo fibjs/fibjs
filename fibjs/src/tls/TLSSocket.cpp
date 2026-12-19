@@ -32,7 +32,7 @@ static const BIO_METHOD* s_method = []() {
         case BIO_CTRL_FLUSH:
             return (long)1;
         case BIO_CTRL_EOF:
-            return TLSSocket::FromBIO(bio)->m_eof;
+            return (long)TLSSocket::FromBIO(bio)->m_eof.value();
         case BIO_CTRL_PUSH:
         case BIO_CTRL_POP:
             return (long)0;
@@ -99,6 +99,90 @@ result_t TLSSocket::init(SecureContext_base* context)
     m_tls = SSL_new(m_ctx.As<SecureContext>()->ctx());
 
     return result_t();
+}
+
+obj_ptr<Stream_base> TLSSocket::stream_snapshot() const
+{
+    std::lock_guard<exlib::spinlock> lock(m_stream_lock);
+    return m_stream;
+}
+
+void TLSSocket::set_stream(Stream_base* stream)
+{
+    obj_ptr<Stream_base> old;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stream_lock);
+        old = m_stream;
+        m_stream = stream;
+    }
+}
+
+void TLSSocket::retire_in_locked()
+{
+    if (m_in) {
+        m_retired.push_back(m_in);
+        m_in.Release();
+    }
+}
+
+void TLSSocket::retire_out_locked()
+{
+    if (m_out) {
+        m_retired.push_back(m_out);
+        m_out.Release();
+    }
+}
+
+void TLSSocket::retire_locked(const obj_ptr<Buffer_base>& buf)
+{
+    if (buf)
+        m_retired.push_back(buf);
+}
+
+obj_ptr<Buffer_base> TLSSocket::take_out_locked()
+{
+    obj_ptr<Buffer_base> out = m_out;
+    m_out.Release();
+    return out;
+}
+
+void TLSSocket::take_retired_locked(std::vector<obj_ptr<Buffer_base>>& out)
+{
+    for (size_t i = 0; i < m_retired.size(); i++)
+        out.push_back(m_retired[i]);
+    m_retired.clear();
+}
+
+void TLSSocket::publish_input_locked(obj_ptr<Buffer_base>& input)
+{
+    if (!input)
+        return;
+
+    Buffer* b = Buffer::Cast(input);
+    int32_t new_len = b->length();
+    if (new_len > 0) {
+        if (m_in) {
+            Buffer* old = Buffer::Cast(m_in);
+            int32_t old_len = old->length();
+            if (m_inpos < old_len) {
+                int32_t remain = old_len - m_inpos;
+                obj_ptr<Buffer> merged = new Buffer(nullptr, remain + new_len);
+                memcpy(merged->data(), old->data() + m_inpos, remain);
+                memcpy(merged->data() + remain, b->data(), new_len);
+                retire_in_locked();
+                m_in = merged;
+            } else {
+                retire_in_locked();
+                m_in = input;
+            }
+        } else
+            m_in = input;
+        m_inpos = 0;
+    }
+
+    // Keep the transport buffer alive until the lock owner releases it
+    // outside m_write_lock.
+    retire_locked(input);
 }
 
 // Node.js exposes the X509_V_ERR_* enumeration name (without the prefix) as
@@ -205,15 +289,16 @@ public:
         m_sock->m_read_lock.lock(this);
         m_sock->m_write_lock.lock(this);
 
-        m_sock->m_stream = socket;
+        m_sock->set_stream(socket);
 
         // A timeout set before the handshake (socket.timeout = n) is kept by
         // TLSSocket and copied to the transport as soon as it is attached.
-        if (m_sock->m_timeout != 0) {
+        int32_t timeout = (int32_t)m_sock->m_timeout;
+        if (timeout != 0) {
             obj_ptr<Socket_base> transport = Socket_base::getInstance(socket);
             if (transport) {
                 obj_ptr<Socket_base> tmp;
-                transport->setTimeout(m_sock->m_timeout, tmp);
+                transport->setTimeout(timeout, tmp);
             }
         }
 
@@ -246,10 +331,25 @@ public:
 
     ~AsyncHandshake()
     {
+        std::vector<obj_ptr<Buffer_base>> retired;
         if (m_locked) {
+            for (size_t i = 0; i < m_retired.size(); i++)
+                retired.push_back(m_retired[i]);
+            m_retired.clear();
+            if (m_out) {
+                retired.push_back(m_out);
+                m_out.Release();
+            }
+            m_sock->take_retired_locked(retired);
             m_sock->m_write_lock.unlock(this);
             m_sock->m_read_lock.unlock(this);
+            m_locked = false;
         }
+        m_retired.clear();
+        if (m_out)
+            m_out.Release();
+        if (m_input)
+            m_input.Release();
         if (m_isolate)
             m_isolate->Unref();
     }
@@ -257,19 +357,31 @@ public:
 public:
     ON_STATE(AsyncHandshake, handshake)
     {
+        m_sock->retire_out_locked();
         ERR_clear_error();
         m_state = SSL_get_error(m_sock->m_tls, SSL_do_handshake(m_sock->m_tls));
         if (m_state == SSL_ERROR_SSL)
             return tls_handshake_error(m_sock->m_tls, m_server_name);
-        if (m_sock->m_out)
-            return m_sock->m_stream->writeBuffer(m_sock->m_out, next(read));
+
+        obj_ptr<Buffer_base> out = m_sock->take_out_locked();
+        if (out) {
+            if (m_out)
+                m_sock->retire_locked(m_out);
+            m_out = out;
+            obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+            if (stream)
+                return stream->writeBuffer(m_out, next(read));
+        }
 
         return next(read);
     }
 
     ON_STATE(AsyncHandshake, read)
     {
-        m_sock->m_out.Release();
+        if (m_out) {
+            m_sock->retire_locked(m_out);
+            m_out.Release();
+        }
 
         switch (m_state) {
         case SSL_ERROR_NONE:
@@ -280,12 +392,20 @@ public:
             // Release locks before completing, since m_ac->post() runs
             // synchronously before ~AsyncHandshake, and the next state
             // may need to acquire these locks.
+            m_sock->take_retired_locked(m_retired);
             m_sock->m_write_lock.unlock(this);
             m_sock->m_read_lock.unlock(this);
             m_locked = false;
+            m_retired.clear();
+            if (m_input)
+                m_input.Release();
             return next();
-        case SSL_ERROR_WANT_READ:
-            return m_sock->m_stream->readBuffer(-1, m_sock->m_in, next(read_ok));
+        case SSL_ERROR_WANT_READ: {
+            obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+            if (stream)
+                return stream->readBuffer(-1, m_input, next(read_ok));
+            break;
+        }
         case SSL_ERROR_WANT_WRITE:
             return next(handshake);
         case SSL_ERROR_SSL:
@@ -326,6 +446,8 @@ public:
 
     ON_STATE(AsyncHandshake, read_ok)
     {
+        m_sock->publish_input_locked(m_input);
+        m_input.Release();
         if (m_sock->m_in) {
             m_sock->m_inpos = 0;
             return next(handshake);
@@ -345,6 +467,9 @@ public:
     int32_t m_state;
     bool m_locked = true;
     exlib::string m_server_name; // client SNI / verification host, for diagnostics
+    obj_ptr<Buffer_base> m_input;
+    obj_ptr<Buffer_base> m_out;
+    std::vector<obj_ptr<Buffer_base>> m_retired;
 };
 
 result_t TLSSocket::connect(Stream_base* socket, exlib::string server_name, AsyncHandle ac)
@@ -407,7 +532,7 @@ result_t TLSSocket::accept(Stream_base* socket, AsyncHandle ac)
 
 result_t TLSSocket::get_stream(obj_ptr<Stream_base>& retVal)
 {
-    retVal = m_stream;
+    retVal = stream_snapshot();
     return result_t();
 }
 
@@ -484,7 +609,8 @@ result_t TLSSocket::get_secureContext(obj_ptr<SecureContext_base>& retVal)
 
 result_t TLSSocket::get_remoteAddress(exlib::string& retVal)
 {
-    obj_ptr<Socket_base> sock = Socket_base::getInstance(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> sock = Socket_base::getInstance(stream.get());
     if (!sock)
         return result_t::invalid_call();
 
@@ -493,7 +619,8 @@ result_t TLSSocket::get_remoteAddress(exlib::string& retVal)
 
 result_t TLSSocket::get_remotePort(int32_t& retVal)
 {
-    obj_ptr<Socket_base> sock = Socket_base::getInstance(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> sock = Socket_base::getInstance(stream.get());
     if (!sock)
         return result_t::invalid_call();
 
@@ -502,7 +629,8 @@ result_t TLSSocket::get_remotePort(int32_t& retVal)
 
 result_t TLSSocket::get_localAddress(exlib::string& retVal)
 {
-    obj_ptr<Socket_base> sock = Socket_base::getInstance(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> sock = Socket_base::getInstance(stream.get());
     if (!sock)
         return result_t::invalid_call();
 
@@ -511,7 +639,8 @@ result_t TLSSocket::get_localAddress(exlib::string& retVal)
 
 result_t TLSSocket::get_localPort(int32_t& retVal)
 {
-    obj_ptr<Socket_base> sock = Socket_base::getInstance(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> sock = Socket_base::getInstance(stream.get());
     if (!sock)
         return result_t::invalid_call();
 
@@ -533,7 +662,8 @@ result_t TLSSocket::get_alpnProtocol(exlib::string& retVal)
 
 result_t TLSSocket::get_fd(int32_t& retVal)
 {
-    obj_ptr<Socket_base> sock = Socket_base::getInstance(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> sock = Socket_base::getInstance(stream.get());
     if (!sock)
         return result_t::invalid_call();
 
@@ -556,6 +686,16 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
 
         ~AsyncRead()
         {
+            if (m_write_locked) {
+                std::vector<obj_ptr<Buffer_base>> retired;
+                if (m_out) {
+                    m_sock->retire_locked(m_out);
+                    m_out.Release();
+                }
+                m_sock->take_retired_locked(retired);
+                m_sock->m_write_lock.unlock(this);
+                m_write_locked = false;
+            }
             m_sock->m_read_lock.unlock(this);
         }
 
@@ -568,42 +708,76 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
         ON_STATE(AsyncRead, read)
         {
             if (n.is_return_null())
-                m_sock->m_eof = 1;
+                return lock(m_sock->m_write_lock, next(set_eof));
 
-            if (!m_sock->m_eof) {
-                m_sock->m_write_lock.lock();
+            if (m_sock->m_eof.value())
+                return next(finish_data);
 
-                ERR_clear_error();
-                m_sock->m_out.Release();
-                int32_t size = SSL_read(m_sock->m_tls, m_data->data() + m_pos, m_data->length() - m_pos);
-                int32_t ssl_err = size <= 0 ? SSL_get_error(m_sock->m_tls, size) : SSL_ERROR_NONE;
+            return lock(m_sock->m_write_lock, next(read_locked));
+        }
 
-                if (size < 0 && m_sock->m_in && ssl_err == SSL_ERROR_SSL) {
-                    m_sock->m_write_lock.unlock();
-                    return openssl_error();
-                }
+        ON_STATE(AsyncRead, set_eof)
+        {
+            m_write_locked = true;
+            m_sock->m_eof = 1;
+            unlock_write();
+            return next(finish_data);
+        }
 
-                if (size > 0)
-                    m_pos += size;
-                if (m_sock->m_out)
-                    m_out = m_sock->m_out;
+        ON_STATE(AsyncRead, read_locked)
+        {
+            m_write_locked = true;
+            m_sock->retire_out_locked();
+            m_sock->publish_input_locked(m_input);
+            if (m_input)
+                m_input.Release();
 
-                m_sock->m_write_lock.unlock();
+            ERR_clear_error();
+            int32_t size = SSL_read(m_sock->m_tls, m_data->data() + m_pos, m_data->length() - m_pos);
+            int32_t ssl_err = size <= 0 ? SSL_get_error(m_sock->m_tls, size) : SSL_ERROR_NONE;
 
-                if ((size <= 0 && ssl_err != SSL_ERROR_ZERO_RETURN)
-                    || (m_bytes > 0 && size > 0 && m_pos < m_bytes)) {
-                    if (m_sock->m_in)
-                        return next(read);
-
-                    if (m_out)
-                        return m_sock->m_stream->writeBuffer(m_out, next(readBuffer));
-
-                    return next(readBuffer);
-                }
+            if (size < 0 && m_sock->m_in && ssl_err == SSL_ERROR_SSL) {
+                m_sock->retire_out_locked();
+                unlock_write();
+                return openssl_error();
             }
 
-            if (m_pos == 0)
+            if (size > 0)
+                m_pos += size;
+
+            obj_ptr<Buffer_base> out = m_sock->take_out_locked();
+            if (out) {
+                if (m_out)
+                    m_sock->retire_locked(m_out);
+                m_out = out;
+            }
+
+            bool need_more = (size <= 0 && ssl_err != SSL_ERROR_ZERO_RETURN)
+                || (m_bytes > 0 && size > 0 && m_pos < m_bytes);
+
+            obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+
+            if (need_more) {
+                if (m_out) {
+                    if (stream)
+                        return stream->writeBuffer(m_out, next(flush_more));
+                    unlock_write();
+                    return result_t::make(CALL_E_CLOSED);
+                }
+                if (m_sock->m_in)
+                    return next(read_locked);
+                unlock_write();
+                if (stream)
+                    return stream->readBuffer(-1, m_input, next(read));
+                return result_t::make(CALL_E_CLOSED);
+            }
+
+            if (m_pos == 0) {
+                if (m_out && stream)
+                    return stream->writeBuffer(m_out, next(finish_null));
+                unlock_write();
                 return next(result_t::return_null());
+            }
 
             m_data->resize(m_pos);
             m_retVal = m_data;
@@ -611,16 +785,69 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
             if (g_ssldump)
                 outLog(console_base::C_NOTICE, clean_string((const char*)m_data->data(), m_data->length()));
 
-            if (m_out)
-                return m_sock->m_stream->writeBuffer(m_out, next());
-            else
-                return next();
+            if (m_out) {
+                if (stream)
+                    return stream->writeBuffer(m_out, next(finish_flush));
+                unlock_write();
+                return result_t::make(CALL_E_CLOSED);
+            }
+
+            unlock_write();
+            return next();
         }
 
-        ON_STATE(AsyncRead, readBuffer)
+        ON_STATE(AsyncRead, flush_more)
         {
-            m_out.Release();
-            return m_sock->m_stream->readBuffer(-1, m_sock->m_in, next(read));
+            if (m_out) {
+                m_sock->retire_locked(m_out);
+                m_out.Release();
+            }
+            if (m_sock->m_in)
+                return next(read_locked);
+
+            obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+            unlock_write();
+            if (stream)
+                return stream->readBuffer(-1, m_input, next(read));
+            return result_t::make(CALL_E_CLOSED);
+        }
+
+        ON_STATE(AsyncRead, finish_null)
+        {
+            unlock_write();
+            return next(result_t::return_null());
+        }
+
+        ON_STATE(AsyncRead, finish_flush)
+        {
+            unlock_write();
+            return next();
+        }
+
+        ON_STATE(AsyncRead, finish_data)
+        {
+            if (m_pos == 0)
+                return next(result_t::return_null());
+
+            m_data->resize(m_pos);
+            m_retVal = m_data;
+            if (g_ssldump)
+                outLog(console_base::C_NOTICE, clean_string((const char*)m_data->data(), m_data->length()));
+            return next();
+        }
+
+        void unlock_write()
+        {
+            if (!m_write_locked)
+                return;
+            std::vector<obj_ptr<Buffer_base>> retired;
+            if (m_out) {
+                m_sock->retire_locked(m_out);
+                m_out.Release();
+            }
+            m_sock->take_retired_locked(retired);
+            m_sock->m_write_lock.unlock(this);
+            m_write_locked = false;
         }
 
         result_t lock(exlib::Locker& l, AsyncEvent* pThis)
@@ -633,8 +860,10 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
         int32_t m_bytes;
         obj_ptr<Buffer_base>& m_retVal;
         obj_ptr<Buffer> m_data;
+        obj_ptr<Buffer_base> m_input;
         obj_ptr<Buffer_base> m_out;
         int32_t m_pos = 0;
+        bool m_write_locked = false;
     };
 
     result_t hr = is_ready();
@@ -656,10 +885,41 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
             , m_sock(sock)
             , m_data(data)
         {
-            init(write);
+            init(try_lock);
+        }
+
+        ~AsyncWrite()
+        {
+            std::vector<obj_ptr<Buffer_base>> retired;
+            if (m_locked) {
+                for (size_t i = 0; i < m_retired.size(); i++)
+                    retired.push_back(m_retired[i]);
+                m_retired.clear();
+                if (m_out) {
+                    retired.push_back(m_out);
+                    m_out.Release();
+                }
+                m_sock->take_retired_locked(retired);
+                m_sock->m_write_lock.unlock(this);
+                m_locked = false;
+            }
+            m_retired.clear();
+            if (m_out)
+                m_out.Release();
         }
 
     public:
+        ON_STATE(AsyncWrite, try_lock)
+        {
+            return lock(m_sock->m_write_lock, next(locked));
+        }
+
+        ON_STATE(AsyncWrite, locked)
+        {
+            m_locked = true;
+            return next(write);
+        }
+
         ON_STATE(AsyncWrite, write)
         {
             int32_t len = m_data.As<Buffer>()->length();
@@ -672,23 +932,27 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
                 return next();
             }
 
-            m_sock->m_write_lock.lock();
-
-            m_sock->m_out.Release();
+            if (m_out) {
+                m_sock->retire_locked(m_out);
+                m_out.Release();
+            }
+            m_sock->retire_out_locked();
             ERR_clear_error();
             m_state = SSL_get_error(m_sock->m_tls,
                 SSL_write(m_sock->m_tls, m_data.As<Buffer>()->data(), len));
             if (m_state == SSL_ERROR_SSL) {
-                m_sock->m_write_lock.unlock();
+                m_sock->take_retired_locked(m_retired);
                 return openssl_error();
             }
 
-            if (m_sock->m_out) {
-                m_out = m_sock->m_out;
-                m_sock->m_write_lock.unlock();
-                return m_sock->m_stream->writeBuffer(m_out, next(write));
-            } else
-                m_sock->m_write_lock.unlock();
+            obj_ptr<Buffer_base> out = m_sock->take_out_locked();
+            if (out) {
+                m_out = out;
+                obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+                if (stream)
+                    return stream->writeBuffer(m_out, next(write));
+                return result_t::make(CALL_E_CLOSED);
+            }
 
             if (m_state == SSL_ERROR_NONE)
                 return next(write);
@@ -705,7 +969,9 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
         obj_ptr<TLSSocket> m_sock;
         obj_ptr<Buffer_base> m_data;
         obj_ptr<Buffer_base> m_out;
+        std::vector<obj_ptr<Buffer_base>> m_retired;
         int32_t m_state = SSL_ERROR_WANT_WRITE;
+        bool m_locked = false;
     };
 
     result_t hr = is_ready();
@@ -736,7 +1002,7 @@ static obj_ptr<Socket_base> transport_socket(obj_ptr<Stream_base>& stream)
 
 result_t TLSSocket::get_timeout(int32_t& retVal)
 {
-    retVal = m_timeout;
+    retVal = (int32_t)m_timeout;
     return result_t();
 }
 
@@ -744,7 +1010,8 @@ result_t TLSSocket::set_timeout(int32_t newVal)
 {
     m_timeout = newVal;
 
-    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> transport = transport_socket(stream);
     if (transport) {
         obj_ptr<Socket_base> tmp;
         transport->setTimeout(newVal, tmp);
@@ -758,7 +1025,8 @@ result_t TLSSocket::setTimeout(int32_t timeout, obj_ptr<TLSSocket_base>& retVal)
     retVal = this;
     m_timeout = timeout;
 
-    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> transport = transport_socket(stream);
     if (transport) {
         obj_ptr<Socket_base> tmp;
         transport->setTimeout(timeout, tmp);
@@ -772,7 +1040,8 @@ result_t TLSSocket::setTimeout(int32_t timeout, v8::Local<v8::Function> callback
     retVal = this;
     m_timeout = timeout;
 
-    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> transport = transport_socket(stream);
     if (transport) {
         obj_ptr<Socket_base> tmp;
         transport->setTimeout(timeout, tmp);
@@ -790,7 +1059,8 @@ result_t TLSSocket::setKeepAlive(bool enable, int32_t initialDelay, obj_ptr<TLSS
 {
     retVal = this;
 
-    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> transport = transport_socket(stream);
     if (transport) {
         // A unix socket has no keep-alive; like Node, the call is accepted and
         // has no effect instead of failing the chain.
@@ -805,7 +1075,8 @@ result_t TLSSocket::setNoDelay(bool noDelay, obj_ptr<TLSSocket_base>& retVal)
 {
     retVal = this;
 
-    obj_ptr<Socket_base> transport = transport_socket(m_stream);
+    obj_ptr<Stream_base> stream = stream_snapshot();
+    obj_ptr<Socket_base> transport = transport_socket(stream);
     if (transport) {
         obj_ptr<Socket_base> tmp;
         transport->setNoDelay(noDelay, tmp);
@@ -818,7 +1089,7 @@ result_t TLSSocket::shutdownWrite(AsyncHandle ac)
 {
     // A closed or unconnected session has nothing left to half-close:
     // end() completes instead of reporting the state error.
-    if (m_closed.value() != 0 || !m_stream)
+    if (m_closed.value() != 0 || !stream_snapshot())
         return result_t();
 
     class AsyncShutdown : public AsyncState {
@@ -832,6 +1103,15 @@ result_t TLSSocket::shutdownWrite(AsyncHandle ac)
 
         ~AsyncShutdown()
         {
+            std::vector<obj_ptr<Buffer_base>> retired;
+            for (size_t i = 0; i < m_retired.size(); i++)
+                retired.push_back(m_retired[i]);
+            m_retired.clear();
+            if (m_out) {
+                retired.push_back(m_out);
+                m_out.Release();
+            }
+            m_sock->take_retired_locked(retired);
             m_sock->m_write_lock.unlock(this);
         }
 
@@ -843,14 +1123,23 @@ result_t TLSSocket::shutdownWrite(AsyncHandle ac)
 
         ON_STATE(AsyncShutdown, write)
         {
-            m_sock->m_out.Release();
+            if (m_out) {
+                m_sock->retire_locked(m_out);
+                m_out.Release();
+            }
+            m_sock->retire_out_locked();
             if (m_state != SSL_ERROR_WANT_WRITE)
                 return next(shutdown_transport);
 
             ERR_clear_error();
             m_state = SSL_get_error(m_sock->m_tls, SSL_shutdown(m_sock->m_tls));
-            if (m_sock->m_out)
-                return m_sock->m_stream->writeBuffer(m_sock->m_out, next(write));
+            obj_ptr<Buffer_base> out = m_sock->take_out_locked();
+            if (out) {
+                m_out = out;
+                obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+                if (stream)
+                    return stream->writeBuffer(m_out, next(write));
+            }
 
             return next(shutdown_transport);
         }
@@ -860,7 +1149,8 @@ result_t TLSSocket::shutdownWrite(AsyncHandle ac)
             // The TLS write side is closed (close_notify flushed); half-close
             // the transport too, so the peer sees the FIN and can finish its
             // own direction while this side keeps reading.
-            AsyncStreamBase* base = dynamic_cast<AsyncStreamBase*>(m_sock->m_stream.get());
+            obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+            AsyncStreamBase* base = dynamic_cast<AsyncStreamBase*>(stream.get());
             if (base)
                 return base->shutdownWrite(next());
 
@@ -874,6 +1164,8 @@ result_t TLSSocket::shutdownWrite(AsyncHandle ac)
 
     public:
         obj_ptr<TLSSocket> m_sock;
+        obj_ptr<Buffer_base> m_out;
+        std::vector<obj_ptr<Buffer_base>> m_retired;
         int32_t m_state = SSL_ERROR_WANT_WRITE;
     };
 
@@ -895,6 +1187,15 @@ result_t TLSSocket::close(AsyncHandle ac)
 
         ~AsyncClose()
         {
+            std::vector<obj_ptr<Buffer_base>> retired;
+            for (size_t i = 0; i < m_retired.size(); i++)
+                retired.push_back(m_retired[i]);
+            m_retired.clear();
+            if (m_out) {
+                retired.push_back(m_out);
+                m_out.Release();
+            }
+            m_sock->take_retired_locked(retired);
             m_sock->m_write_lock.unlock(this);
         }
 
@@ -906,14 +1207,23 @@ result_t TLSSocket::close(AsyncHandle ac)
 
         ON_STATE(AsyncClose, write)
         {
-            m_sock->m_out.Release();
+            if (m_out) {
+                m_sock->retire_locked(m_out);
+                m_out.Release();
+            }
+            m_sock->retire_out_locked();
             if (m_state != SSL_ERROR_WANT_WRITE)
                 return next(close_transport);
 
             ERR_clear_error();
             m_state = SSL_get_error(m_sock->m_tls, SSL_shutdown(m_sock->m_tls));
-            if (m_sock->m_out)
-                return m_sock->m_stream->writeBuffer(m_sock->m_out, next(write));
+            obj_ptr<Buffer_base> out = m_sock->take_out_locked();
+            if (out) {
+                m_out = out;
+                obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+                if (stream)
+                    return stream->writeBuffer(m_out, next(write));
+            }
 
             return next(close_transport);
         }
@@ -924,8 +1234,9 @@ result_t TLSSocket::close(AsyncHandle ac)
             // keeps its descriptor until it is closed too, which left every
             // closed TLS client socket in CLOSE_WAIT for the life of the
             // process.
-            if (m_sock->m_stream)
-                return m_sock->m_stream->close(next());
+            obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
+            if (stream)
+                return stream->close(next());
 
             return next();
         }
@@ -937,6 +1248,8 @@ result_t TLSSocket::close(AsyncHandle ac)
 
     public:
         obj_ptr<TLSSocket> m_sock;
+        obj_ptr<Buffer_base> m_out;
+        std::vector<obj_ptr<Buffer_base>> m_retired;
         int32_t m_state = SSL_ERROR_WANT_WRITE;
     };
 
@@ -948,7 +1261,7 @@ result_t TLSSocket::close(AsyncHandle ac)
     if (m_closed.value() != 0)
         return result_t();
 
-    if (!m_stream)
+    if (!stream_snapshot())
         return result_t();
 
     // A synchronous call only declares the intent; the async phase (same
@@ -992,7 +1305,7 @@ int TLSSocket::Read(char* out, int len)
 
     m_inpos += len;
     if (m_inpos >= n) {
-        m_in = obj_ptr<Buffer_base>();
+        retire_in_locked();
         m_inpos = 0;
     }
 
