@@ -85,6 +85,7 @@ result_t HttpCookie::parseRaw(exlib::string header)
 
 result_t HttpCookie::parse_ex(exlib::string header, bool bDecode)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     _parser p(header);
     exlib::string key, value;
     exlib::string tmp;
@@ -133,6 +134,8 @@ result_t HttpCookie::fill(HttpCookieOptions* opts, bool bBase)
     if (opts == nullptr)
         return result_t();
 
+    std::lock_guard<exlib::spinlock> lock(m_lock);
+
     if (bBase) {
         if (opts->name)
             m_name = *opts->name;
@@ -162,6 +165,7 @@ result_t HttpCookie::match(exlib::string url, bool& retVal)
     if (hr.failed())
         return hr;
 
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     retVal = false;
 
     if (!m_domain.empty()) {
@@ -225,84 +229,98 @@ result_t HttpCookie::match(exlib::string url, bool& retVal)
 
 result_t HttpCookie::get_name(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     retVal = m_name;
     return result_t();
 }
 
 result_t HttpCookie::set_name(exlib::string newVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_name = newVal;
     return result_t();
 }
 
 result_t HttpCookie::get_value(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     retVal = m_value;
     return result_t();
 }
 
 result_t HttpCookie::set_value(exlib::string newVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_value = newVal;
     return result_t();
 }
 
 result_t HttpCookie::get_domain(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     retVal = m_domain;
     return result_t();
 }
 
 result_t HttpCookie::set_domain(exlib::string newVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_domain = newVal;
     return result_t();
 }
 
 result_t HttpCookie::get_path(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     retVal = m_path;
     return result_t();
 }
 
 result_t HttpCookie::set_path(exlib::string newVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_path = newVal;
     return result_t();
 }
 
 result_t HttpCookie::get_expires(date_t& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     retVal = m_expires;
     return result_t();
 }
 
 result_t HttpCookie::set_expires(date_t newVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_expires = newVal;
     return result_t();
 }
 
 result_t HttpCookie::get_httpOnly(bool& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     retVal = m_httpOnly;
     return result_t();
 }
 
 result_t HttpCookie::set_httpOnly(bool newVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_httpOnly = newVal;
     return result_t();
 }
 
 result_t HttpCookie::get_secure(bool& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     retVal = m_secure;
     return result_t();
 }
 
 result_t HttpCookie::set_secure(bool newVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_secure = newVal;
     return result_t();
 }
@@ -312,6 +330,7 @@ static const char* CookieTable = " ! #$%&'()*+ -./0123456789: <=>?@ABCDEFGHIJKLM
 
 result_t HttpCookie::toString(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     exlib::string str;
     exlib::string tmp;
 

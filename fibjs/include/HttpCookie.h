@@ -9,6 +9,9 @@
 
 #include "ifs/HttpCookie.h"
 
+#include <exlib/include/utils.h>
+#include <mutex>
+
 namespace fibjs {
 
 class HttpCookie : public HttpCookie_base {
@@ -60,6 +63,10 @@ private:
     date_t m_expires;
     bool m_httpOnly;
     bool m_secure;
+    // A response cookie object is shared with JS callers via get_cookies();
+    // serialize field reads/writes against a worker thread serializing it in
+    // HttpResponse::prepareHeaders().
+    mutable exlib::spinlock m_lock;
 };
 
 } /* namespace fibjs */

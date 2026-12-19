@@ -465,25 +465,31 @@ result_t EventSource::close(AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_readyState.load() == sse_base::C_OPEN) {
-        m_readyState = sse_base::C_CLOSED;
+    int32_t expected = m_readyState.load();
+    for (;;) {
+        if (expected == sse_base::C_OPEN) {
+            if (!m_readyState.compare_exchange_weak(expected, sse_base::C_CLOSED))
+                continue;
 
-        obj_ptr<HttpResponse_base> response = m_response.load();
-        if (response) {
-            obj_ptr<Stream_base> stm;
-            response->get_stream(stm);
-            return stm->close(std::move(ac));
+            obj_ptr<HttpResponse_base> response = m_response.load();
+            if (response) {
+                obj_ptr<Stream_base> stm;
+                response->get_stream(stm);
+                return stm->close(std::move(ac));
+            }
+            return result_t();
         }
-    } else if (m_readyState.load() == sse_base::C_SENDER) {
-        m_readyState = sse_base::C_CLOSED;
+        if (expected == sse_base::C_SENDER) {
+            if (!m_readyState.compare_exchange_weak(expected, sse_base::C_CLOSED))
+                continue;
 
-        // 票据交给 close 状态机消费（一次性），本对象不再持有。认领语义见
-        // EventSource::Ticket：重复/迟到的回投都是 no-op。
-        (new asyncClose(m_stream, std::move(ac), m_ac))->apost(result_t());
-        return result_t::pending();
+            // 票据交给 close 状态机消费（一次性），本对象不再持有。认领语义见
+            // EventSource::Ticket：重复/迟到的回投都是 no-op。
+            (new asyncClose(m_stream, std::move(ac), m_ac))->apost(result_t());
+            return result_t::pending();
+        }
+        return result_t();
     }
-
-    return result_t();
 }
 
 result_t EventSource::send(exlib::string data, SendOptions* options, int32_t& retVal, AsyncHandle ac)

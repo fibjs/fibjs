@@ -899,6 +899,32 @@ result_t HttpResponse::writeHead(int32_t statusCode, HeaderMap& headers, obj_ptr
     return result_t();
 }
 
+static void fill_response_cookies(HttpResponse* response,
+    std::vector<obj_ptr<HttpCookie_base>>& cookies)
+{
+    obj_ptr<NArray> headers;
+    response->allHeader("Set-Cookie", headers);
+    if (!headers)
+        return;
+
+    int32_t len = headers->length();
+    for (int32_t i = 0; i < len; i++) {
+        Variant v;
+        exlib::string str;
+        obj_ptr<HttpCookie> cookie;
+
+        headers->_indexed_getter(i, v);
+        str = v.string();
+
+        cookie = new HttpCookie();
+        // No URL decoding: per RFC 6265 cookie values are opaque strings,
+        // and %XX in Set-Cookie (e.g. better-auth's base64 session token)
+        // must be stored and sent back verbatim.
+        if (cookie->parseRaw(str).ok())
+            cookies.push_back(cookie);
+    }
+}
+
 result_t HttpResponse::get_cookies(std::vector<obj_ptr<HttpCookie_base>>& retVal)
 {
     std::vector<obj_ptr<HttpCookie_base>> result;
@@ -906,29 +932,7 @@ result_t HttpResponse::get_cookies(std::vector<obj_ptr<HttpCookie_base>>& retVal
         std::lock_guard<exlib::spinlock> lock(m_cookiesLock);
 
         if (!m_cookies_filled) {
-            int32_t len, i;
-            obj_ptr<NArray> headers;
-
-            allHeader("Set-Cookie", headers);
-
-            len = headers->length();
-
-            for (i = 0; i < len; i++) {
-                Variant v;
-                exlib::string str;
-                obj_ptr<HttpCookie> cookie;
-
-                headers->_indexed_getter(i, v);
-                str = v.string();
-
-                cookie = new HttpCookie();
-                // No URL decoding: per RFC 6265 cookie values are opaque strings,
-                // and %XX in Set-Cookie (e.g. better-auth's base64 session token)
-                // must be stored and sent back verbatim.
-                if (cookie->parseRaw(str).ok())
-                    m_cookies.push_back(cookie);
-            }
-
+            fill_response_cookies(this, m_cookies);
             m_cookies_filled = true;
         }
 
@@ -952,14 +956,15 @@ result_t HttpResponse::addCookie(Union_addCookie_cookie cookie)
     if (hr.failed())
         return hr;
 
-    std::vector<obj_ptr<HttpCookie_base>> cookies;
-
-    hr = get_cookies(cookies);
-    if (hr.failed())
-        return hr;
-
     {
+        // Filling and appending must happen in one critical section: a
+        // concurrent prepareHeaders() may swap and clear m_cookies between
+        // the two steps, which would lose the new cookie.
         std::lock_guard<exlib::spinlock> lock(m_cookiesLock);
+        if (!m_cookies_filled) {
+            fill_response_cookies(this, m_cookies);
+            m_cookies_filled = true;
+        }
         m_cookies.push_back(cookie_);
     }
 

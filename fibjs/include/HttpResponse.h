@@ -163,6 +163,8 @@ public:
     int32_t m_statusCode;
     exlib::string m_statusMessage;
     exlib::spinlock m_cookiesLock;
+    // m_cookiesLock guards the vector/filled flag; each cookie object guards
+    // its own fields (HttpCookie::m_lock).
     std::vector<obj_ptr<HttpCookie_base>> m_cookies;
     bool m_cookies_filled = false;
     // Fetch API metadata
