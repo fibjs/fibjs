@@ -14,6 +14,7 @@
 #include "ifs/RTCPeerConnection.h"
 #include "datachannel/include/rtc/rtc.hpp"
 #include "RTCDataChannel.h"
+#include "EventScope.h"
 #include <functional>
 #include <list>
 #include <optional>
@@ -63,6 +64,10 @@ private:
         std::optional<rtc::LocalDescriptionInit> localInit);
     obj_ptr<NObject> fingerprint_to_object(rtc::CertificateFingerprint fingerprint);
     void dispatch_to_js(std::function<void()> fn);
+    void ensureEventScope();
+    void finishEventScope();
+    void cancelEventScope();
+    void postEvent(const char* ev, Variant* args = nullptr, int32_t argCount = 0);
 
     void onStateChange(rtc::PeerConnection::State state);
     void onLocalCandidate(rtc::Candidate candidate);
@@ -83,7 +88,7 @@ private:
     // are supplied, which also turns off the implicit negotiation below.
     std::optional<rtc::LocalDescriptionInit> m_local_description_init;
 
-    obj_ptr<ValueHolder> m_self;
+    shared_ptr<EventScope> m_scope;
 
     exlib::spinlock m_lock;
 

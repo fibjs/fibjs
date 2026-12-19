@@ -29,15 +29,6 @@ static void emit_event(object_base* target, const char* ev,
     }
 }
 
-static void post_event(object_base* target, const char* ev,
-    obj_ptr<NObject> payload = nullptr)
-{
-    if (payload)
-        target->post(exlib::string(ev), Variant(payload));
-    else
-        target->post(exlib::string(ev));
-}
-
 result_t RTCPeerConnection_base::_new(RTCPeerConnectionOptions* options,
     obj_ptr<RTCPeerConnection_base>& retVal, v8::Local<v8::Object> This)
 {
@@ -233,6 +224,8 @@ obj_ptr<T> description_to_record(rtc::Description description)
 
 RTCPeerConnection::~RTCPeerConnection()
 {
+    cancelEventScope();
+
     if (m_peerConnection) {
         m_peerConnection->resetCallbacks();
         close();
@@ -358,7 +351,7 @@ result_t RTCPeerConnection::setRemoteDescription(Union_setRemoteDescription_desc
     // exists only on the JS call path (the sync phase), so this side effect
     // stays here
     if (ac.isSync()) {
-        m_self = new ValueHolder(wrap());
+        ensureEventScope();
         return result_t::nosync();
     }
 
@@ -380,7 +373,7 @@ result_t RTCPeerConnection::setRemoteDescription(Union_setRemoteDescription_desc
 
         isolate_ref();
     } catch (std::exception& e) {
-        m_self.Release();
+        finishEventScope();
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_RTC_ERROR").with_message(e.what());
     }
 
@@ -753,7 +746,7 @@ void RTCPeerConnection::onStateChange(rtc::PeerConnection::State state)
         if (on_close)
             on_close();
 
-        m_self.Release();
+        finishEventScope();
         isolate_unref();
     }
 }
@@ -764,7 +757,10 @@ void RTCPeerConnection::onDataChannel(obj_ptr<RTCDataChannel> channel)
 
     ev->add("channel", channel);
 
-    post_event(this, "datachannel", ev);
+    // Keep the datachannel event on the direct async pipeline so the
+    // immediately following channel open event (queued before the channel
+    // wrapper gets a scope) cannot overtake it.
+    post("datachannel", Variant(ev));
 }
 
 void RTCPeerConnection::onLocalCandidate(rtc::Candidate candidate)
@@ -806,7 +802,8 @@ void RTCPeerConnection::onLocalCandidate(rtc::Candidate candidate)
 
     obj_candidate->add("type", candidate_type_str(candidate.type()));
 
-    post_event(this, "icecandidate", ev);
+    Variant arg = Variant(ev);
+    postEvent("icecandidate", &arg, 1);
 }
 
 void RTCPeerConnection::onIceStateChange(rtc::PeerConnection::IceState state)
@@ -815,7 +812,8 @@ void RTCPeerConnection::onIceStateChange(rtc::PeerConnection::IceState state)
 
     ev->add("state", ice_connection_state_str(state));
 
-    post_event(this, "iceconnectionstatechange", ev);
+    Variant arg = Variant(ev);
+    postEvent("iceconnectionstatechange", &arg, 1);
 }
 
 void RTCPeerConnection::onGatheringStateChange(rtc::PeerConnection::GatheringState state)
@@ -827,14 +825,16 @@ void RTCPeerConnection::onGatheringStateChange(rtc::PeerConnection::GatheringSta
         obj_ptr<NObject> ev = new NObject();
 
         ev->add("candidate", Variant());
-        post_event(this, "icecandidate", ev);
+        Variant arg = Variant(ev);
+        postEvent("icecandidate", &arg, 1);
     }
 
     obj_ptr<NObject> ev = new NObject();
 
     ev->add("state", ice_gathering_state_str(state));
 
-    post_event(this, "icegatheringstatechange", ev);
+    Variant arg = Variant(ev);
+    postEvent("icegatheringstatechange", &arg, 1);
 }
 
 void RTCPeerConnection::onLocalDescription(rtc::Description description)
@@ -871,12 +871,13 @@ void RTCPeerConnection::onSignalingStateChange(rtc::PeerConnection::SignalingSta
 
     ev->add("state", signaling_state_str(state));
 
-    post_event(this, "signalingstatechange", ev);
+    Variant arg = Variant(ev);
+    postEvent("signalingstatechange", &arg, 1);
 }
 
 void RTCPeerConnection::onTrack()
 {
-    post_event(this, "track");
+    postEvent("track");
 }
 
 result_t RTCPeerConnection::create(RTCPeerConnectionOptions* options)
@@ -993,6 +994,49 @@ void RTCPeerConnection::dispatch_to_js(std::function<void()> fn)
     });
 }
 
+void RTCPeerConnection::ensureEventScope()
+{
+    obj_ptr<EventScope> current = m_scope.load();
+    if (current && !current->closed())
+        return;
+
+    wrap();
+    obj_ptr<EventScope> scope = EventScope::start(this);
+    if (scope)
+        m_scope = scope;
+}
+
+void RTCPeerConnection::finishEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->finish();
+}
+
+void RTCPeerConnection::cancelEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
+}
+
+void RTCPeerConnection::postEvent(const char* ev, Variant* args, int32_t argCount)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed()) {
+        if (args)
+            scope->post(exlib::string(ev), args, argCount);
+        else
+            scope->post(exlib::string(ev));
+        return;
+    }
+
+    if (args)
+        post(exlib::string(ev), args, argCount);
+    else
+        post(exlib::string(ev));
+}
+
 result_t RTCPeerConnection::init(std::shared_ptr<rtc::PeerConnection> peer,
     std::optional<rtc::LocalDescriptionInit> localInit)
 {
@@ -1065,7 +1109,7 @@ result_t RTCPeerConnection::accept(std::shared_ptr<rtc::PeerConnection> peer,
     // if the handler does not keep a reference, nothing else holds the wrapper
     // and a collection during the handshake would run the destructor and close
     // the transport. Pin it here and let onStateChange(Closed) release it.
-    m_self = new ValueHolder(wrap());
+    ensureEventScope();
 
     // The listener-created connection owns the process hold until it closes,
     // like a connection that applied a remote description through JavaScript.
@@ -1077,7 +1121,7 @@ result_t RTCPeerConnection::accept(std::shared_ptr<rtc::PeerConnection> peer,
         m_peerConnection->setLocalDescription(rtc::Description::Type::Answer,
             *m_local_description_init);
     } catch (std::exception& e) {
-        m_self.Release();
+        finishEventScope();
         isolate_unref();
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_RTC_ERROR").with_message(e.what());
     }
