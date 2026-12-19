@@ -111,13 +111,12 @@ private:
 
 } // namespace
 
-ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stream_base>& stream, bool advanced, std::mutex* channelLock)
+ChildProcess::Ipc::Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, Stream_base* stream, bool advanced, std::function<bool(Stream_base*)> releaseChannel)
     : m_isolate(_isolate)
     , m_o(_isolate->m_isolate, _o)
     , m_stream(stream)
-    , m_channel(stream)
     , m_advanced(advanced)
-    , m_channelLock(channelLock)
+    , m_releaseChannel(std::move(releaseChannel))
 {
     class EventMessage {
     public:
@@ -229,19 +228,7 @@ result_t ChildProcess::Ipc::send(Stream_base* stream, v8::Local<v8::Value> msg, 
 
 void ChildProcess::Ipc::release_channel()
 {
-    bool released = false;
-    auto try_release = [&]() {
-        if (m_channel) {
-            m_channel.Release();
-            released = true;
-        }
-    };
-
-    if (m_channelLock) {
-        std::lock_guard<std::mutex> lock(*m_channelLock);
-        try_release();
-    } else
-        try_release();
+    bool released = m_releaseChannel && m_releaseChannel(m_stream.get());
 
     if (released) {
         v8::Local<v8::Object> o = m_o.Get(m_isolate->m_isolate);
@@ -269,7 +256,14 @@ static void on_newListener(const v8::FunctionCallbackInfo<v8::Value>& args)
         if (!isolate->m_channel)
             isolate->m_ipc_mode = 0;
         else if (isolate->m_ipc_mode == 0) {
-            new ChildProcess::Ipc(isolate, args.This(), isolate->m_channel, isolate->m_ipc_serialization != 0);
+            Stream_base* channel = isolate->m_channel;
+            auto releaseChannel = [isolate](Stream_base* expected) -> bool {
+                if (!isolate->m_channel || isolate->m_channel.get() != expected)
+                    return false;
+                isolate->m_channel.Release();
+                return true;
+            };
+            new ChildProcess::Ipc(isolate, args.This(), channel, isolate->m_ipc_serialization != 0, releaseChannel);
             // 伴随读循环：释放交给 ~asyncRead()
             isolate->m_processIpcHolder = new ProcessIpcHoldToken(isolate, isolate->m_channel, true);
             isolate->m_ipc_mode = 2;

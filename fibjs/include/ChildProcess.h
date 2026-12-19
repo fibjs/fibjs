@@ -94,7 +94,7 @@ public:
 
     class Ipc {
     public:
-        Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, obj_ptr<Stream_base>& stream, bool advanced = false, std::mutex* channelLock = nullptr);
+        Ipc(Isolate* _isolate, v8::Local<v8::Object> _o, Stream_base* stream, bool advanced = false, std::function<bool(Stream_base*)> releaseChannel = nullptr);
 
         static result_t send(Stream_base* stream, v8::Local<v8::Value> msg, bool advanced = false);
         static result_t sync_delete(Ipc* pThis);
@@ -105,9 +105,8 @@ public:
         Isolate* m_isolate;
         v8::Global<v8::Object> m_o;
         obj_ptr<Stream_base> m_stream;
-        obj_ptr<Stream_base>& m_channel;
         bool m_advanced;
-        std::mutex* m_channelLock;
+        std::function<bool(Stream_base*)> m_releaseChannel;
     };
 
 public:
@@ -220,6 +219,7 @@ private:
     void schedule_send_result(result_t hr, bool has_callback, v8::Local<v8::Function> callback, v8::Local<v8::Value> error = v8::Local<v8::Value>());
     void schedule_on_js(std::function<void(Isolate*)> fn);
     obj_ptr<Stream_base> take_channel();
+    bool clear_channel(Stream_base* expected);
     obj_ptr<UVStream> stdio_stream(size_t idx);
     void release_channel();
     result_t create_pipe(int32_t idx);
@@ -248,7 +248,10 @@ public:
     uv_process_options_t uv_options;
     uv_process_t m_process;
 
-    obj_ptr<Stream_base> m_channel;
+    // Channel handoff between the spawning/JS thread, UV exit callbacks and the
+    // Ipc read loop: reads take load() snapshots; publish/take/conditional clear
+    // are serialized by m_channelLock.
+    shared_ptr<Stream_base> m_channel;
     std::mutex m_channelLock;
 
     int32_t m_ipc;

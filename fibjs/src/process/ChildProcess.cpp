@@ -922,8 +922,20 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
     if (m_ipc >= 0) {
         obj_ptr<UVStream> ipcStream = m_stdio[m_ipc].load();
         m_stdio[m_ipc] = nullptr;
-        m_channel = ipcStream;
-        new Ipc(isolate, wrap(), m_channel, m_serialization != 0, &m_channelLock);
+        Stream_base* rawChannel = ipcStream;
+        if (rawChannel) {
+            obj_ptr<Stream_base> oldChannel;
+            {
+                std::lock_guard<std::mutex> lock(m_channelLock);
+                oldChannel = m_channel.load();
+                m_channel = rawChannel;
+            }
+            obj_ptr<ChildProcess> owner = this;
+            new Ipc(isolate, wrap(), rawChannel, m_serialization != 0,
+                [owner](Stream_base* expected) {
+                    return owner->clear_channel(expected);
+                });
+        }
     }
 
     if (handle_abort && abortSignal) {
@@ -1101,10 +1113,26 @@ result_t ChildProcess::join(int32_t& retVal, AsyncHandle ac)
 
 obj_ptr<Stream_base> ChildProcess::take_channel()
 {
-    std::lock_guard<std::mutex> lock(m_channelLock);
-    obj_ptr<Stream_base> channel = m_channel;
-    m_channel.Release();
+    obj_ptr<Stream_base> channel;
+    {
+        std::lock_guard<std::mutex> lock(m_channelLock);
+        channel = m_channel.load();
+        m_channel = nullptr;
+    }
     return channel;
+}
+
+bool ChildProcess::clear_channel(Stream_base* expected)
+{
+    obj_ptr<Stream_base> current;
+    {
+        std::lock_guard<std::mutex> lock(m_channelLock);
+        current = m_channel.load();
+        if (!current || (expected && current.get() != expected))
+            return false;
+        m_channel = nullptr;
+    }
+    return true;
 }
 
 void ChildProcess::release_channel()
@@ -1116,7 +1144,8 @@ void ChildProcess::release_channel()
 
 result_t ChildProcess::get_connected(bool& retVal)
 {
-    retVal = !!m_channel;
+    obj_ptr<Stream_base> channel = m_channel.load();
+    retVal = !!channel;
     return result_t();
 }
 
@@ -1167,7 +1196,7 @@ result_t ChildProcess::send(v8::Local<v8::Value> msg, v8::Local<v8::Function> ca
     retVal = false;
     bool has_callback = !callback.IsEmpty();
 
-    obj_ptr<Stream_base> channel = m_channel;
+    obj_ptr<Stream_base> channel = m_channel.load();
     if (!channel) {
         schedule_send_result(errhelp::closed("ERR_IPC_CHANNEL_CLOSED", "Channel closed"), has_callback, callback);
         return result_t();
@@ -1242,7 +1271,7 @@ result_t ChildProcess::get_spawnargs(std::vector<exlib::string>& retVal)
 
 result_t ChildProcess::get_channel(obj_ptr<Stream_base>& retVal)
 {
-    obj_ptr<Stream_base> channel = m_channel;
+    obj_ptr<Stream_base> channel = m_channel.load();
     if (!channel)
         return result_t::return_null();
 
