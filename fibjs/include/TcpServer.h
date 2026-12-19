@@ -70,19 +70,22 @@ public:
 
 public:
     int32_t m_timeout = 0;
+    // Internal event delegate pointer set by HttpServer/TLSServer/Http2Server.
+    // It is a weak identity only used by start() to take a strong reference;
+    // all asynchronous event posts use m_eventDelegateRef snapshots instead.
     object_base* m_eventDelegate = nullptr;
 
 private:
     void clearEventDelegate()
     {
-        m_eventDelegateRef.Release();
+        m_eventDelegateRef = nullptr;
     }
 
 private:
     bool m_running;
     obj_ptr<Socket_base> m_socket;
-    obj_ptr<Handler_base> m_hdlr;
-    obj_ptr<object_base> m_eventDelegateRef;
+    shared_ptr<Handler_base> m_hdlr;
+    shared_ptr<object_base> m_eventDelegateRef;
     exlib::spinlock m_connectionsLock;
     std::vector<Socket_base*> m_connections;
 };

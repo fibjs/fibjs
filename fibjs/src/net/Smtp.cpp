@@ -30,7 +30,8 @@ public:
         , m_pThis(pThis)
         , m_retVal(retVal)
     {
-        m_stmBuffered = pThis->m_stmBuffered;
+        obj_ptr<Stream_base> conn;
+        pThis->snapshot_connection(conn, m_stmBuffered);
     }
 
     asyncSmtp(Smtp* pThis, AsyncHandle ac)
@@ -38,7 +39,8 @@ public:
         , m_pThis(pThis)
         , m_retVal(m_strLine)
     {
-        m_stmBuffered = pThis->m_stmBuffered;
+        obj_ptr<Stream_base> conn;
+        pThis->snapshot_connection(conn, m_stmBuffered);
     }
 
     ON_STATE(asyncSmtp, ok)
@@ -146,15 +148,15 @@ result_t Smtp::connect(exlib::string url, AsyncHandle ac)
                 return hr;
 
             return net_base::connect(m_url, m_pThis->m_timeout,
-                m_pThis->m_conn, next(connected));
+                m_new_conn, next(connected));
         }
 
         ON_STATE(asyncConnect, connected)
         {
-            m_pThis->m_stmBuffered = new BufferedStream(m_pThis->m_conn);
-            m_pThis->m_stmBuffered->set_EOL("\r\n");
-
-            m_stmBuffered = m_pThis->m_stmBuffered;
+            obj_ptr<BufferedStream> bs = new BufferedStream(m_new_conn);
+            bs->set_EOL("\r\n");
+            m_pThis->set_connection(m_new_conn, bs);
+            m_stmBuffered = bs;
             return next(ok);
         }
 
@@ -167,9 +169,12 @@ result_t Smtp::connect(exlib::string url, AsyncHandle ac)
 
         ON_STATE(asyncConnect, ssl_handshake)
         {
+            obj_ptr<Stream_base> conn;
+            obj_ptr<BufferedStream_base> stm;
+            m_pThis->snapshot_connection(conn, stm);
+
             obj_ptr<TLSSocket> ss = new TLSSocket();
-            obj_ptr<Stream_base> conn = m_pThis->m_conn;
-            m_pThis->m_conn = ss;
+            m_new_conn = ss;
 
             ss->init(isolate()->m_ctx);
 
@@ -178,11 +183,11 @@ result_t Smtp::connect(exlib::string url, AsyncHandle ac)
 
         ON_STATE(asyncConnect, ssl_connected)
         {
-            m_pThis->m_stmBuffered = new BufferedStream(m_pThis->m_conn);
-            m_pThis->m_stmBuffered->set_EOL("\r\n");
-
-            m_stmBuffered = m_pThis->m_stmBuffered;
+            obj_ptr<BufferedStream> bs = new BufferedStream(m_new_conn);
+            bs->set_EOL("\r\n");
+            m_pThis->set_connection(m_new_conn, bs);
             m_pThis->m_tls = true;
+            m_stmBuffered = bs;
 
             return next();
         }
@@ -208,13 +213,14 @@ result_t Smtp::connect(exlib::string url, AsyncHandle ac)
         exlib::string m_url;
         obj_ptr<Url> m_u;
         obj_ptr<Buffer> m_buf;
+        obj_ptr<Stream_base> m_new_conn;
         bool m_tls;
     };
 
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_conn)
+    if (m_conn.load())
         return result_t::invalid_call();
 
     return (new asyncConnect(this, url, std::move(ac)))->post(result_t());
@@ -226,7 +232,7 @@ result_t Smtp::command(exlib::string cmd, exlib::string arg, exlib::string& retV
     if (ac.isSync())
         return result_t::nosync();
 
-    if (!m_conn)
+    if (!m_conn.load())
         return result_t::invalid_call();
 
     return (new asyncCommand(this, cmd, arg, retVal, std::move(ac)))->post(result_t());
@@ -237,7 +243,7 @@ result_t Smtp::command(exlib::string cmd, exlib::string arg, AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (!m_conn)
+    if (!m_conn.load())
         return result_t::invalid_call();
 
     return (new asyncCommand(this, cmd, arg, std::move(ac)))->post(result_t());
@@ -275,9 +281,12 @@ result_t Smtp::hello(exlib::string hostname, AsyncHandle ac)
 
         ON_STATE(asyncHello, ssl_handshake)
         {
+            obj_ptr<Stream_base> conn;
+            obj_ptr<BufferedStream_base> stm;
+            m_pThis->snapshot_connection(conn, stm);
+
             obj_ptr<TLSSocket> ss = new TLSSocket();
-            obj_ptr<Stream_base> conn = m_pThis->m_conn;
-            m_pThis->m_conn = ss;
+            m_new_conn = ss;
 
             ss->init(isolate()->m_ctx);
 
@@ -286,11 +295,11 @@ result_t Smtp::hello(exlib::string hostname, AsyncHandle ac)
 
         ON_STATE(asyncHello, ssl_connected)
         {
-            m_pThis->m_stmBuffered = new BufferedStream(m_pThis->m_conn);
-            m_pThis->m_stmBuffered->set_EOL("\r\n");
-
-            m_stmBuffered = m_pThis->m_stmBuffered;
+            obj_ptr<BufferedStream> bs = new BufferedStream(m_new_conn);
+            bs->set_EOL("\r\n");
+            m_pThis->set_connection(m_new_conn, bs);
             m_pThis->m_tls = true;
+            m_stmBuffered = bs;
 
             step = 0;
             return next(hello);
@@ -321,13 +330,14 @@ result_t Smtp::hello(exlib::string hostname, AsyncHandle ac)
     private:
         exlib::string m_hostname;
         obj_ptr<Buffer> m_buf;
+        obj_ptr<Stream_base> m_new_conn;
         int32_t step;
     };
 
     if (ac.isSync())
         return result_t::nosync();
 
-    if (!m_conn)
+    if (!m_conn.load())
         return result_t::invalid_call();
 
     return (new asyncHello(this, hostname, std::move(ac)))->post(result_t());
@@ -401,7 +411,7 @@ result_t Smtp::login(exlib::string username, exlib::string password,
     if (ac.isSync())
         return result_t::nosync();
 
-    if (!m_conn)
+    if (!m_conn.load())
         return result_t::invalid_call();
 
     return (new asyncLogin(this, username, password, std::move(ac)))->post(result_t());
@@ -479,7 +489,7 @@ result_t Smtp::data(exlib::string txt, AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (!m_conn)
+    if (!m_conn.load())
         return result_t::invalid_call();
 
     return (new asyncData(this, txt, std::move(ac)))->post(result_t());
@@ -504,10 +514,11 @@ result_t Smtp::set_timeout(int32_t newVal)
 
 result_t Smtp::get_socket(obj_ptr<Stream_base>& retVal)
 {
-    if (!m_conn)
+    obj_ptr<Stream_base> conn = m_conn.load();
+    if (!conn)
         return result_t::return_null();
 
-    retVal = m_conn;
+    retVal = conn;
     return result_t();
 }
 

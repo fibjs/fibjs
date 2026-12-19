@@ -38,10 +38,29 @@ private:
     result_t command(exlib::string cmd, exlib::string arg, AsyncHandle ac);
 
 public:
+    void set_connection(Stream_base* conn, BufferedStream_base* stm)
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        m_conn = conn;
+        m_stmBuffered = stm;
+    }
+
+    void snapshot_connection(obj_ptr<Stream_base>& conn,
+        obj_ptr<BufferedStream_base>& stm) const
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        conn = m_conn.load();
+        stm = m_stmBuffered.load();
+    }
+
+public:
     int32_t m_timeout;
-    obj_ptr<Stream_base> m_conn;
+    shared_ptr<Stream_base> m_conn;
     bool m_tls;
-    obj_ptr<BufferedStream_base> m_stmBuffered;
+    shared_ptr<BufferedStream_base> m_stmBuffered;
+
+private:
+    mutable exlib::spinlock m_stateLock;
 };
 
 } /* namespace fibjs */

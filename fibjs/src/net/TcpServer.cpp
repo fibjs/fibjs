@@ -147,6 +147,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
             : AsyncState(NULL)
             , m_pThis(pThis)
             , m_sock(pSock)
+            , m_hdlr(pThis->m_hdlr.load())
             , m_holder(holder)
         {
             init(invoke);
@@ -162,7 +163,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
         ON_STATE(asyncInvoke, invoke)
         {
             m_sock->set_timeout(m_pThis->m_timeout);
-            return mq_base::invoke(m_pThis->m_hdlr, m_sock, next(close));
+            return mq_base::invoke(m_hdlr, m_sock, next(close));
         }
 
         ON_STATE(asyncInvoke, close)
@@ -229,8 +230,9 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
                 // emit 'connection' with the accepted socket
                 Variant sockArg = m_accept;
                 m_pThis->post("connection", &sockArg, 1);
-                if (m_pThis->m_eventDelegate)
-                    m_pThis->m_eventDelegate->post("connection", &sockArg, 1);
+                obj_ptr<object_base> delegate = m_pThis->m_eventDelegateRef.load();
+                if (delegate)
+                    delegate->post("connection", &sockArg, 1);
 
                 (new asyncInvoke(m_pThis, m_accept, m_holder))->apost(result_t());
                 m_accept.Release();
@@ -264,8 +266,9 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
                 if (m_pThis->m_running) {
                     m_pThis->m_running = false;
                     m_pThis->post("close");
-                    if (m_pThis->m_eventDelegate)
-                        m_pThis->m_eventDelegate->post("close");
+                    obj_ptr<object_base> delegate = m_pThis->m_eventDelegateRef.load();
+                    if (delegate)
+                        delegate->post("close");
                     m_pThis->clearEventDelegate();
                 }
                 m_pThis->isolate_unref();
@@ -274,8 +277,9 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
 
             Variant errArg = getResultMessage(v);
             m_pThis->post("error", &errArg, 1);
-            if (m_pThis->m_eventDelegate)
-                m_pThis->m_eventDelegate->post("error", &errArg, 1);
+            obj_ptr<object_base> delegate = m_pThis->m_eventDelegateRef.load();
+            if (delegate)
+                delegate->post("error", &errArg, 1);
             return result_t();
         }
 
@@ -295,6 +299,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
 
     if (m_eventDelegate)
         m_eventDelegateRef = m_eventDelegate;
+    obj_ptr<object_base> delegate = m_eventDelegateRef.load();
 
     // Hold the object the user actually holds -- the event delegate
     // (HttpServer / TLSServer / Http2Server) when there is one, this server
@@ -305,12 +310,12 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
     //
     // The hold lives in the accept machine, so it is dropped when the loop
     // ends: a scoped root, never a cycle.
-    object_base* owner = m_eventDelegate ? m_eventDelegate : this;
+    object_base* owner = delegate ? (object_base*)delegate : this;
     obj_ptr<ValueHolder> holder = new ValueHolder(owner->wrap());
     (new asyncAccept(this, holder))->apost(result_t());
     post("listening");
-    if (m_eventDelegate)
-        m_eventDelegate->post("listening");
+    if (delegate)
+        delegate->post("listening");
 
     retVal = this;
     return result_t();
@@ -330,8 +335,9 @@ result_t TcpServer::stop(obj_ptr<TcpServer_base>& retVal, AsyncHandle ac)
     if (m_running) {
         m_running = false;
         post("close");
-        if (m_eventDelegate)
-            m_eventDelegate->post("close");
+        obj_ptr<object_base> delegate = m_eventDelegateRef.load();
+        if (delegate)
+            delegate->post("close");
         clearEventDelegate();
     }
 
@@ -353,7 +359,8 @@ result_t TcpServer::listen(int32_t port, exlib::string addr, int32_t backlog, ob
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_SERVER_ALREADY_LISTEN").with_message("Listen method has been called more than once without closing.");
     }
 
-    result_t hr = create(addr, port, m_hdlr);
+    obj_ptr<Handler_base> hdlr = m_hdlr.load();
+    result_t hr = create(addr, port, hdlr);
     if (hr.failed()) {
         // Node.js reports a failed listen with syscall "listen"; the bind is an
         // implementation detail of it. The socket's value degrades to its code
@@ -457,7 +464,7 @@ bool TcpServer::isListening()
 
 result_t TcpServer::get_handler(obj_ptr<Handler_base>& retVal)
 {
-    retVal = m_hdlr;
+    retVal = m_hdlr.load();
     return result_t();
 }
 

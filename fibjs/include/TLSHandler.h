@@ -35,8 +35,8 @@ public:
     virtual result_t set_handler(Handler_base* newVal);
 
 private:
-    obj_ptr<Handler_base> m_handler;
-    obj_ptr<SecureContext_base> m_ctx;
+    shared_ptr<Handler_base> m_handler;
+    shared_ptr<SecureContext_base> m_ctx;
 };
 
 } /* namespace fibjs */

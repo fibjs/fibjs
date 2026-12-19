@@ -106,32 +106,38 @@ public:
 public:
     ON_STATE(AsyncEventSource, open)
     {
-        if (m_es->m_readyState == sse_base::C_CLOSED)
+        if (m_es->m_readyState.load() == sse_base::C_CLOSED)
             return next();
 
         obj_ptr<HttpRequest::Options> o = (HttpRequest::Options*)m_ctx[0].object();
         o->keepAlive = true;
 
-        return m_hc->requestSync(o.get(), m_es->m_response, next(opened));
+        return m_hc->requestSync(o.get(), m_response, next(opened));
     }
 
     ON_STATE(AsyncEventSource, opened)
     {
-        if (m_es->m_readyState == sse_base::C_CLOSED)
+        obj_ptr<HttpResponse_base> response = m_response;
+        m_es->m_response = response;
+
+        if (m_es->m_readyState.load() == sse_base::C_CLOSED)
             return next();
 
+        if (!response)
+            return next(close_body);
+
         int32_t status;
-        m_es->m_response->get_status(status);
+        response->get_status(status);
         if (status != 200)
             return next(close_body);
 
         exlib::string contentType;
-        firstHeaderValue(m_es->m_response, "Content-Type", contentType);
+        firstHeaderValue(response, "Content-Type", contentType);
         if (qstricmp(contentType.c_str(), "text/event-stream", 17))
             return next(close_body);
 
         obj_ptr<Stream_base> stm;
-        m_es->m_response->get_body(stm);
+        response->get_body(stm);
 
         m_sse_stm = new BufferedStream(stm);
         m_sse_stm->set_EOL("\n");
@@ -148,21 +154,27 @@ public:
     ON_STATE(AsyncEventSource, close_body)
     {
         // Error path: close the BodyStream to release the TCP connection.
-        obj_ptr<Stream_base> stm;
-        m_es->m_response->get_body(stm);
-        if (stm)
-            return stm->close(next(read_body_done));
+        obj_ptr<HttpResponse_base> response = m_es->m_response.load();
+        if (response) {
+            obj_ptr<Stream_base> stm;
+            response->get_body(stm);
+            if (stm)
+                return stm->close(next(read_body_done));
+        }
         return next(read_body_done);
     }
 
     ON_STATE(AsyncEventSource, read_body_done)
     {
+        obj_ptr<HttpResponse_base> response = m_es->m_response.load();
+        if (!response)
+            return next();
+
         int32_t status;
-        HttpResponse_base* resp = static_cast<HttpResponse_base*>(m_es->m_response.get());
-        resp->get_status(status);
+        response->get_status(status);
         if (status != 200) {
             exlib::string statusMessage;
-            resp->get_statusMessage(statusMessage);
+            response->get_statusMessage(statusMessage);
             m_es->m_readyState = sse_base::C_CLOSED;
             exlib::string msg = "Invalid status: " + statusMessage;
             obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
@@ -176,7 +188,7 @@ public:
         }
 
         exlib::string contentType;
-        firstHeaderValue(m_es->m_response, "Content-Type", contentType);
+        firstHeaderValue(response, "Content-Type", contentType);
         m_es->m_readyState = sse_base::C_CLOSED;
         exlib::string msg = "Invalid Content-Type: " + contentType;
         obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
@@ -191,7 +203,7 @@ public:
 
     ON_STATE(AsyncEventSource, read_message)
     {
-        if (m_es->m_readyState == sse_base::C_CLOSED)
+        if (m_es->m_readyState.load() == sse_base::C_CLOSED)
             return next();
 
         if (strLine.empty()) {
@@ -256,7 +268,7 @@ public:
         // 用户主动 close() 时（readyState 已置 CLOSED），关闭 socket 会让正在 readLine
         // 的读循环以错误收尾 —— 那不是连接故障，不该报 error 事件，否则"正常关闭"
         // 在 JS 侧看起来像一次网络错误。只有服务端/网络侧真的断了才报。
-        if (m_es->m_readyState != sse_base::C_CLOSED) {
+        if (m_es->m_readyState.load() != sse_base::C_CLOSED) {
             obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
                 "Connection error", "", 0, 0);
             ev->enable_auto_error(0);
@@ -272,6 +284,7 @@ private:
     obj_ptr<HttpClient> m_hc;
     obj_ptr<EventSource> m_es;
     obj_ptr<ValueHolder> m_holder;
+    obj_ptr<HttpResponse_base> m_response;
     obj_ptr<EventSourceHoldToken> m_token;
     exlib::string m_url;
     Isolate* m_isolate;
@@ -452,15 +465,16 @@ result_t EventSource::close(AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_readyState == sse_base::C_OPEN) {
+    if (m_readyState.load() == sse_base::C_OPEN) {
         m_readyState = sse_base::C_CLOSED;
 
-        if (m_response) {
+        obj_ptr<HttpResponse_base> response = m_response.load();
+        if (response) {
             obj_ptr<Stream_base> stm;
-            m_response->get_stream(stm);
+            response->get_stream(stm);
             return stm->close(std::move(ac));
         }
-    } else if (m_readyState == sse_base::C_SENDER) {
+    } else if (m_readyState.load() == sse_base::C_SENDER) {
         m_readyState = sse_base::C_CLOSED;
 
         // 票据交给 close 状态机消费（一次性），本对象不再持有。认领语义见
@@ -477,7 +491,7 @@ result_t EventSource::send(exlib::string data, SendOptions* options, int32_t& re
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_readyState != sse_base::C_SENDER) {
+    if (m_readyState.load() != sse_base::C_SENDER) {
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("EventSource.send: can only be called when readyState is sse.SENDER");
     }
 
@@ -575,7 +589,7 @@ result_t EventSource::send(exlib::string data, SendOptions* options, int32_t& re
 
 result_t EventSource::get_readyState(int32_t& retVal)
 {
-    retVal = m_readyState;
+    retVal = m_readyState.load();
     return result_t();
 }
 
@@ -593,11 +607,9 @@ result_t EventSource::get_withCredentials(bool& retVal)
 
 result_t EventSource::get_response(obj_ptr<HttpResponse_base>& retVal)
 {
-    if (!m_response)
+    retVal = m_response.load();
+    if (!retVal)
         return result_t::return_null();
-
-    obj_ptr<HttpResponse_base> response = static_cast<HttpResponse_base*>(m_response.get());
-    retVal = response;
 
     return result_t();
 }

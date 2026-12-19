@@ -9,6 +9,7 @@
 
 #include "ifs/EventSource.h"
 #include "ifs/sse.h"
+#include <atomic>
 
 namespace fibjs {
 
@@ -40,8 +41,8 @@ public:
 
 public:
     exlib::string m_url;
-    int32_t m_readyState = sse_base::C_CONNECTING;
-    obj_ptr<HttpResponse_base> m_response;
+    std::atomic<int32_t> m_readyState { sse_base::C_CONNECTING };
+    shared_ptr<HttpResponse_base> m_response;
     obj_ptr<Stream_base> m_stream;
     AsyncHandle m_ac; // owned: 本对象持有 Ticket；被 close() 消费或投递后由 handle 释放
 };

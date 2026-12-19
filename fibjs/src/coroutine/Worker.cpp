@@ -728,16 +728,16 @@ void Worker::pinWrapper()
 
 void Worker::scheduleUnpinWrapper()
 {
-    if (!m_pinned_wrapper)
-        return;
-
     Isolate* isolate = get_holder();
     if (!isolate || !isolate->m_isolate)
         return;
 
     // emitExit() posts the "exit" event asynchronously; unpin in a
     // later job on the owning isolate so the wrapper (and its listeners)
-    // stays alive until that event has been delivered.
+    // stays alive until that event has been delivered. The check and clear
+    // must both run on the owning JS thread: scheduleUnpinWrapper() can be
+    // called from the worker thread while pinWrapper() writes on the parent
+    // thread, so an unsynchronized early read would race with the write.
     obj_ptr<Worker> self = this;
     isolate->sync([self]() {
         if (self->m_pinned_wrapper)

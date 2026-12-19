@@ -54,9 +54,11 @@ result_t TLSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             : AsyncState(ac)
             , m_pThis(pThis)
             , m_stm(stm)
+            , m_ctx(pThis->m_ctx.load())
+            , m_handler(pThis->m_handler.load())
         {
             m_socket = new TLSSocket();
-            m_socket->init(m_pThis->m_ctx);
+            m_socket->init(m_ctx);
 
             init(accept);
         }
@@ -68,7 +70,7 @@ result_t TLSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
 
         ON_STATE(asyncInvoke, invoke)
         {
-            return mq_base::invoke(m_pThis->m_handler, m_socket, next(close));
+            return mq_base::invoke(m_handler, m_socket, next(close));
         }
 
         ON_STATE(asyncInvoke, close)
@@ -84,6 +86,8 @@ result_t TLSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
     private:
         obj_ptr<TLSHandler> m_pThis;
         obj_ptr<Stream_base> m_stm;
+        obj_ptr<SecureContext_base> m_ctx;
+        obj_ptr<Handler_base> m_handler;
         obj_ptr<TLSSocket> m_socket;
     };
 
@@ -99,7 +103,7 @@ result_t TLSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
 
 result_t TLSHandler::get_secureContext(obj_ptr<SecureContext_base>& retVal)
 {
-    retVal = m_ctx;
+    retVal = m_ctx.load();
     return result_t();
 }
 
@@ -122,7 +126,7 @@ result_t TLSHandler::setSecureContext(TlsOptions* options)
 
 result_t TLSHandler::get_handler(obj_ptr<Handler_base>& retVal)
 {
-    retVal = m_handler;
+    retVal = m_handler.load();
     return result_t();
 }
 
