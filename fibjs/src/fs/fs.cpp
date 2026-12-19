@@ -3140,16 +3140,22 @@ static result_t stream_open_error(exlib::string fname, exlib::string flags, resu
     obj_ptr<FileStream> failed = new FileStream();
     // record the path and the failure state, the result is ignored on purpose
     failed->open(fname, flags);
+    failed->markOpenErrorPending();
 
     retVal = failed;
 
     obj_ptr<SeekableStream_base> stm = failed;
+    obj_ptr<FileStream> failedStream = failed;
 
     // Defer one turn so the caller receives the stream wrapper and can attach
     // its listener before the queued error event runs; direct post_error here
-    // could deliver before createReadStream returns to JS.
-    async([stm, hr]() {
-        stm->post_error(hr);
+    // could deliver before createReadStream returns to JS. If a listener has
+    // started an emit-mode EventScope by then, deliver through it and finish the
+    // scope; otherwise keep the historical post_error fallback.
+    async([stm, failedStream, hr]() {
+        failedStream->postStreamError(stm, hr);
+        failedStream->completeOpenError();
+        failedStream->finishStreamScope();
     });
 
     return result_t();

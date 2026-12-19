@@ -8,6 +8,7 @@
 #include "AsyncStream.h"
 
 #include <fcntl.h>
+#include <atomic>
 
 #ifndef _WIN32
 #include <sys/ioctl.h>
@@ -50,8 +51,19 @@ public:
     virtual bool allowEventScope() override
     {
         // A failed open (m_fd == -1) reports only the deferred 'error' event
-        // and never emits a terminal close; do not root it from a listener.
-        return m_fd != -1;
+        // and never emits a terminal close; allow a scope only while that
+        // error is pending so the listener can root the wrapper until delivery.
+        return m_fd != -1 || m_openErrorPending.load(std::memory_order_acquire);
+    }
+
+    void markOpenErrorPending()
+    {
+        m_openErrorPending.store(true, std::memory_order_release);
+    }
+
+    void completeOpenError()
+    {
+        m_openErrorPending.store(false, std::memory_order_release);
     }
 
 public:
@@ -108,6 +120,7 @@ public:
 protected:
     exlib::string name;
     int32_t m_fd;
+    std::atomic<bool> m_openErrorPending { false };
 };
 
 #ifndef _WIN32
