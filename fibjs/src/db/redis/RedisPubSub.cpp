@@ -64,8 +64,14 @@ result_t Redis::_single(exlib::string key, v8::Local<v8::Function> func, int32_t
     if (!((cmd & 1) ? unregsub(key1, func) : regsub(key1, func)))
         return result_t();
 
+    if (m_subMode && !ensureEventScope())
+        return result_t::invalid_call();
+
     Variant v;
-    return doCommand(s_cmd[cmd][0], key, v);
+    result_t hr = doCommand(s_cmd[cmd][0], key, v);
+    if (hr.failed() && m_subMode == 1)
+        finishEventScope();
+    return hr;
 }
 
 result_t Redis::sub(Union_sub_channel channel, v8::Local<v8::Function> func)
@@ -114,8 +120,14 @@ result_t Redis::_map(EventMap& map, int32_t cmd)
     if (!count)
         return result_t();
 
+    if (m_subMode && !ensureEventScope())
+        return result_t::invalid_call();
+
     Variant v;
-    return doCommand(s_cmd[cmd][0], subs, v);
+    result_t hr = doCommand(s_cmd[cmd][0], subs, v);
+    if (hr.failed() && m_subMode == 1)
+        finishEventScope();
+    return hr;
 }
 
 result_t Redis::sub(EventMap& map)
@@ -145,8 +157,14 @@ result_t Redis::unsub(exlib::string key, int32_t cmd)
     off(holder()->NewString(key1), r);
     m_funcs.erase(key1);
 
+    if (m_subMode && !ensureEventScope())
+        return result_t::invalid_call();
+
     Variant v;
-    return doCommand(s_cmd[cmd][0], key, v);
+    result_t hr = doCommand(s_cmd[cmd][0], key, v);
+    if (hr.failed() && m_subMode == 1)
+        finishEventScope();
+    return hr;
 }
 
 result_t Redis::unsub(Union_unsub_channel channel)
@@ -182,7 +200,13 @@ result_t Redis::unsub(v8::Local<v8::Array>& channels, int32_t cmd)
     }
 
     Variant v;
-    return doCommand(s_cmd[cmd][0], channels, v);
+    if (m_subMode && !ensureEventScope())
+        return result_t::invalid_call();
+
+    result_t hr = doCommand(s_cmd[cmd][0], channels, v);
+    if (hr.failed() && m_subMode == 1)
+        finishEventScope();
+    return hr;
 }
 
 result_t Redis::unsub(v8::Local<v8::Array> channels)

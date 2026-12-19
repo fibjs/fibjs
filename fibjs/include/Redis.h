@@ -10,6 +10,7 @@
 #include "ifs/Redis.h"
 #include "ifs/Socket.h"
 #include "BufferedStream.h"
+#include "EventScope.h"
 #include "Variant.h"
 #include "QuickArray.h"
 #include "Buffer.h"
@@ -39,6 +40,7 @@ void unionToString(std::variant<Ts...>& v, exlib::string& out)
 
 class Redis : public Redis_base {
 public:
+    ~Redis();
     // Redis_base. A key, a value, a channel or a message is a param-position
     // union (Buffer|String): the argument travels to the server as a bulk
     // string, so the string alternative is written as-is, and a Buffer renders
@@ -579,11 +581,17 @@ public:
     bool regsub(exlib::string& key, v8::Local<v8::Function> func);
     bool unregsub(exlib::string& key, v8::Local<v8::Function> func);
 
+    bool ensureEventScope();
+    void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
+    void finishEventScope();
+    void cancelEventScope();
+
 public:
     std::unordered_map<exlib::string, int32_t> m_funcs;
     obj_ptr<Socket_base> m_sock;
     obj_ptr<BufferedStream_base> m_stmBuffered;
-    int32_t m_subMode;
+    int32_t m_subMode = 0;
+    shared_ptr<EventScope> m_scope;
 };
 
 } /* namespace fibjs */

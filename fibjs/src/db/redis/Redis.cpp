@@ -15,6 +15,7 @@
 #include "RedisSet.h"
 #include "RedisSortedSet.h"
 #include "errhelp.h"
+#include "Isolate.h"
 
 namespace fibjs {
 
@@ -23,6 +24,51 @@ namespace fibjs {
 static result_t db_closed()
 {
     return errhelp::closed("ERR_INVALID_STATE", "Redis: connection is closed.");
+}
+
+Redis::~Redis()
+{
+    cancelEventScope();
+}
+
+bool Redis::ensureEventScope()
+{
+    obj_ptr<EventScope> current = m_scope.load();
+    if (current && !current->closed())
+        return true;
+
+    Isolate* isolate = holder();
+    if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
+        return false;
+
+    wrap();
+    obj_ptr<EventScope> scope = EventScope::start(this);
+    if (!scope)
+        return false;
+
+    m_scope = scope;
+    return true;
+}
+
+void Redis::postEvent(exlib::string ev, Variant* args, int32_t argCount)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->post(std::move(ev), args, argCount);
+}
+
+void Redis::finishEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->finish();
+}
+
+void Redis::cancelEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
 }
 
 result_t db_base::openRedis(exlib::string connString,
@@ -99,6 +145,15 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
             init(read);
         }
 
+        ~asyncCommand()
+        {
+            // The background subscription read loop owns the event stream
+            // lifetime after a subscribe command returns. Finishing here lets
+            // the final suberror event drain and releases the wrapper root.
+            if (m_subMode == 1)
+                m_pThis->finishEventScope();
+        }
+
         ON_STATE(asyncCommand, send)
         {
             m_buffer = new Buffer(m_req.c_str(), m_req.length());
@@ -158,7 +213,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
                 } else
                     list->_indexed_getter(2, vs[1]);
 
-                m_pThis->post(s.c_str(), vs, sz);
+                m_pThis->postEvent(std::move(s), vs, sz);
             }
         }
 
@@ -266,7 +321,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
         virtual result_t error(result_t v)
         {
             if (m_subMode == 1)
-                m_pThis->post("suberror");
+                m_pThis->postEvent("suberror");
 
             return v;
         }
@@ -530,6 +585,13 @@ result_t Redis::close()
 {
     if (!m_sock)
         return db_closed();
+
+    // A subscription command that failed before starting the background read
+    // loop has a scope but no event owner left; release it here. When the loop
+    // is active (m_subMode == 2), its destructor posts the terminal suberror
+    // and finishes the scope after the socket closes.
+    if (m_subMode == 1)
+        finishEventScope();
 
     m_sock->ac_close();
 

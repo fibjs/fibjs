@@ -11,6 +11,7 @@
 #endif
 
 #include "ifs/RTCListener.h"
+#include "EventScope.h"
 #include "datachannel/include/rtc/rtc.hpp"
 
 #include <atomic>
@@ -75,6 +76,9 @@ private:
     void onStunRequest(const rtc::IceUdpMuxRequest& request);
     void handleRequest(ParsedRequest request);
     void emitError(const std::string& message);
+    void postEvent(exlib::string ev, Variant arg);
+    void finishEventScope();
+    void cancelEventScope();
 
     result_t closeInternal();
     void releaseMux();
@@ -101,6 +105,10 @@ private:
     // this, so the object must outlive them even when JavaScript drops its
     // reference to the listener.
     obj_ptr<RTCListener> m_self;
+
+    // Roots the JS wrapper while the listener is active and owns the ordered
+    // native event queue for error/connection events.
+    shared_ptr<EventScope> m_scope;
 
     std::string m_certPem;
     std::string m_keyPem;

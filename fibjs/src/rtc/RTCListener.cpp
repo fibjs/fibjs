@@ -86,6 +86,7 @@ result_t RTCListener_base::_new(RTCListenerOptions* options,
 
 RTCListener::~RTCListener()
 {
+    cancelEventScope();
     releaseMux();
 
     Isolate* isolate = get_holder();
@@ -387,11 +388,32 @@ std::shared_ptr<RTCListener::SessionToken> RTCListener::tryAccept(const std::str
     return token;
 }
 
+void RTCListener::postEvent(exlib::string ev, Variant arg)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->post(std::move(ev), std::move(arg));
+}
+
+void RTCListener::finishEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->finish();
+}
+
+void RTCListener::cancelEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
+}
+
 void RTCListener::emitError(const std::string& message)
 {
     obj_ptr<NObject> ev = new NObject();
     ev->add("message", exlib::string(message));
-    post("error", Variant(ev));
+    postEvent("error", Variant(ev));
 }
 
 bool RTCListener::authorize(const obj_ptr<NObject>& requestObject)
@@ -569,7 +591,7 @@ void RTCListener::handleRequest(ParsedRequest request)
     ev->add("peerConnection", pc);
     ev->add("request", requestObject);
 
-    post("connection", Variant(ev));
+    postEvent("connection", Variant(ev));
 }
 
 result_t RTCListener::listen(int32_t port, exlib::string addr, obj_ptr<RTCListener_base>& retVal)
@@ -587,6 +609,14 @@ result_t RTCListener::listen(int32_t port, exlib::string addr, obj_ptr<RTCListen
         m_mux.reset();
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_SOCKET_BIND_FAILED").with_message(e.what());
     }
+
+    wrap();
+    obj_ptr<EventScope> scope = EventScope::start(this);
+    if (!scope) {
+        m_mux.reset();
+        return result_t::invalid_call();
+    }
+    m_scope = scope;
 
     m_port = port;
     m_address = addr;
@@ -660,6 +690,11 @@ result_t RTCListener::closeInternal()
         std::lock_guard lock(m_pendingLock);
         m_pending.clear();
     }
+
+    // Drain events queued before close (for example an accept error posted by a
+    // request already being handled) and release the wrapper root after their
+    // delivery. A later re-listen replaces the finished scope with a fresh one.
+    finishEventScope();
 
     if (m_holding) {
         m_holding = false;

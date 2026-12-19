@@ -14,6 +14,7 @@
 #include "SimpleObject.h"
 #include "EventInfo.h"
 #include "errhelp.h"
+#include "Isolate.h"
 #include <cstdio>
 #include <cstdlib>
 #include <fcntl.h>
@@ -168,8 +169,12 @@ bool DgramSocket::ensureScope()
     if (current && !current->closed())
         return true;
 
-    // Called from the JS side of bind(); the wrapper exists before listeners
-    // or messages are queued on the scope.
+    Isolate* isolate = holder();
+    if (!isolate || Isolate::safe_current() != isolate)
+        return false;
+
+    // Called from the JS side of bind()/send()/close(); the wrapper exists
+    // before listeners or messages are queued on the scope.
     wrap();
     obj_ptr<EventScope> scope = EventScope::start(this);
     if (!scope)
@@ -189,12 +194,8 @@ void DgramSocket::cancelScope()
 void DgramSocket::postEvent(exlib::string ev, Variant* args, int32_t argCount)
 {
     obj_ptr<EventScope> scope = m_scope.load();
-    if (scope && !scope->closed()) {
-        if (scope->post(ev, args, argCount).ok())
-            return;
-    }
-
-    post(std::move(ev), args, argCount);
+    if (scope && !scope->closed())
+        scope->post(std::move(ev), args, argCount);
 }
 
 void DgramSocket::stop_bind()
@@ -285,6 +286,14 @@ result_t DgramSocket::bind(DgramBindOptions* opts, obj_ptr<DgramSocket_base>& re
 result_t DgramSocket::send(Union_send_msg msg, int32_t port, exlib::string address,
     int32_t& retVal, AsyncHandle ac)
 {
+    if (ac.isSync()) {
+        // Establish the event scope before the async phase can bind
+        // implicitly and queue the 'listening' event.
+        if (!ensureScope())
+            return result_t::invalid_call();
+        return result_t::nosync();
+    }
+
     if (std::holds_alternative<obj_ptr<Buffer_base>>(msg))
         return send(std::get<obj_ptr<Buffer_base>>(msg).get(), port, address, retVal, std::move(ac));
 
@@ -347,6 +356,11 @@ result_t DgramSocket::send(Buffer_base* msg, int32_t port, exlib::string address
     if (uv_is_closing(&m_handle))
         return errhelp::closed("ERR_SOCKET_DGRAM_NOT_RUNNING", "dgram: socket is closed.");
 
+    // send() on an unbound socket binds it implicitly; make sure the scope is
+    // ready before bind_core() can queue the 'listening' event.
+    if (ac.isSync() && !ensureScope())
+        return result_t::invalid_call();
+
     if (!m_bound) {
         hr = bind_core(0, "");
         if (hr.failed())
@@ -395,6 +409,12 @@ result_t DgramSocket::send(Buffer_base* msg, int32_t port, exlib::string address
 result_t DgramSocket::send(Union_send_msg msg, int32_t offset, int32_t length, int32_t port,
     exlib::string address, int32_t& retVal, AsyncHandle ac)
 {
+    if (ac.isSync()) {
+        if (!ensureScope())
+            return result_t::invalid_call();
+        return result_t::nosync();
+    }
+
     if (std::holds_alternative<obj_ptr<Buffer_base>>(msg))
         return send(std::get<obj_ptr<Buffer_base>>(msg).get(), offset, length, port, address, retVal, std::move(ac));
 
@@ -465,17 +485,14 @@ static void on_close(uv_handle_t* handle)
 {
     DgramSocket* pThis = container_of(handle, DgramSocket, m_handle);
     obj_ptr<EventScope> scope = pThis->m_scope.load();
-    bool active = scope && !scope->closed();
 
-    if (active)
+    if (scope && !scope->closed())
         scope->post("close");
-    else
-        pThis->post("close");
 
     if (pThis->m_bound)
         pThis->stop_bind();
 
-    if (active)
+    if (scope)
         scope->finish();
 }
 
@@ -485,6 +502,10 @@ result_t DgramSocket::close(obj_ptr<DgramSocket_base>& retVal)
         return errhelp::closed("ERR_SOCKET_DGRAM_NOT_RUNNING", "dgram: socket is already closing.");
 
     retVal = this;
+
+    // Ensure the scope exists even when close() is called on a socket that
+    // was never bound or sent on, so the close event has a wrapper root.
+    ensureScope();
 
     // The uv_call lambda speaks the raw uv status (int32_t) by contract.
     return uv_call([&] {
