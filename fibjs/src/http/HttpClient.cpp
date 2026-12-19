@@ -1149,6 +1149,35 @@ result_t HttpClient::get_cookie(exlib::string url, exlib::string& retVal)
     return result_t();
 }
 
+// Tracks whether an HTTP/1 response body may still abort the transport socket.
+// EOF/close deactivate the state before the connection can be returned to the
+// pool; an abort that already won the lock makes the EOF path abandon pooling.
+class BodyAbortState {
+public:
+    bool tryAbort()
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (!m_active || m_aborted)
+            return false;
+        m_aborted = true;
+        return true;
+    }
+
+    // Returns false when an abort already fired: the caller must not return
+    // the socket to the connection pool in that case.
+    bool deactivate()
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        m_active = false;
+        return !m_aborted;
+    }
+
+private:
+    exlib::spinlock m_lock;
+    bool m_active = true;
+    bool m_aborted = false;
+};
+
 // BodyStream wraps the transport stream chain (ChunkedStream / RangeStream +
 // BufferedStream + Socket) and keeps the underlying socket alive until the
 // caller explicitly closes the body.  Stage 1: close-only (always tears down
@@ -1170,10 +1199,20 @@ public:
         if (!signal)
             return;
         m_abort_signal = signal;
+        auto state = std::make_shared<BodyAbortState>();
+        m_abort_state = state;
         obj_ptr<Stream_base> socket = m_socket;
-        signal->addAbortCallback([socket]() {
-            HttpRequest::abort_socket(socket);
+        signal->addAbortCallback([state, socket]() {
+            if (state->tryAbort())
+                HttpRequest::abort_socket(socket);
         });
+    }
+
+    bool deactivateAbort()
+    {
+        if (!m_abort_state)
+            return true;
+        return m_abort_state->deactivate();
     }
 
 public:
@@ -1213,9 +1252,14 @@ public:
             {
                 if (n.is_return_null() && m_bs->m_cleanup) {
                     // Release socket before save_conn to prevent double-close.
+                    bool can_pool = m_bs->deactivateAbort();
                     m_bs->m_socket.Release();
-                    auto fn = std::move(m_bs->m_cleanup);
-                    fn(true); // eof_complete: return connection to pool
+                    if (can_pool) {
+                        auto fn = std::move(m_bs->m_cleanup);
+                        fn(true); // eof_complete: return connection to pool
+                    } else {
+                        m_bs->m_cleanup = nullptr;
+                    }
                 }
                 return next(n);
             }
@@ -1244,10 +1288,11 @@ public:
     virtual result_t close(AsyncHandle ac)
     {
         m_cleanup = nullptr; // abandon: don't return to pool
-        if (m_abort_signal) {
-            m_abort_signal->clearAbort();
-            m_abort_signal = nullptr;
-        }
+        deactivateAbort();
+        obj_ptr<AbortSignal> signal = m_abort_signal;
+        m_abort_signal.Release();
+        if (signal)
+            signal->clearAbort();
         obj_ptr<Stream_base> socket = m_socket;
         m_socket.Release();
         m_inner.Release();
@@ -1260,7 +1305,8 @@ private:
     obj_ptr<Stream_base> m_inner;
     obj_ptr<Stream_base> m_socket; // kept alive until body is consumed or closed
     CleanupFn m_cleanup;
-    AbortSignal* m_abort_signal = nullptr;
+    std::shared_ptr<BodyAbortState> m_abort_state;
+    obj_ptr<AbortSignal> m_abort_signal;
 };
 
 result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
@@ -1427,10 +1473,132 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
     return result_t();
 }
 
+// Request-phase abort state shared by asyncRequest and its AbortSignal callback.
+// The callback never captures asyncRequest*: it snapshots this state under a
+// leaf spinlock and performs cancellation actions without holding any lock.
+class RequestCancelState {
+public:
+    struct Snapshot {
+        std::shared_ptr<HttpClient::H2PendingWaiter> waiter;
+        shared_ptr<Http2Stream> stream;
+        shared_ptr<Http2Session> session;
+        shared_ptr<HttpRequest> req;
+        shared_ptr<Stream_base> bodyStream;
+        shared_ptr<Stream_base> conn;
+    };
+
+    void setWaiter(const std::shared_ptr<HttpClient::H2PendingWaiter>& waiter)
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        m_waiter = waiter;
+    }
+
+    void publishConn(const shared_ptr<Stream_base>& conn) { publish(m_conn, conn); }
+    void clearConn() { clear(m_conn); }
+    void publishReq(const shared_ptr<HttpRequest>& req) { publish(m_req, req); }
+    void clearReq() { clear(m_req); }
+    void publishStream(const shared_ptr<Http2Stream>& stream) { publish(m_stream, stream); }
+    void clearStream() { clear(m_stream); }
+    void publishSession(const shared_ptr<Http2Session>& session) { publish(m_session, session); }
+    void clearSession() { clear(m_session); }
+    void publishBodyStream(const shared_ptr<Stream_base>& bodyStream) { publish(m_bodyStream, bodyStream); }
+    void clearBodyStream() { clear(m_bodyStream); }
+
+    bool isCancelled()
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        return m_cancelled;
+    }
+
+    bool markCancelled(Snapshot& s)
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (!m_active || m_cancelled)
+            return false;
+        m_cancelled = true;
+        s.waiter = m_waiter;
+        s.stream = m_stream;
+        s.session = m_session;
+        s.req = m_req;
+        s.bodyStream = m_bodyStream;
+        s.conn = m_conn;
+        return true;
+    }
+
+    // Called when the request completes successfully: returns false when an
+    // abort already won, and drops the published snapshots outside the lock.
+    bool deactivate()
+    {
+        Snapshot old;
+        bool cancelled;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_lock);
+            m_active = false;
+            cancelled = m_cancelled;
+            takeAllLocked(old);
+        }
+        return !cancelled;
+    }
+
+    void finish()
+    {
+        Snapshot old;
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        m_active = false;
+        takeAllLocked(old);
+    }
+
+private:
+    template <typename T>
+    void publish(T& slot, const T& value)
+    {
+        T old;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_lock);
+            if (!m_active)
+                return;
+            old = std::move(slot);
+            slot = value;
+        }
+    }
+
+    template <typename T>
+    void clear(T& slot)
+    {
+        T old;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_lock);
+            old = std::move(slot);
+        }
+    }
+
+    void takeAllLocked(Snapshot& s)
+    {
+        s.waiter = std::move(m_waiter);
+        s.stream = std::move(m_stream);
+        s.session = std::move(m_session);
+        s.req = std::move(m_req);
+        s.bodyStream = std::move(m_bodyStream);
+        s.conn = std::move(m_conn);
+    }
+
+private:
+    exlib::spinlock m_lock;
+    bool m_active = true;
+    bool m_cancelled = false;
+    std::shared_ptr<HttpClient::H2PendingWaiter> m_waiter;
+    shared_ptr<Http2Stream> m_stream;
+    shared_ptr<Http2Session> m_session;
+    shared_ptr<HttpRequest> m_req;
+    shared_ptr<Stream_base> m_bodyStream;
+    shared_ptr<Stream_base> m_conn;
+};
+
 class asyncRequest : public AsyncState {
 public:
     ~asyncRequest()
     {
+        m_cancel->finish();
         if (m_h2_waiter)
             HttpClient::cancel_h2_waiter(m_h2_waiter, result_t(), false);
         // Only clear abort callbacks on error paths; on success,
@@ -1464,43 +1632,51 @@ public:
 
     void init()
     {
+        m_cancel->setWaiter(m_h2_waiter);
         m_o->u->toString(m_url);
 
         if (m_o->signal) {
-            // D.3: abort callback calls req->abort() to close the socket,
-            // cancelling any pending operation (connect, read, or write).
-            // For HTTP/2, it also resets the H2 stream.
+            // D.3: abort callback cancels the request via the shared state;
+            // it must not capture this asyncRequest pointer (the machine can
+            // complete and delete itself while the callback is still running).
             bool aborted;
             m_o->signal->get_aborted(aborted);
             if (!aborted) {
-                auto pthis = this;
-                m_o->abort_signal()->addAbortCallback([pthis]() {
-                    // Cancelling a queued waiter posts its error ticket; that
-                    // can complete and delete this asyncRequest before the
-                    // callback returns, so do not touch pthis afterwards.
-                    auto waiter = pthis->m_h2_waiter;
-                    if (waiter
-                        && HttpClient::cancel_h2_waiter(waiter,
+                std::shared_ptr<RequestCancelState> cancel = m_cancel;
+                m_o->abort_signal()->addAbortCallback([cancel]() {
+                    RequestCancelState::Snapshot s;
+                    if (!cancel->markCancelled(s))
+                        return;
+                    if (s.waiter
+                        && HttpClient::cancel_h2_waiter(s.waiter,
                             result_t::make(CALL_E_ABORT), true))
                         return;
-                    obj_ptr<Http2Stream> stream = pthis->m_h2stream.load();
-                    if (stream)
+
+                    obj_ptr<Http2Stream> stream = s.stream.load();
+                    if (stream) {
                         stream->abortStream(NGHTTP2_CANCEL);
-                    else {
-                        obj_ptr<Http2Session> session = pthis->m_h2session.load();
-                        obj_ptr<HttpRequest> req = pthis->m_req.load();
-                        if (!session && req)
+                        return;
+                    }
+
+                    obj_ptr<Http2Session> session = s.session.load();
+                    if (!session) {
+                        obj_ptr<HttpRequest> req = s.req.load();
+                        obj_ptr<Stream_base> conn = s.conn.load();
+                        obj_ptr<Stream_base> req_socket;
+                        if (req)
+                            req_socket = req->_get_socket();
+                        if (req && req_socket)
                             req->abort();
-                        else if (session) {
-                            // Wake a pending request-body read (for example a
-                            // RangeStream over a socket) so the abort is observed
-                            // promptly instead of waiting for the body source.
-                            obj_ptr<Stream_base> bodyStream = pthis->m_h2_bodyStream.load();
-                            if (bodyStream) {
-                                RangeStream* range = dynamic_cast<RangeStream*>(bodyStream.get());
-                                if (range)
-                                    range->cancelPendingRead();
-                            }
+                        else if (conn)
+                            HttpRequest::abort_socket(conn.get());
+                        else if (req)
+                            req->abort();
+                    } else {
+                        obj_ptr<Stream_base> bodyStream = s.bodyStream.load();
+                        if (bodyStream) {
+                            RangeStream* range = dynamic_cast<RangeStream*>(bodyStream.get());
+                            if (range)
+                                range->cancelPendingRead();
                         }
                     }
                 });
@@ -1540,6 +1716,10 @@ public:
             request = m_req.load();
         } else
             request->clear();
+
+        m_cancel->publishReq(shared_ptr<HttpRequest>(request));
+        if (m_cancel->isCancelled())
+            return result_t::make(CALL_E_ABORT);
 
         // Reject immediately if signal is already aborted
         if (m_o->signal) {
@@ -1656,14 +1836,14 @@ public:
         if (m_ssl && m_hc->m_enableH2) {
             m_h2PoolKey = build_h2_pool_key(m_connUrl, m_http_proxy, m_sslhost, m_hc->m_context.get(), m_hc->m_enableH2);
             obj_ptr<Http2Session> reusedSession = m_hc->get_h2session(m_h2PoolKey);
-            m_h2session = reusedSession;
+            set_h2session(reusedSession.get());
             if (reusedSession && !reusedSession->m_destroyed && !reusedSession->m_closed) {
                 m_h2_reused_session = true;
-                m_conn = reusedSession->m_conn;
+                set_conn(reusedSession->m_conn.get());
                 m_hc->track_h2session(reusedSession);
                 return next(h2_wait_settings);
             }
-            m_h2session = nullptr;
+            clear_h2session();
 
             // Try to become the H2 handshake leader for this URL.
             // If another fiber is already doing the handshake, queue up and wait.
@@ -1683,12 +1863,12 @@ public:
             obj_ptr<Stream_base> conn;
             while (m_hc->get_conn(m_connUrl, conn)) {
                 if (http_conn_looks_alive(conn)) {
-                    m_conn = conn;
+                    set_conn(conn.get());
                     m_reuse = true;
                     return next(connected);
                 }
 
-                m_conn = nullptr;
+                clear_conn();
                 conn.Release();
             }
         }
@@ -1731,12 +1911,12 @@ public:
                 obj_ptr<Stream_base> conn;
                 while (m_hc->get_conn(m_http_proxy, conn)) {
                     if (http_conn_looks_alive(conn)) {
-                        m_conn = conn;
+                        set_conn(conn.get());
                         m_reuse = true;
                         return next(m_ssl ? ssl_connect : connected);
                     }
 
-                    m_conn = nullptr;
+                    clear_conn();
                     conn.Release();
                 }
             }
@@ -1777,6 +1957,8 @@ public:
 
     ON_STATE(asyncRequest, resolve)
     {
+        if (requestCancelled())
+            return result_t::make(CALL_E_ABORT);
         // Resolution is an own step so the failing operation is visible to
         // error(): a resolver failure crosses into the request layer as
         // "getaddrinfo", the connect that follows as "connect".
@@ -1798,6 +1980,8 @@ public:
             "ipv4first", resolved, Isolate::current());
         if (hr.failed())
             return hr;
+        if (requestCancelled())
+            return result_t::make(CALL_E_ABORT);
 
         // Hand the address down: the connect that follows must not resolve
         // again (the SNI / verification host stays with m_sslhost).
@@ -1814,6 +1998,8 @@ public:
 
     ON_STATE(asyncRequest, connect)
     {
+        if (requestCancelled())
+            return result_t::make(CALL_E_ABORT);
         m_connSlot = nullptr;
         return net_base::connect(m_connectUrl, timeout(), m_connSlot, next(connect_complete));
     }
@@ -1822,7 +2008,12 @@ public:
     {
         obj_ptr<Stream_base> conn = m_connSlot;
         m_connSlot = nullptr;
-        m_conn = conn;
+        if (requestCancelled()) {
+            if (conn)
+                HttpRequest::abort_socket(conn.get());
+            return result_t::make(CALL_E_ABORT);
+        }
+        set_conn(conn.get());
         return next(m_afterConnect);
     }
 
@@ -1952,6 +2143,8 @@ public:
 
     ON_STATE(asyncRequest, ssl_handshake)
     {
+        if (requestCancelled())
+            return result_t::make(CALL_E_ABORT);
         // m_conn is the raw TCP socket from net_base::connect.
         // Sync it to req so abort() can close it during TLS handshake.
         obj_ptr<Stream_base> conn = m_conn.load();
@@ -1981,6 +2174,7 @@ public:
 
         m_conn = (Stream_base*)ss;
         request->_set_socket(ss);
+        m_cancel->publishConn(shared_ptr<Stream_base>((Stream_base*)ss));
 
         int32_t t = timeout();
         if (t > 0) {
@@ -1995,6 +2189,8 @@ public:
 
     ON_STATE(asyncRequest, connected)
     {
+        if (requestCancelled())
+            return result_t::make(CALL_E_ABORT);
         obj_ptr<Stream_base> conn = m_conn.load();
         obj_ptr<HttpRequest> request = m_req.load();
         request->_set_socket(conn);
@@ -2037,7 +2233,7 @@ public:
         session->m_internal = true;
         session->m_scheme = "https";
         session->m_authority = m_sslhost;
-        m_h2session = session;
+        set_h2session(session.get());
 
         result_t hr = session->init(conn);
         if (hr.failed()) {
@@ -2072,11 +2268,11 @@ public:
                 m_h2_waiter->session = nullptr;
                 m_h2_waiter->conn = nullptr;
             }
-            m_h2session = session;
-            m_conn = conn;
+            set_h2session(session.get());
+            set_conn(conn.get());
         }
 
-        if (isSignalAborted())
+        if (requestCancelled())
             return result_t::make(CALL_E_ABORT);
 
         obj_ptr<Http2Session> session = m_h2session.load();
@@ -2085,8 +2281,17 @@ public:
             wait_ms = 10000;
         bool aborted = false;
         session->m_settings_waiters.fetch_add(1, std::memory_order_acq_rel);
+        obj_ptr<AbortSignal_base> wait_signal = m_o->signal;
+        std::shared_ptr<RequestCancelState> wait_cancel = m_cancel;
         bool settings_ready = session->waitForRemoteSettings(wait_ms,
-            [this]() { return isSignalAborted(); }, &aborted);
+            [wait_cancel, wait_signal]() {
+                if (wait_cancel->isCancelled())
+                    return true;
+                if (!wait_signal)
+                    return false;
+                bool aborted = false;
+                return wait_signal->get_aborted(aborted).ok() && aborted;
+            }, &aborted);
         int32_t remaining_waiters = session->m_settings_waiters.fetch_sub(1, std::memory_order_acq_rel) - 1;
         if (!settings_ready) {
             if (aborted) {
@@ -2104,7 +2309,7 @@ public:
             return result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError).with_code("ERR_HTTP2_SETTINGS_TIMEOUT").with_message("Http2Session: timed out waiting for peer SETTINGS");
         }
 
-        if (isSignalAborted())
+        if (isSignalAborted() || m_cancel->isCancelled())
             return result_t::make(CALL_E_ABORT);
 
         if (session->m_closed || session->m_destroyed) {
@@ -2118,7 +2323,7 @@ public:
 
     ON_STATE(asyncRequest, h2_request)
     {
-        if (isSignalAborted())
+        if (requestCancelled())
             return result_t::make(CALL_E_ABORT);
 
         // Build headers for H2 request from HttpRequest
@@ -2170,7 +2375,7 @@ public:
                 obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(bodyStream);
                 if (seekable)
                     seekable->rewind();
-                m_h2_bodyStream = bodyStream;
+                set_h2_bodyStream(bodyStream.get());
                 m_h2_bodyData.clear();
                 m_h2_bodyChunk.Release();
                 return next(h2_body_read);
@@ -2182,8 +2387,8 @@ public:
 
     ON_STATE(asyncRequest, h2_body_read)
     {
-        if (isSignalAborted()) {
-            m_h2_bodyStream = nullptr;
+        if (requestCancelled()) {
+            clear_h2_bodyStream();
             m_h2_bodyData.clear();
             m_h2_bodyChunk.Release();
             return result_t::make(CALL_E_ABORT);
@@ -2195,22 +2400,22 @@ public:
 
     ON_STATE(asyncRequest, h2_body_chunk)
     {
-        if (isSignalAborted()) {
-            m_h2_bodyStream = nullptr;
+        if (requestCancelled()) {
+            clear_h2_bodyStream();
             m_h2_bodyData.clear();
             m_h2_bodyChunk.Release();
             return result_t::make(CALL_E_ABORT);
         }
 
         if (n.failed()) {
-            m_h2_bodyStream = nullptr;
+            clear_h2_bodyStream();
             m_h2_bodyData.clear();
             m_h2_bodyChunk.Release();
             return n;
         }
 
         if (n.is_return_null()) {
-            m_h2_bodyStream = nullptr;
+            clear_h2_bodyStream();
             m_h2_bodyChunk.Release();
             return next(h2_submit_with_body);
         }
@@ -2225,7 +2430,7 @@ public:
 
     ON_STATE(asyncRequest, h2_submit_no_body)
     {
-        if (isSignalAborted())
+        if (requestCancelled())
             return result_t::make(CALL_E_ABORT);
 
         obj_ptr<Http2Session> session = m_h2session.load();
@@ -2233,16 +2438,20 @@ public:
         result_t hr = session->request(m_h2_hdrs, m_h2_endStream, stream);
         if (hr.failed())
             return hr;
-        m_h2stream = stream;
+        set_h2stream(stream.get());
         if (timeout() > 0)
             stream->set_request_timeout(timeout());
+        if (requestCancelled()) {
+            stream->abortStream(NGHTTP2_CANCEL);
+            return result_t::make(CALL_E_ABORT);
+        }
 
         return next(h2_request_sent);
     }
 
     ON_STATE(asyncRequest, h2_submit_with_body)
     {
-        if (isSignalAborted())
+        if (requestCancelled())
             return result_t::make(CALL_E_ABORT);
 
         // Body data is now in m_h2_bodyData. Submit HEADERS + body atomically
@@ -2250,16 +2459,20 @@ public:
         exlib::string body_data = std::move(m_h2_bodyData);
         m_h2_bodyData.clear();
         m_h2_bodyChunk.Release();
-        m_h2_bodyStream = nullptr;
+        clear_h2_bodyStream();
 
         obj_ptr<Http2Session> session = m_h2session.load();
         obj_ptr<Http2Stream> stream;
         result_t hr = session->requestWithBody(m_h2_hdrs, std::move(body_data), stream);
         if (hr.failed())
             return hr;
-        m_h2stream = stream;
+        set_h2stream(stream.get());
         if (timeout() > 0)
             stream->set_request_timeout(timeout());
+        if (requestCancelled()) {
+            stream->abortStream(NGHTTP2_CANCEL);
+            return result_t::make(CALL_E_ABORT);
+        }
 
         return next(h2_request_sent);
     }
@@ -2273,6 +2486,8 @@ public:
 
     ON_STATE(asyncRequest, h2_wait_headers)
     {
+        if (requestCancelled())
+            return result_t::make(CALL_E_ABORT);
         // Wait for response headers
         obj_ptr<Http2Stream> stream = m_h2stream.load();
         return stream->waitHeaders(next(h2_response));
@@ -2350,11 +2565,11 @@ public:
                 bool session_dead = session
                     && (session->m_closed.load() || session->m_destroyed.load());
                 m_h2buf = obj_ptr<Buffer_base>();
-                m_h2stream = nullptr;
+                clear_h2stream();
                 if (session_dead)
                     cleanup_failed_h2_session();
-                m_h2session = nullptr;
-                m_conn = nullptr;
+                clear_h2session();
+                clear_conn();
                 m_retVal.Release();
                 next(prepare);
                 return result_t();
@@ -2514,7 +2729,7 @@ public:
         if (stream) {
             if (!stream->m_closed.load() && !stream->m_destroyed.load())
                 stream->abortStream(NGHTTP2_CANCEL);
-            m_h2stream = nullptr;
+            clear_h2stream();
         }
         m_h2buf = obj_ptr<Buffer_base>();
         m_retVal.Release();
@@ -2536,11 +2751,11 @@ public:
             m_buffer = obj_ptr<Buffer_base>();
             m_h2_bodyData.clear();
             m_h2_bodyChunk.Release();
-            m_h2_bodyStream = nullptr;
+            clear_h2_bodyStream();
             m_decodeStream = nullptr;
             m_reqConn = nullptr;
             m_retVal.Release();
-            m_conn = nullptr;
+            clear_conn();
             m_connSlot = nullptr;
             next(prepare);
             return result_t();
@@ -2558,8 +2773,8 @@ public:
         if (m_h2_waiting) {
             m_h2_waiting = false;
             if (can_retry_transport_error(v)) {
-                m_h2session = nullptr;
-                m_conn = nullptr;
+                clear_h2session();
+                clear_conn();
                 next(prepare);
                 return result_t();
             }
@@ -2572,12 +2787,12 @@ public:
             obj_ptr<Http2Session> session = m_h2session.load();
             bool session_dead = session
                 && (session->m_closed.load() || session->m_destroyed.load());
-            m_h2stream = nullptr;
+            clear_h2stream();
             m_h2buf = obj_ptr<Buffer_base>();
             if (session_dead)
                 cleanup_failed_h2_session();
-            m_h2session = nullptr;
-            m_conn = nullptr;
+            clear_h2session();
+            clear_conn();
             m_retVal.Release();
             next(prepare);
             return result_t();
@@ -2717,6 +2932,9 @@ public:
 
     result_t complete()
     {
+        if (!m_cancel->deactivate())
+            return result_t::make(CALL_E_ABORT);
+
         // Clear request-phase abort callbacks but keep the timer alive,
         // so AbortSignal.timeout() can still fire during body consumption.
         if (m_o && m_o->signal)
@@ -2779,6 +2997,63 @@ private:
         return m_o->signal->get_aborted(aborted).ok() && aborted;
     }
 
+    bool requestCancelled()
+    {
+        return m_cancel->isCancelled() || isSignalAborted();
+    }
+
+    void set_conn(Stream_base* conn)
+    {
+        shared_ptr<Stream_base> snap(conn);
+        m_cancel->publishConn(snap);
+        m_conn = snap;
+    }
+
+    void clear_conn()
+    {
+        m_cancel->clearConn();
+        m_conn = nullptr;
+    }
+
+    void set_h2session(Http2Session* session)
+    {
+        shared_ptr<Http2Session> snap(session);
+        m_cancel->publishSession(snap);
+        m_h2session = snap;
+    }
+
+    void clear_h2session()
+    {
+        m_cancel->clearSession();
+        m_h2session = nullptr;
+    }
+
+    void set_h2stream(Http2Stream* stream)
+    {
+        shared_ptr<Http2Stream> snap(stream);
+        m_cancel->publishStream(snap);
+        m_h2stream = snap;
+    }
+
+    void clear_h2stream()
+    {
+        m_cancel->clearStream();
+        m_h2stream = nullptr;
+    }
+
+    void set_h2_bodyStream(Stream_base* bodyStream)
+    {
+        shared_ptr<Stream_base> snap(bodyStream);
+        m_cancel->publishBodyStream(snap);
+        m_h2_bodyStream = snap;
+    }
+
+    void clear_h2_bodyStream()
+    {
+        m_cancel->clearBodyStream();
+        m_h2_bodyStream = nullptr;
+    }
+
     void cleanup_failed_h2_session()
     {
         obj_ptr<Http2Session> session = m_h2session.load();
@@ -2806,6 +3081,7 @@ private:
     bool m_is_h2_leader = false;
     bool m_h2_waiting = false;
     std::shared_ptr<HttpClient::H2PendingWaiter> m_h2_waiter = std::make_shared<HttpClient::H2PendingWaiter>();
+    std::shared_ptr<RequestCancelState> m_cancel = std::make_shared<RequestCancelState>();
     int32_t m_http1_retry_count = 0;
     int32_t m_h2_retry_count = 0;
 
@@ -3675,7 +3951,9 @@ public:
                     // HTTP/2: register abort callback to reset the stream
                     obj_ptr<Http2Stream_base> h2ref(h2s);
                     m_o->abort_signal()->addAbortCallback([h2ref]() {
-                        ((Http2Stream*)h2ref.get())->abortStream(NGHTTP2_CANCEL);
+                        Http2Stream* stream = (Http2Stream*)h2ref.get();
+                        if (!stream->m_closed.load() && !stream->m_destroyed.load())
+                            stream->abortStream(NGHTTP2_CANCEL);
                     });
                 } else {
                     // HTTP/1.1: register abort callback on BodyStream.

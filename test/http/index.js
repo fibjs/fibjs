@@ -6,6 +6,7 @@ describe('http', () => {
     run(__dirname + "/message_headers_test.js");
     run(__dirname + "/message_headers_baseline_test.js");
     run(__dirname + "/message_headers_concurrency_test.js");
+    run(__dirname + "/abort_lifecycle_stress_test.js");
     run(__dirname + "/message_parse_test.js");
     run(__dirname + "/message_response_test.js");
     run(__dirname + "/server_basic_test.js");
