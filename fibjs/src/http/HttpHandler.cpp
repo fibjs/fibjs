@@ -825,6 +825,8 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             : AsyncState(ac)
             , m_pThis(pThis)
             , m_stm(stm)
+            , m_hdlr(pThis->m_hdlr.load())
+            , m_config(pThis->snapshotConfig())
             , m_options(false)
             , m_head(false)
         {
@@ -834,8 +836,8 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             m_req = new HttpRequest();
             m_req->get_response(m_rep);
 
-            m_req->set_maxHeadersCount(pThis->m_maxHeadersCount);
-            m_req->set_maxBodySize(pThis->m_maxBodySize);
+            m_req->set_maxHeadersCount(m_config.maxHeadersCount);
+            m_req->set_maxBodySize(m_config.maxBodySize);
 
             init(read);
         }
@@ -896,13 +898,13 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
 
             m_d.now();
 
-            if (m_pThis->m_crossDomain) {
+            if (m_config.crossDomain) {
                 exlib::string origin;
 
                 if (!firstHeaderValue(m_req, "origin", origin).is_return_null()) {
-                    if (origin_allowed(m_pThis->m_allowOrigins, origin)) {
+                    if (origin_allowed(m_config.allowOrigins, origin)) {
                         m_rep->setHeader("Access-Control-Allow-Origin", origin, hdrRet);
-                        if (m_pThis->m_allowCredentials)
+                        if (m_config.allowCredentials)
                             m_rep->setHeader("Access-Control-Allow-Credentials", "true", hdrRet);
                         append_vary(rep_msg, "Origin");
 
@@ -919,7 +921,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
                                 m_rep->setHeader("Access-Control-Allow-Methods", "*", hdrRet);
 
                             m_rep->setHeader("Access-Control-Allow-Headers",
-                                m_pThis->m_allowHeaders, hdrRet);
+                                m_config.allowHeaders, hdrRet);
                             m_rep->setHeader("Access-Control-Max-Age", "1728000", hdrRet);
 
                             append_vary(rep_msg, "Access-Control-Request-Method");
@@ -938,7 +940,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
                 }
             }
 
-            return mq_base::invoke(m_pThis->m_hdlr, m_req, next(send));
+            return mq_base::invoke(m_hdlr, m_req, next(send));
         }
 
         ON_STATE(asyncInvoke, send)
@@ -960,7 +962,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             rep_msg->scanResponseHeaders(hdrState);
 
             if (!hdrState.server)
-                rep_msg->appendHeaderString("Server", m_pThis->m_serverName);
+                rep_msg->appendHeaderString("Server", m_config.serverName);
 
             d.now();
 
@@ -985,7 +987,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             bool noTransform = hdrState.cacheControl
                 && qstristr(hdrState.cacheControlValue.c_str(), "no-transform");
 
-            bool canEncode = m_pThis->m_enableEncoding && s != 206 && !noTransform
+            bool canEncode = m_config.enableEncoding && s != 206 && !noTransform
                 && is_compressible_type(m_rep);
             int64_t len = 0;
 
@@ -1027,7 +1029,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
                         }
                     }
                 }
-            } else if (m_pThis->m_enableEncoding
+            } else if (m_config.enableEncoding
                 && (s == 206 || s == 304)
                 && is_compressible_type(m_rep)) {
                 // A 206 body or a 304 has no payload of its own, but the
@@ -1153,6 +1155,8 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
     private:
         obj_ptr<HttpHandler> m_pThis;
         obj_ptr<Stream_base> m_stm;
+        obj_ptr<Handler_base> m_hdlr;
+        ConfigSnapshot m_config;
         obj_ptr<BufferedStream_base> m_stmBuffered;
         obj_ptr<HttpRequest_base> m_req;
         obj_ptr<HttpResponse_base> m_rep;
@@ -1181,6 +1185,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
 
 result_t HttpHandler::enableCrossOrigin(exlib::string allowHeaders, CorsOptions* options)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     m_crossDomain = true;
     m_allowHeaders = allowHeaders;
     m_allowOrigins.clear();
@@ -1206,6 +1211,7 @@ result_t HttpHandler::enableCrossOrigin(exlib::string allowHeaders, CorsOptions*
 
 result_t HttpHandler::get_maxHeadersCount(int32_t& retVal)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     retVal = m_maxHeadersCount;
     return result_t();
 }
@@ -1215,12 +1221,14 @@ result_t HttpHandler::set_maxHeadersCount(int32_t newVal)
     if (newVal < 0)
         return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_format("maxHeadersCount must be non-negative, received %d.", newVal).with_result(result_t::out_of_range());
 
+    std::lock_guard<std::mutex> lock(m_configLock);
     m_maxHeadersCount = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_maxHeaderSize(int32_t& retVal)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     retVal = m_maxHeaderSize;
     return result_t();
 }
@@ -1230,49 +1238,56 @@ result_t HttpHandler::set_maxHeaderSize(int32_t newVal)
     if (newVal < 0)
         return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_format("maxHeaderSize must be non-negative, received %d.", newVal).with_result(result_t::out_of_range());
 
+    std::lock_guard<std::mutex> lock(m_configLock);
     m_maxHeaderSize = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_maxBodySize(int32_t& retVal)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     retVal = m_maxBodySize;
     return result_t();
 }
 
 result_t HttpHandler::set_maxBodySize(int32_t newVal)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     m_maxBodySize = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_enableEncoding(bool& retVal)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     retVal = m_enableEncoding;
     return result_t();
 }
 
 result_t HttpHandler::set_enableEncoding(bool newVal)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     m_enableEncoding = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_serverName(exlib::string& retVal)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     retVal = m_serverName;
     return result_t();
 }
 
 result_t HttpHandler::set_serverName(exlib::string newVal)
 {
+    std::lock_guard<std::mutex> lock(m_configLock);
     m_serverName = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_handler(obj_ptr<Handler_base>& retVal)
 {
-    retVal = m_hdlr;
+    retVal = m_hdlr.load();
     return result_t();
 }
 

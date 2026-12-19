@@ -9,6 +9,7 @@
 
 #include "ifs/HttpHandler.h"
 
+#include <mutex>
 #include <vector>
 
 namespace fibjs {
@@ -41,9 +42,39 @@ public:
     virtual result_t get_handler(obj_ptr<Handler_base>& retVal);
     virtual result_t set_handler(Handler_base* newVal);
 
-private:
-    obj_ptr<Handler_base> m_hdlr;
+public:
+    struct ConfigSnapshot {
+        bool crossDomain;
+        exlib::string allowHeaders;
+        std::vector<exlib::string> allowOrigins;
+        bool allowCredentials;
+        int32_t maxHeadersCount;
+        int32_t maxHeaderSize;
+        int32_t maxBodySize;
+        bool enableEncoding;
+        exlib::string serverName;
+    };
 
+    ConfigSnapshot snapshotConfig() const
+    {
+        std::lock_guard<std::mutex> lock(m_configLock);
+        ConfigSnapshot c;
+        c.crossDomain = m_crossDomain;
+        c.allowHeaders = m_allowHeaders;
+        c.allowOrigins = m_allowOrigins;
+        c.allowCredentials = m_allowCredentials;
+        c.maxHeadersCount = m_maxHeadersCount;
+        c.maxHeaderSize = m_maxHeaderSize;
+        c.maxBodySize = m_maxBodySize;
+        c.enableEncoding = m_enableEncoding;
+        c.serverName = m_serverName;
+        return c;
+    }
+
+private:
+    shared_ptr<Handler_base> m_hdlr;
+
+    mutable std::mutex m_configLock;
     bool m_crossDomain;
     exlib::string m_allowHeaders;
     std::vector<exlib::string> m_allowOrigins;
