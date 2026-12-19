@@ -501,7 +501,9 @@ public:
                 if (v.failed()) {
                     v = error_value(v);
 
-                    (new EventInfo(m_sock, "error", v))->emit();
+                    obj_ptr<EventInfo> ev = new EventInfo(m_sock, "error", v);
+                    Variant var = ev;
+                    m_sock->postStreamEvent(static_cast<Stream_base*>(m_sock.get()), "error", &var, 1);
                     // Node.js: a failed connect closes with hadError, right
                     // after the single error delivery (the reader's own close
                     // is then a no-op behind the one-shot guard).
@@ -548,7 +550,9 @@ void Socket::report_connect_error(result_t err, Isolate* isolate)
     if (m_connect_event) {
         obj_ptr<Socket_base> keep = this;
         report_connect_error_deferred(keep, isolate, [this, err]() {
-            (new EventInfo(this, "error", err))->emit();
+            obj_ptr<EventInfo> ev = new EventInfo(this, "error", err);
+            Variant var = ev;
+            postStreamEvent(static_cast<Stream_base*>(this), "error", &var, 1);
             emitClose(this, true);
             on_connected(err);
         });

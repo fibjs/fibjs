@@ -434,7 +434,7 @@ public:
             v = result_t::from_system(std::move(v)).arg("servername", m_server_name);
 
         if (m_isolate)
-            m_sock->post_error(v);
+            m_sock->postStreamError(static_cast<Stream_base*>(m_sock.get()), v);
 
         // Finish the stream only after the failure is delivered: on_connected()
         // hands it to the reader (which closes with hadError) or, when there is

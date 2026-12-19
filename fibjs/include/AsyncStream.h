@@ -15,6 +15,7 @@
 #include "Isolate.h"
 #include "Fiber.h"
 #include "Event.h"
+#include "EventScope.h"
 #include "Runtime.h"
 #include <list>
 #include <memory>
@@ -33,6 +34,64 @@ void emit_connect_event(object_base* obj);
 // so AsyncStreamReader can access it via m_this pointer without templates
 class AsyncStreamBase {
 public:
+    ~AsyncStreamBase()
+    {
+        obj_ptr<EventScope> scope = m_streamScope.load();
+        if (scope && !scope->closed())
+            scope->cancel();
+    }
+
+    void ensureStreamScope(Stream_base* stream)
+    {
+        obj_ptr<EventScope> current = m_streamScope.load();
+        if (current && !current->closed())
+            return;
+
+        object_base* target = static_cast<object_base*>(stream);
+        Isolate* isolate = target->get_holder();
+        if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
+            return;
+
+        obj_ptr<EventScope> scope = EventScope::start(target, EventScope::DeliveryMode::Emit);
+        if (scope)
+            m_streamScope = scope;
+    }
+
+    void finishStreamScope()
+    {
+        obj_ptr<EventScope> scope = m_streamScope.load();
+        if (scope && !scope->closed())
+            scope->finish();
+    }
+
+    result_t postStreamEvent(Stream_base* stream, exlib::string ev,
+        Variant* args = nullptr, int32_t argCount = 0)
+    {
+        obj_ptr<EventScope> scope = m_streamScope.load();
+        if (scope && !scope->closed())
+            return scope->post(std::move(ev), args, argCount);
+        return stream->post(std::move(ev), args, argCount);
+    }
+
+    result_t postStreamError(Stream_base* stream, result_t err,
+        bool only_if_listened = false)
+    {
+        obj_ptr<EventScope> scope = m_streamScope.load();
+        if (scope && !scope->closed())
+            return scope->post_error(std::move(err), only_if_listened);
+        return stream->post_error(std::move(err), only_if_listened);
+    }
+
+    void emitConnect(Stream_base* stream)
+    {
+        obj_ptr<EventScope> scope = m_streamScope.load();
+        if (scope && !scope->closed()) {
+            scope->post("connect");
+            return;
+        }
+        emit_connect_event(static_cast<object_base*>(stream));
+    }
+
     // Read state
     //
     // m_ended is also written by the reader thread (EOF/close) while the JS
@@ -69,6 +128,7 @@ public:
     // read error (nobody did).
     bool m_needsConnect = false; // establish a transport before reading
     exlib::atomic m_connected = 0; // transport connected / handshake done
+    shared_ptr<EventScope> m_streamScope;
 
     // Claim the "destroy once" transition. Several threads can reach an
     // autoDestroy decision at the same time (the reader on EOF, the end()
@@ -94,7 +154,8 @@ public:
         // is closed because of an error). The Variant overload marshals the
         // argument across threads on its own.
         Variant arg = hadError;
-        stream->post("close", arg);
+        postStreamEvent(stream, "close", &arg, 1);
+        finishStreamScope();
         onCloseEmitted();
     }
 
@@ -123,7 +184,7 @@ public:
         if (m_finishEmitted.CompareAndSwap(0, 1) != 0)
             return;
 
-        stream->post("finish");
+        postStreamEvent(stream, "finish");
     }
 
     // A stream implementation that disables generic autoDestroy (for example a
@@ -379,7 +440,7 @@ public:
         if (n.is_return_null()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
-            m_this->post("end");
+            m_base->postStreamEvent(m_this, "end");
 
             // allowHalfOpen == false means the peer's EOF finishes the write
             // side too.  Do not gate this on !m_writeFinished: the end()
@@ -412,7 +473,7 @@ public:
             isFull = m_base->m_totalBytes >= m_base->m_highWaterMark;
             m_base->m_lock.unlock();
 
-            m_this->post("readable");
+            m_base->postStreamEvent(m_this, "readable");
 
             if (isFull) {
                 m_wait = kWaitDrain;
@@ -488,7 +549,7 @@ public:
             || v.is(UV_EINVAL)) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
-            m_this->post("end");
+            m_base->postStreamEvent(m_this, "end");
 
             if (m_base->claimDestroyed())
                 m_base->emitClose(m_this);
@@ -497,15 +558,16 @@ public:
 
         if (v.is(CALL_E_TIMEOUT)) {
             obj_ptr<Stream_base> stream = m_this;
-            m_isolate->sync([stream]() {
+            AsyncStreamBase* base = m_base;
+            m_isolate->sync([stream, base]() {
                 JSFiber::EnterJsScope s;
-                stream->post("timeout");
+                base->postStreamEvent(stream, "timeout");
             });
             next(recv);
             return result_t::pending();
         }
 
-        m_this->post_error(v);
+        m_base->postStreamError(m_this, v);
 
         // A terminal read error finishes the stream. Node destroys the stream
         // on error, so 'close' follows 'error'; without this the read side just
@@ -582,7 +644,8 @@ public:
             this->get_fd(fd);
             if (fd >= 0) {
                 m_openEmitted = true;
-                this->post("open", Variant(fd));
+                Variant fdArg = fd;
+                postStreamEvent(static_cast<T*>(this), "open", &fdArg, 1);
             }
         }
 
@@ -1074,7 +1137,7 @@ public:
                     w.apost(result_t());
 
                 if (needDrain)
-                    m_pThis->post("drain");
+                    m_pThis->postStreamEvent(static_cast<T*>(m_pThis), "drain");
 
                 return next();
             }
@@ -1309,9 +1372,16 @@ public:
     void startConnectEvent()
     {
         markConnectStarted();
+        ensureConnectEventScope();
         if (!reader && m_readerStarted.value() == 0 && m_recvRequested.value())
             createReader();
         tryStartReader();
+    }
+
+    void ensureConnectEventScope()
+    {
+        if (m_eventMode.value() && m_needsConnect && m_connectStarted.value())
+            ensureStreamScope(static_cast<T*>(this));
     }
 
     // Any thread. Records that connect()/accept() was entered, so a 'data'
@@ -1352,7 +1422,9 @@ protected:
     // receives it, and it can never be delivered after 'data'/'end'/'close'.
     void enterEventMode()
     {
-        if (m_eventMode.CompareAndSwap(0, 1) == 0)
+        bool first = m_eventMode.CompareAndSwap(0, 1) == 0;
+        ensureConnectEventScope();
+        if (first)
             flushConnectEvent();
     }
 
@@ -1367,7 +1439,7 @@ protected:
         if (m_connectEventSent.CompareAndSwap(0, 1) != 0)
             return;
 
-        emit_connect_event(static_cast<T*>(this));
+        emitConnect(static_cast<Stream_base*>(static_cast<T*>(this)));
     }
 
     // A closed stream must not deliver a late 'connect' to a listener that is

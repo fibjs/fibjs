@@ -131,7 +131,7 @@ public:
         if (v.is_system_error() && !m_host.empty())
             v = result_t::from_system(std::move(v)).arg("servername", m_host);
 
-        m_ssl_sock->post_error(v);
+        m_ssl_sock->postStreamError(static_cast<Stream_base*>(m_ssl_sock.get()), v);
 
         m_ssl_sock->on_connected(v);
         return v;
