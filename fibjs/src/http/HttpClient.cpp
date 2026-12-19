@@ -1279,7 +1279,8 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
             init(send);
 
             exlib::string method;
-            m_req->get_method(method);
+            obj_ptr<HttpRequest_base> request = m_req.load();
+            request->get_method(method);
             // HEAD: response MUST NOT contain a body (RFC 9110 §9.3.2)
             // CONNECT: decision depends on response status code, deferred to body state
             m_bNoBody = !qstricmp(method.c_str(), "head", 4);
@@ -1288,7 +1289,9 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
 
         ON_STATE(asyncRequest, send)
         {
-            return m_req->sendTo(m_conn, nullptr, next(recv));
+            obj_ptr<HttpRequest_base> request = m_req.load();
+            obj_ptr<Stream_base> conn = m_conn.load();
+            return request->sendTo(conn, nullptr, next(recv));
         }
 
         result_t error(result_t v)
@@ -1313,29 +1316,35 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
 
         ON_STATE(asyncRequest, recv)
         {
-            m_response = new HttpResponse();
+            obj_ptr<HttpResponse> response = new HttpResponse();
+            m_response = response;
             if (m_retVal)
-                *m_retVal = m_response;
+                *m_retVal = response;
 
-            m_response->m_message->m_bNoBody = m_bNoBody;
+            response->m_message->m_bNoBody = m_bNoBody;
 
-            m_response->set_maxHeadersCount(m_hc->m_maxHeadersCount);
-            m_response->set_maxHeaderSize(m_hc->m_maxHeaderSize);
-            m_response->set_maxChunkSize(m_hc->m_maxChunkSize);
-            m_response->set_maxBodySize(m_hc->m_maxBodySize);
-            m_bs = new BufferedStream(m_conn);
-            m_bs->set_EOL("\r\n");
+            response->set_maxHeadersCount(m_hc->m_maxHeadersCount);
+            response->set_maxHeaderSize(m_hc->m_maxHeaderSize);
+            response->set_maxChunkSize(m_hc->m_maxChunkSize);
+            response->set_maxBodySize(m_hc->m_maxBodySize);
+            obj_ptr<Stream_base> conn = m_conn.load();
+            obj_ptr<BufferedStream> bs = new BufferedStream(conn);
+            m_bs = bs;
+            bs->set_EOL("\r\n");
 
-            return m_response->readHeader(m_bs, next(body));
+            return response->readHeader(bs, next(body));
         }
 
         ON_STATE(asyncRequest, body)
         {
+            obj_ptr<HttpResponse> response = m_response.load();
+            obj_ptr<HttpRequest_base> request = m_req.load();
+            obj_ptr<BufferedStream> bs = m_bs.load();
             // Determine no-body from response status code (RFC 9110 §6.3.1, §9.3.6):
             //   1xx informational, 204 No Content, 304 Not Modified: MUST NOT have body
             //   CONNECT 2xx: tunnel established, HTTP framing ends
             if (!m_bNoBody) {
-                int32_t status = m_response->m_statusCode;
+                int32_t status = response->m_statusCode;
                 m_bNoBody = (status >= 100 && status < 200)
                     || status == 204
                     || status == 304
@@ -1343,61 +1352,61 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
             }
 
             if (!m_bNoBody) {
-                HttpMessage* msg = m_response->m_message.get();
+                HttpMessage* msg = response->m_message.get();
                 int64_t cl = msg->m_contentLength;
                 bool chunked = msg->m_bChunked;
 
                 if (chunked || cl != 0) {
-                    obj_ptr<Stream_base> stm = (Stream_base*)m_bs.get();
+                    obj_ptr<Stream_base> stm = (Stream_base*)bs.get();
 
                     if (chunked) {
                         obj_ptr<Headers> trailers = new Headers();
                         trailers->m_lowercase_keys = true;
                         msg->publish_trailers(trailers);
-                        stm = new ChunkedStream(m_bs, m_hc->m_maxChunkSize, m_hc->m_maxBodySize, trailers.get());
+                        stm = new ChunkedStream(bs, m_hc->m_maxChunkSize, m_hc->m_maxBodySize, trailers.get());
                     } else if (cl > 0) {
                         stm = new RangeStream(stm, cl);
                     }
                     // connection-close (cl == -1): read until EOF, no wrapper
 
-                    obj_ptr<BodyStream> bs = new BodyStream(stm, m_conn);
+                    obj_ptr<Stream_base> conn = m_conn.load();
+                    obj_ptr<BodyStream> bodyStream = new BodyStream(stm, conn);
 
                     // Wire cleanup so EOF returns the connection to the pool.
                     // connUrl is extracted from the Host header; falls back to no pooling.
                     exlib::string host;
-                    if (firstHeaderValue(m_req, "Host", host).has_value() && !host.empty()) {
+                    if (firstHeaderValue(request, "Host", host).has_value() && !host.empty()) {
                         auto hc = m_hc;
-                        auto conn = m_conn;
                         bool keepAlive;
-                        m_response->get_keepAlive(keepAlive);
+                        response->get_keepAlive(keepAlive);
                         if (keepAlive) {
-                            bs->setCleanup([hc, host, conn](bool eof) {
+                            bodyStream->setCleanup([hc, host, conn](bool eof) {
                                 if (eof)
                                     hc->save_conn(host, conn);
                             });
                         }
                     }
 
-                    msg->set_body_stream(bs);
+                    msg->set_body_stream(bodyStream);
                 }
             }
 
             if (!m_retVal) {
-                static_cast<HttpRequest*>(m_req.get())->_set_response(m_response);
-                Variant resp_var = m_response;
-                static_cast<HttpRequest*>(m_req.get())->post("response", &resp_var, 1);
+                static_cast<HttpRequest*>(request.get())->_set_response(response);
+                Variant resp_var = response;
+                static_cast<HttpRequest*>(request.get())->post("response", &resp_var, 1);
             }
             return next();
         }
 
     private:
         obj_ptr<HttpClient> m_hc;
-        obj_ptr<Stream_base> m_conn;
-        obj_ptr<HttpRequest_base> m_req;
-        obj_ptr<BufferedStream> m_bs;
-        obj_ptr<Stream_base> m_body;
+        shared_ptr<Stream_base> m_conn;
+        shared_ptr<HttpRequest_base> m_req;
+        shared_ptr<BufferedStream> m_bs;
+        shared_ptr<Stream_base> m_body;
         obj_ptr<HttpMessage_base>* m_retVal;
-        obj_ptr<HttpResponse> m_response;
+        shared_ptr<HttpResponse> m_response;
         bool m_bNoBody;
         bool m_bConnect;
         result_t m_send_hr;
@@ -1469,21 +1478,30 @@ public:
                     // Cancelling a queued waiter posts its error ticket; that
                     // can complete and delete this asyncRequest before the
                     // callback returns, so do not touch pthis afterwards.
-                    if (pthis->m_h2_waiter
-                        && HttpClient::cancel_h2_waiter(pthis->m_h2_waiter,
+                    auto waiter = pthis->m_h2_waiter;
+                    if (waiter
+                        && HttpClient::cancel_h2_waiter(waiter,
                             result_t::make(CALL_E_ABORT), true))
                         return;
-                    if (pthis->m_h2stream)
-                        pthis->m_h2stream->abortStream(NGHTTP2_CANCEL);
-                    else if (!pthis->m_h2session && pthis->m_req)
-                        pthis->m_req->abort();
-                    else if (pthis->m_h2session && pthis->m_h2_bodyStream) {
-                        // Wake a pending request-body read (for example a
-                        // RangeStream over a socket) so the abort is observed
-                        // promptly instead of waiting for the body source.
-                        RangeStream* range = dynamic_cast<RangeStream*>(pthis->m_h2_bodyStream.get());
-                        if (range)
-                            range->cancelPendingRead();
+                    obj_ptr<Http2Stream> stream = pthis->m_h2stream.load();
+                    if (stream)
+                        stream->abortStream(NGHTTP2_CANCEL);
+                    else {
+                        obj_ptr<Http2Session> session = pthis->m_h2session.load();
+                        obj_ptr<HttpRequest> req = pthis->m_req.load();
+                        if (!session && req)
+                            req->abort();
+                        else if (session) {
+                            // Wake a pending request-body read (for example a
+                            // RangeStream over a socket) so the abort is observed
+                            // promptly instead of waiting for the body source.
+                            obj_ptr<Stream_base> bodyStream = pthis->m_h2_bodyStream.load();
+                            if (bodyStream) {
+                                RangeStream* range = dynamic_cast<RangeStream*>(bodyStream.get());
+                                if (range)
+                                    range->cancelPendingRead();
+                            }
+                        }
                     }
                 });
             }
@@ -1513,13 +1531,15 @@ public:
         if (n.failed())
             return n;
 
-        if (!m_req) {
+        obj_ptr<HttpRequest> request = m_req.load();
+        if (!request) {
             if (m_o->req)
                 m_req = m_o->req;
             else
                 m_req = new HttpRequest();
+            request = m_req.load();
         } else
-            m_req->clear();
+            request->clear();
 
         // Reject immediately if signal is already aborted
         if (m_o->signal) {
@@ -1560,7 +1580,7 @@ public:
         if (!_domain && m_o->u->port().empty())
             m_connUrl.append(m_ssl ? ":443" : ":80");
 
-        m_req->set_method(m_o->method);
+        request->set_method(m_o->method);
 
         exlib::string hostname = m_o->u->hostname();
         exlib::string portStr = m_o->u->port();
@@ -1573,9 +1593,9 @@ public:
 
         if (m_http_proxy.empty() || m_ssl) {
             m_o->u->get_path(path);
-            m_req->set_address(path);
+            request->set_address(path);
         } else
-            m_req->set_address(m_url);
+            request->set_address(m_url);
 
         obj_ptr<HttpMessage_base> hdrRet;
 
@@ -1591,37 +1611,37 @@ public:
             if (!bHasCookie) {
                 m_hc->get_cookie(m_url, cookie);
                 if (cookie.length() > 0)
-                    m_req->appendHeader("Cookie", cookie, hdrRet);
+                    request->appendHeader("Cookie", cookie, hdrRet);
             }
         }
 
-        m_req->set_keepAlive(m_o->keepAlive);
+        request->set_keepAlive(m_o->keepAlive);
 
         if (m_o->headers)
-            m_req->appendHeader(m_o->headers, hdrRet);
+            request->appendHeader(m_o->headers, hdrRet);
 
         exlib::string a = m_hc->agent();
         if (!a.empty()) {
             bool bCheck = false;
-            m_req->hasHeader("User-Agent", bCheck);
+            request->hasHeader("User-Agent", bCheck);
             if (!bCheck)
-                m_req->appendHeader("User-Agent", a, hdrRet);
+                request->appendHeader("User-Agent", a, hdrRet);
         }
 
         bool bHost = false;
-        m_req->hasHeader("Host", bHost);
+        request->hasHeader("Host", bHost);
         if (!bHost)
-            m_req->appendHeader("Host", host, hdrRet);
+            request->appendHeader("Host", host, hdrRet);
 
         if (m_hc->m_enableEncoding) {
             bool hasAE = false;
-            m_req->hasHeader("Accept-Encoding", hasAE);
+            request->hasHeader("Accept-Encoding", hasAE);
             if (!hasAE)
-                m_req->appendHeader("Accept-Encoding", "gzip, deflate", hdrRet);
+                request->appendHeader("Accept-Encoding", "gzip, deflate", hdrRet);
         }
 
         if (m_o->body)
-            m_req->set_body(m_o->body);
+            request->set_body(m_o->body);
 
         if (m_ssl)
             m_sslhost = m_o->u->hostname();
@@ -1635,18 +1655,19 @@ public:
         // Check for existing H2 session before creating a new TCP connection
         if (m_ssl && m_hc->m_enableH2) {
             m_h2PoolKey = build_h2_pool_key(m_connUrl, m_http_proxy, m_sslhost, m_hc->m_context.get(), m_hc->m_enableH2);
-            m_h2session = m_hc->get_h2session(m_h2PoolKey);
-            if (m_h2session && !m_h2session->m_destroyed && !m_h2session->m_closed) {
+            obj_ptr<Http2Session> reusedSession = m_hc->get_h2session(m_h2PoolKey);
+            m_h2session = reusedSession;
+            if (reusedSession && !reusedSession->m_destroyed && !reusedSession->m_closed) {
                 m_h2_reused_session = true;
-                m_conn = m_h2session->m_conn;
-                m_hc->track_h2session(m_h2session);
+                m_conn = reusedSession->m_conn;
+                m_hc->track_h2session(reusedSession);
                 return next(h2_wait_settings);
             }
-            m_h2session.Release();
+            m_h2session = nullptr;
 
             // Try to become the H2 handshake leader for this URL.
             // If another fiber is already doing the handshake, queue up and wait.
-            if (!m_hc->h2_acquire(m_h2PoolKey, &m_h2session, &m_conn, this, h2_wait_settings, m_h2_waiter)) {
+            if (!m_hc->h2_acquire(m_h2PoolKey, m_h2_waiter, this, h2_wait_settings)) {
                 // Marked BEFORE suspending: when the leader wakes us, error()
                 // runs while the state machine is still parked in prepare()
                 // (AsyncState only switches m_state on the next loop pass), so
@@ -1658,13 +1679,18 @@ public:
             m_is_h2_leader = true;
         }
 
-        while (m_hc->get_conn(m_connUrl, m_conn)) {
-            if (http_conn_looks_alive(m_conn)) {
-                m_reuse = true;
-                return next(connected);
-            }
+        {
+            obj_ptr<Stream_base> conn;
+            while (m_hc->get_conn(m_connUrl, conn)) {
+                if (http_conn_looks_alive(conn)) {
+                    m_conn = conn;
+                    m_reuse = true;
+                    return next(connected);
+                }
 
-            m_conn.Release();
+                m_conn = nullptr;
+                conn.Release();
+            }
         }
 
         if (m_http_proxy.empty()) {
@@ -1688,25 +1714,31 @@ public:
             if (m_ssl && !socks) {
                 exlib::string host = m_connUrl.substr(6);
                 m_reqConn = new HttpRequest();
+                obj_ptr<HttpRequest> reqConn = m_reqConn.load();
 
                 obj_ptr<HttpMessage_base> hdrRet;
 
-                m_reqConn->set_method("CONNECT");
-                m_reqConn->set_address(host);
-                m_reqConn->appendHeader("Host", host, hdrRet);
+                reqConn->set_method("CONNECT");
+                reqConn->set_address(host);
+                reqConn->appendHeader("Host", host, hdrRet);
 
                 exlib::string a = m_hc->agent();
                 if (!a.empty())
-                    m_reqConn->appendHeader("User-Agent", a, hdrRet);
+                    reqConn->appendHeader("User-Agent", a, hdrRet);
             }
 
-            while (m_hc->get_conn(m_http_proxy, m_conn)) {
-                if (http_conn_looks_alive(m_conn)) {
-                    m_reuse = true;
-                    return next(m_ssl ? ssl_connect : connected);
-                }
+            {
+                obj_ptr<Stream_base> conn;
+                while (m_hc->get_conn(m_http_proxy, conn)) {
+                    if (http_conn_looks_alive(conn)) {
+                        m_conn = conn;
+                        m_reuse = true;
+                        return next(m_ssl ? ssl_connect : connected);
+                    }
 
-                m_conn.Release();
+                    m_conn = nullptr;
+                    conn.Release();
+                }
             }
 
             obj_ptr<Url> u = new Url();
@@ -1782,20 +1814,31 @@ public:
 
     ON_STATE(asyncRequest, connect)
     {
-        return net_base::connect(m_connectUrl, timeout(), m_conn, next(m_afterConnect));
+        m_connSlot = nullptr;
+        return net_base::connect(m_connectUrl, timeout(), m_connSlot, next(connect_complete));
+    }
+
+    ON_STATE(asyncRequest, connect_complete)
+    {
+        obj_ptr<Stream_base> conn = m_connSlot;
+        m_connSlot = nullptr;
+        m_conn = conn;
+        return next(m_afterConnect);
     }
 
     ON_STATE(asyncRequest, socks_hello)
     {
+        obj_ptr<Stream_base> conn = m_conn.load();
         obj_ptr<Buffer_base> buf = new Buffer("\5\1\0", 3);
 
-        m_conn.As<Socket_base>()->set_timeout(timeout());
-        return m_conn->writeBuffer(buf, next(socks_hello_response));
+        conn.As<Socket_base>()->set_timeout(timeout());
+        return conn->writeBuffer(buf, next(socks_hello_response));
     }
 
     ON_STATE(asyncRequest, socks_hello_response)
     {
-        return m_conn->readBuffer(2, m_buffer, next(socks_connect));
+        obj_ptr<Stream_base> conn = m_conn.load();
+        return conn->readBuffer(2, m_buffer, next(socks_connect));
     }
 
     ON_STATE(asyncRequest, socks_connect)
@@ -1831,13 +1874,15 @@ public:
         int16_t port = htons(atoi(u->port().c_str()));
         strBuffer.append((char*)&port, 2);
 
+        obj_ptr<Stream_base> conn = m_conn.load();
         obj_ptr<Buffer_base> buf = new Buffer(strBuffer.c_str(), strBuffer.length());
-        return m_conn->writeBuffer(buf, next(socks_connect_req_5_bytes));
+        return conn->writeBuffer(buf, next(socks_connect_req_5_bytes));
     }
 
     ON_STATE(asyncRequest, socks_connect_req_5_bytes)
     {
-        return m_conn->readBuffer(5, m_buffer, next(socks_connect_res_5_bytes));
+        obj_ptr<Stream_base> conn = m_conn.load();
+        return conn->readBuffer(5, m_buffer, next(socks_connect_res_5_bytes));
     }
 
     ON_STATE(asyncRequest, socks_connect_res_5_bytes)
@@ -1860,7 +1905,8 @@ public:
             len = (uint8_t)p[4] + 2; // domain
         }
 
-        return m_conn->readBuffer(len, m_buffer, next(socks_connected));
+        obj_ptr<Stream_base> conn = m_conn.load();
+        return conn->readBuffer(len, m_buffer, next(socks_connected));
     }
 
     ON_STATE(asyncRequest, socks_connected)
@@ -1875,8 +1921,10 @@ public:
 
     ON_STATE(asyncRequest, ssl_connect)
     {
-        m_conn.As<Socket_base>()->set_timeout(timeout());
-        return m_hc->request(m_conn, m_reqConn, &m_retVal, next(ssl_handshake), true);
+        obj_ptr<Stream_base> conn = m_conn.load();
+        obj_ptr<HttpRequest> reqConn = m_reqConn.load();
+        conn.As<Socket_base>()->set_timeout(timeout());
+        return m_hc->request(conn, reqConn, &m_retVal, next(ssl_handshake), true);
     }
 
     ON_STATE(asyncRequest, ssl_connected)
@@ -1896,7 +1944,7 @@ public:
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_message("HttpClient: " + msg);
         }
 
-        m_reqConn.Release();
+        m_reqConn = nullptr;
         m_retVal.Release();
 
         return next(ssl_handshake);
@@ -1906,7 +1954,9 @@ public:
     {
         // m_conn is the raw TCP socket from net_base::connect.
         // Sync it to req so abort() can close it during TLS handshake.
-        m_req->_set_socket(m_conn);
+        obj_ptr<Stream_base> conn = m_conn.load();
+        obj_ptr<HttpRequest> request = m_req.load();
+        request->_set_socket(conn);
 
         obj_ptr<TLSSocket> ss = new TLSSocket();
         ss->init(m_hc->m_context);
@@ -1929,9 +1979,8 @@ public:
             SSL_set_alpn_protos(ss->m_tls, alpn, sizeof(alpn));
         }
 
-        obj_ptr<Stream_base> conn = m_conn;
-        m_conn = ss;
-        m_req->_set_socket(m_conn);
+        m_conn = (Stream_base*)ss;
+        request->_set_socket(ss);
 
         int32_t t = timeout();
         if (t > 0) {
@@ -1946,13 +1995,15 @@ public:
 
     ON_STATE(asyncRequest, connected)
     {
-        m_req->_set_socket(m_conn);
+        obj_ptr<Stream_base> conn = m_conn.load();
+        obj_ptr<HttpRequest> request = m_req.load();
+        request->_set_socket(conn);
         if (!m_ssl)
-            m_conn.As<Socket_base>()->set_timeout(timeout());
+            conn.As<Socket_base>()->set_timeout(timeout());
 
         // Check ALPN negotiation result for HTTP/2 auto-upgrade
         if (m_ssl && !m_reuse && m_hc->m_enableH2) {
-            TLSSocket* tls = static_cast<TLSSocket*>(TLSSocket_base::getInstance(m_conn));
+            TLSSocket* tls = static_cast<TLSSocket*>(TLSSocket_base::getInstance(conn));
             if (tls) {
                 exlib::string alpn;
                 if (tls->get_alpnProtocol(alpn).has_value()
@@ -1973,32 +2024,34 @@ public:
             m_is_h2_leader = false;
         }
 
-        return m_hc->request(m_conn, m_req, &m_retVal, next(requested), true);
+        return m_hc->request(conn, request, &m_retVal, next(requested), true);
     }
 
     ON_STATE(asyncRequest, h2_init_session)
     {
         // Only the leader fiber reaches here (guarded by h2_acquire in prepare).
+        obj_ptr<Stream_base> conn = m_conn.load();
 
         // Create new H2 session (internal mode: no V8 access)
-        m_h2session = new Http2Session(false);
-        m_h2session->m_internal = true;
-        m_h2session->m_scheme = "https";
-        m_h2session->m_authority = m_sslhost;
+        obj_ptr<Http2Session> session = new Http2Session(false);
+        session->m_internal = true;
+        session->m_scheme = "https";
+        session->m_authority = m_sslhost;
+        m_h2session = session;
 
-        result_t hr = m_h2session->init(m_conn);
+        result_t hr = session->init(conn);
         if (hr.failed()) {
             m_hc->h2_fail(m_h2PoolKey, hr);
             m_is_h2_leader = false;
             return hr;
         }
 
-        m_hc->save_h2session(m_h2PoolKey, m_h2session);
-        m_hc->track_h2session(m_h2session);
-        m_h2session->startLoops();
+        m_hc->save_h2session(m_h2PoolKey, session);
+        m_hc->track_h2session(session);
+        session->startLoops();
 
         // Wake all queued waiters with the new session
-        m_hc->h2_complete(m_h2PoolKey, m_h2session, m_conn);
+        m_hc->h2_complete(m_h2PoolKey, session, conn);
         m_is_h2_leader = false;
 
         return next(h2_wait_settings);
@@ -2006,30 +2059,45 @@ public:
 
     ON_STATE(asyncRequest, h2_wait_settings)
     {
-        // Woken normally by the leader (h2_complete): we are no longer waiting.
-        m_h2_waiting = false;
+        if (m_h2_waiting) {
+            // Woken normally by the leader (h2_complete): take the handles it
+            // published to our waiter and stop waiting.
+            m_h2_waiting = false;
+            obj_ptr<Http2Session> session;
+            obj_ptr<Stream_base> conn;
+            {
+                std::lock_guard<std::mutex> guard(m_h2_waiter->lock);
+                session = m_h2_waiter->session.load();
+                conn = m_h2_waiter->conn.load();
+                m_h2_waiter->session = nullptr;
+                m_h2_waiter->conn = nullptr;
+            }
+            m_h2session = session;
+            m_conn = conn;
+        }
 
         if (isSignalAborted())
             return result_t::make(CALL_E_ABORT);
 
+        obj_ptr<Http2Session> session = m_h2session.load();
         int32_t wait_ms = timeout();
         if (wait_ms <= 0)
             wait_ms = 10000;
         bool aborted = false;
-        m_h2session->m_settings_waiters.fetch_add(1, std::memory_order_acq_rel);
-        bool settings_ready = m_h2session->waitForRemoteSettings(wait_ms,
+        session->m_settings_waiters.fetch_add(1, std::memory_order_acq_rel);
+        bool settings_ready = session->waitForRemoteSettings(wait_ms,
             [this]() { return isSignalAborted(); }, &aborted);
-        int32_t remaining_waiters = m_h2session->m_settings_waiters.fetch_sub(1, std::memory_order_acq_rel) - 1;
+        int32_t remaining_waiters = session->m_settings_waiters.fetch_sub(1, std::memory_order_acq_rel) - 1;
         if (!settings_ready) {
             if (aborted) {
                 // If this was the last waiting request and the session has no
                 // active streams, drop the not-yet-ready pooled session so an
                 // aborted connect does not leave a stalled connection behind.
-                if (remaining_waiters == 0 && !m_h2session->hasActiveStreams())
+                if (remaining_waiters == 0 && !session->hasActiveStreams())
                     cleanup_failed_h2_session();
                 return result_t::make(CALL_E_ABORT);
             }
-            bool closed = m_h2session->m_closed || m_h2session->m_destroyed;
+            bool closed = session->m_closed || session->m_destroyed;
             cleanup_failed_h2_session();
             if (closed)
                 return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session closed during SETTINGS exchange");
@@ -2039,12 +2107,12 @@ public:
         if (isSignalAborted())
             return result_t::make(CALL_E_ABORT);
 
-        if (m_h2session->m_closed || m_h2session->m_destroyed) {
+        if (session->m_closed || session->m_destroyed) {
             cleanup_failed_h2_session();
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session closed during SETTINGS exchange");
         }
 
-        m_hc->track_h2session(m_h2session);
+        m_hc->track_h2session(session);
         return next(h2_request);
     }
 
@@ -2054,10 +2122,11 @@ public:
             return result_t::make(CALL_E_ABORT);
 
         // Build headers for H2 request from HttpRequest
+        obj_ptr<HttpRequest> request = m_req.load();
         exlib::string method, path, host;
-        m_req->get_method(method);
-        m_req->get_address(path);
-        firstHeaderValue(m_req, "Host", host);
+        request->get_method(method);
+        request->get_address(path);
+        firstHeaderValue(request, "Host", host);
 
         m_h2_hdrs.clear();
         m_h2_hdrs.push_back({ ":method", method });
@@ -2067,7 +2136,7 @@ public:
 
         // Copy regular headers from request (skip Host, it's in :authority)
         obj_ptr<Headers_base> req_headers;
-        m_req->get_headers(req_headers);
+        request->get_headers(req_headers);
         Headers* hc = static_cast<Headers*>(req_headers.get());
         for (size_t i = 0; i < hc->m_map.size(); i++) {
             auto& p = hc->m_map[i];
@@ -2085,7 +2154,7 @@ public:
         m_h2_endStream = (method == "GET" || method == "HEAD");
         if (!m_h2_endStream) {
             obj_ptr<Stream_base> bodyStream;
-            m_req->get_body(bodyStream);
+            request->get_body(bodyStream);
             if (!bodyStream)
                 m_h2_endStream = true;
         }
@@ -2096,7 +2165,7 @@ public:
         // AbortSignal stop a large/slow upload between chunks (R6-03).
         if (!m_h2_endStream) {
             obj_ptr<Stream_base> bodyStream;
-            m_req->get_body(bodyStream);
+            request->get_body(bodyStream);
             if (bodyStream) {
                 obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(bodyStream);
                 if (seekable)
@@ -2114,33 +2183,34 @@ public:
     ON_STATE(asyncRequest, h2_body_read)
     {
         if (isSignalAborted()) {
-            m_h2_bodyStream.Release();
+            m_h2_bodyStream = nullptr;
             m_h2_bodyData.clear();
             m_h2_bodyChunk.Release();
             return result_t::make(CALL_E_ABORT);
         }
 
-        return m_h2_bodyStream->readBuffer(-1, m_h2_bodyChunk, next(h2_body_chunk));
+        obj_ptr<Stream_base> bodyStream = m_h2_bodyStream.load();
+        return bodyStream->readBuffer(-1, m_h2_bodyChunk, next(h2_body_chunk));
     }
 
     ON_STATE(asyncRequest, h2_body_chunk)
     {
         if (isSignalAborted()) {
-            m_h2_bodyStream.Release();
+            m_h2_bodyStream = nullptr;
             m_h2_bodyData.clear();
             m_h2_bodyChunk.Release();
             return result_t::make(CALL_E_ABORT);
         }
 
         if (n.failed()) {
-            m_h2_bodyStream.Release();
+            m_h2_bodyStream = nullptr;
             m_h2_bodyData.clear();
             m_h2_bodyChunk.Release();
             return n;
         }
 
         if (n.is_return_null()) {
-            m_h2_bodyStream.Release();
+            m_h2_bodyStream = nullptr;
             m_h2_bodyChunk.Release();
             return next(h2_submit_with_body);
         }
@@ -2158,11 +2228,14 @@ public:
         if (isSignalAborted())
             return result_t::make(CALL_E_ABORT);
 
-        result_t hr = m_h2session->request(m_h2_hdrs, m_h2_endStream, m_h2stream);
+        obj_ptr<Http2Session> session = m_h2session.load();
+        obj_ptr<Http2Stream> stream;
+        result_t hr = session->request(m_h2_hdrs, m_h2_endStream, stream);
         if (hr.failed())
             return hr;
+        m_h2stream = stream;
         if (timeout() > 0)
-            m_h2stream->set_request_timeout(timeout());
+            stream->set_request_timeout(timeout());
 
         return next(h2_request_sent);
     }
@@ -2177,13 +2250,16 @@ public:
         exlib::string body_data = std::move(m_h2_bodyData);
         m_h2_bodyData.clear();
         m_h2_bodyChunk.Release();
-        m_h2_bodyStream.Release();
+        m_h2_bodyStream = nullptr;
 
-        result_t hr = m_h2session->requestWithBody(m_h2_hdrs, std::move(body_data), m_h2stream);
+        obj_ptr<Http2Session> session = m_h2session.load();
+        obj_ptr<Http2Stream> stream;
+        result_t hr = session->requestWithBody(m_h2_hdrs, std::move(body_data), stream);
         if (hr.failed())
             return hr;
+        m_h2stream = stream;
         if (timeout() > 0)
-            m_h2stream->set_request_timeout(timeout());
+            stream->set_request_timeout(timeout());
 
         return next(h2_request_sent);
     }
@@ -2198,16 +2274,18 @@ public:
     ON_STATE(asyncRequest, h2_wait_headers)
     {
         // Wait for response headers
-        return m_h2stream->waitHeaders(next(h2_response));
+        obj_ptr<Http2Stream> stream = m_h2stream.load();
+        return stream->waitHeaders(next(h2_response));
     }
 
     ON_STATE(asyncRequest, h2_response)
     {
+        obj_ptr<Http2Stream> stream = m_h2stream.load();
         // Build HttpResponse from H2 stream headers and body
         obj_ptr<HttpResponse> resp = new HttpResponse();
 
         // Get a locked snapshot of response headers from the H2 stream
-        obj_ptr<NObject> h2_headers = m_h2stream->getHeadersSnapshot();
+        obj_ptr<NObject> h2_headers = stream->getHeadersSnapshot();
         int32_t resp_status = 0;
         if (h2_headers) {
             // Extract :status
@@ -2243,37 +2321,40 @@ public:
 
         // Set body stream to H2 stream for subsequent reads
         resp->set_keepAlive(true);
-        resp->m_message->set_body_stream(m_h2stream);
+        resp->m_message->set_body_stream(stream);
 
         m_retVal = resp;
-        if (should_probe_h2_body(resp_status) && m_h2stream->hasReadableOrClosed())
+        if (should_probe_h2_body(resp_status) && stream->hasReadableOrClosed())
             return next(h2_probe_body);
         return next(requested);
     }
 
     ON_STATE(asyncRequest, h2_probe_body)
     {
-        return m_h2stream->readBuffer(-1, m_h2buf, next(h2_probe_done));
+        obj_ptr<Http2Stream> stream = m_h2stream.load();
+        return stream->readBuffer(-1, m_h2buf, next(h2_probe_done));
     }
 
     ON_STATE(asyncRequest, h2_probe_done)
     {
+        obj_ptr<Http2Stream> stream = m_h2stream.load();
+        obj_ptr<Http2Session> session = m_h2session.load();
         if (n.failed() || n.is_return_null()) {
-            bool stream_lost_after_headers = !m_h2stream->m_recv_end
-                && (m_h2stream->m_closed || m_h2stream->m_destroyed
-                    || (m_h2session && (m_h2session->m_closed || m_h2session->m_destroyed)));
+            bool stream_lost_after_headers = !stream->m_recv_end
+                && (stream->m_closed || stream->m_destroyed
+                    || (session && (session->m_closed || session->m_destroyed)));
 
             if (stream_lost_after_headers && m_h2_retry_count == 0
                 && (n.is_return_null() || can_retry_transport_error(n))) {
                 m_h2_retry_count++;
-                bool session_dead = m_h2session
-                    && (m_h2session->m_closed.load() || m_h2session->m_destroyed.load());
+                bool session_dead = session
+                    && (session->m_closed.load() || session->m_destroyed.load());
                 m_h2buf = obj_ptr<Buffer_base>();
-                m_h2stream.Release();
+                m_h2stream = nullptr;
                 if (session_dead)
                     cleanup_failed_h2_session();
-                m_h2session.Release();
-                m_conn.Release();
+                m_h2session = nullptr;
+                m_conn = nullptr;
                 m_retVal.Release();
                 next(prepare);
                 return result_t();
@@ -2286,7 +2367,7 @@ public:
 
         if (m_h2buf) {
             HttpResponse* resp = static_cast<HttpResponse*>(static_cast<HttpResponse_base*>(m_retVal.get()));
-            resp->m_message->set_body_stream(new H2PrefetchedBodyStream(m_h2buf, m_h2stream));
+            resp->m_message->set_body_stream(new H2PrefetchedBodyStream(m_h2buf, stream));
             m_h2buf = obj_ptr<Buffer_base>();
         }
 
@@ -2315,7 +2396,7 @@ public:
         // For H2, session pooling is managed separately - skip BodyStream cleanup.
         bool keepAlive;
         m_retVal->get_keepAlive(keepAlive);
-        if (keepAlive && !m_h2session) {
+        if (keepAlive && !m_h2session.load()) {
             obj_ptr<Stream_base> bodyStream;
             if (m_retVal->get_body(bodyStream).has_value()) {
                 BodyStream* bs = static_cast<BodyStream*>(bodyStream.get());
@@ -2324,7 +2405,7 @@ public:
                 exlib::string connUrl = (!m_http_proxy.empty() && m_http_proxy[0] != 's' && m_sslhost.empty())
                     ? m_http_proxy
                     : m_connUrl;
-                auto conn = m_conn;
+                obj_ptr<Stream_base> conn = m_conn.load();
                 bs->setCleanup([hc, connUrl, conn](bool eof) {
                     if (eof)
                         hc->save_conn(connUrl, conn);
@@ -2334,7 +2415,8 @@ public:
                 exlib::string connUrl = (!m_http_proxy.empty() && m_http_proxy[0] != 's' && m_sslhost.empty())
                     ? m_http_proxy
                     : m_connUrl;
-                m_hc->save_conn(connUrl, m_conn);
+                obj_ptr<Stream_base> conn = m_conn.load();
+                m_hc->save_conn(connUrl, conn);
             }
         }
         return next(decode);
@@ -2354,27 +2436,29 @@ public:
         if (resp->get_body(bodyStream).failed() || !bodyStream)
             return next(end);
 
-        m_decodeStream = new MemoryStream();
+        obj_ptr<MemoryStream> decodeStream = new MemoryStream();
+        m_decodeStream = decodeStream;
 
         if (!qstricmp(encoding.c_str(), "gzip") || !qstricmp(encoding.c_str(), "x-gzip"))
-            return zlib_base::gunzipTo(bodyStream, m_decodeStream, -1, next(decode_done));
+            return zlib_base::gunzipTo(bodyStream, decodeStream, -1, next(decode_done));
         else if (!qstricmp(encoding.c_str(), "deflate") || !qstricmp(encoding.c_str(), "x-deflate"))
-            return zlib_base::inflateTo(bodyStream, m_decodeStream, -1, next(decode_done));
+            return zlib_base::inflateTo(bodyStream, decodeStream, -1, next(decode_done));
 
-        m_decodeStream.Release();
+        m_decodeStream = nullptr;
         return next(end);
     }
 
     ON_STATE(asyncRequest, decode_done)
     {
-        m_decodeStream->rewind();
+        obj_ptr<MemoryStream> decodeStream = m_decodeStream.load();
+        decodeStream->rewind();
 
         HttpResponse* resp = static_cast<HttpResponse*>(static_cast<HttpResponse_base*>(m_retVal.get()));
-        resp->m_message->set_body_stream(m_decodeStream);
+        resp->m_message->set_body_stream(decodeStream);
         resp->removeHeader("Content-Encoding");
         resp->removeHeader("Content-Length");
 
-        m_decodeStream.Release();
+        m_decodeStream = nullptr;
         return next(end);
     }
 
@@ -2426,10 +2510,11 @@ public:
         // The redirect response body will never be consumed by the caller.
         // Cancel the previous HTTP/2 stream so it does not stay open and
         // block the server's send side for large bodies (R3-09).
-        if (m_h2stream) {
-            if (!m_h2stream->m_closed.load() && !m_h2stream->m_destroyed.load())
-                m_h2stream->abortStream(NGHTTP2_CANCEL);
-            m_h2stream.Release();
+        obj_ptr<Http2Stream> stream = m_h2stream.load();
+        if (stream) {
+            if (!stream->m_closed.load() && !stream->m_destroyed.load())
+                stream->abortStream(NGHTTP2_CANCEL);
+            m_h2stream = nullptr;
         }
         m_h2buf = obj_ptr<Buffer_base>();
         m_retVal.Release();
@@ -2451,11 +2536,12 @@ public:
             m_buffer = obj_ptr<Buffer_base>();
             m_h2_bodyData.clear();
             m_h2_bodyChunk.Release();
-            m_h2_bodyStream.Release();
-            m_decodeStream.Release();
-            m_reqConn.Release();
+            m_h2_bodyStream = nullptr;
+            m_decodeStream = nullptr;
+            m_reqConn = nullptr;
             m_retVal.Release();
-            m_conn.Release();
+            m_conn = nullptr;
+            m_connSlot = nullptr;
             next(prepare);
             return result_t();
         }
@@ -2472,8 +2558,8 @@ public:
         if (m_h2_waiting) {
             m_h2_waiting = false;
             if (can_retry_transport_error(v)) {
-                m_h2session.Release();
-                m_conn.Release();
+                m_h2session = nullptr;
+                m_conn = nullptr;
                 next(prepare);
                 return result_t();
             }
@@ -2483,14 +2569,15 @@ public:
 
         if (can_retry_transport_error(v) && can_retry_h2_request()) {
             m_h2_retry_count++;
-            bool session_dead = m_h2session
-                && (m_h2session->m_closed.load() || m_h2session->m_destroyed.load());
-            m_h2stream.Release();
+            obj_ptr<Http2Session> session = m_h2session.load();
+            bool session_dead = session
+                && (session->m_closed.load() || session->m_destroyed.load());
+            m_h2stream = nullptr;
             m_h2buf = obj_ptr<Buffer_base>();
             if (session_dead)
                 cleanup_failed_h2_session();
-            m_h2session.Release();
-            m_conn.Release();
+            m_h2session = nullptr;
+            m_conn = nullptr;
             m_retVal.Release();
             next(prepare);
             return result_t();
@@ -2550,10 +2637,10 @@ public:
         // Emit 'error' event on the request when in async (callback/deferred) mode.
         // A request the caller destroyed reports nothing: destroy() either carried
         // the error already or dropped the request on purpose (Node's 'close' path)
-        if (m_o->is_async && m_req && !static_cast<HttpRequest*>(m_req.get())->_is_destroyed()) {
-            obj_ptr<HttpRequest> req = m_req;
+        obj_ptr<HttpRequest> request = m_req.load();
+        if (m_o->is_async && request && !request->_is_destroyed()) {
             bool timed_out = v.is(CALL_E_TIMEOUT);
-            req->post_error(v, [timed_out](object_base* target) {
+            request->post_error(v, [timed_out](object_base* target) {
                 if (timed_out)
                     static_cast<HttpRequest*>(target)->_fire_timeout();
             });
@@ -2578,14 +2665,15 @@ public:
 
     bool can_retry_http1_request()
     {
-        if (m_h2session || m_http1_retry_count > 0 || m_completed)
+        if (m_h2session.load() || m_http1_retry_count > 0 || m_completed)
             return false;
 
         if (!(at(connected) || at(requested) || at(decode)))
             return false;
 
+        obj_ptr<HttpRequest> request = m_req.load();
         exlib::string method;
-        if (!m_req || m_req->get_method(method).failed())
+        if (!request || request->get_method(method).failed())
             return false;
 
         return !qstricmp(method.c_str(), "GET") || !qstricmp(method.c_str(), "HEAD");
@@ -2593,7 +2681,7 @@ public:
 
     bool can_retry_h2_request()
     {
-        if (!m_h2session)
+        if (!m_h2session.load())
             return false;
 
         if (m_h2_retry_count > 0)
@@ -2603,8 +2691,9 @@ public:
                 || at(h2_request_sent) || at(h2_wait_headers)))
             return false;
 
+        obj_ptr<HttpRequest> request = m_req.load();
         exlib::string method;
-        if (!m_req || m_req->get_method(method).failed())
+        if (!request || request->get_method(method).failed())
             return false;
 
         return !qstricmp(method.c_str(), "GET") || !qstricmp(method.c_str(), "HEAD");
@@ -2612,14 +2701,15 @@ public:
 
     bool should_probe_h2_body(int32_t status)
     {
-        if (!m_h2session || !m_h2stream || !m_h2_reused_session || m_h2_retry_count > 0)
+        if (!m_h2session.load() || !m_h2stream.load() || !m_h2_reused_session || m_h2_retry_count > 0)
             return false;
 
         if (status == 204 || status == 304)
             return false;
 
+        obj_ptr<HttpRequest> request = m_req.load();
         exlib::string method;
-        if (!m_req || m_req->get_method(method).failed())
+        if (!request || request->get_method(method).failed())
             return false;
 
         return !qstricmp(method.c_str(), "GET");
@@ -2633,10 +2723,11 @@ public:
             m_o->abort_signal()->clearCallbacks();
         m_completed = true;
 
+        obj_ptr<HttpRequest> request = m_req.load();
         if (m_o->is_async) {
-            m_req->_set_response(static_cast<HttpResponse_base*>(m_retVal.get()));
-            m_req->post("response", Variant(m_retVal));
-            m_retVal = m_req;
+            request->_set_response(static_cast<HttpResponse_base*>(m_retVal.get()));
+            request->post("response", Variant(m_retVal));
+            m_retVal = request;
         } else if (m_respRetVal) {
             *m_respRetVal = static_cast<HttpResponse_base*>(m_retVal.get());
         }
@@ -2653,10 +2744,11 @@ private:
     obj_ptr<HttpMessage_base>& m_retVal;
     obj_ptr<HttpResponse_base>* m_respRetVal = nullptr;
     std::unordered_map<exlib::string, bool> m_urls;
-    obj_ptr<Stream_base> m_conn;
-    obj_ptr<HttpRequest> m_req;
+    shared_ptr<Stream_base> m_conn;
+    obj_ptr<Stream_base> m_connSlot;
+    shared_ptr<HttpRequest> m_req;
     obj_ptr<ValueHolder> m_req_holder;
-    obj_ptr<HttpRequest> m_reqConn;
+    shared_ptr<HttpRequest> m_reqConn;
     exlib::string m_connUrl;
     exlib::string m_h2PoolKey;
     obj_ptr<HttpClient> m_hc;
@@ -2669,8 +2761,9 @@ private:
     {
         // request.setTimeout() outranks the client's `timeout` option: it was asked
         // for on this request, and Node reads it from the socket the request owns
-        if (m_req) {
-            int32_t t = static_cast<HttpRequest*>(m_req.get())->_node_timeout();
+        obj_ptr<HttpRequest> request = m_req.load();
+        if (request) {
+            int32_t t = request->_node_timeout();
             if (t >= 0)
                 return t;
         }
@@ -2688,24 +2781,25 @@ private:
 
     void cleanup_failed_h2_session()
     {
-        if (!m_h2session)
+        obj_ptr<Http2Session> session = m_h2session.load();
+        if (!session)
             return;
         if (!m_h2PoolKey.empty())
-            m_hc->remove_h2session(m_h2PoolKey, m_h2session);
-        m_hc->untrack_h2session(m_h2session);
-        m_h2session->destroy();
+            m_hc->remove_h2session(m_h2PoolKey, session);
+        m_hc->untrack_h2session(session);
+        session->destroy();
     }
 
     // Content-Encoding decompression state
-    obj_ptr<MemoryStream> m_decodeStream;
+    shared_ptr<MemoryStream> m_decodeStream;
 
     // HTTP/2 auto-upgrade state
-    obj_ptr<Http2Session> m_h2session;
-    obj_ptr<Http2Stream> m_h2stream;
+    shared_ptr<Http2Session> m_h2session;
+    shared_ptr<Http2Stream> m_h2stream;
     obj_ptr<Buffer_base> m_h2buf;
     exlib::string m_h2_bodyData;
     obj_ptr<Buffer_base> m_h2_bodyChunk;
-    obj_ptr<Stream_base> m_h2_bodyStream;
+    shared_ptr<Stream_base> m_h2_bodyStream;
     std::vector<std::pair<exlib::string, exlib::string>> m_h2_hdrs;
     bool m_h2_endStream = true;
     bool m_h2_reused_session = false;

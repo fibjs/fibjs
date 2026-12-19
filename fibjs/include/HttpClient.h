@@ -316,8 +316,8 @@ public:
         bool cancelled = false;
         bool completed = false;
         AsyncHandle ac;
-        obj_ptr<Http2Session>* session = nullptr;
-        obj_ptr<Stream_base>* conn = nullptr;
+        shared_ptr<Http2Session> session;
+        shared_ptr<Stream_base> conn;
     };
 
     struct H2PendingEntry {
@@ -329,20 +329,22 @@ public:
     // Returns false if queued as a waiter (caller should return CALL_E_PENDDING).
     // 等待者登记的同时挂出票（在锁内完成），leader 完成/失败时持票回投。
     bool h2_acquire(exlib::string url,
-        obj_ptr<Http2Session>* retSession,
-        obj_ptr<Stream_base>* retConn,
-        AsyncState* machine, result_t (*wait_fn)(AsyncState*, result_t),
-        const std::shared_ptr<H2PendingWaiter>& waiter)
+        const std::shared_ptr<H2PendingWaiter>& waiter,
+        AsyncState* machine, result_t (*wait_fn)(AsyncState*, result_t))
     {
         s_h2_pending_lock.lock();
         auto it = s_h2_pending.find(url);
         if (it != s_h2_pending.end()) {
+            obj_ptr<Http2Session> oldSession;
+            obj_ptr<Stream_base> oldConn;
             {
                 std::lock_guard<std::mutex> guard(waiter->lock);
+                oldSession = waiter->session.load();
+                oldConn = waiter->conn.load();
+                waiter->session = nullptr;
+                waiter->conn = nullptr;
                 waiter->cancelled = false;
                 waiter->completed = false;
-                waiter->session = retSession;
-                waiter->conn = retConn;
                 waiter->ac = machine->next(wait_fn);
             }
             it->second->waiters.push_back(waiter);
@@ -382,12 +384,16 @@ public:
             return false;
 
         AsyncHandle ac;
+        obj_ptr<Http2Session> oldSession;
+        obj_ptr<Stream_base> oldConn;
         {
             std::lock_guard<std::mutex> guard(waiter->lock);
             if (waiter->cancelled || waiter->completed)
                 return false;
             waiter->cancelled = true;
+            oldSession = waiter->session.load();
             waiter->session = nullptr;
+            oldConn = waiter->conn.load();
             waiter->conn = nullptr;
             ac = std::move(waiter->ac);
         }
@@ -413,15 +419,17 @@ public:
         if (entry) {
             for (auto& waiter : entry->waiters) {
                 AsyncHandle ac;
+                obj_ptr<Http2Session> oldSession;
+                obj_ptr<Stream_base> oldConn;
                 {
                     std::lock_guard<std::mutex> guard(waiter->lock);
                     if (waiter->cancelled || waiter->completed)
                         continue;
                     waiter->completed = true;
-                    if (waiter->session)
-                        *waiter->session = session;
-                    if (waiter->conn)
-                        *waiter->conn = conn;
+                    oldSession = waiter->session.load();
+                    oldConn = waiter->conn.load();
+                    waiter->session = session;
+                    waiter->conn = conn;
                     ac = std::move(waiter->ac);
                 }
                 if (ac)
