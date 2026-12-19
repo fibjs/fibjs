@@ -300,10 +300,35 @@ void ChildProcess::on_abort()
 
 void ChildProcess::release_abort()
 {
-    if (m_abortState) {
-        std::lock_guard<std::mutex> l(m_abortState->lock);
-        m_abortState->cp = nullptr;
-        m_abortState.reset();
+    std::shared_ptr<AbortState> state = take_abort_state();
+    if (state) {
+        std::lock_guard<std::mutex> l(state->lock);
+        state->cp = nullptr;
+    }
+}
+
+std::shared_ptr<ChildProcess::AbortState> ChildProcess::take_abort_state()
+{
+    std::shared_ptr<AbortState> state;
+    {
+        std::lock_guard<exlib::spinlock> l(m_abortLock);
+        state.swap(m_abortState);
+    }
+    return state;
+}
+
+void ChildProcess::publish_abort_state(std::shared_ptr<AbortState> state)
+{
+    std::shared_ptr<AbortState> old;
+    {
+        std::lock_guard<exlib::spinlock> l(m_abortLock);
+        old.swap(m_abortState);
+        m_abortState.swap(state);
+    }
+
+    if (old) {
+        std::lock_guard<std::mutex> l(old->lock);
+        old->cp = nullptr;
     }
 }
 
@@ -799,6 +824,23 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
 
     exlib::string killSignal = m_killSignal = options->killSignal.value_or("SIGTERM");
 
+    // The abort state is created before spawn but published from inside the UV
+    // loop callback so on_uv_close cannot race an assignment made after
+    // uv_call returns.
+    std::shared_ptr<AbortState> abortState;
+    obj_ptr<AbortSignal_base> abortSignal;
+    AbortSignal* signal = nullptr;
+    if (handle_abort && options->signal.has_value()) {
+        abortSignal = *options->signal;
+        if (abortSignal) {
+            signal = abortSignal.As<AbortSignal>();
+            if (!signal->is_aborted()) {
+                abortState = std::make_shared<AbortState>();
+                abortState->cp = this;
+            }
+        }
+    }
+
     isolate_ref();
     m_vholder = new ValueHolder(wrap());
 
@@ -828,6 +870,8 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
             uv_close((uv_handle_t*)&m_process, on_uv_close);
         else {
             registerChild(m_process.pid);
+            if (abortState)
+                publish_abort_state(abortState);
 
             post("spawn");
 
@@ -861,31 +905,27 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
         new Ipc(isolate, wrap(), m_channel, m_serialization != 0, &m_channelLock);
     }
 
-    if (handle_abort && options->signal.has_value()) {
-        obj_ptr<AbortSignal_base> abortSignal = *options->signal;
-        if (abortSignal) {
-            AbortSignal* signal = abortSignal.As<AbortSignal>();
-            if (signal->is_aborted()) {
-                m_aborted = true;
-                schedule_abort_error();
-                kill(m_killSignal);
-            } else {
-                std::shared_ptr<AbortState> state = std::make_shared<AbortState>();
-                state->cp = this;
-                m_abortState = state;
-                signal->addAbortCallback([state]() {
-                    ChildProcess* cp = nullptr;
-                    {
-                        std::lock_guard<std::mutex> l(state->lock);
-                        if (!state->cp)
-                            return;
-                        cp = state->cp;
-                        cp->Ref();
-                    }
-                    cp->on_abort();
-                    cp->Unref();
-                });
-            }
+    if (handle_abort && abortSignal) {
+        if (signal->is_aborted()) {
+            // Abort won the race with spawn: drop the published state and take
+            // the pre-spawn path (no callback registration).
+            release_abort();
+            m_aborted = true;
+            schedule_abort_error();
+            kill(m_killSignal);
+        } else if (abortState) {
+            signal->addAbortCallback([abortState]() {
+                ChildProcess* cp = nullptr;
+                {
+                    std::lock_guard<std::mutex> l(abortState->lock);
+                    if (!abortState->cp)
+                        return;
+                    cp = abortState->cp;
+                    cp->Ref();
+                }
+                cp->on_abort();
+                cp->Unref();
+            });
         }
     }
 

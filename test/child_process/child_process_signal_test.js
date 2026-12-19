@@ -140,6 +140,27 @@ describe("signals", () => {
             result.join();
             assert.strictEqual(result.killed, true);
         });
+
+        it("spawn with immediate abort stress", { skip: isWin32 || isIOS }, () => {
+            for (var i = 0; i < 50; i++) {
+                var controller = new AbortController();
+                var p = child_process.spawn(cmd, [
+                    '-e', 'setTimeout(() => {}, 200)'
+                ], {
+                    signal: controller.signal,
+                    killSignal: 'SIGKILL',
+                    stdio: 'ignore'
+                });
+                p.on('error', () => { });
+
+                controller.abort();
+                p.join();
+
+                assert.strictEqual(p.killed, true);
+                assert.strictEqual(p.exitCode, null);
+                assert.strictEqual(p.signalCode, 'SIGKILL');
+            }
+        });
     });
 
     // Node-compatible exit/close event args when the child is killed by a signal.

@@ -215,6 +215,8 @@ public:
 
 private:
     void mark_spawn_failed(result_t hr);
+    std::shared_ptr<AbortState> take_abort_state();
+    void publish_abort_state(std::shared_ptr<AbortState> state);
     void schedule_send_result(result_t hr, bool has_callback, v8::Local<v8::Function> callback, v8::Local<v8::Value> error = v8::Local<v8::Value>());
     void schedule_on_js(std::function<void(Isolate*)> fn);
     obj_ptr<Stream_base> take_channel();
@@ -277,7 +279,11 @@ public:
     std::vector<exlib::string> m_spawnargs;
     exlib::string m_argv0;
     exlib::string m_killSignal;
+    // m_abortState identity is protected by m_abortLock; AbortState::lock
+    // protects its cp pointer. Publish only after spawn succeeds on the UV
+    // loop, and never destroy a shared_ptr while holding m_abortLock.
     std::shared_ptr<AbortState> m_abortState;
+    exlib::spinlock m_abortLock;
 
     std::vector<char*> envp;
 
