@@ -15,6 +15,7 @@
 #include "ifs/tty.h"
 #include "UVStream.h"
 #include "AsyncUV.h"
+#include "EventScope.h"
 
 namespace fibjs {
 
@@ -70,6 +71,27 @@ public:
     ~TTYOutputStream();
 
 public:
+    virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func) override
+    {
+        result_t hr = AsyncStream<TTYOutputStream_base>::onEventChange(type, ev, func);
+        if (hr.failed())
+            return hr;
+
+        if (ev == "resize") {
+            if (type == "newListener")
+                ensureEventScope();
+            else if (type == "removeListener") {
+                int32_t count = 0;
+                Isolate* isolate = holder();
+                if (isolate && listenerCount(isolate->NewString("resize"), count).ok() && count == 0)
+                    cancelEventScope();
+            }
+        }
+
+        return result_t();
+    }
+
+public:
     // TTYOutputStream_base
     virtual result_t get_isTTY(bool& retVal)
     {
@@ -92,8 +114,13 @@ public:
     static const char* kClearScreenDown;
 
 private:
+    void ensureEventScope();
+    void postEvent(exlib::string ev);
+    void cancelEventScope();
+
     static void on_sigwinch(uv_signal_t* handle, int signum);
     uv_signal_t m_sigwinch;
+    shared_ptr<EventScope> m_scope;
 };
 
 } /* namespace fibjs */

@@ -230,10 +230,41 @@ TTYOutputStream::TTYOutputStream(int32_t fd)
 
 TTYOutputStream::~TTYOutputStream()
 {
+    cancelEventScope();
+
     uv_call([&] {
         uv_signal_stop(&m_sigwinch);
         return 0;
     });
+}
+
+void TTYOutputStream::ensureEventScope()
+{
+    obj_ptr<EventScope> current = m_scope.load();
+    if (current && !current->closed())
+        return;
+
+    obj_ptr<EventScope> scope = EventScope::start(this);
+    if (scope)
+        m_scope = scope;
+}
+
+void TTYOutputStream::postEvent(exlib::string ev)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed()) {
+        scope->post(std::move(ev));
+        return;
+    }
+
+    post(std::move(ev));
+}
+
+void TTYOutputStream::cancelEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
 }
 
 void TTYOutputStream::on_sigwinch(uv_signal_t* handle, int signum)
@@ -241,7 +272,7 @@ void TTYOutputStream::on_sigwinch(uv_signal_t* handle, int signum)
     TTYOutputStream* pThis = (TTYOutputStream*)handle->data;
     if (pThis) {
         // Emit 'resize' event
-        pThis->post("resize");
+        pThis->postEvent("resize");
     }
 }
 
