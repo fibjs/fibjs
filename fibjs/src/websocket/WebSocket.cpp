@@ -242,13 +242,18 @@ public:
 
     ON_STATE(asyncSend, encode)
     {
-        if (!m_this->m_buffer)
-            m_this->m_buffer = new MemoryStream();
+        obj_ptr<SeekableStream_base> buffer = m_this->m_buffer.load();
+        if (!buffer) {
+            buffer = new MemoryStream();
+            m_this->m_buffer = buffer;
+        }
 
-        if (m_this->m_compress && !m_this->m_deflate)
-            m_this->m_deflate = new defraw(NULL);
+        if (m_this->m_compress && !m_this->m_deflate.load()) {
+            obj_ptr<ZlibStream> deflate = new defraw(NULL);
+            m_this->m_deflate = deflate;
+        }
 
-        return m_msg->sendTo(m_this->m_buffer, m_this, next(encode_ok));
+        return m_msg->sendTo(buffer.get(), m_this, next(encode_ok));
     }
 
     ON_STATE(asyncSend, encode_ok)
@@ -266,8 +271,8 @@ public:
 
     ON_STATE(asyncSend, send)
     {
-        m_buffer = m_this->m_buffer;
-        m_this->m_buffer.Release();
+        m_buffer = m_this->m_buffer.load();
+        m_this->m_buffer = nullptr;
         m_this->m_lockBuffer.unlock(this);
 
         if (!m_buffer)
@@ -562,11 +567,11 @@ WebSocket::~WebSocket()
 void WebSocket::free_mem()
 {
     if (m_ioState.dec() == 0) {
-        m_deflate.Release();
-        m_inflate.Release();
-        m_flushTail.Release();
+        m_deflate = nullptr;
+        m_inflate = nullptr;
+        m_flushTail = nullptr;
 
-        m_buffer.Release();
+        m_buffer = nullptr;
 
         m_holder.Release();
 
@@ -597,8 +602,10 @@ void WebSocket::startRecv(Isolate* isolate)
 
         ON_STATE(asyncRead, recv)
         {
-            if (m_this->m_compress && !m_this->m_inflate)
-                m_this->m_inflate = new infraw(NULL, m_this->m_maxSize);
+            if (m_this->m_compress && !m_this->m_inflate.load()) {
+                obj_ptr<ZlibStream> inflate = new infraw(NULL, m_this->m_maxSize);
+                m_this->m_inflate = inflate;
+            }
 
             m_msg = new WebSocketMessage(WebSocket_base::C_TEXT, false, false, m_this->m_maxSize);
             obj_ptr<Stream_base> stream = m_this->m_stream.load();

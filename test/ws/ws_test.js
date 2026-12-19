@@ -1357,5 +1357,57 @@ describe('ws', () => {
             }
         });
     });
+
+    describe('snapshot stress', () => {
+        it('compressed and plain send/read/close stay stable across 50 rounds', () => {
+            var httpd = new http.Server(0, {
+                "/ws": WebSocket.upgrade({ perMessageDeflate: true }, (s) => {
+                    s.on("message", function (msg) {
+                        this.send(msg.data);
+                    });
+                })
+            });
+            httpd.start();
+            try {
+                var port = httpd.socket.localPort;
+                for (var round = 0; round < 50; round++) {
+                    var compress = (round % 2) === 0;
+                    var texts = [
+                        (compress ? 'compressed-' : 'plain-') + round + '-a' + 'x'.repeat(128),
+                        (compress ? 'compressed-' : 'plain-') + round + '-b' + 'y'.repeat(128)
+                    ];
+                    var opened = false;
+                    var received = [];
+                    var closed = false;
+                    var s = new WebSocket("ws://127.0.0.1:" + port + "/ws", {
+                        perMessageDeflate: compress
+                    });
+                    s.onopen = () => {
+                        opened = true;
+                        s.send(texts[0]);
+                        s.send(texts[1]);
+                    };
+                    s.onmessage = (m) => {
+                        received.push(m);
+                        if (received.length === texts.length)
+                            s.close();
+                    };
+                    s.onclose = () => {
+                        closed = true;
+                    };
+
+                    for (var i = 0; i < 2000 && !closed; i++)
+                        coroutine.sleep(1);
+
+                    assert.isTrue(opened, 'round ' + round);
+                    assert.isTrue(closed, 'round ' + round);
+                    assert.deepEqual(received.map((m) => m.data), texts, 'round ' + round);
+                    assert.ok(received.every((m) => m.compress === compress), 'round ' + round);
+                }
+            } finally {
+                httpd.stop();
+            }
+        });
+    });
 });
 

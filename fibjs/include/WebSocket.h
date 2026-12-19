@@ -96,11 +96,11 @@ public:
     shared_ptr<Stream_base> m_stream;
     AsyncHandle m_ac;
 
-    obj_ptr<ZlibStream> m_deflate;
-    obj_ptr<ZlibStream> m_inflate;
-    obj_ptr<Buffer_base> m_flushTail;
+    shared_ptr<ZlibStream> m_deflate;
+    shared_ptr<ZlibStream> m_inflate;
+    shared_ptr<Buffer_base> m_flushTail;
 
-    obj_ptr<SeekableStream_base> m_buffer;
+    shared_ptr<SeekableStream_base> m_buffer;
     exlib::Locker m_lockEncode;
     exlib::Locker m_lockBuffer;
     exlib::Locker m_lockSend;

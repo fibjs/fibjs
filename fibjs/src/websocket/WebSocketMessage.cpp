@@ -299,9 +299,13 @@ result_t WebSocketMessage::sendTo(Stream_base* stm, WebSocket* wss, AsyncHandle 
                 m_data = new MemoryStream();
 
                 if (m_wss && m_wss->m_compress) {
-                    m_take_over = true;
-                    m_wss->m_deflate->attach(m_data);
-                    m_zip = m_wss->m_deflate;
+                    m_deflate = m_wss->m_deflate.load();
+                    if (m_deflate) {
+                        m_take_over = true;
+                        m_deflate->attach(m_data);
+                        m_zip = m_deflate;
+                    } else
+                        zlib_base::createDeflateRaw(m_data, m_zip);
                 } else
                     zlib_base::createDeflateRaw(m_data, m_zip);
 
@@ -327,8 +331,8 @@ result_t WebSocketMessage::sendTo(Stream_base* stm, WebSocket* wss, AsyncHandle 
 
         ON_STATE(asyncSendTo, head)
         {
-            if (m_take_over)
-                m_wss->m_deflate->attach(NULL);
+            if (m_take_over && m_deflate)
+                m_deflate->attach(NULL);
 
             int64_t size = 0;
             if (m_data)
@@ -396,13 +400,14 @@ result_t WebSocketMessage::sendTo(Stream_base* stm, WebSocket* wss, AsyncHandle 
 
         virtual result_t error(result_t v)
         {
-            if (m_take_over)
-                m_wss->m_deflate->attach(NULL);
+            if (m_take_over && m_deflate)
+                m_deflate->attach(NULL);
             return v;
         }
 
     public:
         obj_ptr<Stream_base> m_zip;
+        obj_ptr<ZlibStream> m_deflate;
         obj_ptr<SeekableStream_base> m_data;
         obj_ptr<WebSocketMessage> m_pThis;
         obj_ptr<Stream_base> m_stm;
@@ -444,6 +449,7 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
         {
             m_body = m_pThis->m_message->ensure_body();
             m_zip = m_body;
+            m_flush_tail = m_wss ? m_wss->m_flushTail.load() : nullptr;
             init(head);
         }
 
@@ -468,11 +474,18 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
             ch = data[0];
             if (ch & 0x40) {
                 if (m_wss && m_wss->m_compress) {
-                    m_take_over = true;
-                    m_wss->m_inflate->attach(m_body);
-                    m_zip = m_wss->m_inflate;
+                    m_inflate = m_wss->m_inflate.load();
+                    if (m_inflate) {
+                        m_take_over = true;
+                        m_inflate->attach(m_body);
+                        m_zip = m_inflate;
+                    } else
+                        zlib_base::createInflateRaw(m_body, m_pThis->m_maxSize, m_zip);
                 } else
                     zlib_base::createInflateRaw(m_body, m_pThis->m_maxSize, m_zip);
+
+                if (!m_flush_tail && m_wss)
+                    m_flush_tail = m_wss->m_flushTail.load();
 
                 m_pThis->m_compress = true;
             } else if (ch & 0x70) {
@@ -561,8 +574,8 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
                 return next(head);
             }
 
-            if (m_take_over)
-                return m_zip->writeBuffer(m_wss->m_flushTail, next(tail_end));
+            if (m_take_over && m_flush_tail)
+                return m_zip->writeBuffer(m_flush_tail, next(tail_end));
 
             return m_zip->flush(next(body_end));
         }
@@ -574,8 +587,8 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
 
         ON_STATE(asyncReadFrom, body_end)
         {
-            if (m_take_over)
-                m_wss->m_inflate->attach(NULL);
+            if (m_take_over && m_inflate)
+                m_inflate->attach(NULL);
 
             m_body->rewind();
             return next();
@@ -583,8 +596,8 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
 
         virtual result_t error(result_t v)
         {
-            if (m_take_over)
-                m_wss->m_inflate->attach(NULL);
+            if (m_take_over && m_inflate)
+                m_inflate->attach(NULL);
             return v;
         }
 
@@ -593,6 +606,8 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
         obj_ptr<Stream_base> m_stm;
         obj_ptr<WebSocket> m_wss;
         obj_ptr<Stream_base> m_zip;
+        obj_ptr<ZlibStream> m_inflate;
+        obj_ptr<Buffer_base> m_flush_tail;
         obj_ptr<SeekableStream_base> m_body;
         obj_ptr<Buffer_base> m_buffer;
         bool m_fin;
