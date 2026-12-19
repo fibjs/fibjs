@@ -875,6 +875,51 @@ describe('message body reuse', () => {
     });
 });
 
+describe('concurrent body consume', () => {
+    it('a streaming body accepts exactly one consumer across 50 rounds', () => {
+        var srv = new net.Server(0, (conn) => {
+            conn.write('hello ');
+            coroutine.sleep(5);
+            conn.write('world');
+            conn.close();
+        });
+        srv.start();
+        try {
+            var port = srv.address().port;
+            for (var round = 0; round < 50; round++) {
+                var sock = new net.Socket();
+                sock.connect(port, '127.0.0.1');
+                var bs = new io.BufferedStream(sock);
+                var msg = new mq.Message();
+                msg.body = bs;
+
+                assert.equal(msg.bodyUsed, false);
+                var results = coroutine.parallel([0, 1], () => {
+                    try {
+                        return { value: msg.text() };
+                    } catch (e) {
+                        return { error: e };
+                    }
+                });
+
+                var values = results.filter((r) => r.value !== undefined);
+                var errors = results.filter((r) => r.error !== undefined);
+                assert.equal(values.length, 1, 'round ' + round);
+                assert.equal(values[0].value, 'hello world');
+                assert.equal(errors.length, 1, 'round ' + round);
+                assert.equal(errors[0].error.name, 'TypeError');
+                assert.equal(errors[0].error.code, 'ERR_INVALID_STATE');
+                assert.ok(String(errors[0].error.message).indexOf('body has already been consumed') >= 0);
+                assert.equal(msg.bodyUsed, true);
+                sock.close();
+                bs.close();
+            }
+        } finally {
+            srv.stop();
+        }
+    });
+});
+
 describe('memory stream end', () => {
     it('has the bytes, the length and the ended flag when it returns', () => {
         var m = new mq.Message();

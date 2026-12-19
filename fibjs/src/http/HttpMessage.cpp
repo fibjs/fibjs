@@ -767,21 +767,32 @@ public:
         : AsyncState(ac)
         , m_pThis(pThis)
         , m_stm(stm)
-        , m_strCommand(
-              strCommand)
+        , m_headers(pThis->headers_snapshot())
+        , m_keepAlive(pThis->m_keepAlive)
+        , m_upgrade(pThis->m_upgrade)
+        , m_bResponse(pThis->m_bResponse)
+        , m_strCommand(strCommand)
         , m_headerOnly(headerOnly)
         , m_content_length(content_length)
     {
+        obj_ptr<Stream_base> bodyStream = pThis->body_stream_snapshot();
+        m_body = pThis->body_snapshot();
         m_contentLength = 0;
-        m_pThis->get_length(m_contentLength);
+        if (m_body)
+            m_body->size(m_contentLength);
 
         // A small MemoryStream body is read synchronously into the response
         // buffer (see header), so it needs neither the tinybody pre-read nor
         // the streaming copy in body. Larger bodies keep streaming so a big
         // in-memory response does not get duplicated in the send buffer.
         if (!m_headerOnly && m_contentLength > 0 && m_contentLength < TINY_SIZE) {
-            obj_ptr<Stream_base> body;
-            if (m_pThis->get_body(body).ok() && body)
+            obj_ptr<Stream_base> body = bodyStream;
+            if (!body && m_body) {
+                int64_t sz = 0;
+                if (m_body->size(sz).ok() && sz != 0)
+                    body = m_body;
+            }
+            if (body)
                 m_direct_body = as_memory_stream(body.get());
 
             if (m_direct_body) {
@@ -798,7 +809,7 @@ public:
 
     ON_STATE(asyncSendTo, tinybody)
     {
-        obj_ptr<SeekableStream_base> body = m_pThis->body_snapshot();
+        obj_ptr<SeekableStream_base> body = m_body;
         if (!body)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP_BODY_NOT_COMPLETE").with_message("HttpMessage: body is not complete.");
         body->rewind();
@@ -820,7 +831,8 @@ public:
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP_BODY_NOT_COMPLETE").with_message("HttpMessage: body is not complete.");
         }
 
-        sz1 = m_pThis->getDataWithLength(nullptr, 0, m_content_length ? &m_contentLength : NULL);
+        sz1 = m_pThis->getDataWithLength(m_headers.get(), m_keepAlive, m_upgrade,
+            m_bResponse, nullptr, 0, m_content_length ? &m_contentLength : NULL);
 
         // Build the whole header block (and the tiny body) in the buffer that
         // is handed to the socket: one allocation and one copy of the status
@@ -835,7 +847,8 @@ public:
         pBuf[sz + 1] = '\n';
         pBuf += sz + 2;
 
-        size_t written = m_pThis->getDataWithLength(pBuf, sz1, m_content_length ? &m_contentLength : NULL);
+        size_t written = m_pThis->getDataWithLength(m_headers.get(), m_keepAlive, m_upgrade,
+            m_bResponse, pBuf, sz1, m_content_length ? &m_contentLength : NULL);
         pBuf += written;
 
         if (written != sz1)
@@ -864,7 +877,7 @@ public:
         if (m_headerOnly || m_contentLength == 0 || m_body_length > 0)
             return next();
 
-        obj_ptr<SeekableStream_base> body = m_pThis->body_snapshot();
+        obj_ptr<SeekableStream_base> body = m_body;
         if (!body)
             return next();
 
@@ -888,6 +901,11 @@ public:
     obj_ptr<Buffer_base> m_buffer;
     obj_ptr<Buffer_base> m_bodyReadBuf;
     obj_ptr<MemoryStream> m_direct_body;
+    obj_ptr<Headers> m_headers;
+    bool m_keepAlive;
+    bool m_upgrade;
+    bool m_bResponse;
+    obj_ptr<SeekableStream_base> m_body;
     int64_t m_contentLength;
     int64_t m_copySize;
     size_t m_body_length = 0;
@@ -981,7 +999,7 @@ result_t HttpMessage::formData(obj_ptr<FormData_base>& retVal, AsyncHandle ac)
         return result_t::make(CALL_E_INVALID_DATA).with_code("ERR_INVALID_ARG_VALUE").with_type_name(errtype::kTypeError).with_message("Failed to execute 'formData' on 'Body': the multipart Content-Type is missing a boundary.");
 
     return consumeBody([this, &retVal, strType, is_multipart](result_t n, obj_ptr<Buffer_base> data) -> result_t {
-        m_bodyUsed = true;
+        mark_body_used();
 
         if (n.is_return_null() || !data)
             return result_t::make(CALL_E_INVALID_DATA).with_code("ERR_INVALID_ARG_VALUE").with_type_name(errtype::kTypeError).with_message("Failed to execute 'formData' on 'Body': the body is empty.");
@@ -1039,24 +1057,84 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
             : AsyncState(ac)
             , m_pThis(pThis)
             , m_stm(stm)
+            , m_headers(pThis->headers_snapshot())
             , m_headCount(0)
             , m_headerSize(0)
             , m_hasContentLength(false)
             , m_readBody(read_body)
+            , m_bResponse(pThis->m_bResponse)
+            , m_bNoBody(pThis->m_bNoBody)
+            , m_expectContinue(pThis->m_expectContinue)
+            , m_keepAlive(pThis->m_keepAlive)
+            , m_upgrade(pThis->m_upgrade)
+            , m_maxHeadersCount(pThis->m_maxHeadersCount)
+            , m_maxHeaderSize(pThis->m_maxHeaderSize)
+            , m_maxBodySize(pThis->m_maxBodySize)
+            , m_contentLength(pThis->m_contentLength)
+            , m_bChunked(pThis->m_bChunked)
         {
+            if (!m_headers)
+                m_headers = new Headers();
             init(begin);
+        }
+
+        void applyConnectionValue(const exlib::string& value)
+        {
+            if (qstristr(value.c_str(), "upgrade")) {
+                m_upgrade = true;
+                m_keepAlive = true;
+            } else
+                m_keepAlive = !!qstristr(value.c_str(), "keep-alive");
+        }
+
+        void appendHeaderValue(const char* name, int32_t szName, const char* value,
+            int32_t szValue)
+        {
+            if (szName == 10 && !qstricmp(name, "connection", szName))
+                applyConnectionValue(exlib::string(value, szValue));
+            else
+                m_headers->append_string(name, szName, value, szValue);
+        }
+
+        result_t appendHeaderLine(exlib::string& strLine)
+        {
+            int32_t p2;
+            _parser p(strLine);
+
+            p.skipWord(':');
+            p2 = p.pos;
+            if (0 == p2 || !p.want(':'))
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("HttpMessage: bad header: " + strLine);
+
+            p.skipSpace();
+            appendHeaderValue(p.string, p2, p.now(), p.left());
+            return result_t();
+        }
+
+        void publish()
+        {
+            obj_ptr<Headers> oldHeaders;
+            {
+                std::lock_guard<exlib::spinlock> lock(m_pThis->m_stateLock);
+                oldHeaders = m_pThis->m_headers.load();
+                m_pThis->m_headers = m_headers;
+                m_pThis->m_contentLength = m_contentLength;
+                m_pThis->m_bChunked = m_bChunked;
+                m_pThis->m_keepAlive = m_keepAlive;
+                m_pThis->m_upgrade = m_upgrade;
+            }
         }
 
         ON_STATE(asyncReadHeader, begin)
         {
-            return m_stm->readLine(m_pThis->m_maxHeaderSize, m_strLine, next(header));
+            return m_stm->readLine(m_maxHeaderSize, m_strLine, next(header));
         }
 
         ON_STATE(asyncReadHeader, header)
         {
             if (m_strLine.length() > 0) {
                 m_headerSize += (int64_t)m_strLine.length() + 2;
-                if (m_headerSize > (int64_t)m_pThis->m_maxHeaderSize)
+                if (m_headerSize > (int64_t)m_maxHeaderSize)
                     return result_t::make(CALL_E_OVERFLOW)
                         .with_type_name(errtype::kError)
                         .with_code("ERR_OUT_OF_RANGE")
@@ -1074,15 +1152,15 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
                                     : "HttpMessage: invalid content-length.");
 
                     m_hasContentLength = true;
-                    m_pThis->m_contentLength = contentLength;
+                    m_contentLength = contentLength;
 
-                    if (!m_pThis->m_bNoBody
-                        && (m_pThis->m_maxBodySize >= 0
-                            && contentLength > (int64_t)m_pThis->m_maxBodySize * 1024 * 1024))
+                    if (!m_bNoBody
+                        && (m_maxBodySize >= 0
+                            && contentLength > (int64_t)m_maxBodySize * 1024 * 1024))
                         return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("HttpMessage: body is too huge.");
 
                     {
-                        result_t hr = m_pThis->appendHeader(m_strLine);
+                        result_t hr = appendHeaderLine(m_strLine);
                         if (hr.failed())
                             return hr;
 
@@ -1097,40 +1175,42 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
                     if (qstricmp(p.now(), "chunked"))
                         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpMessage: unknown transfer-encoding.");
 
-                    m_pThis->m_bChunked = true;
+                    m_bChunked = true;
 
-                    result_t hr = m_pThis->appendHeader(m_strLine);
+                    result_t hr = appendHeaderLine(m_strLine);
                     if (hr.failed())
                         return hr;
 
                     m_headCount++;
                 } else {
-                    result_t hr = m_pThis->appendHeader(m_strLine);
+                    result_t hr = appendHeaderLine(m_strLine);
                     if (hr.failed())
                         return hr;
 
                     m_headCount++;
                 }
 
-                if (m_headCount > m_pThis->m_maxHeadersCount)
+                if (m_headCount > m_maxHeadersCount)
                     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpMessage: too many headers.");
 
                 // Next field line: re-enter this state through a ticket. Passing
                 // `this` would dispatch straight into a machine that is already
                 // running (the phase lock rejects a non-initial post()).
-                return m_stm->readLine(m_pThis->m_maxHeaderSize, m_strLine, next(header));
+                return m_stm->readLine(m_maxHeaderSize, m_strLine, next(header));
             }
+
+            publish();
 
             // End of the header block. A full message continues with the body
             // in this machine; a header-only read stops here.
             if (!m_readBody)
                 return next();
 
-            if (m_pThis->m_expectContinue
-                && (m_pThis->m_bChunked || m_pThis->m_contentLength > 0)) {
+            if (m_expectContinue
+                && (m_bChunked || m_contentLength > 0)) {
                 exlib::string expect;
 
-                if (!m_pThis->firstHeader("Expect", expect).is_return_null()
+                if (!m_headers->first_string("Expect", expect).is_return_null()
                     && qstristr(expect.c_str(), "100-continue")) {
                     obj_ptr<Buffer_base> buf = new Buffer("HTTP/1.1 100 Continue\r\n\r\n", 25);
                     bool retVal;
@@ -1150,12 +1230,23 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
     public:
         HttpMessage* m_pThis;
         obj_ptr<BufferedStream_base> m_stm;
+        obj_ptr<Headers> m_headers;
         obj_ptr<SeekableStream_base> m_body;
         exlib::string m_strLine;
         int32_t m_headCount;
         int64_t m_headerSize;
         bool m_hasContentLength;
         bool m_readBody;
+        bool m_bResponse;
+        bool m_bNoBody;
+        bool m_expectContinue;
+        bool m_keepAlive;
+        bool m_upgrade;
+        int32_t m_maxHeadersCount;
+        int32_t m_maxHeaderSize;
+        int32_t m_maxBodySize;
+        int64_t m_contentLength;
+        bool m_bChunked;
     };
 
     if (ac.isSync())
@@ -1186,32 +1277,60 @@ result_t HttpMessage::readBody(AsyncHandle ac)
             : AsyncState(ac)
             , m_pThis(pThis)
             , m_stm(stm)
+            , m_bResponse(pThis->m_bResponse)
+            , m_bNoBody(pThis->m_bNoBody)
+            , m_bChunked(pThis->m_bChunked)
+            , m_keepAlive(pThis->m_keepAlive)
+            , m_maxChunkSize(pThis->m_maxChunkSize)
+            , m_maxBodySize(pThis->m_maxBodySize)
+            , m_contentLength(pThis->m_contentLength)
+            , m_copySize(0)
         {
             init(begin);
         }
 
+        void publishContentLength(int64_t value)
+        {
+            m_contentLength = value;
+            std::lock_guard<exlib::spinlock> lock(m_pThis->m_stateLock);
+            m_pThis->m_contentLength = value;
+        }
+
+        void publishTrailers()
+        {
+            if (!m_trailers)
+                return;
+
+            obj_ptr<Headers> oldTrailers;
+            {
+                std::lock_guard<exlib::spinlock> lock(m_pThis->m_stateLock);
+                oldTrailers = m_pThis->m_trailers.load();
+                m_pThis->m_trailers = m_trailers;
+            }
+        }
+
         ON_STATE(asyncReadBody, begin)
         {
-            if (!m_pThis->m_bNoBody) {
-                if (m_pThis->m_bChunked) {
-                    if (m_pThis->m_maxBodySize == 0)
+            if (!m_bNoBody) {
+                if (m_bChunked) {
+                    if (m_maxBodySize == 0)
                         return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("HttpMessage: body is too huge.");
 
-                    if (m_pThis->m_contentLength > 0)
+                    if (m_contentLength > 0)
                         return result_t::invalid_data();
-                    m_pThis->m_contentLength = 0;
+                    publishContentLength(0);
 
-                    obj_ptr<Headers> trailers = m_pThis->ensure_trailers();
-                    trailers->m_lowercase_keys = true;
+                    m_trailers = m_pThis->ensure_trailers();
+                    m_trailers->m_lowercase_keys = true;
 
                     m_body = m_pThis->ensure_body();
-                    m_chunked = new ChunkedStream(m_stm, m_pThis->m_maxChunkSize, m_pThis->m_maxBodySize, trailers.get());
+                    m_chunked = new ChunkedStream(m_stm, m_maxChunkSize, m_maxBodySize, m_trailers.get());
                     return m_chunked->copyTo(m_body, -1, m_copySize, next(body));
                 }
 
-                if (m_pThis->m_contentLength > 0 || (m_pThis->m_bResponse && !m_pThis->m_keepAlive && m_pThis->m_contentLength == -1)) {
+                if (m_contentLength > 0 || (m_bResponse && !m_keepAlive && m_contentLength == -1)) {
                     m_body = m_pThis->ensure_body();
-                    return m_stm->copyTo(m_body, m_pThis->m_contentLength, m_copySize, next(body));
+                    return m_stm->copyTo(m_body, m_contentLength, m_copySize, next(body));
                 }
             }
 
@@ -1220,10 +1339,13 @@ result_t HttpMessage::readBody(AsyncHandle ac)
 
         ON_STATE(asyncReadBody, body)
         {
-            if (m_pThis->m_contentLength > 0 && m_pThis->m_contentLength != m_copySize)
+            if (m_contentLength > 0 && m_contentLength != m_copySize)
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP_BODY_NOT_COMPLETE").with_message("HttpMessage: body is not complete.");
 
-            m_body->rewind();
+            publishTrailers();
+
+            if (m_body)
+                m_body->rewind();
             return next();
         }
 
@@ -1232,6 +1354,14 @@ result_t HttpMessage::readBody(AsyncHandle ac)
         obj_ptr<BufferedStream_base> m_stm;
         obj_ptr<SeekableStream_base> m_body;
         obj_ptr<Stream_base> m_chunked;
+        obj_ptr<Headers> m_trailers;
+        bool m_bResponse;
+        bool m_bNoBody;
+        bool m_bChunked;
+        bool m_keepAlive;
+        int32_t m_maxChunkSize;
+        int32_t m_maxBodySize;
+        int64_t m_contentLength;
         int64_t m_copySize;
     };
 
@@ -1332,12 +1462,18 @@ inline void cp(char* buf, size_t sz, size_t& pos, const char* str, size_t szStr)
 
 size_t HttpMessage::getDataWithLength(char* buf, size_t sz, const int64_t* contentLength)
 {
-    obj_ptr<Headers> headers = m_headers.load();
+    return getDataWithLength(m_headers.load(), m_keepAlive, m_upgrade,
+        m_bResponse, buf, sz, contentLength);
+}
+
+size_t HttpMessage::getDataWithLength(Headers* headers, bool keepAlive, bool upgrade,
+    bool response, char* buf, size_t sz, const int64_t* contentLength)
+{
     if (!buf) {
         size_t sz = 2 + headers->size();
 
         // connection 10
-        sz += 10 + 4 + (m_upgrade ? 7 : (m_keepAlive ? 10 : 5));
+        sz += 10 + 4 + (upgrade ? 7 : (keepAlive ? 10 : 5));
 
         if (contentLength) {
             int64_t l = *contentLength;
@@ -1349,7 +1485,7 @@ size_t HttpMessage::getDataWithLength(char* buf, size_t sz, const int64_t* conte
                     l /= 10;
                     sz++;
                 }
-            } else if (m_bResponse)
+            } else if (response)
                 sz += 19;
         }
 
@@ -1360,9 +1496,9 @@ size_t HttpMessage::getDataWithLength(char* buf, size_t sz, const int64_t* conte
 
     // connection 10
     cp(buf, sz, pos, "Connection: ", 12);
-    if (m_upgrade)
+    if (upgrade)
         cp(buf, sz, pos, "upgrade\r\n", 9);
-    else if (m_keepAlive)
+    else if (keepAlive)
         cp(buf, sz, pos, "keep-alive\r\n", 12);
     else
         cp(buf, sz, pos, "close\r\n", 7);
@@ -1390,7 +1526,7 @@ size_t HttpMessage::getDataWithLength(char* buf, size_t sz, const int64_t* conte
             }
 
             cp(buf, sz, pos, p, n);
-        } else if (m_bResponse)
+        } else if (response)
             cp(buf, sz, pos, "Content-Length: 0\r\n", 19);
     }
 

@@ -763,6 +763,61 @@ describe("message parsing", () => {
         });
     });
 
+    describe("async parse/clear handoff", () => {
+        it("stays stable across 50 parse/clear/reuse rounds", () => {
+            var srv = new net.Server(0, (conn) => {
+                try {
+                    conn.write("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n");
+                    coroutine.sleep(3);
+                    conn.write("\r\nhello");
+                } catch (e) { }
+            });
+            srv.start();
+            try {
+                var port = srv.address().port;
+                for (var round = 0; round < 50; round++) {
+                    var sock = new net.Socket();
+                    sock.connect(port, '127.0.0.1');
+                    var bs = new io.BufferedStream(sock);
+                    bs.EOL = "\r\n";
+                    var resp = new http.Response();
+
+                    var results = coroutine.parallel([0, 1], (n) => {
+                        if (n === 0) {
+                            try {
+                                resp.readFrom(bs);
+                                return { value: resp.text() };
+                            } catch (e) {
+                                return { error: e };
+                            }
+                        }
+                        coroutine.sleep(1);
+                        resp.clear();
+                        return { cleared: true };
+                    });
+
+                    assert.ok(results[1].cleared, 'round ' + round);
+                    resp.clear();
+                    sock.close();
+                    bs.close();
+
+                    // The message object remains reusable after the concurrent clear.
+                    sock = new net.Socket();
+                    sock.connect(port, '127.0.0.1');
+                    bs = new io.BufferedStream(sock);
+                    bs.EOL = "\r\n";
+                    resp.clear();
+                    resp.readFrom(bs);
+                    assert.equal(resp.text(), "hello", 'round ' + round);
+                    sock.close();
+                    bs.close();
+                }
+            } finally {
+                srv.stop();
+            }
+        });
+    });
+
     it('text', () => {
         var v = "hello world";
 

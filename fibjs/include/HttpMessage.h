@@ -125,6 +125,8 @@ public:
     // stream again, because for a file stream every query is three lseek
     // syscalls. A null length means "no Content-Length header".
     size_t getDataWithLength(char* buf, size_t sz, const int64_t* contentLength);
+    size_t getDataWithLength(Headers* headers, bool keepAlive, bool upgrade,
+        bool response, char* buf, size_t sz, const int64_t* contentLength);
 
     // Presence (and, for Cache-Control, the first value) of the headers the
     // response path inspects before sending. Five separate lookups walk the

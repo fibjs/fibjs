@@ -120,6 +120,29 @@ public:
     // Consume the message body once and hand the bytes to fn (internal helper).
     result_t consumeBody(std::function<result_t(result_t, obj_ptr<Buffer_base>)> fn, AsyncHandle ac);
 
+    // Single-consumer reservation. Bit 0 is the observable bodyUsed flag; the
+    // reservation value keeps a second concurrent consumer out while leaving
+    // the flag false until the first consumer completes, preserving the
+    // existing single-thread timing.
+    static constexpr intptr_t kBodyUnused = 0;
+    static constexpr intptr_t kBodyUsed = 1;
+    static constexpr intptr_t kBodyConsuming = 2;
+
+    bool try_reserve_body_consume()
+    {
+        return m_bodyUsed.CompareAndSwap(kBodyUnused, kBodyConsuming) == kBodyUnused;
+    }
+
+    void mark_body_used()
+    {
+        m_bodyUsed = kBodyUsed;
+    }
+
+    void cancel_body_consume_reservation()
+    {
+        m_bodyUsed.CompareAndSwap(kBodyConsuming, kBodyUnused);
+    }
+
     // Body slot for a full replacement (text/json/pack): the current memory
     // body is emptied and reused when this message is its only owner, so a
     // keep-alive response does not build a stream per request. Any other body

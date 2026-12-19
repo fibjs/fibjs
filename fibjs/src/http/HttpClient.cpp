@@ -1343,14 +1343,15 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
             }
 
             if (!m_bNoBody) {
-                int64_t cl = m_response->m_message->m_contentLength;
-                bool chunked = m_response->m_message->m_bChunked;
+                HttpMessage* msg = m_response->m_message.get();
+                int64_t cl = msg->m_contentLength;
+                bool chunked = msg->m_bChunked;
 
                 if (chunked || cl != 0) {
                     obj_ptr<Stream_base> stm = (Stream_base*)m_bs.get();
 
                     if (chunked) {
-                        obj_ptr<Headers> trailers = m_response->m_message->ensure_trailers();
+                        obj_ptr<Headers> trailers = msg->ensure_trailers();
                         trailers->m_lowercase_keys = true;
                         stm = new ChunkedStream(m_bs, m_hc->m_maxChunkSize, m_hc->m_maxBodySize, trailers.get());
                     } else if (cl > 0) {
@@ -1376,7 +1377,7 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
                         }
                     }
 
-                    m_response->m_message->set_body_stream(bs);
+                    msg->set_body_stream(bs);
                 }
             }
 

@@ -699,6 +699,31 @@ describe("server client", () => {
             resp.body.close();
         });
 
+        it("concurrent resp.text() consumes a streaming body once across 50 rounds", () => {
+            var hc = new http.Client();
+            for (var round = 0; round < 50; round++) {
+                var resp = hc.getSync("http://127.0.0.1:" + streamPort + "/content-length");
+                assert.equal(resp.bodyUsed, false);
+                var results = coroutine.parallel([0, 1], () => {
+                    try {
+                        return { value: resp.text() };
+                    } catch (e) {
+                        return { error: e };
+                    }
+                });
+                var values = results.filter((r) => r.value !== undefined);
+                var errors = results.filter((r) => r.error !== undefined);
+                assert.equal(values.length, 1, 'round ' + round);
+                assert.equal(values[0].value, "content-length body");
+                assert.equal(errors.length, 1, 'round ' + round);
+                assert.equal(errors[0].error.name, 'TypeError');
+                assert.equal(errors[0].error.code, 'ERR_INVALID_STATE');
+                assert.ok(String(errors[0].error.message).indexOf('body has already been consumed') >= 0);
+                assert.equal(resp.bodyUsed, true);
+                resp.body.close();
+            }
+        });
+
         it("resp.bytes() returns raw Buffer", () => {
             var hc = new http.Client();
             var resp = hc.getSync("http://127.0.0.1:" + streamPort + "/content-length");
