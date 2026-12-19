@@ -1351,8 +1351,9 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
                     obj_ptr<Stream_base> stm = (Stream_base*)m_bs.get();
 
                     if (chunked) {
-                        obj_ptr<Headers> trailers = msg->ensure_trailers();
+                        obj_ptr<Headers> trailers = new Headers();
                         trailers->m_lowercase_keys = true;
+                        msg->publish_trailers(trailers);
                         stm = new ChunkedStream(m_bs, m_hc->m_maxChunkSize, m_hc->m_maxBodySize, trailers.get());
                     } else if (cl > 0) {
                         stm = new RangeStream(stm, cl);

@@ -767,7 +767,6 @@ public:
         : AsyncState(ac)
         , m_pThis(pThis)
         , m_stm(stm)
-        , m_headers(pThis->headers_snapshot())
         , m_keepAlive(pThis->m_keepAlive)
         , m_upgrade(pThis->m_upgrade)
         , m_bResponse(pThis->m_bResponse)
@@ -775,6 +774,12 @@ public:
         , m_headerOnly(headerOnly)
         , m_content_length(content_length)
     {
+        obj_ptr<Headers> headers = pThis->headers_snapshot();
+        if (headers)
+            m_headers = headers->clone_snapshot();
+        else
+            m_headers = new Headers();
+
         obj_ptr<Stream_base> bodyStream = pThis->body_stream_snapshot();
         m_body = pThis->body_snapshot();
         m_contentLength = 0;
@@ -1057,7 +1062,6 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
             : AsyncState(ac)
             , m_pThis(pThis)
             , m_stm(stm)
-            , m_headers(pThis->headers_snapshot())
             , m_headCount(0)
             , m_headerSize(0)
             , m_hasContentLength(false)
@@ -1073,8 +1077,16 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
             , m_contentLength(pThis->m_contentLength)
             , m_bChunked(pThis->m_bChunked)
         {
-            if (!m_headers)
+            // Parse into a private collection and publish it only after the
+            // header block is complete, so JS never shares a Headers map with
+            // the parser worker. Keep any pre-existing header entries (a
+            // header-only read can append to an existing message).
+            obj_ptr<Headers> base = pThis->headers_snapshot();
+            if (base)
+                m_headers = base->clone_snapshot();
+            else
                 m_headers = new Headers();
+            m_headers->m_lowercase_keys = true;
             init(begin);
         }
 
@@ -1252,8 +1264,6 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
     if (ac.isSync())
         return result_t::nosync();
 
-    m_headers.load()->m_lowercase_keys = true;
-
     obj_ptr<BufferedStream_base> _stm = BufferedStream_base::getInstance(stm);
     if (!_stm)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpMessage: only accept BufferedStream object.");
@@ -1298,15 +1308,8 @@ result_t HttpMessage::readBody(AsyncHandle ac)
 
         void publishTrailers()
         {
-            if (!m_trailers)
-                return;
-
-            obj_ptr<Headers> oldTrailers;
-            {
-                std::lock_guard<exlib::spinlock> lock(m_pThis->m_stateLock);
-                oldTrailers = m_pThis->m_trailers.load();
-                m_pThis->m_trailers = m_trailers;
-            }
+            if (m_trailers)
+                m_pThis->publish_trailers(m_trailers.get());
         }
 
         ON_STATE(asyncReadBody, begin)
@@ -1320,7 +1323,7 @@ result_t HttpMessage::readBody(AsyncHandle ac)
                         return result_t::invalid_data();
                     publishContentLength(0);
 
-                    m_trailers = m_pThis->ensure_trailers();
+                    m_trailers = new Headers();
                     m_trailers->m_lowercase_keys = true;
 
                     m_body = m_pThis->ensure_body();

@@ -103,6 +103,21 @@ public:
         return append(map);
     }
 
+    // Deep copy for the cross-thread send/parse boundary: stored casing,
+    // order, repeated values and the lowercase policy are preserved, and the
+    // result no longer shares mutable state with this collection.
+    obj_ptr<Headers> clone_snapshot() const
+    {
+        obj_ptr<Headers> copied = new Headers();
+        copied->m_map = m_map;
+        copied->m_string_only = m_string_only;
+        copied->m_lowercase_keys = m_lowercase_keys;
+        copied->m_sorted = m_sorted;
+        copied->m_allow_empty_name = m_allow_empty_name;
+        copied->m_sort_on_iterate = m_sort_on_iterate;
+        return copied;
+    }
+
 public:
     void append_string(const char* name, int32_t szName, const char* value, int32_t szValue)
     {

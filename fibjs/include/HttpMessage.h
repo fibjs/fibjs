@@ -175,6 +175,19 @@ public:
         return trailers;
     }
 
+    // Publish a completed local trailer collection; the old reference is
+    // released outside m_stateLock.
+    void publish_trailers(Headers* trailers)
+    {
+        obj_ptr<Headers> newTrailers = trailers;
+        obj_ptr<Headers> oldTrailers;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            oldTrailers = m_trailers.load();
+            m_trailers = newTrailers;
+        }
+    }
+
 public:
     // Transport handles can be observed from JS while the read state runs on a
     // worker thread; readers take a load() snapshot, clear() drops the shared
