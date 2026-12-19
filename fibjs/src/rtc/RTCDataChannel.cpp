@@ -25,13 +25,51 @@ static void emit_event(object_base* target, const char* ev,
     }
 }
 
-static void post_event(object_base* target, const char* ev,
-    obj_ptr<NObject> payload = nullptr)
+void RTCDataChannel::ensureEventScope()
 {
-    if (payload)
-        target->post(exlib::string(ev), Variant(payload));
+    if (m_scope.load())
+        return;
+    if (m_closed.load() && m_closeDispatched.load())
+        return;
+
+    obj_ptr<EventScope> scope = EventScope::start(this);
+    if (scope)
+        m_scope = scope;
+}
+
+void RTCDataChannel::postEvent(const char* ev, Variant* args, int32_t argCount)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed()) {
+        if (args)
+            scope->post(exlib::string(ev), args, argCount);
+        else
+            scope->post(exlib::string(ev));
+        return;
+    }
+
+    // No listener has started a scope yet (for example an incoming channel
+    // whose open event is queued before the datachannel event is dispatched) or
+    // the scope is already closed. Keep the original async post path for that
+    // pre-listener window.
+    if (args)
+        post(exlib::string(ev), args, argCount);
     else
-        target->post(exlib::string(ev));
+        post(exlib::string(ev));
+}
+
+void RTCDataChannel::finishEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->finish();
+}
+
+void RTCDataChannel::cancelEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
 }
 
 RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::DataChannel>& dataChannel, bool negotiated)
@@ -45,14 +83,28 @@ RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::Data
     // event is queued before the `open` event and a handler attached there
     // still sees it, like in a browser.
     m_dataChannel->onOpen([this]() {
-        post_event(this, "open");
+        postEvent("open");
     });
 
     m_dataChannel->onClosed([this]() {
         m_closed = true;
+        if (m_closeEventStarted.exchange(true))
+            return;
+
+        obj_ptr<EventScope> scope = m_scope.load();
+        if (scope && !scope->closed()) {
+            postEvent("close");
+            finishEventScope();
+            return;
+        }
+
+        // A listener may not have started a scope before the channel closed.
+        // Keep the old synchronous close delivery on the JS fiber, and finish
+        // a scope that a listener created while this job was queued.
         dispatch_to_js([this]() {
             emit_event(this, "close");
-            this->m_self.Release();
+            m_closeDispatched = true;
+            finishEventScope();
         });
     });
 
@@ -60,7 +112,8 @@ RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::Data
         obj_ptr<NObject> ev = new NObject();
 
         ev->add("error", error);
-        post_event(this, "error", ev);
+        Variant arg = Variant(ev);
+        postEvent("error", &arg, 1);
     });
 
     m_dataChannel->onMessage([this](rtc::message_variant data) {
@@ -74,11 +127,12 @@ RTCDataChannel::RTCDataChannel(Isolate* isolate, const std::shared_ptr<rtc::Data
             ev->add("data", buffer);
         }
 
-        post_event(this, "message", ev);
+        Variant arg = Variant(ev);
+        postEvent("message", &arg, 1);
     });
 
     m_dataChannel->onBufferedAmountLow([this]() {
-        post_event(this, "bufferedamountlow");
+        postEvent("bufferedamountlow");
     });
 }
 
@@ -97,6 +151,8 @@ void RTCDataChannel::dispatch_to_js(std::function<void()> fn)
 
 RTCDataChannel::~RTCDataChannel()
 {
+    cancelEventScope();
+
     // Teardown is silent: the object is going away, so no JS wrapper can
     // observe a close event, and the callbacks must not outlive `this`.
     m_closed = true;

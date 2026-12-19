@@ -12,6 +12,7 @@
 #endif
 
 #include "ifs/RTCDataChannel.h"
+#include "EventScope.h"
 #include "datachannel/include/rtc/rtc.hpp"
 
 #include <atomic>
@@ -48,16 +49,16 @@ public:
 public:
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
     {
-        if (!m_inited) {
-            m_self = new ValueHolder(wrap());
-            m_inited = true;
-        }
-
+        ensureEventScope();
         return result_t();
     }
 
 private:
     void dispatch_to_js(std::function<void()> fn);
+    void ensureEventScope();
+    void postEvent(const char* ev, Variant* args = nullptr, int32_t argCount = 0);
+    void finishEventScope();
+    void cancelEventScope();
 
 private:
     std::shared_ptr<rtc::DataChannel> m_dataChannel;
@@ -67,10 +68,11 @@ private:
     // flag from the creation options, and an in-band channel is not negotiated.
     bool m_negotiated = false;
     std::atomic<bool> m_closed { false };
+    std::atomic<bool> m_closeEventStarted { false };
+    std::atomic<bool> m_closeDispatched { false };
     uint32_t m_bufferedAmountLowThreshold = 0;
 
-    bool m_inited = false;
-    obj_ptr<ValueHolder> m_self;
+    shared_ptr<EventScope> m_scope;
 };
 
 } /* namespace fibjs */
