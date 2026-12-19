@@ -68,18 +68,8 @@ public:
 public:
     virtual void Unref()
     {
-        if (internalUnref() == 0) {
-            if (m_isJSObject) {
-                ex_assert(!m_weak.m_inlist);
-
-                Isolate* isolate = m_isolate;
-
-                isolate->m_weakLock.lock();
-                isolate->m_weak.putTail(&m_weak);
-                isolate->m_weakLock.unlock();
-            } else
-                Delete();
-        }
+        if (internalUnref() == 0)
+            onRefsZero(false);
     }
 
     virtual void Delete()
@@ -87,6 +77,32 @@ public:
         delete this;
     }
 
+protected:
+    // Called when the last reference is released.  `from_handle` is true when
+    // the release came from the JS wrapper's weak callback (the wrapper is
+    // already gone, so the object is deleted directly).  Subclasses that share
+    // raw peer pointers across threads can override this to detach under their
+    // own locks before calling finishRefsZero().
+    virtual void onRefsZero(bool from_handle)
+    {
+        finishRefsZero(from_handle);
+    }
+
+    void finishRefsZero(bool from_handle)
+    {
+        if (!from_handle && m_isJSObject) {
+            ex_assert(!m_weak.m_inlist);
+
+            Isolate* isolate = m_isolate;
+
+            isolate->m_weakLock.lock();
+            isolate->m_weak.putTail(&m_weak);
+            isolate->m_weakLock.unlock();
+        } else
+            Delete();
+    }
+
+public:
     virtual result_t stop()
     {
         return result_t();
@@ -187,7 +203,7 @@ private:
             }
 
             if (internalUnref() == 0)
-                Delete();
+                onRefsZero(true);
         }
     }
 

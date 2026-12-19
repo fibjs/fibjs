@@ -11,53 +11,58 @@
 #include "MessageEvent.h"
 #include "EventEmitter.h"
 #include <list>
+#include <memory>
+#include <atomic>
+#include <functional>
 
 namespace fibjs {
 
 class Buffer_base;
 class Worker;
+class MessagePort;
+
+// Shared peer link between two MessagePorts. The link has no strong references
+// to either endpoint; it only stores raw endpoints under its own leaf lock.
+// Endpoint strong snapshots are acquired with MessagePort::Ref()/Unref()
+// coordinated under this lock so that detach and last-release cannot race.
+struct PortLink {
+    exlib::spinlock lock;
+    MessagePort* ports[2] = { nullptr, nullptr };
+};
 
 class MessagePort : public MessagePort_base {
 public:
     MessagePort()
-        : m_peer(nullptr)
-        , m_closed(false)
-        , m_started(false)
-        , m_keepalive_refed(false)
-        , m_isolate_held(false)
-        , m_can_deliver_inline(false)
-        , m_flush_pending(false)
-        , m_raw_message_mode(false)
     {
     }
 
-    ~MessagePort()
-    {
-        if (m_peer) {
-            m_peer->m_peer = nullptr;
-            m_peer = nullptr;
-        }
-    }
+    ~MessagePort() override;
 
 public:
-    void setPeer(MessagePort* peer)
-    {
-        m_peer = peer;
-    }
+    // Coordinate peer snapshots/detach with the object reference count. Normal
+    // obj_ptr references also take the link lock so a temporary peer snapshot
+    // can never resurrect a port whose last reference is being finalized.
+    virtual void Ref() override;
+    virtual void Unref() override;
+    virtual void Delete() override;
+
+public:
+    void setPeer(MessagePort* peer);
 
     void setRawMessageMode(bool rawMessageMode)
     {
-        m_raw_message_mode = rawMessageMode;
+        m_raw_message_mode.store(rawMessageMode, std::memory_order_release);
     }
 
     void setCanDeliverInline(bool canDeliverInline)
     {
-        m_can_deliver_inline = canDeliverInline;
+        m_can_deliver_inline.store(canDeliverInline, std::memory_order_release);
     }
 
     void setMessageTarget(Worker* messageTarget)
     {
         m_message_target = messageTarget;
+        m_has_message_target.store(messageTarget != nullptr, std::memory_order_release);
     }
 
 public:
@@ -82,27 +87,48 @@ public:
     void flush();
 
 private:
+    friend struct PortLink;
+
+    virtual void onRefsZero(bool from_handle) override;
+    void ref_locked();
+    void detachLinkLocked(PortLink* link);
+    obj_ptr<MessagePort> peerSnapshot();
+
+    bool isClosed();
     bool canDeliverMessages();
     bool contributesKeepAlive();
-    void ensureKeepAliveRef();
-    void releaseKeepAliveRef();
+    bool runOnOwner(std::function<void()> fn);
+
+    void startOnOwner();
+    void syncKeepAliveOwner();
+    void finishCloseOwner();
+    void finishCloseFallback();
+    void flushDeliver();
+
     void ensureMessageHold();
-    void releaseMessageHold();
     void pinWrapper();
     void unpinWrapper();
     result_t enqueueSerializedMessage(Buffer_base* data);
     result_t emitSerializedMessage(Buffer_base* data);
 
 private:
-    MessagePort* m_peer;
-    bool m_closed;
-    bool m_started;
-    bool m_keepalive_refed;
-    bool m_isolate_held;
-    bool m_can_deliver_inline;
-    bool m_raw_message_mode;
-    bool m_flush_pending;
+    std::shared_ptr<PortLink> m_link;
+
+    // Leaf lock protecting pure memory state and the buffer queue. No V8,
+    // event emission, isolate dispatch, listener queries or last-reference
+    // release may happen while it is held.
+    exlib::spinlock m_lock;
+    bool m_closed = false;
+    bool m_started = false;
+    bool m_keepalive_refed = false;
+    bool m_isolate_held = false;
+    bool m_flush_pending = false;
+    std::atomic<bool> m_can_deliver_inline { false };
+    std::atomic<bool> m_raw_message_mode { false };
+    std::atomic<bool> m_has_message_target { false };
     std::list<obj_ptr<Buffer_base>> m_queue;
+
+    // Owner JS thread only (or fetched under m_lock as snapshots on close).
     obj_ptr<object_base> m_keepalive_holder;
     obj_ptr<Worker> m_message_target;
     obj_ptr<ValueHolder> m_pinned_wrapper;

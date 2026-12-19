@@ -108,6 +108,180 @@ result_t MessageChannel_base::_new(obj_ptr<MessageChannel_base>& retVal, v8::Loc
     return result_t();
 }
 
+MessagePort::~MessagePort()
+{
+    std::shared_ptr<PortLink> link = m_link;
+    if (link) {
+        std::lock_guard<exlib::spinlock> lock(link->lock);
+        detachLinkLocked(link.get());
+    }
+}
+
+void MessagePort::detachLinkLocked(PortLink* link)
+{
+    if (!link)
+        return;
+    link->ports[0] = nullptr;
+    link->ports[1] = nullptr;
+}
+
+void MessagePort::ref_locked()
+{
+    obj_base::Ref();
+}
+
+void MessagePort::Ref()
+{
+    std::shared_ptr<PortLink> link = m_link;
+    if (link) {
+        std::lock_guard<exlib::spinlock> lock(link->lock);
+        obj_base::Ref();
+    } else
+        obj_base::Ref();
+}
+
+void MessagePort::Unref()
+{
+    std::shared_ptr<PortLink> link = m_link;
+    if (!link) {
+        object_base::Unref();
+        return;
+    }
+
+    bool zero = false;
+    link->lock.lock();
+    if (internalUnref() == 0) {
+        detachLinkLocked(link.get());
+        zero = true;
+    }
+    link->lock.unlock();
+
+    if (zero)
+        finishRefsZero(false);
+}
+
+void MessagePort::onRefsZero(bool from_handle)
+{
+    std::shared_ptr<PortLink> link = m_link;
+    if (!link) {
+        finishRefsZero(from_handle);
+        return;
+    }
+
+    bool finalize = false;
+    link->lock.lock();
+    if (refs() == 0) {
+        detachLinkLocked(link.get());
+        finalize = true;
+    }
+    link->lock.unlock();
+
+    if (finalize)
+        finishRefsZero(from_handle);
+}
+
+void MessagePort::Delete()
+{
+    std::shared_ptr<PortLink> link = m_link;
+    if (link) {
+        std::lock_guard<exlib::spinlock> lock(link->lock);
+        detachLinkLocked(link.get());
+    }
+
+    std::list<obj_ptr<Buffer_base>> queue;
+    obj_ptr<ValueHolder> pinned;
+    obj_ptr<object_base> token;
+    bool release_hold = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        queue.swap(m_queue);
+        pinned = m_pinned_wrapper;
+        m_pinned_wrapper.Release();
+        token = m_keepalive_holder;
+        m_keepalive_holder.Release();
+        m_keepalive_refed = false;
+        if (m_isolate_held) {
+            m_isolate_held = false;
+            release_hold = true;
+        }
+    }
+
+    if (token) {
+        token->isolate_unref();
+        token.Release();
+    }
+    pinned.Release();
+    if (release_hold)
+        isolate_unref();
+    queue.clear();
+    delete this;
+}
+
+void MessagePort::setPeer(MessagePort* peer)
+{
+    if (m_link)
+        return;
+
+    std::shared_ptr<PortLink> link = std::make_shared<PortLink>();
+    link->ports[0] = this;
+    link->ports[1] = peer;
+    m_link = link;
+    if (peer)
+        peer->m_link = link;
+}
+
+obj_ptr<MessagePort> MessagePort::peerSnapshot()
+{
+    std::shared_ptr<PortLink> link = m_link;
+    if (!link)
+        return nullptr;
+
+    MessagePort* raw = nullptr;
+    {
+        std::lock_guard<exlib::spinlock> lock(link->lock);
+        if (link->ports[0] == this)
+            raw = link->ports[1];
+        else if (link->ports[1] == this)
+            raw = link->ports[0];
+        if (!raw)
+            return nullptr;
+        raw->ref_locked();
+    }
+
+    // Upgrade the link-lock reference to obj_ptr; Ref/Unref take the link
+    // lock again, so the extra reference keeps the object alive across the
+    // conversion.
+    obj_ptr<MessagePort> peer(raw);
+    raw->Unref();
+    return peer;
+}
+
+bool MessagePort::isClosed()
+{
+    std::lock_guard<exlib::spinlock> lock(m_lock);
+    return m_closed;
+}
+
+bool MessagePort::runOnOwner(std::function<void()> fn)
+{
+    Isolate* isolate = get_holder();
+    if (!isolate)
+        return false;
+
+    if (Isolate::safe_current() == isolate) {
+        fn();
+        return true;
+    }
+
+    if (!isolate->m_isolate || isolate->is_stopping() || isolate->is_terminating())
+        return false;
+
+    return isolate->sync([fn]() {
+        JSFiber::EnterJsScope s;
+        fn();
+    });
+}
+
 result_t MessagePort::postMessage(v8::Local<v8::Value> data)
 {
     return postMessage(data, v8::Local<v8::Array>());
@@ -115,12 +289,15 @@ result_t MessagePort::postMessage(v8::Local<v8::Value> data)
 
 result_t MessagePort::postMessage(v8::Local<v8::Value> data, v8::Local<v8::Array> transfer)
 {
-    if (m_closed || !m_peer || m_peer->m_closed)
+    if (isClosed())
         return result_t();
 
-    obj_ptr<MessagePort> peer = m_peer;
+    obj_ptr<MessagePort> peer = peerSnapshot();
+    if (!peer || peer->isClosed())
+        return result_t();
+
     bool hasTransfer = !transfer.IsEmpty() && transfer->Length() > 0;
-    bool isCrossIsolatePort = m_can_deliver_inline;
+    bool isCrossIsolatePort = m_can_deliver_inline.load(std::memory_order_acquire);
 
     obj_ptr<Buffer_base> serialized;
     result_t hr = v8_base::serialize(data, serialized);
@@ -140,7 +317,13 @@ result_t MessagePort::postMessage(v8::Local<v8::Value> data, v8::Local<v8::Array
     if (!isCrossIsolatePort)
         return peer->enqueueSerializedMessage(serialized);
 
-    peer->get_holder()->sync([peer, serialized]() {
+    Isolate* peerIsolate = peer->get_holder();
+    if (!peerIsolate)
+        return result_t();
+    if (!peerIsolate->m_isolate || peerIsolate->is_stopping() || peerIsolate->is_terminating())
+        return result_t();
+
+    peerIsolate->sync([peer, serialized]() {
         JSFiber::EnterJsScope s;
         peer->enqueueSerializedMessage(serialized);
     });
@@ -150,19 +333,14 @@ result_t MessagePort::postMessage(v8::Local<v8::Value> data, v8::Local<v8::Array
 
 bool MessagePort::canDeliverMessages()
 {
-    if (!m_raw_message_mode || !m_message_target)
+    if (!m_raw_message_mode.load(std::memory_order_acquire)
+        || !m_has_message_target.load(std::memory_order_acquire))
         return true;
 
-    // The listener count lives in the target's JS wrapper, so it can only be
-    // read on a JS thread. close() may run on a pool thread (a worker
-    // terminate's async phase closes the parent-side port there); reporting
-    // "cannot deliver" makes it drop the queue instead of touching V8 from a
-    // thread that has no isolate - JSTrigger's wrap() would build a handle from
-    // a null Isolate::current().
-    if (!Isolate::current())
+    Isolate* isolate = get_holder();
+    if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
         return false;
 
-    Isolate* isolate = holder();
     int32_t listenerCount = 0;
     m_message_target->listenerCount(isolate->NewString("message"), listenerCount);
     return listenerCount > 0;
@@ -170,61 +348,89 @@ bool MessagePort::canDeliverMessages()
 
 bool MessagePort::contributesKeepAlive()
 {
-    if (!m_raw_message_mode || !m_message_target)
+    if (!m_raw_message_mode.load(std::memory_order_acquire)
+        || !m_has_message_target.load(std::memory_order_acquire))
         return true;
 
     return false;
 }
 
-void MessagePort::ensureKeepAliveRef()
+void MessagePort::syncKeepAliveOwner()
 {
-    if (!contributesKeepAlive() || m_keepalive_refed)
-        return;
-
-    m_keepalive_holder = new MessagePortKeepAliveToken(this);
-    m_keepalive_refed = true;
-}
-
-void MessagePort::releaseKeepAliveRef()
-{
-    if (!m_keepalive_refed)
-        return;
-
-    if (m_keepalive_holder) {
-        m_keepalive_holder->isolate_unref();
-        m_keepalive_holder.Release();
+    bool contributes = contributesKeepAlive();
+    bool need_create = false;
+    bool need_release = false;
+    obj_ptr<object_base> old;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        bool want = m_keepalive_refed && !m_closed && contributes;
+        if (want && !m_keepalive_holder)
+            need_create = true;
+        else if (!want && m_keepalive_holder) {
+            old = m_keepalive_holder;
+            m_keepalive_holder.Release();
+            need_release = true;
+        }
     }
-    m_keepalive_refed = false;
+
+    if (need_release && old) {
+        old->isolate_unref();
+        old.Release();
+    }
+
+    if (need_create) {
+        obj_ptr<object_base> token = new MessagePortKeepAliveToken(this);
+        bool stored = false;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_lock);
+            if (m_keepalive_refed && !m_closed && contributes && !m_keepalive_holder) {
+                m_keepalive_holder = token;
+                stored = true;
+            }
+        }
+        if (!stored) {
+            token->isolate_unref();
+            token.Release();
+        }
+    }
 }
 
 void MessagePort::ensureMessageHold()
 {
-    if (!m_isolate_held) {
-        m_isolate_held = true;
+    bool acquired = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (!m_isolate_held) {
+            m_isolate_held = true;
+            acquired = true;
+        }
+    }
+    if (acquired)
         isolate_ref();
-    }
-}
-
-void MessagePort::releaseMessageHold()
-{
-    if (m_isolate_held) {
-        m_isolate_held = false;
-        isolate_unref();
-    }
 }
 
 result_t MessagePort::enqueueSerializedMessage(Buffer_base* data)
 {
-    // 只有「投递已排程」才持有 isolate：未 start 的 port 不 pin isolate
-    //（对齐 Node：未启动的端口不维持事件循环）。
-    // 消息仍留在队列里，后续 start() 会走 flush() 正常投递，不丢消息。
-    // Activity is counted now: hold once per queue/flush batch, not once per
-    // message (flush() releases it once when the queue is drained).
-    if (m_started && canDeliverMessages())
+    bool started = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        started = m_started;
+    }
+
+    // postMessage() has already checked both endpoints before dispatching
+    // here.  For a cross-isolate port, close() sets m_closed on its owning
+    // thread before this task runs on the peer isolate, so an accepted message
+    // posted before the close must still enter the queue (D2: close flushes
+    // what was accepted earlier instead of dropping it).
+    if (started && canDeliverMessages())
         ensureMessageHold();
 
-    m_queue.emplace_back(data);
-    if (m_started)
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        m_queue.emplace_back(data);
+    }
+
+    if (started)
         flush();
 
     return result_t();
@@ -235,7 +441,7 @@ result_t MessagePort::emitSerializedMessage(Buffer_base* data)
     v8::Local<v8::Value> value;
     result_t hr = v8_base::deserialize(data, value);
     if (hr.ok()) {
-        if (m_raw_message_mode) {
+        if (m_raw_message_mode.load(std::memory_order_acquire)) {
             if (m_message_target)
                 return m_message_target->emitMessage(value);
 
@@ -255,15 +461,29 @@ result_t MessagePort::emitSerializedMessage(Buffer_base* data)
 
 void MessagePort::flush()
 {
-    if (!m_started || m_flush_pending || m_queue.empty())
+    Isolate* isolate = get_holder();
+    if (!isolate)
         return;
 
-    if (!canDeliverMessages()) {
+    if (Isolate::safe_current() != isolate) {
+        if (!isolate->m_isolate || isolate->is_stopping() || isolate->is_terminating())
+            return;
+        obj_ptr<MessagePort> self = this;
+        isolate->sync([self]() {
+            JSFiber::EnterJsScope s;
+            self->flush();
+        });
         return;
     }
 
-    m_flush_pending = true;
-    Isolate* isolate = holder();
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (!m_started || m_flush_pending || m_queue.empty())
+            return;
+    }
+
+    if (!canDeliverMessages())
+        return;
 
     // The delivery is a task queued behind the current JS turn, and close()
     // severs the two ports from each other. Neither endpoint then keeps this
@@ -272,9 +492,6 @@ void MessagePort::flush()
     // queue drained into nothing) and could free the port that the task only
     // names by raw pointer. Hold both until the task has drained the queue;
     // Node keeps an active port alive the same way.
-    //
-    // A holder is used because a v8::Global is move-only while the task's
-    // std::function has to stay copyable.
     struct FlushKeepAlive {
         obj_ptr<MessagePort> port;
         v8::Global<v8::Object> wrapper;
@@ -282,46 +499,93 @@ void MessagePort::flush()
 
     std::shared_ptr<FlushKeepAlive> keep = std::make_shared<FlushKeepAlive>();
     keep->port = this;
-    // A port without a JS wrapper has no listeners, so there is nothing to
-    // keep alive for the delivery; only take the strong handle when one exists
-    // (taking it must not create a wrapper during isolate termination).
     if (hasJSHandle()) {
         v8::Local<v8::Object> o = wrap(isolate);
         if (!o.IsEmpty())
             keep->wrapper.Reset(isolate->m_isolate, o);
     }
 
+    bool scheduled = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (m_started && !m_flush_pending && !m_queue.empty()) {
+            m_flush_pending = true;
+            scheduled = true;
+        }
+    }
+    if (!scheduled)
+        return;
+
+    if (!isolate->m_isolate || isolate->is_stopping() || isolate->is_terminating()) {
+        std::list<obj_ptr<Buffer_base>> dropped;
+        bool release_hold = false;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_lock);
+            m_flush_pending = false;
+            dropped.swap(m_queue);
+            if (m_isolate_held) {
+                m_isolate_held = false;
+                release_hold = true;
+            }
+        }
+        if (release_hold)
+            isolate_unref();
+        return;
+    }
+
     isolate->sync([keep]() {
         JSFiber::EnterJsScope s;
-
-        // `keep->port` keeps the port alive; `keep->wrapper` the listeners.
-        MessagePort* port = keep->port;
-
-        while (!port->m_queue.empty()) {
-            obj_ptr<Buffer_base> data = port->m_queue.front();
-            port->m_queue.pop_front();
-
-            port->emitSerializedMessage(data);
-        }
-
-        port->releaseMessageHold();
-        port->m_flush_pending = false;
-
+        keep->port->flushDeliver();
     });
+}
+
+void MessagePort::flushDeliver()
+{
+    while (true) {
+        obj_ptr<Buffer_base> data;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_lock);
+            if (m_queue.empty())
+                break;
+            data = m_queue.front();
+            m_queue.pop_front();
+        }
+        emitSerializedMessage(data.get());
+    }
+
+    bool release_hold = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        m_flush_pending = false;
+        if (m_queue.empty() && m_isolate_held) {
+            m_isolate_held = false;
+            release_hold = true;
+        }
+    }
+    if (release_hold)
+        isolate_unref();
 }
 
 bool MessagePort::receiveMessage(v8::Local<v8::Value>& retVal)
 {
-    if (m_queue.empty())
-        return false;
+    obj_ptr<Buffer_base> data;
+    bool release_hold = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (m_queue.empty())
+            return false;
+        data = m_queue.front();
+        m_queue.pop_front();
+        if (m_queue.empty() && m_isolate_held) {
+            m_isolate_held = false;
+            release_hold = true;
+        }
+    }
 
-    obj_ptr<Buffer_base> data = m_queue.front();
-    m_queue.pop_front();
+    if (release_hold)
+        isolate_unref();
 
-    if (m_queue.empty())
-        releaseMessageHold();
-
-    return v8_base::deserialize(data, retVal).ok();
+    return v8_base::deserialize(data.get(), retVal).ok();
 }
 
 bool MessagePort::hasMessageListeners()
@@ -333,22 +597,48 @@ bool MessagePort::hasMessageListeners()
 
 bool MessagePort::hasPendingMessages()
 {
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     return !m_queue.empty();
 }
 
 result_t MessagePort::start()
 {
-    if (m_closed)
+    Isolate* isolate = get_holder();
+    if (!isolate)
         return result_t();
 
-    if (!m_started) {
-        m_started = true;
-        if (contributesKeepAlive())
-            pinWrapper();
-        ensureKeepAliveRef();
-        flush();
+    if (Isolate::safe_current() != isolate) {
+        if (!isolate->m_isolate || isolate->is_stopping() || isolate->is_terminating())
+            return result_t();
+        obj_ptr<MessagePort> self = this;
+        isolate->sync([self]() {
+            JSFiber::EnterJsScope s;
+            self->startOnOwner();
+        });
+        return result_t();
     }
+
+    startOnOwner();
     return result_t();
+}
+
+void MessagePort::startOnOwner()
+{
+    bool contributes = contributesKeepAlive();
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (m_closed || m_started)
+            return;
+        m_started = true;
+        if (contributes)
+            m_keepalive_refed = true;
+    }
+
+    if (contributes) {
+        pinWrapper();
+        syncKeepAliveOwner();
+    }
+    flush();
 }
 
 void MessagePort::pinWrapper()
@@ -359,65 +649,170 @@ void MessagePort::pinWrapper()
     // dropped its last reference (for example `parentPort.on('message', ...)`
     // inside a worker), so root the wrapper until the port is closed; without
     // this a V8 GC task collected the wrapper and silently lost its listeners.
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (m_pinned_wrapper)
+            return;
+    }
+
+    obj_ptr<ValueHolder> holder = create_wrapper_holder(this);
+    if (!holder)
+        return;
+
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     if (!m_pinned_wrapper)
-        m_pinned_wrapper = create_wrapper_holder(this);
+        m_pinned_wrapper = holder;
 }
 
 void MessagePort::unpinWrapper()
 {
-    // close() can run on a pool thread; only the owning JS thread may release
-    // the wrapper's V8 handle.  When skipped here, the holder is released when
-    // the port is destroyed.
-    if (!m_pinned_wrapper)
-        return;
-
+    // Only the owning JS thread may release the wrapper's V8 handle.
     Isolate* isolate = get_holder();
-    if (!isolate || !isolate->m_isolate)
+    if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
         return;
 
-    if (Isolate::safe_current() == isolate)
-        m_pinned_wrapper = nullptr;
+    obj_ptr<ValueHolder> holder;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (!m_pinned_wrapper)
+            return;
+        holder = m_pinned_wrapper;
+        m_pinned_wrapper.Release();
+    }
 }
 
 result_t MessagePort::close()
 {
-    if (!m_closed) {
-        m_closed = true;
-        unpinWrapper();
-        releaseKeepAliveRef();
+    bool first = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (!m_closed) {
+            m_closed = true;
+            first = true;
+        }
+    }
+    if (!first)
+        return result_t();
 
-        // D2：关闭不丢已入队消息，同时保留「立即进入 closed 状态 + 立即发 close 事件」的既有语义，
-        // 因此允许 close 之后继续把 close 前已入队的消息投递完。
-        //   1) 仍有投递路径（已 start 且有监听路径）：排程一次 flush，
-        //      hold 由 flush 末尾的 isolate_unref() 自主回收；
-        //   2) 完全没有投递路径：丢弃残留队列并立即回收，否则会形成永久 pin。
+    std::shared_ptr<PortLink> link = m_link;
+    if (link) {
+        std::lock_guard<exlib::spinlock> lock(link->lock);
+        detachLinkLocked(link.get());
+    }
+
+    obj_ptr<MessagePort> self = this;
+    if (!runOnOwner([self]() { self->finishCloseOwner(); }))
+        finishCloseFallback();
+    return result_t();
+}
+
+void MessagePort::finishCloseOwner()
+{
+    bool contributes = contributesKeepAlive();
+    if (contributes)
+        unpinWrapper();
+
+    obj_ptr<object_base> token;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        m_keepalive_refed = false;
+        if (m_keepalive_holder) {
+            token = m_keepalive_holder;
+            m_keepalive_holder.Release();
+        }
+    }
+    if (token) {
+        token->isolate_unref();
+        token.Release();
+    }
+
+    // D2：关闭不丢已入队消息，同时保留「立即进入 closed 状态 + 立即发 close 事件」的既有语义，
+    // 因此允许 close 之后继续把 close 前已入队的消息投递完。
+    //   1) 仍有投递路径（已 start 且有监听路径）：排程一次 flush，
+    //      hold 由 flush 末尾的 isolate_unref() 自主回收；
+    //   2) 完全没有投递路径：丢弃残留队列并立即回收，否则会形成永久 pin。
+    bool can_deliver = canDeliverMessages();
+    bool need_flush = false;
+    bool release_hold = false;
+    std::list<obj_ptr<Buffer_base>> dropped;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (!m_queue.empty() && !m_flush_pending) {
-            if (m_started && canDeliverMessages())
-                flush();
+            if (m_started && can_deliver)
+                need_flush = true;
             else {
-                m_queue.clear();
-                releaseMessageHold();
+                dropped.swap(m_queue);
+                if (m_isolate_held) {
+                    m_isolate_held = false;
+                    release_hold = true;
+                }
             }
         }
-
-        if (m_peer) {
-            m_peer->m_peer = nullptr;
-            m_peer = nullptr;
-        }
-        post("close");
     }
-    return result_t();
+    if (release_hold)
+        isolate_unref();
+    dropped.clear();
+    if (need_flush)
+        flush();
+    post("close");
+}
+
+void MessagePort::finishCloseFallback()
+{
+    obj_ptr<object_base> token;
+    std::list<obj_ptr<Buffer_base>> dropped;
+    bool release_hold = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        m_keepalive_refed = false;
+        token = m_keepalive_holder;
+        m_keepalive_holder.Release();
+        dropped.swap(m_queue);
+        if (m_isolate_held) {
+            m_isolate_held = false;
+            release_hold = true;
+        }
+    }
+    if (token) {
+        token->isolate_unref();
+        token.Release();
+    }
+    if (release_hold)
+        isolate_unref();
+    dropped.clear();
 }
 
 result_t MessagePort::ref()
 {
-    ensureKeepAliveRef();
+    bool changed = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (!m_closed && contributesKeepAlive() && !m_keepalive_refed) {
+            m_keepalive_refed = true;
+            changed = true;
+        }
+    }
+    if (changed) {
+        obj_ptr<MessagePort> self = this;
+        runOnOwner([self]() { self->syncKeepAliveOwner(); });
+    }
     return result_t();
 }
 
 result_t MessagePort::unref()
 {
-    releaseKeepAliveRef();
+    bool changed = false;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        if (m_keepalive_refed) {
+            m_keepalive_refed = false;
+            changed = true;
+        }
+    }
+    if (changed) {
+        obj_ptr<MessagePort> self = this;
+        runOnOwner([self]() { self->syncKeepAliveOwner(); });
+    }
     return result_t();
 }
 
