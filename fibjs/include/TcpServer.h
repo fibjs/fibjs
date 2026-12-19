@@ -11,6 +11,7 @@
 #include "ifs/Handler.h"
 #include "ifs/TcpServer.h"
 #include "Socket.h"
+#include "EventScope.h"
 
 namespace fibjs {
 
@@ -72,10 +73,15 @@ public:
     int32_t m_timeout = 0;
     // Internal event delegate pointer set by HttpServer/TLSServer/Http2Server.
     // It is a weak identity only used by start() to take a strong reference;
-    // all asynchronous event posts use m_eventDelegateRef snapshots instead.
+    // asynchronous event posts use m_eventDelegateRef and the emit-mode scopes
+    // instead.
     object_base* m_eventDelegate = nullptr;
 
+    void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
+
 private:
+    void startEventScopes(object_base* delegate);
+
     void clearEventDelegate()
     {
         m_eventDelegateRef = nullptr;
@@ -86,6 +92,8 @@ private:
     obj_ptr<Socket_base> m_socket;
     shared_ptr<Handler_base> m_hdlr;
     shared_ptr<object_base> m_eventDelegateRef;
+    shared_ptr<EventScope> m_selfScope;
+    shared_ptr<EventScope> m_delegateScope;
     exlib::spinlock m_connectionsLock;
     std::vector<Socket_base*> m_connections;
 };

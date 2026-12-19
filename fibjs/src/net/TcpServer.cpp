@@ -192,13 +192,24 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
 
     class asyncAccept : public AsyncState {
     public:
-        asyncAccept(TcpServer* pThis, ValueHolder* holder)
+        asyncAccept(TcpServer* pThis, ValueHolder* holder,
+            obj_ptr<EventScope> selfScope, obj_ptr<EventScope> delegateScope)
             : AsyncState(NULL)
             , m_pThis(pThis)
             , m_holder(holder)
+            , m_selfScope(std::move(selfScope))
+            , m_delegateScope(std::move(delegateScope))
         {
             m_pThis->isolate_ref();
             init(accept);
+        }
+
+        virtual ~asyncAccept()
+        {
+            if (m_selfScope && !m_selfScope->closed())
+                m_selfScope->finish();
+            if (m_delegateScope && !m_delegateScope->closed())
+                m_delegateScope->finish();
         }
 
     public:
@@ -229,10 +240,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
                 m_pThis->addConnection(m_accept);
                 // emit 'connection' with the accepted socket
                 Variant sockArg = m_accept;
-                m_pThis->post("connection", &sockArg, 1);
-                obj_ptr<object_base> delegate = m_pThis->m_eventDelegateRef.load();
-                if (delegate)
-                    delegate->post("connection", &sockArg, 1);
+                m_pThis->postEvent("connection", &sockArg, 1);
 
                 (new asyncInvoke(m_pThis, m_accept, m_holder))->apost(result_t());
                 m_accept.Release();
@@ -265,10 +273,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
                 // only emit 'close' if stop() hasn't already done so
                 if (m_pThis->m_running) {
                     m_pThis->m_running = false;
-                    m_pThis->post("close");
-                    obj_ptr<object_base> delegate = m_pThis->m_eventDelegateRef.load();
-                    if (delegate)
-                        delegate->post("close");
+                    m_pThis->postEvent("close");
                     m_pThis->clearEventDelegate();
                 }
                 m_pThis->isolate_unref();
@@ -276,10 +281,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
             }
 
             Variant errArg = getResultMessage(v);
-            m_pThis->post("error", &errArg, 1);
-            obj_ptr<object_base> delegate = m_pThis->m_eventDelegateRef.load();
-            if (delegate)
-                delegate->post("error", &errArg, 1);
+            m_pThis->postEvent("error", &errArg, 1);
             return result_t();
         }
 
@@ -287,6 +289,8 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
         obj_ptr<TcpServer> m_pThis;
         obj_ptr<Socket_base> m_accept;
         obj_ptr<ValueHolder> m_holder;
+        obj_ptr<EventScope> m_selfScope;
+        obj_ptr<EventScope> m_delegateScope;
     };
 
     if (!m_socket)
@@ -312,13 +316,54 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
     // ends: a scoped root, never a cycle.
     object_base* owner = delegate ? (object_base*)delegate : this;
     obj_ptr<ValueHolder> holder = new ValueHolder(owner->wrap());
-    (new asyncAccept(this, holder))->apost(result_t());
-    post("listening");
-    if (delegate)
-        delegate->post("listening");
+    startEventScopes(delegate);
+    obj_ptr<EventScope> selfScope = m_selfScope.load();
+    obj_ptr<EventScope> delegateScope = m_delegateScope.load();
+    (new asyncAccept(this, holder, std::move(selfScope), std::move(delegateScope)))->apost(result_t());
+    postEvent("listening");
 
     retVal = this;
     return result_t();
+}
+
+void TcpServer::startEventScopes(object_base* delegate)
+{
+    obj_ptr<EventScope> selfScope = EventScope::start(this, EventScope::DeliveryMode::Emit);
+    obj_ptr<EventScope> delegateScope;
+    if (delegate)
+        delegateScope = EventScope::start(delegate, EventScope::DeliveryMode::Emit);
+    m_selfScope = selfScope;
+    m_delegateScope = delegateScope;
+}
+
+void TcpServer::postEvent(exlib::string ev, Variant* args, int32_t argCount)
+{
+    obj_ptr<EventScope> selfScope = m_selfScope.load();
+    if (selfScope && !selfScope->closed()) {
+        if (args)
+            selfScope->post(ev, args, argCount);
+        else
+            selfScope->post(ev);
+    } else if (args)
+        post(ev, args, argCount);
+    else
+        post(ev);
+
+    obj_ptr<EventScope> delegateScope = m_delegateScope.load();
+    if (delegateScope && !delegateScope->closed()) {
+        if (args)
+            delegateScope->post(ev, args, argCount);
+        else
+            delegateScope->post(ev);
+    } else {
+        obj_ptr<object_base> delegate = m_eventDelegateRef.load();
+        if (delegate) {
+            if (args)
+                delegate->post(ev, args, argCount);
+            else
+                delegate->post(ev);
+        }
+    }
 }
 
 result_t TcpServer::stop(obj_ptr<TcpServer_base>& retVal, AsyncHandle ac)
@@ -334,10 +379,7 @@ result_t TcpServer::stop(obj_ptr<TcpServer_base>& retVal, AsyncHandle ac)
     // so JS listeners fire on next yield regardless of asyncAccept timing
     if (m_running) {
         m_running = false;
-        post("close");
-        obj_ptr<object_base> delegate = m_eventDelegateRef.load();
-        if (delegate)
-            delegate->post("close");
+        postEvent("close");
         clearEventDelegate();
     }
 
