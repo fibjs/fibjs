@@ -13,6 +13,7 @@
 #include "Buffer.h"
 #include "ChildProcess.h"
 #include "EventEmitter.h"
+#include "errhelp.h"
 #include "BufferedStream.h"
 
 namespace fibjs {
@@ -224,7 +225,13 @@ result_t ChildProcess::Ipc::send(Stream_base* stream, v8::Local<v8::Value> msg, 
 
     s.append(1, '\n');
     obj_ptr<Buffer> data = new Buffer(s.c_str(), s.length());
-    return stream->ac_writeBuffer(data);
+    result_t wr = stream->ac_writeBuffer(data);
+    if (wr.failed())
+        // A write failure on the IPC pipe means the channel is gone (the peer
+        // exited or closed its end). Report it like a closed channel instead
+        // of leaking the raw pipe/uv error code to callers.
+        return errhelp::closed("ERR_IPC_CHANNEL_CLOSED", "Channel closed");
+    return wr;
 }
 
 void ChildProcess::Ipc::release_channel()
