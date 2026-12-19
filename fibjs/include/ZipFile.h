@@ -75,6 +75,9 @@ private:
     exlib::string m_codec;
     exlib::string m_mod;
     obj_ptr<SeekableStream_base> m_strm;
+    // Per-instance minizip I/O context + read-ahead cache. Operations on one
+    // ZipFile are serial (no internal lock); use separate instances for parallel
+    // reads. See StreamIO in src/zip/ZipFile.cpp for the contract.
     StreamIO* m_sio = NULL;
     bool m_index_built = false;
     std::unordered_map<exlib::string, index_entry> m_index;

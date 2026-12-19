@@ -17,6 +17,11 @@ namespace fibjs {
 
 class MemoryStream : public AsyncStream<MemoryStream_base> {
 public:
+    // Sequential, single-consumer stream over immutable bytes. The string form
+    // owns a private copy; the Buffer form shares a read-only buffer (used by
+    // the zip VFS cache) and every read copies bytes into a new writable Buffer.
+    // Position/read/clear operations require external serialization: one stream
+    // instance must not be read or cleared concurrently from multiple threads.
     class CloneStream : public AsyncStream<MemoryStream_base> {
     public:
         CloneStream(exlib::string buffer, date_t tm)

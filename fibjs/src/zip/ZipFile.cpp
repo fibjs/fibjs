@@ -34,6 +34,11 @@ DECLARE_MODULE(zip);
 // pays for the bytes it is about to use.
 #define ZIP_IO_BUFF_SIZE (16 * 1024)
 
+// Single-operation serial context: one StreamIO (and its read-ahead cache) is
+// created per ZipFile and is mutated only by the current minizip operation.
+// A ZipFile instance must not run concurrent operations; callers that need
+// parallel reads use separate ZipFile instances. The cache itself is not a
+// synchronization boundary for concurrent use.
 class StreamIO : public zlib_filefunc64_def {
 public:
     StreamIO(SeekableStream_base* strm)

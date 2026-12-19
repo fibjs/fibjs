@@ -51,6 +51,26 @@ describe('streams', () => {
             return events;
         }
 
+        it('MemoryStream.clone() returns independent sequential CloneStream handles', () => {
+            var ms = new io.MemoryStream();
+            ms.write('hello world');
+            ms.rewind();
+
+            var a = ms.clone();
+            var b = a.clone();
+
+            assert.equal(a.read(5).toString(), 'hello');
+            assert.equal(a.tell(), 5);
+            assert.equal(b.tell(), 0);
+            assert.equal(b.readAll().toString(), 'hello world');
+
+            // Clearing one CloneStream detaches only that view.
+            a.clear();
+            assert.equal(a.size(), 0);
+            assert.equal(b.size(), 11);
+            assert.equal(ms.size(), 11);
+        });
+
         it('memory, file and buffered streams emit the same end() sequence', () => {
             var tmpFile = path.join(os.tmpdir(), 'fibjs-stream-state-' + coroutine.vmid);
 

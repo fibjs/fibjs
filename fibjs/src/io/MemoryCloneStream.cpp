@@ -13,6 +13,11 @@
 
 namespace fibjs {
 
+// CloneStream is the sequential, single-consumer view used by MemoryStream::clone()
+// and the zip VFS. m_data (when present) is an immutable shared Buffer cache; read
+// results are copied so JS may mutate them. m_pos and clear() are not synchronized
+// and must be externally serialized per stream instance.
+
 result_t MemoryStream::CloneStream::get_fd(int32_t& retVal)
 {
     return result_t::invalid_call();
@@ -158,6 +163,9 @@ result_t MemoryStream::CloneStream::clone(obj_ptr<MemoryStream_base>& retVal)
 
 result_t MemoryStream::CloneStream::clear()
 {
+    // Detach only this view's data reference; other clones (and the shared
+    // read-only buffer) stay intact. Callers must serialize clear/read on the
+    // same stream instance.
     rewind();
     m_data.Release();
     m_buffer.clear();
