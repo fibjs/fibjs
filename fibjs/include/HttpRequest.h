@@ -14,6 +14,7 @@
 #include "HttpCollection.h"
 #include "Url.h"
 #include "AbortController.h"
+#include "EventScope.h"
 
 #include <exlib/include/utils.h>
 #include <mutex>
@@ -21,7 +22,6 @@
 namespace fibjs {
 
 class HttpClient_base;
-class ValueHolder;
 class HttpRequestOptions;
 
 // Decode and normalize a URL path exactly once; shared by the request parser,
@@ -177,7 +177,7 @@ public:
         bool streaming = true;
         obj_ptr<AbortSignal_base> signal;
         obj_ptr<HttpRequest> req;
-        obj_ptr<ValueHolder> req_holder;
+        obj_ptr<EventScope> req_scope;
         bool is_async = false;
         bool auto_send = false; // D-005: get/head convenience methods send automatically, no manual end()
         obj_ptr<HttpClient_base> agent;

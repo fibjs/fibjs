@@ -1601,6 +1601,7 @@ class asyncRequest : public AsyncState {
 public:
     ~asyncRequest()
     {
+        finishRequestScope();
         m_cancel->finish();
         if (m_h2_waiter)
             HttpClient::cancel_h2_waiter(m_h2_waiter, result_t(), false);
@@ -1617,7 +1618,6 @@ public:
         , m_o(o)
         , m_retVal(m_tempRetVal)
         , m_respRetVal(&retVal)
-        , m_req_holder(o->req_holder)
         , m_hc((HttpClient*)(HttpClient_base*)o->agent)
     {
         init();
@@ -1627,10 +1627,15 @@ public:
         : AsyncState(ac)
         , m_o(o)
         , m_retVal(m_tempRetVal)
-        , m_req_holder(o->req_holder)
         , m_hc((HttpClient*)(HttpClient_base*)o->agent)
     {
         init();
+    }
+
+    void finishRequestScope()
+    {
+        if (m_o && m_o->req_scope && !m_o->req_scope->closed())
+            m_o->req_scope->finish();
     }
 
     void init()
@@ -2858,10 +2863,14 @@ public:
         obj_ptr<HttpRequest> request = m_req.load();
         if (m_o->is_async && request && !request->_is_destroyed()) {
             bool timed_out = v.is(CALL_E_TIMEOUT);
-            request->post_error(v, [timed_out](object_base* target) {
+            auto before = [timed_out](object_base* target) {
                 if (timed_out)
                     static_cast<HttpRequest*>(target)->_fire_timeout();
-            });
+            };
+            if (m_o->req_scope && !m_o->req_scope->closed())
+                m_o->req_scope->post_error(v, before);
+            else
+                request->post_error(v, before);
         }
 
         return v;
@@ -2947,7 +2956,10 @@ public:
         obj_ptr<HttpRequest> request = m_req.load();
         if (m_o->is_async) {
             request->_set_response(static_cast<HttpResponse_base*>(m_retVal.get()));
-            request->post("response", Variant(m_retVal));
+            if (m_o->req_scope && !m_o->req_scope->closed())
+                m_o->req_scope->post("response", Variant(m_retVal));
+            else
+                request->post("response", Variant(m_retVal));
             m_retVal = request;
         } else if (m_respRetVal) {
             *m_respRetVal = static_cast<HttpResponse_base*>(m_retVal.get());
@@ -2968,7 +2980,6 @@ private:
     shared_ptr<Stream_base> m_conn;
     obj_ptr<Stream_base> m_connSlot;
     shared_ptr<HttpRequest> m_req;
-    obj_ptr<ValueHolder> m_req_holder;
     shared_ptr<HttpRequest> m_reqConn;
     exlib::string m_connUrl;
     exlib::string m_h2PoolKey;
@@ -3205,11 +3216,14 @@ result_t HttpClient::prepare_request(HttpRequest::Options* o, HttpRequestOptions
 
     if (!callback.IsEmpty()) {
         o->is_async = true;
-        o->req_holder = new ValueHolder(o->req->wrap());
+        o->req->wrap();
         v8::Local<v8::Object> _r;
         result_t hr = o->req->once(o->req->holder()->NewString("response"), callback, _r);
         if (hr.failed())
             return hr;
+        obj_ptr<EventScope> scope = EventScope::start(o->req.get());
+        if (scope)
+            o->req_scope = scope;
     }
 
     obj_ptr<HttpRequest::Options> holder = o;
@@ -3276,8 +3290,12 @@ result_t HttpClient::fire_request(exlib::string method, exlib::string url,
     obj_ptr<HttpRequest::Options> o = (HttpRequest::Options*)ac.ctxv()[0].object();
     o->is_async = true;
     o->auto_send = auto_send;
-    if (!o->req_holder)
-        o->req_holder = new ValueHolder(o->req->wrap());
+    o->req->wrap();
+    if (!o->req_scope) {
+        obj_ptr<EventScope> scope = EventScope::start(o->req.get());
+        if (scope)
+            o->req_scope = scope;
+    }
     retVal = o->req;
 
     (new asyncRequest(o.get(), new FireAndForgetEvent(ac.isolate())))->post(result_t());
