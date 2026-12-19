@@ -143,8 +143,17 @@ result_t Routing::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             canonical = true;
     }
 
-    for (i = (int32_t)m_array.size() - 1; i >= 0; i--) {
-        obj_ptr<rule>& r = m_array[i];
+    std::vector<obj_ptr<rule>> rules;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        int32_t count = (int32_t)m_array.size();
+        rules.reserve(count);
+        for (int32_t k = 0; k < count; k++)
+            rules.push_back(m_array[k]);
+    }
+
+    for (i = (int32_t)rules.size() - 1; i >= 0; i--) {
+        rule* r = rules[i].get();
         exlib::string test;
         bool isHost = false;
 
@@ -482,15 +491,18 @@ result_t Routing::append(exlib::string method, exlib::string pattern, Union_appe
 
     load_route_group_names(re, info);
 
-    int32_t no = (int32_t)m_array.size();
+    obj_ptr<rule> r = new rule(method, re, handler, bSub, info);
+    int32_t no;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        no = (int32_t)m_array.size();
+        m_array.insert(m_array.begin(), r);
+    }
 
     char strBuf[32];
     snprintf(strBuf, sizeof(strBuf), "handler_%d", no);
 
     SetPrivate(strBuf, handler->wrap());
-
-    obj_ptr<rule> r = new rule(method, re, handler, bSub, info);
-    m_array.insert(m_array.begin(), r);
 
     retVal = this;
 
@@ -501,20 +513,32 @@ result_t Routing::append(Routing_base* route, obj_ptr<Routing_base>& retVal)
 {
     Routing* r_obj = (Routing*)route;
 
-    int32_t i, len = (int32_t)r_obj->m_array.size();
-    int32_t no = (int32_t)m_array.size();
+    std::vector<obj_ptr<rule>> rules;
+    {
+        std::lock_guard<exlib::spinlock> lock(r_obj->m_lock);
+        int32_t len = (int32_t)r_obj->m_array.size();
+        rules.reserve(len);
+        for (int32_t i = 0; i < len; i++)
+            rules.push_back(r_obj->m_array[i]);
+        r_obj->m_array.clear();
+    }
 
+    int32_t i, len = (int32_t)rules.size();
+    int32_t base;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        base = (int32_t)m_array.size();
+        for (i = len - 1; i >= 0; i--)
+            m_array.insert(m_array.begin(), rules[i]);
+    }
+
+    int32_t no = base;
     for (i = len - 1; i >= 0; i--) {
         char strBuf[32];
         snprintf(strBuf, sizeof(strBuf), "handler_%d", no++);
 
-        rule* r = r_obj->m_array[i];
-
-        SetPrivate(strBuf, r->m_hdlr->wrap());
-        m_array.insert(m_array.begin(), r);
+        SetPrivate(strBuf, rules[i]->m_hdlr->wrap());
     }
-
-    r_obj->m_array.resize(0);
 
     retVal = this;
 

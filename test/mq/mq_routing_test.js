@@ -1242,4 +1242,57 @@ describe("routing", () => {
             assert.equal(n, '123456');
         });
     });
+
+    describe("concurrent config snapshot", () => {
+        it("invoke snapshots routes while appending concurrently", () => {
+            var rt = new mq.Routing({
+                "^/ok$": (req) => {
+                    req.response.end("ok");
+                }
+            });
+            var svr = new http.Server(0, rt);
+            svr.start();
+            var port = svr.address().port;
+
+            var stop = false;
+            var errors = [];
+            var requests = 0;
+            var fiber = coroutine.start(() => {
+                var client = new http.Client();
+                try {
+                    while (!stop) {
+                        try {
+                            var res = client.getSync("http://127.0.0.1:" + port + "/ok");
+                            var text = res.text();
+                            if (res.statusCode !== 200 || text !== "ok")
+                                errors.push("unexpected response: " + res.statusCode + " " + text);
+                            requests++;
+                        } catch (e) {
+                            errors.push(e);
+                        }
+                    }
+                } finally {
+                    client.destroy();
+                }
+            });
+
+            try {
+                // 100 append rounds while the request fiber keeps matching
+                // routes on a server worker thread.
+                for (var i = 0; i < 100; i++) {
+                    rt.append("^/route" + i + "$", (req) => {
+                        req.response.end("route");
+                    });
+                    coroutine.sleep(1);
+                }
+            } finally {
+                stop = true;
+                fiber.join();
+                svr.stop();
+            }
+
+            assert.equal(errors.length, 0, errors[0] && errors[0].message);
+            assert.isTrue(requests >= 10, "expected at least 10 requests, got " + requests);
+        });
+    });
 });

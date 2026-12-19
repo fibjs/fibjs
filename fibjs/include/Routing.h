@@ -13,6 +13,8 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include <mutex>
+#include <exlib/include/utils.h>
 
 namespace fibjs {
 
@@ -84,6 +86,9 @@ public:
 
 private:
     std::vector<obj_ptr<rule>> m_array;
+    // Guards m_array against append() racing with invoke(); invoke() copies a
+    // rule snapshot under the lock and matches outside it.
+    exlib::spinlock m_lock;
 };
 
 } /* namespace fibjs */

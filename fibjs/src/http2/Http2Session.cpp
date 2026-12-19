@@ -1059,12 +1059,21 @@ obj_ptr<Http2Stream> Http2Session::getStream(int32_t stream_id)
 void Http2Session::removeStream(int32_t stream_id)
 {
     bool empty;
+    obj_ptr<Http2Stream> removed;
     {
         m_stream_lock.lock();
-        m_streams.erase(stream_id);
+        auto it = m_streams.find(stream_id);
+        if (it != m_streams.end()) {
+            removed = it->second;
+            m_streams.erase(it);
+        }
         empty = m_streams.empty();
         m_stream_lock.unlock();
     }
+    // Release the removed stream outside m_stream_lock so its destructor (and
+    // any session/lock teardown it triggers) never runs while the map lock is
+    // held.
+    removed = nullptr;
 
     // Received GOAWAY(NO_ERROR) put the session into graceful-closing state.
     // Once the last trailing stream is gone, flush any final response frames
@@ -1329,9 +1338,18 @@ void Http2Session::finishTeardown(bool destroyed, const result_t& session_err)
     // close event is enqueued right away, otherwise the last stream does it.
     m_close_deferred.store(true, std::memory_order_release);
     closeAllStreams(close_err);
-    m_stream_lock.lock();
-    m_streams.clear();
-    m_stream_lock.unlock();
+    std::vector<obj_ptr<Http2Stream>> stale_streams;
+    {
+        m_stream_lock.lock();
+        stale_streams.reserve(m_streams.size());
+        for (auto& pair : m_streams)
+            stale_streams.push_back(pair.second);
+        m_streams.clear();
+        m_stream_lock.unlock();
+    }
+    // Snapshot first and drop the references after the lock: clearing the map
+    // under m_stream_lock must not run Http2Stream destructors inline.
+    stale_streams.clear();
     if (m_pending_stream_closes.load(std::memory_order_acquire) == 0) {
         if (m_close_deferred.exchange(false, std::memory_order_acq_rel))
             enqueueCloseEvent();

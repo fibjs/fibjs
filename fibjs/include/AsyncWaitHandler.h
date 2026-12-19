@@ -10,6 +10,8 @@
 #include "ifs/Handler.h"
 #include "Event.h"
 
+#include <exlib/include/utils.h>
+
 namespace fibjs {
 
 class AsyncWaitHandler : public Handler_base {
@@ -55,8 +57,11 @@ public:
 
 private:
     asyncWaiter* m_as;
-    exlib::atomic m_stat;
+    int32_t m_stat;
     exlib::atomic m_invoked;
+    // Serializes m_stat/m_as transitions between invoke() and end() so the
+    // waiter pointer is never published only through atomic ordering.
+    exlib::spinlock m_lock;
 };
 
 } /* namespace fibjs */

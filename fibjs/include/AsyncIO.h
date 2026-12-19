@@ -129,8 +129,6 @@ private:
     exlib::Locker m_lockRecv;
     exlib::Locker m_lockSend;
 
-    obj_ptr<Timer_base> m_timer;
-
 #ifndef _WIN32
     void* m_RecvOpt;
     void* m_SendOpt;

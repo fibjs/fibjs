@@ -580,6 +580,8 @@ public:
     // Signaled when readLoop finishes; used by Http2Server to keep
     // the TcpServer handler alive until the session is done.
     exlib::spinlock m_done_lock;
+    // Guarded by m_done_lock: installed by Http2Server before startLoops()
+    // and taken by signalDone() from the session read-loop thread.
     AsyncHandle m_done_ac;
 
     // Current input buffer retained for zero-copy DATA slices while recv runs.

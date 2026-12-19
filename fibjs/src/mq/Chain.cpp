@@ -10,6 +10,8 @@
 #include "ifs/mq.h"
 #include "union_helpers.h"
 
+#include <mutex>
+
 namespace fibjs {
 
 result_t Chain_base::_new(std::vector<Union_Chain_hdlrs> hdlrs,
@@ -36,11 +38,18 @@ result_t Chain_base::_new(std::vector<Union_Chain_hdlrs> hdlrs,
 
 result_t Chain::isRouting(bool& retVal)
 {
-    int32_t len = m_array.size();
+    std::vector<obj_ptr<Handler_base>> handlers;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        int32_t len = m_array.size();
+        handlers.reserve(len);
+        for (int32_t i = 0; i < len; i++)
+            handlers.push_back(m_array[i]);
+    }
 
-    for (int i = 0; i < len; i++) {
+    for (auto& handler : handlers) {
         bool isRouting = false;
-        m_array[i]->isRouting(isRouting);
+        handler->isRouting(isRouting);
         if (isRouting) {
             retVal = true;
             return result_t();
@@ -57,10 +66,19 @@ result_t Chain::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_array.size() == 0)
+    std::vector<obj_ptr<Handler_base>> handlers;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        int32_t len = m_array.size();
+        handlers.reserve(len);
+        for (int32_t i = 0; i < len; i++)
+            handlers.push_back(m_array[i]);
+    }
+
+    if (handlers.empty())
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("Chain: empty chain.");
 
-    return (new asyncInvoke(m_array, v, std::move(ac)))->post(result_t());
+    return (new asyncInvoke(handlers, v, std::move(ac)))->post(result_t());
 }
 
 result_t Chain::append(Union_append_hdlr hdlr)
@@ -70,13 +88,17 @@ result_t Chain::append(Union_append_hdlr hdlr)
     if (hr.failed())
         return hr;
 
-    int32_t no = (int32_t)m_array.size();
+    int32_t no;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_lock);
+        no = (int32_t)m_array.size();
+        m_array.append(handler);
+    }
 
     char strBuf[32];
     snprintf(strBuf, sizeof(strBuf), "handler_%d", no);
 
     SetPrivate(strBuf, handler->wrap());
-    m_array.append(handler);
 
     return result_t();
 }

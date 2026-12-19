@@ -10,6 +10,9 @@
 #include "ifs/mq.h"
 #include "Fiber.h"
 
+#include <exlib/include/utils.h>
+#include <vector>
+
 #pragma once
 
 namespace fibjs {
@@ -29,7 +32,7 @@ public:
             init(invoke);
         }
 
-        asyncInvoke(QuickArray<obj_ptr<Handler_base>>& hdlrs, object_base* v, AsyncHandle ac)
+        asyncInvoke(std::vector<obj_ptr<Handler_base>>& hdlrs, object_base* v, AsyncHandle ac)
             : AsyncState(ac)
             , m_v(v)
             , m_hr(CALL_RETURN_NULL)
@@ -205,6 +208,9 @@ public:
 
 private:
     QuickArray<obj_ptr<Handler_base>> m_array;
+    // Guards m_array against append() racing with invoke()/isRouting();
+    // readers copy a snapshot under the lock and drop it outside the lock.
+    exlib::spinlock m_lock;
 };
 
 } /* namespace fibjs */

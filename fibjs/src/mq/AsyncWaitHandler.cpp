@@ -30,22 +30,38 @@ result_t AsyncWaitHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
     if (m_invoked.xchg(1) != 0)
         return result_t();
 
-    m_as = new asyncWaiter(std::move(ac));
-    if (m_stat.CompareAndSwap(AC_INIT, AC_WAIT) == AC_INIT)
+    asyncWaiter* waiter = new asyncWaiter(std::move(ac));
+    bool waiting = false;
+
+    m_lock.lock();
+    if (m_stat == AC_INIT) {
+        m_as = waiter;
+        m_stat = AC_WAIT;
+        waiting = true;
+    }
+    m_lock.unlock();
+
+    if (waiting)
         return result_t::pending();
 
-    delete m_as;
-    m_as = NULL;
-
+    delete waiter;
     return result_t::return_null();
 }
 
 result_t AsyncWaitHandler::end()
 {
-    if (m_stat.xchg(AC_END) == AC_WAIT) {
-        m_as->async(result_t::nosync());
+    asyncWaiter* waiter = NULL;
+
+    m_lock.lock();
+    if (m_stat == AC_WAIT) {
+        waiter = m_as;
         m_as = NULL;
     }
+    m_stat = AC_END;
+    m_lock.unlock();
+
+    if (waiter)
+        waiter->async(result_t::nosync());
 
     return result_t();
 }
