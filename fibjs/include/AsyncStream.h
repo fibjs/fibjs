@@ -162,15 +162,16 @@ public:
     size_t m_totalBytes = 0;
     size_t m_highWaterMark = 16384;
     shared_ptr<TextDecoder> m_decoder;
-    std::mutex m_decoderLock;
+    exlib::spinlock m_decoderLock;
 
     // Decode a buffer with the current decoder snapshot. The decoder is
     // stateful and setEncoding() can replace it from the JS thread while a
     // reader/sync read decodes on another thread, so both the pointer load and
-    // the decode call are serialized under m_decoderLock.
+    // the decode call are serialized under m_decoderLock. The critical section
+    // is pure CPU/memory work (no IO and no fiber yield).
     bool decodeBuffer(Buffer_base* buf, bool end, exlib::string& str)
     {
-        std::lock_guard<std::mutex> lock(m_decoderLock);
+        std::lock_guard<exlib::spinlock> lock(m_decoderLock);
         obj_ptr<TextDecoder> decoder = m_decoder.load();
         if (!decoder)
             return false;
@@ -783,9 +784,13 @@ public:
 
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Stream_base>& retVal)
     {
-        std::lock_guard<std::mutex> lock(m_decoderLock);
-        this->m_encoding = encoding;
-        this->m_decoder = new TextDecoder(encoding, false, false);
+        obj_ptr<TextDecoder> old_decoder;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_decoderLock);
+            this->m_encoding = encoding;
+            old_decoder = m_decoder.load();
+            this->m_decoder = new TextDecoder(encoding, false, false);
+        }
         retVal = this;
         return result_t();
     }

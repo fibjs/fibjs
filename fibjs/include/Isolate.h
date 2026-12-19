@@ -633,7 +633,7 @@ public:
 
     v8::Global<v8::Array> m_argv;
 
-    std::mutex m_stdioLock;
+    exlib::Locker m_stdioLock;
     shared_ptr<Stream_base> m_stdio[3];
 
     shared_ptr<Stream_base>& m_stdin = m_stdio[0];

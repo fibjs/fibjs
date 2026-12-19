@@ -1185,7 +1185,7 @@ result_t HttpHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
 
 result_t HttpHandler::enableCrossOrigin(exlib::string allowHeaders, CorsOptions* options)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     m_crossDomain = true;
     m_allowHeaders = allowHeaders;
     m_allowOrigins.clear();
@@ -1211,7 +1211,7 @@ result_t HttpHandler::enableCrossOrigin(exlib::string allowHeaders, CorsOptions*
 
 result_t HttpHandler::get_maxHeadersCount(int32_t& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     retVal = m_maxHeadersCount;
     return result_t();
 }
@@ -1221,14 +1221,14 @@ result_t HttpHandler::set_maxHeadersCount(int32_t newVal)
     if (newVal < 0)
         return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_format("maxHeadersCount must be non-negative, received %d.", newVal).with_result(result_t::out_of_range());
 
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     m_maxHeadersCount = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_maxHeaderSize(int32_t& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     retVal = m_maxHeaderSize;
     return result_t();
 }
@@ -1238,49 +1238,49 @@ result_t HttpHandler::set_maxHeaderSize(int32_t newVal)
     if (newVal < 0)
         return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_format("maxHeaderSize must be non-negative, received %d.", newVal).with_result(result_t::out_of_range());
 
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     m_maxHeaderSize = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_maxBodySize(int32_t& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     retVal = m_maxBodySize;
     return result_t();
 }
 
 result_t HttpHandler::set_maxBodySize(int32_t newVal)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     m_maxBodySize = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_enableEncoding(bool& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     retVal = m_enableEncoding;
     return result_t();
 }
 
 result_t HttpHandler::set_enableEncoding(bool newVal)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     m_enableEncoding = newVal;
     return result_t();
 }
 
 result_t HttpHandler::get_serverName(exlib::string& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     retVal = m_serverName;
     return result_t();
 }
 
 result_t HttpHandler::set_serverName(exlib::string newVal)
 {
-    std::lock_guard<std::mutex> lock(m_configLock);
+    std::lock_guard<exlib::spinlock> lock(m_configLock);
     m_serverName = newVal;
     return result_t();
 }

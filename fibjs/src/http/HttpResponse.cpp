@@ -507,9 +507,10 @@ result_t HttpResponse::clear()
 {
     m_message->clear();
 
+    std::vector<obj_ptr<HttpCookie_base>> old_cookies;
     {
-        std::lock_guard<std::mutex> lock(m_cookiesLock);
-        m_cookies.clear();
+        std::lock_guard<exlib::spinlock> lock(m_cookiesLock);
+        old_cookies.swap(m_cookies);
         m_cookies_filled = false;
     }
     m_statusCode = 200;
@@ -581,7 +582,7 @@ exlib::string HttpResponse::prepareHeaders()
 {
     std::vector<obj_ptr<HttpCookie_base>> cookies;
     {
-        std::lock_guard<std::mutex> lock(m_cookiesLock);
+        std::lock_guard<exlib::spinlock> lock(m_cookiesLock);
         if (m_cookies_filled) {
             cookies.swap(m_cookies);
             m_cookies_filled = false;
@@ -900,36 +901,41 @@ result_t HttpResponse::writeHead(int32_t statusCode, HeaderMap& headers, obj_ptr
 
 result_t HttpResponse::get_cookies(std::vector<obj_ptr<HttpCookie_base>>& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_cookiesLock);
+    std::vector<obj_ptr<HttpCookie_base>> result;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_cookiesLock);
 
-    if (!m_cookies_filled) {
-        int32_t len, i;
-        obj_ptr<NArray> headers;
+        if (!m_cookies_filled) {
+            int32_t len, i;
+            obj_ptr<NArray> headers;
 
-        allHeader("Set-Cookie", headers);
+            allHeader("Set-Cookie", headers);
 
-        len = headers->length();
+            len = headers->length();
 
-        for (i = 0; i < len; i++) {
-            Variant v;
-            exlib::string str;
-            obj_ptr<HttpCookie> cookie;
+            for (i = 0; i < len; i++) {
+                Variant v;
+                exlib::string str;
+                obj_ptr<HttpCookie> cookie;
 
-            headers->_indexed_getter(i, v);
-            str = v.string();
+                headers->_indexed_getter(i, v);
+                str = v.string();
 
-            cookie = new HttpCookie();
-            // No URL decoding: per RFC 6265 cookie values are opaque strings,
-            // and %XX in Set-Cookie (e.g. better-auth's base64 session token)
-            // must be stored and sent back verbatim.
-            if (cookie->parseRaw(str).ok())
-                m_cookies.push_back(cookie);
+                cookie = new HttpCookie();
+                // No URL decoding: per RFC 6265 cookie values are opaque strings,
+                // and %XX in Set-Cookie (e.g. better-auth's base64 session token)
+                // must be stored and sent back verbatim.
+                if (cookie->parseRaw(str).ok())
+                    m_cookies.push_back(cookie);
+            }
+
+            m_cookies_filled = true;
         }
 
-        m_cookies_filled = true;
+        result = m_cookies;
     }
 
-    retVal = m_cookies;
+    retVal = std::move(result);
     return result_t();
 }
 
@@ -953,7 +959,7 @@ result_t HttpResponse::addCookie(Union_addCookie_cookie cookie)
         return hr;
 
     {
-        std::lock_guard<std::mutex> lock(m_cookiesLock);
+        std::lock_guard<exlib::spinlock> lock(m_cookiesLock);
         m_cookies.push_back(cookie_);
     }
 
@@ -1090,7 +1096,7 @@ result_t HttpResponse::clone(obj_ptr<Message_base>& retVal)
 
     // Clone cookies array
     {
-        std::lock_guard<std::mutex> lock(m_cookiesLock);
+        std::lock_guard<exlib::spinlock> lock(m_cookiesLock);
         if (m_cookies_filled) {
             // Cookies are HttpCookie objects; share them (shallow copy)
             resp->m_cookies = m_cookies;

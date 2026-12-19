@@ -40,9 +40,15 @@ private:
 public:
     void set_connection(Stream_base* conn, BufferedStream_base* stm)
     {
-        std::lock_guard<exlib::spinlock> lock(m_stateLock);
-        m_conn = conn;
-        m_stmBuffered = stm;
+        obj_ptr<Stream_base> old_conn;
+        obj_ptr<BufferedStream_base> old_stm;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            old_conn = m_conn.load();
+            old_stm = m_stmBuffered.load();
+            m_conn = conn;
+            m_stmBuffered = stm;
+        }
     }
 
     void snapshot_connection(obj_ptr<Stream_base>& conn,

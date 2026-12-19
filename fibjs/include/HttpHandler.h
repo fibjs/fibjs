@@ -57,7 +57,7 @@ public:
 
     ConfigSnapshot snapshotConfig() const
     {
-        std::lock_guard<std::mutex> lock(m_configLock);
+        std::lock_guard<exlib::spinlock> lock(m_configLock);
         ConfigSnapshot c;
         c.crossDomain = m_crossDomain;
         c.allowHeaders = m_allowHeaders;
@@ -74,7 +74,7 @@ public:
 private:
     shared_ptr<Handler_base> m_hdlr;
 
-    mutable std::mutex m_configLock;
+    mutable exlib::spinlock m_configLock;
     bool m_crossDomain;
     exlib::string m_allowHeaders;
     std::vector<exlib::string> m_allowOrigins;

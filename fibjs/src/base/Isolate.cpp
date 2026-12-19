@@ -143,10 +143,13 @@ void Isolate::release_shell_resources()
 
     m_channel = nullptr;
     {
-        std::lock_guard<std::mutex> lock(m_stdioLock);
-        m_stdio[0] = nullptr;
-        m_stdio[1] = nullptr;
-        m_stdio[2] = nullptr;
+        obj_ptr<Stream_base> old_stdio[3];
+        m_stdioLock.lock();
+        for (int32_t i = 0; i < 3; i++) {
+            old_stdio[i] = m_stdio[i].load();
+            m_stdio[i] = nullptr;
+        }
+        m_stdioLock.unlock();
     }
 
     m_markEntries.clear();
@@ -1207,7 +1210,7 @@ void Isolate::RequestInterrupt(v8::InterruptCallback callback, void* data)
 
 void Isolate::get_stdin(obj_ptr<Stream_base>& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_stdioLock);
+    m_stdioLock.lock();
 
     obj_ptr<Stream_base> stream = m_stdio[0].load();
     if (!stream) {
@@ -1219,12 +1222,13 @@ void Isolate::get_stdin(obj_ptr<Stream_base>& retVal)
         m_stdio[0] = stream;
     }
 
+    m_stdioLock.unlock();
     retVal = stream;
 }
 
 void Isolate::get_stdout(obj_ptr<Stream_base>& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_stdioLock);
+    m_stdioLock.lock();
 
     obj_ptr<Stream_base> stream = m_stdio[1].load();
     if (!stream) {
@@ -1236,12 +1240,13 @@ void Isolate::get_stdout(obj_ptr<Stream_base>& retVal)
         m_stdio[1] = stream;
     }
 
+    m_stdioLock.unlock();
     retVal = stream;
 }
 
 void Isolate::get_stderr(obj_ptr<Stream_base>& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_stdioLock);
+    m_stdioLock.lock();
 
     obj_ptr<Stream_base> stream = m_stdio[2].load();
     if (!stream) {
@@ -1253,6 +1258,7 @@ void Isolate::get_stderr(obj_ptr<Stream_base>& retVal)
         m_stdio[2] = stream;
     }
 
+    m_stdioLock.unlock();
     retVal = stream;
 }
 
@@ -1261,8 +1267,11 @@ void Isolate::set_stdio(int32_t fd, Stream_base* stream)
     if (fd < 0 || fd >= 3)
         return;
 
-    std::lock_guard<std::mutex> lock(m_stdioLock);
+    obj_ptr<Stream_base> old;
+    m_stdioLock.lock();
+    old = m_stdio[fd].load();
     m_stdio[fd] = stream;
+    m_stdioLock.unlock();
 }
 
 result_t Isolate::call_pipe(v8::Local<v8::Value> src, v8::Local<v8::Value> destination,
