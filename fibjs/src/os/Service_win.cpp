@@ -231,18 +231,20 @@ void ReportStatusToSCMgr(DWORD dwCurrentState, DWORD dwWin32ExitCode, DWORD dwWa
 static void WINAPI service_ctrl(DWORD dwCtrlCode)
 {
     Service* srv = s_srv;
+    if (!srv)
+        return;
 
     switch (dwCtrlCode) {
     case SERVICE_CONTROL_STOP:
-        srv->post("stop");
+        srv->postEvent("stop");
         break;
     case SERVICE_CONTROL_CONTINUE:
         ReportStatusToSCMgr(SERVICE_RUNNING, NO_ERROR, 0);
-        srv->post("continue");
+        srv->postEvent("continue");
         break;
     case SERVICE_CONTROL_PAUSE:
         ReportStatusToSCMgr(SERVICE_PAUSED, NO_ERROR, 0);
-        srv->post("pause");
+        srv->postEvent("pause");
         break;
     }
 }
@@ -280,6 +282,10 @@ result_t Service::run(AsyncHandle ac)
             return result_t::invalid_call();
 
         s_isolate = holder();
+        if (!startEventScope()) {
+            s_srv = NULL;
+            return result_t::invalid_call();
+        }
 
         return result_t::longsync();
     }
@@ -289,10 +295,12 @@ result_t Service::run(AsyncHandle ac)
 
     if (!StartServiceCtrlDispatcherW(s_dispatchTable)) {
         s_srv = NULL;
+        finishEventScope();
         return result_t::from_system(LastError());
     }
 
     s_srv = NULL;
+    finishEventScope();
 
     return result_t();
 }
