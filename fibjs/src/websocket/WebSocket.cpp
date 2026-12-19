@@ -153,6 +153,11 @@ result_t load_protocol_options(WebSocketOptions* opts, exlib::string& protocolHe
 
 #define WS_DEFALTE_BUF_SIZE (32 * 1024)
 
+static result_t websocket_closed_error()
+{
+    return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("websocket: WebSocket is in CLOSED state.");
+}
+
 result_t http_request2(HttpClient_base* httpClient, exlib::string method, exlib::string url,
     SeekableStream_base* body, Headers_base* headers,
     obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
@@ -164,8 +169,6 @@ public:
         , m_this(pThis)
         , m_type(type)
     {
-        m_this->m_ioState.inc();
-
         obj_ptr<Buffer_base> _data = new Buffer(data.c_str(), data.length());
         m_msg = new WebSocketMessage(type, m_this->m_masked, m_this->m_compress, 0);
         bool len;
@@ -179,8 +182,6 @@ public:
         , m_this(pThis)
         , m_type(type)
     {
-        m_this->m_ioState.inc();
-
         m_msg = new WebSocketMessage(type, m_this->m_masked, m_this->m_compress, 0);
         bool len;
         m_msg->cc_write(data, len);
@@ -193,8 +194,6 @@ public:
         , m_this(pThis)
         , m_type(WebSocket_base::C_CLOSE)
     {
-        m_this->m_ioState.inc();
-
         exlib::string buf;
 
         buf.append(1, (code >> 8) & 255);
@@ -215,8 +214,6 @@ public:
         , m_this(pThis)
         , m_type(type)
     {
-        m_this->m_ioState.inc();
-
         m_msg = new WebSocketMessage(type, m_this->m_masked, m_this->m_compress, 0);
         if (body)
             m_msg->set_body(body);
@@ -500,7 +497,7 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
 
         virtual result_t error(result_t v)
         {
-            m_this->m_holder.Release();
+            m_this->clear_holder();
             m_this->endConnect(1002, "");
             m_this->isolate_unref();
             return v;
@@ -543,7 +540,7 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
         hc = *opts->httpClient;
 
     obj_ptr<WebSocket> sock = new WebSocket(url, protocols, origin, perMessageDeflate, maxPayload);
-    sock->m_holder = new ValueHolder(sock->wrap(This));
+    sock->set_holder(new ValueHolder(sock->wrap(This)));
 
     (new asyncConnect(sock, headers, hc, sock->holder()))->apost(result_t());
 
@@ -562,22 +559,92 @@ WebSocket::~WebSocket()
         if (m_ac)
             m_ac.post(result_t::return_null());
     }
+
+    free_mem();
+}
+
+bool WebSocket::acquire_io()
+{
+    std::lock_guard<exlib::spinlock> lock(m_stateLock);
+    if (m_ioReleased)
+        return false;
+
+    m_ioState++;
+    return true;
+}
+
+void WebSocket::ensure_holder()
+{
+    if (m_holder.load())
+        return;
+
+    obj_ptr<ValueHolder> created = new ValueHolder(wrap());
+    obj_ptr<ValueHolder> oldHolder;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        oldHolder = m_holder.load();
+        if (!oldHolder)
+            m_holder = created;
+    }
+}
+
+void WebSocket::clear_holder()
+{
+    obj_ptr<ValueHolder> oldHolder;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        oldHolder = m_holder.load();
+        m_holder = nullptr;
+    }
+}
+
+void WebSocket::set_holder(ValueHolder* holder)
+{
+    obj_ptr<ValueHolder> newHolder = holder;
+    obj_ptr<ValueHolder> oldHolder;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        oldHolder = m_holder.load();
+        m_holder = newHolder;
+    }
 }
 
 void WebSocket::free_mem()
 {
-    if (m_ioState.dec() == 0) {
+    obj_ptr<ZlibStream> deflate;
+    obj_ptr<ZlibStream> inflate;
+    obj_ptr<Buffer_base> flushTail;
+    obj_ptr<SeekableStream_base> buffer;
+    obj_ptr<ValueHolder> holder;
+    bool uncharge = false;
+
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        if (m_ioReleased)
+            return;
+
+        if (--m_ioState != 0)
+            return;
+
+        m_ioReleased = true;
+        deflate = m_deflate.load();
+        inflate = m_inflate.load();
+        flushTail = m_flushTail.load();
+        buffer = m_buffer.load();
+        holder = m_holder.load();
+
         m_deflate = nullptr;
         m_inflate = nullptr;
         m_flushTail = nullptr;
-
         m_buffer = nullptr;
-
-        m_holder.Release();
-
-        if (m_compress)
-            extMemory(-WS_DEFALTE_BUF_SIZE);
+        m_holder = nullptr;
+        uncharge = m_compress;
     }
+
+    // Old references were moved to local snapshots; release them outside the
+    // leaf lock. ValueHolder::Unref() dispatches its deletion to the JS thread.
+    if (uncharge)
+        extMemory(-WS_DEFALTE_BUF_SIZE);
 }
 
 void WebSocket::startRecv(Isolate* isolate)
@@ -588,8 +655,7 @@ void WebSocket::startRecv(Isolate* isolate)
             : AsyncState(NULL)
             , m_this(pThis)
         {
-            if (m_this->m_holder == NULL)
-                m_this->m_holder = new ValueHolder(m_this->wrap());
+            m_this->ensure_holder();
             m_isolate = isolate;
             init(recv);
         }
@@ -635,16 +701,20 @@ void WebSocket::startRecv(Isolate* isolate)
             case WebSocket_base::C_PING: {
                 obj_ptr<Stream_base> body;
                 m_msg->get_body(body);
-                (new asyncSend(m_this, SeekableStream_base::getInstance(body), WebSocket_base::C_PONG))->post(result_t());
+                if (m_this->acquire_io())
+                    (new asyncSend(m_this, SeekableStream_base::getInstance(body), WebSocket_base::C_PONG))->post(result_t());
                 break;
             }
             case WebSocket_base::C_CLOSE: {
                 obj_ptr<Stream_base> body;
                 m_msg->get_body(body);
 
-                if (m_this->m_closeState.CompareAndSwap(WebSocket_base::C_OPEN, WebSocket_base::C_CLOSING) == WebSocket_base::C_OPEN)
-                    (new asyncSend(m_this, SeekableStream_base::getInstance(body), WebSocket_base::C_CLOSE))->post(result_t());
-                else
+                if (m_this->m_closeState.CompareAndSwap(WebSocket_base::C_OPEN, WebSocket_base::C_CLOSING) == WebSocket_base::C_OPEN) {
+                    if (m_this->acquire_io())
+                        (new asyncSend(m_this, SeekableStream_base::getInstance(body), WebSocket_base::C_CLOSE))->post(result_t());
+                    else
+                        m_this->endConnect(SeekableStream_base::getInstance(body));
+                } else
                     m_this->endConnect(SeekableStream_base::getInstance(body));
 
                 return next(0);
@@ -809,6 +879,11 @@ result_t WebSocket::close(int32_t code, exlib::string reason)
     if (m_readyState.CompareAndSwap(WebSocket_base::C_OPEN, WebSocket_base::C_CLOSING) != WebSocket_base::C_OPEN)
         return result_t();
 
+    if (!acquire_io()) {
+        m_readyState.xchg(WebSocket_base::C_CLOSED);
+        return result_t();
+    }
+
     (new asyncSend(this, code, reason))->post(result_t());
     return result_t();
 }
@@ -821,8 +896,11 @@ result_t WebSocket::send_text(exlib::string data)
     case WebSocket_base::C_CLOSING:
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("websocket: WebSocket is in CLOSING state.");
     case WebSocket_base::C_CLOSED:
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("websocket: WebSocket is in CLOSED state.");
+        return websocket_closed_error();
     }
+
+    if (!acquire_io())
+        return websocket_closed_error();
 
     (new asyncSend(this, data))->post(result_t());
     return result_t();
@@ -836,8 +914,11 @@ result_t WebSocket::send_binary(Buffer_base* data)
     case WebSocket_base::C_CLOSING:
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("websocket: WebSocket is in CLOSING state.");
     case WebSocket_base::C_CLOSED:
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("websocket: WebSocket is in CLOSED state.");
+        return websocket_closed_error();
     }
+
+    if (!acquire_io())
+        return websocket_closed_error();
 
     (new asyncSend(this, data))->post(result_t());
     return result_t();

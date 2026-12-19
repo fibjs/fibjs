@@ -30,6 +30,7 @@ public:
         , m_readyState(WebSocket_base::C_CONNECTING)
         , m_closeState(WebSocket_base::C_OPEN)
         , m_ioState(1)
+        , m_ioReleased(false)
     {
     }
 
@@ -44,6 +45,7 @@ public:
         , m_readyState(WebSocket_base::C_OPEN)
         , m_closeState(WebSocket_base::C_OPEN)
         , m_ioState(1)
+        , m_ioReleased(false)
     {
     }
 
@@ -88,6 +90,13 @@ public:
     void endConnect(SeekableStream_base* body);
     void enableCompress();
 
+    // Lifecycle token protocol for m_ioState/m_holder/free_mem. acquire_io()
+    // must succeed before an asyncSend is constructed; free_mem() returns a
+    // token and performs the idempotent final release when the count hits zero.
+    bool acquire_io();
+    void ensure_holder();
+    void clear_holder();
+    void set_holder(ValueHolder* holder);
     void free_mem();
 
 public:
@@ -118,12 +127,14 @@ public:
     exlib::atomic m_readyState;
     exlib::atomic m_readState;
     exlib::atomic m_closeState;
-    exlib::atomic m_ioState;
+    int32_t m_ioState;
+    bool m_ioReleased;
+    exlib::spinlock m_stateLock;
 
     int32_t m_code;
     exlib::string m_reason;
 
-    obj_ptr<ValueHolder> m_holder;
+    shared_ptr<ValueHolder> m_holder;
 };
 
 } /* namespace fibjs */

@@ -1359,6 +1359,65 @@ describe('ws', () => {
     });
 
     describe('snapshot stress', () => {
+        it('connect/close/reject/gc lifecycle stays stable across 50 rounds', () => {
+            var httpd = new http.Server(0, {
+                "/ws": WebSocket.upgrade({ perMessageDeflate: true }, (s) => {
+                    s.on("message", function (msg) {
+                        this.send(msg.data);
+                    });
+                }),
+                "/reject": (req) => {
+                    req.response.statusCode = 403;
+                    req.end();
+                }
+            });
+            httpd.start();
+            try {
+                var port = httpd.socket.localPort;
+                for (var round = 0; round < 50; round++) {
+                    if (round % 5 === 0) {
+                        var rejected = false;
+                        var r = new WebSocket("ws://127.0.0.1:" + port + "/reject");
+                        r.onerror = () => { };
+                        r.onclose = () => {
+                            rejected = true;
+                        };
+                        for (var j = 0; j < 2000 && !rejected; j++)
+                            coroutine.sleep(1);
+                        assert.isTrue(rejected, 'reject round ' + round);
+                        r = undefined;
+                    } else {
+                        var opened = false;
+                        var closed = false;
+                        var s = new WebSocket("ws://127.0.0.1:" + port + "/ws", {
+                            perMessageDeflate: (round % 2) === 0
+                        });
+                        s.onopen = () => {
+                            opened = true;
+                            s.send('round-' + round + 'x'.repeat(64));
+                            s.close();
+                        };
+                        s.onmessage = () => { };
+                        s.onclose = () => {
+                            closed = true;
+                        };
+                        s.onerror = () => { };
+                        for (var k = 0; k < 2000 && !closed; k++)
+                            coroutine.sleep(1);
+                        assert.isTrue(opened, 'round ' + round);
+                        assert.isTrue(closed, 'round ' + round);
+                        s = undefined;
+                    }
+
+                    if (round % 10 === 0)
+                        test_util.gc();
+                }
+                test_util.gc();
+            } finally {
+                httpd.stop();
+            }
+        });
+
         it('compressed and plain send/read/close stay stable across 50 rounds', () => {
             var httpd = new http.Server(0, {
                 "/ws": WebSocket.upgrade({ perMessageDeflate: true }, (s) => {
