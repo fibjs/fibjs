@@ -41,6 +41,11 @@ public:
             scope->cancel();
     }
 
+    virtual bool allowEventScope()
+    {
+        return true;
+    }
+
     void ensureStreamScope(Stream_base* stream)
     {
         obj_ptr<EventScope> current = m_streamScope.load();
@@ -1380,7 +1385,8 @@ public:
 
     void ensureConnectEventScope()
     {
-        if (m_eventMode.value() && m_needsConnect && m_connectStarted.value())
+        if (m_eventMode.value() && (!m_needsConnect || m_connectStarted.value())
+            && allowEventScope())
             ensureStreamScope(static_cast<T*>(this));
     }
 

@@ -47,6 +47,13 @@ public:
 
     ~FileStream();
 
+    virtual bool allowEventScope() override
+    {
+        // A failed open (m_fd == -1) reports only the deferred 'error' event
+        // and never emits a terminal close; do not root it from a listener.
+        return m_fd != -1;
+    }
+
 public:
     // Stream_base
     virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
