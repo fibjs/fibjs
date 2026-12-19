@@ -146,8 +146,11 @@ public:
     }
 
 public:
-    obj_ptr<Stream_base> m_stm;
-    obj_ptr<Stream_base> m_socket;
+    // Transport handles can be observed from JS while the read state runs on a
+    // worker thread; readers take a load() snapshot, clear() drops the shared
+    // reference (the old handle is released outside the shared_ptr lock).
+    shared_ptr<Stream_base> m_stm;
+    shared_ptr<Stream_base> m_socket;
     bool m_bResponse;
     bool m_bNoBody;
     bool m_expectContinue;

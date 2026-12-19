@@ -1163,8 +1163,12 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
     if (!_stm)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpMessage: only accept BufferedStream object.");
 
-    _stm->get_stream(m_socket);
-    m_stm = _stm;
+    obj_ptr<Stream_base> socket;
+    _stm->get_stream(socket);
+    m_socket = socket;
+
+    obj_ptr<Stream_base> stream = _stm;
+    m_stm = stream;
 
     return (new asyncReadHeader(this, _stm, std::move(ac), read_body))->post(result_t());
 }
@@ -1231,10 +1235,15 @@ result_t HttpMessage::readBody(AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (!m_stm)
+    obj_ptr<Stream_base> stmSnapshot = m_stm.load();
+    if (!stmSnapshot)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpMessage: stream is not set.");
 
-    return (new asyncReadBody(this, m_stm.As<BufferedStream_base>(), std::move(ac)))->post(result_t());
+    obj_ptr<BufferedStream_base> stm = BufferedStream_base::getInstance(stmSnapshot.get());
+    if (!stm)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpMessage: stream is not a BufferedStream.");
+
+    return (new asyncReadBody(this, stm.get(), std::move(ac)))->post(result_t());
 }
 
 result_t HttpMessage::readFrom(Stream_base* stm, AsyncHandle ac)
@@ -1489,10 +1498,11 @@ result_t HttpMessage::set_maxBodySize(int32_t newVal)
 
 result_t HttpMessage::get_socket(obj_ptr<Stream_base>& retVal)
 {
-    if (!m_socket)
+    obj_ptr<Stream_base> socket = m_socket.load();
+    if (!socket)
         return result_t::return_null();
 
-    retVal = m_socket;
+    retVal = socket;
     return result_t();
 }
 
@@ -1760,10 +1770,11 @@ result_t HttpMessage::addTrailers(HeaderMap& headers)
 
 result_t HttpMessage::get_stream(obj_ptr<Stream_base>& retVal)
 {
-    if (!m_stm)
+    obj_ptr<Stream_base> stm = m_stm.load();
+    if (!stm)
         return result_t::return_null();
 
-    retVal = m_stm;
+    retVal = stm;
     return result_t();
 }
 
@@ -1784,8 +1795,8 @@ result_t HttpMessage::clear()
     if (m_trailers)
         m_trailers->clear();
 
-    m_stm.Release();
-    m_socket.Release();
+    m_stm = nullptr;
+    m_socket = nullptr;
 
     m_contentLength = -1;
     m_bChunked = false;
