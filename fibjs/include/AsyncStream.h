@@ -18,6 +18,7 @@
 #include "Runtime.h"
 #include <list>
 #include <memory>
+#include <mutex>
 
 namespace fibjs {
 
@@ -160,7 +161,22 @@ public:
     std::list<obj_ptr<Buffer_base>> m_pendingQueue;
     size_t m_totalBytes = 0;
     size_t m_highWaterMark = 16384;
-    obj_ptr<TextDecoder> m_decoder;
+    shared_ptr<TextDecoder> m_decoder;
+    std::mutex m_decoderLock;
+
+    // Decode a buffer with the current decoder snapshot. The decoder is
+    // stateful and setEncoding() can replace it from the JS thread while a
+    // reader/sync read decodes on another thread, so both the pointer load and
+    // the decode call are serialized under m_decoderLock.
+    bool decodeBuffer(Buffer_base* buf, bool end, exlib::string& str)
+    {
+        std::lock_guard<std::mutex> lock(m_decoderLock);
+        obj_ptr<TextDecoder> decoder = m_decoder.load();
+        if (!decoder)
+            return false;
+        decoder->decode(buf, end, str);
+        return true;
+    }
     // Created on the JS thread, read on the ev/uv/pool threads (on_connected)
     // and cleared by the reader's own destructor: an atomic pointer, so a
     // reader created concurrently with the connect completion is either fully
@@ -410,13 +426,11 @@ public:
         m_ticket_lock.unlock();
 
         Variant data;
-        if (!m_base->m_decoder) {
-            data = m_buf;
-        } else {
-            exlib::string str;
-            m_base->m_decoder->decode(m_buf, false, str);
+        exlib::string str;
+        if (m_base->decodeBuffer(m_buf, false, str))
             data = str;
-        }
+        else
+            data = m_buf;
 
         obj_ptr<Stream_base> stream = m_this;
         // 数据投递期间票面交给 resume，由 commit 在同一线程内消费
@@ -611,13 +625,11 @@ public:
             if (n.is_return_null())
                 return next(result_t::return_null());
 
-            if (!m_pThis->m_decoder) {
-                m_retVal = m_buf;
-            } else {
-                exlib::string str;
-                m_pThis->m_decoder->decode(m_buf, true, str);
+            exlib::string str;
+            if (m_pThis->decodeBuffer(m_buf, true, str))
                 m_retVal = str;
-            }
+            else
+                m_retVal = m_buf;
             return next(0);
         }
 
@@ -696,13 +708,11 @@ public:
 
             m_lock.unlock();
 
-            if (!this->m_decoder) {
-                retVal = buf;
-            } else {
-                exlib::string str;
-                this->m_decoder->decode(buf, false, str);
+            exlib::string str;
+            if (this->decodeBuffer(buf, false, str))
                 retVal = str;
-            }
+            else
+                retVal = buf;
 
             // if buffer was at/above highWaterMark, wake reader to continue
             if (wasFull && reader) {
@@ -773,6 +783,7 @@ public:
 
     virtual result_t setEncoding(exlib::string encoding, obj_ptr<Stream_base>& retVal)
     {
+        std::lock_guard<std::mutex> lock(m_decoderLock);
         this->m_encoding = encoding;
         this->m_decoder = new TextDecoder(encoding, false, false);
         retVal = this;
