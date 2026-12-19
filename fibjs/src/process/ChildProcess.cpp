@@ -43,10 +43,16 @@ struct KillTimer {
         self->cp->kill(self->killSignal);
         // Close stdout/stderr so copyTo() unblocks even if grandchildren still
         // hold the write end of the pipe (e.g. "sh -c sleep 10" on Linux).
-        if (self->cp->m_stdio.size() > 1 && self->cp->m_stdio[1])
-            self->cp->m_stdio[1]->close(nullptr);
-        if (self->cp->m_stdio.size() > 2 && self->cp->m_stdio[2])
-            self->cp->m_stdio[2]->close(nullptr);
+        if (self->cp->m_stdio.size() > 1) {
+            obj_ptr<UVStream> stream = self->cp->m_stdio[1].load();
+            if (stream)
+                stream->close(nullptr);
+        }
+        if (self->cp->m_stdio.size() > 2) {
+            obj_ptr<UVStream> stream = self->cp->m_stdio[2].load();
+            if (stream)
+                stream->close(nullptr);
+        }
     }
 };
 
@@ -133,7 +139,8 @@ void ChildProcess::on_uv_close(uv_handle_t* handle)
     ChildProcess* cp = container_of(handle, ChildProcess, m_process);
 
     // If no stdout pipe exists, trigger close event on process close
-    if (cp->m_stdio.size() < 2 || !cp->m_stdio[1]) {
+    obj_ptr<UVStream> stdoutStream = cp->stdio_stream(1);
+    if (!stdoutStream) {
         cp->m_stdoutClosed = true;
         cp->try_emit_close();
     }
@@ -394,17 +401,26 @@ result_t ChildProcess::create_pipe(int32_t idx)
         };
     }
 
-    result_t hr = UVStream::create_pipe(m_stdio[idx], m_ipc == idx, onClose);
+    obj_ptr<UVStream> stream;
+    result_t hr = UVStream::create_pipe(stream, m_ipc == idx, onClose);
     if (hr.failed())
         return hr;
 
+    m_stdio[idx] = stream;
     stdios[idx].flags = (uv_stdio_flags)(UV_CREATE_PIPE | UV_READABLE_PIPE | UV_WRITABLE_PIPE);
-    stdios[idx].data.stream = (uv_stream_t*)&m_stdio[idx]->m_pipe;
+    stdios[idx].data.stream = (uv_stream_t*)&stream->m_pipe;
 
     if (idx + 1 > (int32_t)uv_options.stdio_count)
         uv_options.stdio_count = idx + 1;
 
     return result_t();
+}
+
+obj_ptr<UVStream> ChildProcess::stdio_stream(size_t idx)
+{
+    if (idx >= m_stdio.size())
+        return obj_ptr<UVStream>();
+    return m_stdio[idx].load();
 }
 
 result_t ChildProcess::fill_stdio(ChildProcessOptions* options, bool fork)
@@ -856,12 +872,16 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
 
                 // Create separate streams for stdin (write-only) and stdout (read-only)
                 // stdout (idx=1) triggers close event when closed
-                UVStream::uv_pipe(m_stdio[0], stdinfd, nullptr);
+                obj_ptr<UVStream> stdinStream;
+                obj_ptr<UVStream> stdoutStream;
+                UVStream::uv_pipe(stdinStream, stdinfd, nullptr);
 
-                UVStream::uv_pipe(m_stdio[1], stdoutfd, [this](int32_t fd) -> void {
+                UVStream::uv_pipe(stdoutStream, stdoutfd, [this](int32_t fd) -> void {
                     m_stdoutClosed = true;
                     try_emit_close();
                 });
+                m_stdio[0] = stdinStream;
+                m_stdio[1] = stdoutStream;
             }
         } else
             err = uv_spawn(s_uv_loop, &m_process, &uv_options);
@@ -900,8 +920,9 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
     }
 
     if (m_ipc >= 0) {
-        m_channel = m_stdio[m_ipc];
-        m_stdio[m_ipc].Release();
+        obj_ptr<UVStream> ipcStream = m_stdio[m_ipc].load();
+        m_stdio[m_ipc] = nullptr;
+        m_channel = ipcStream;
         new Ipc(isolate, wrap(), m_channel, m_serialization != 0, &m_channelLock);
     }
 
@@ -1262,30 +1283,33 @@ void childProcessStdio(ChildProcess_base* cp, obj_ptr<Stream_base>& in,
 
 result_t ChildProcess::get_stdin(obj_ptr<Stream_base>& retVal)
 {
-    if (m_stdio[0] == NULL)
+    obj_ptr<UVStream> stream = stdio_stream(0);
+    if (!stream)
         return result_t::return_null();
 
-    retVal = m_stdio[0];
+    retVal = stream;
 
     return result_t();
 }
 
 result_t ChildProcess::get_stdout(obj_ptr<Stream_base>& retVal)
 {
-    if (m_stdio[1] == NULL)
+    obj_ptr<UVStream> stream = stdio_stream(1);
+    if (!stream)
         return result_t::return_null();
 
-    retVal = m_stdio[1];
+    retVal = stream;
 
     return result_t();
 }
 
 result_t ChildProcess::get_stderr(obj_ptr<Stream_base>& retVal)
 {
-    if (m_stdio[2] == NULL)
+    obj_ptr<UVStream> stream = stdio_stream(2);
+    if (!stream)
         return result_t::return_null();
 
-    retVal = m_stdio[2];
+    retVal = stream;
 
     return result_t();
 }
@@ -1296,10 +1320,9 @@ result_t ChildProcess::get_stdio(std::vector<obj_ptr<Stream_base>>& retVal)
     // other kind (ignore, inherit, ipc) is null (see the IDL `(Stream|Null)[]`)
     retVal.resize(m_stdio.size());
     for (size_t i = 0; i < m_stdio.size(); i++) {
-        if (m_stdio[i])
-            retVal[i] = obj_ptr<Stream_base>(m_stdio[i]);
-        else
-            retVal[i] = nullptr;
+        obj_ptr<UVStream> stream = stdio_stream(i);
+        if (stream)
+            retVal[i] = stream;
     }
 
     return result_t();
@@ -1379,8 +1402,11 @@ result_t ChildProcess::onEventChange(exlib::string type, exlib::string ev, v8::L
     // A collector already drains stdout itself; starting the event reader too would
     // compete for the pipe and could surface EINVAL from a closing handle as a
     // spurious stream error.
-    if (ev == "close" && !m_collected && m_stdio.size() > 1 && m_stdio[1])
-        m_stdio[1]->startRecvStream();
+    if (ev == "close" && !m_collected) {
+        obj_ptr<UVStream> stdoutStream = stdio_stream(1);
+        if (stdoutStream)
+            stdoutStream->startRecvStream();
+    }
 
     return result_t();
 }

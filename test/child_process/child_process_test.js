@@ -96,6 +96,30 @@ describe("spawn, exec and stdio", () => {
         ]);
     });
 
+    it("stdio streams stay valid across spawn/exit/kill stress", { skip: isWin32 || isIOS }, () => {
+        for (var i = 0; i < 50; i++) {
+            var p = child_process.spawn(cmd, ['-e', 'console.log("ok")'], {
+                stdio: 'pipe'
+            });
+            p.on('error', () => { });
+
+            var stdout = p.stdout;
+            var stderr = p.stderr;
+            var stdin = p.stdin;
+            assert.ok(stdout && stderr && stdin);
+
+            if (i % 2)
+                p.kill('SIGKILL');
+
+            var out = stdout.readAll();
+            p.join();
+
+            assert.ok(p.exitCode === 0 || p.signalCode === 'SIGKILL');
+            if (i % 2 === 0)
+                assert.equal(out.toString(), 'ok\n');
+        }
+    });
+
     describe("ChildProcess::std[xx].fd", () => {
         it("ChildProcess::stdin.fd", () => {
             var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.js')]);

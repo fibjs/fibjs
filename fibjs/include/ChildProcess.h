@@ -220,6 +220,7 @@ private:
     void schedule_send_result(result_t hr, bool has_callback, v8::Local<v8::Function> callback, v8::Local<v8::Value> error = v8::Local<v8::Value>());
     void schedule_on_js(std::function<void(Isolate*)> fn);
     obj_ptr<Stream_base> take_channel();
+    obj_ptr<UVStream> stdio_stream(size_t idx);
     void release_channel();
     result_t create_pipe(int32_t idx);
     result_t fill_stdio(ChildProcessOptions* options, bool fork);
@@ -238,8 +239,10 @@ public:
     obj_ptr<ValueHolder> m_vholder;
 
     // stdio slots: 0=stdin, 1=stdout, 2=stderr, 3+ extra descriptors; the
-    // vector grows to the configured descriptor count
-    std::vector<obj_ptr<UVStream>> m_stdio;
+    // vector grows to the configured descriptor count. Elements are shared_ptr
+    // so UV callbacks and JS getters take load() snapshots; resize/publish is
+    // done only on the spawning JS thread before uv_spawn.
+    std::vector<shared_ptr<UVStream>> m_stdio;
 
     std::vector<uv_stdio_container_t> stdios;
     uv_process_options_t uv_options;
