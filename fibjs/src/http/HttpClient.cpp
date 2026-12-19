@@ -592,7 +592,9 @@ result_t HttpClient::set_timeout(int32_t newVal)
 
 result_t HttpClient::get_cookies(std::vector<obj_ptr<HttpCookie_base>>& retVal)
 {
+    m_lock.lock();
     retVal = m_cookies;
+    m_lock.unlock();
     return result_t();
 }
 

@@ -507,8 +507,11 @@ result_t HttpResponse::clear()
 {
     m_message->clear();
 
-    m_cookies.clear();
-    m_cookies_filled = false;
+    {
+        std::lock_guard<std::mutex> lock(m_cookiesLock);
+        m_cookies.clear();
+        m_cookies_filled = false;
+    }
     m_statusCode = 200;
     m_destroyed = false;
     m_writableEnded = false;
@@ -576,18 +579,22 @@ result_t http_base::get_STATUS_CODES(StringMap& retVal)
 
 exlib::string HttpResponse::prepareHeaders()
 {
-    if (m_cookies_filled) {
-        for (auto& cookie : m_cookies) {
-            exlib::string str;
-
-            if (cookie) {
-                cookie->toString(str);
-                m_message->appendHeader("Set-Cookie", str);
-            }
+    std::vector<obj_ptr<HttpCookie_base>> cookies;
+    {
+        std::lock_guard<std::mutex> lock(m_cookiesLock);
+        if (m_cookies_filled) {
+            cookies.swap(m_cookies);
+            m_cookies_filled = false;
         }
+    }
 
-        m_cookies.clear();
-        m_cookies_filled = false;
+    for (auto& cookie : cookies) {
+        exlib::string str;
+
+        if (cookie) {
+            cookie->toString(str);
+            m_message->appendHeader("Set-Cookie", str);
+        }
     }
 
     exlib::string strCommand;
@@ -893,6 +900,8 @@ result_t HttpResponse::writeHead(int32_t statusCode, HeaderMap& headers, obj_ptr
 
 result_t HttpResponse::get_cookies(std::vector<obj_ptr<HttpCookie_base>>& retVal)
 {
+    std::lock_guard<std::mutex> lock(m_cookiesLock);
+
     if (!m_cookies_filled) {
         int32_t len, i;
         obj_ptr<NArray> headers;
@@ -943,7 +952,10 @@ result_t HttpResponse::addCookie(Union_addCookie_cookie cookie)
     if (hr.failed())
         return hr;
 
-    m_cookies.push_back(cookie_);
+    {
+        std::lock_guard<std::mutex> lock(m_cookiesLock);
+        m_cookies.push_back(cookie_);
+    }
 
     return result_t();
 }
@@ -1077,10 +1089,13 @@ result_t HttpResponse::clone(obj_ptr<Message_base>& retVal)
     resp->m_fetchType = m_fetchType;
 
     // Clone cookies array
-    if (m_cookies_filled) {
-        // Cookies are HttpCookie objects; share them (shallow copy)
-        resp->m_cookies = m_cookies;
-        resp->m_cookies_filled = true;
+    {
+        std::lock_guard<std::mutex> lock(m_cookiesLock);
+        if (m_cookies_filled) {
+            // Cookies are HttpCookie objects; share them (shallow copy)
+            resp->m_cookies = m_cookies;
+            resp->m_cookies_filled = true;
+        }
     }
 
     retVal = resp;

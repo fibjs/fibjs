@@ -12,6 +12,7 @@
 #include "HttpMessage.h"
 #include "HttpCookie.h"
 #include <boost/preprocessor.hpp>
+#include <mutex>
 
 namespace fibjs {
 
@@ -161,6 +162,7 @@ public:
     obj_ptr<HttpMessage> m_message;
     int32_t m_statusCode;
     exlib::string m_statusMessage;
+    std::mutex m_cookiesLock;
     std::vector<obj_ptr<HttpCookie_base>> m_cookies;
     bool m_cookies_filled = false;
     // Fetch API metadata
