@@ -142,9 +142,12 @@ void Isolate::release_shell_resources()
     m_info = nullptr;
 
     m_channel = nullptr;
-    m_stdio[0] = nullptr;
-    m_stdio[1] = nullptr;
-    m_stdio[2] = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(m_stdioLock);
+        m_stdio[0] = nullptr;
+        m_stdio[1] = nullptr;
+        m_stdio[2] = nullptr;
+    }
 
     m_markEntries.clear();
     m_perfObservers.clear();
@@ -1204,41 +1207,62 @@ void Isolate::RequestInterrupt(v8::InterruptCallback callback, void* data)
 
 void Isolate::get_stdin(obj_ptr<Stream_base>& retVal)
 {
-    if (!m_stdin) {
+    std::lock_guard<std::mutex> lock(m_stdioLock);
+
+    obj_ptr<Stream_base> stream = m_stdio[0].load();
+    if (!stream) {
         int32_t fd = _fileno(stdin);
         if (_is_ctx_atty(fd))
-            m_stdin = new TTYInputStream(fd);
+            stream = new TTYInputStream(fd);
         else
-            m_stdin = new UVStream(fd);
+            stream = new UVStream(fd);
+        m_stdio[0] = stream;
     }
 
-    retVal = m_stdin;
+    retVal = stream;
 }
 
 void Isolate::get_stdout(obj_ptr<Stream_base>& retVal)
 {
-    if (!m_stdout) {
+    std::lock_guard<std::mutex> lock(m_stdioLock);
+
+    obj_ptr<Stream_base> stream = m_stdio[1].load();
+    if (!stream) {
         int32_t fd = _fileno(stdout);
         if (_is_ctx_atty(fd))
-            m_stdout = new TTYOutputStream(fd);
+            stream = new TTYOutputStream(fd);
         else
-            m_stdout = new UVStream(fd);
+            stream = new UVStream(fd);
+        m_stdio[1] = stream;
     }
 
-    retVal = this->m_stdout;
+    retVal = stream;
 }
 
 void Isolate::get_stderr(obj_ptr<Stream_base>& retVal)
 {
-    if (!m_stderr) {
+    std::lock_guard<std::mutex> lock(m_stdioLock);
+
+    obj_ptr<Stream_base> stream = m_stdio[2].load();
+    if (!stream) {
         int32_t fd = _fileno(stderr);
         if (_is_ctx_atty(fd))
-            m_stderr = new TTYOutputStream(fd);
+            stream = new TTYOutputStream(fd);
         else
-            m_stderr = new UVStream(fd);
+            stream = new UVStream(fd);
+        m_stdio[2] = stream;
     }
 
-    retVal = m_stderr;
+    retVal = stream;
+}
+
+void Isolate::set_stdio(int32_t fd, Stream_base* stream)
+{
+    if (fd < 0 || fd >= 3)
+        return;
+
+    std::lock_guard<std::mutex> lock(m_stdioLock);
+    m_stdio[fd] = stream;
 }
 
 result_t Isolate::call_pipe(v8::Local<v8::Value> src, v8::Local<v8::Value> destination,

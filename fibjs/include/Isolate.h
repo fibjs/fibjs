@@ -633,11 +633,12 @@ public:
 
     v8::Global<v8::Array> m_argv;
 
-    obj_ptr<Stream_base> m_stdio[3];
+    std::mutex m_stdioLock;
+    shared_ptr<Stream_base> m_stdio[3];
 
-    obj_ptr<Stream_base>& m_stdin = m_stdio[0];
-    obj_ptr<Stream_base>& m_stdout = m_stdio[1];
-    obj_ptr<Stream_base>& m_stderr = m_stdio[2];
+    shared_ptr<Stream_base>& m_stdin = m_stdio[0];
+    shared_ptr<Stream_base>& m_stdout = m_stdio[1];
+    shared_ptr<Stream_base>& m_stderr = m_stdio[2];
 
     obj_ptr<Stream_base> m_channel;
     int32_t m_ipc_mode;
@@ -768,6 +769,7 @@ public:
     void get_stdin(obj_ptr<Stream_base>& retVal);
     void get_stdout(obj_ptr<Stream_base>& retVal);
     void get_stderr(obj_ptr<Stream_base>& retVal);
+    void set_stdio(int32_t fd, Stream_base* stream);
 };
 
 } /* namespace fibjs */

@@ -319,7 +319,7 @@ void init_process_ipc(Isolate* isolate)
         if (fd >= 0) {
             isolate->m_channel = new UVStream(fd, 1);
             if (fd < 3)
-                isolate->m_stdio[fd] = isolate->m_channel;
+                isolate->set_stdio(fd, isolate->m_channel);
         }
 
         char ser[32];

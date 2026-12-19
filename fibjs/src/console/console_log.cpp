@@ -81,10 +81,12 @@ void flushLog()
 
     Isolate* isolate = Isolate::main();
     if (isolate) {
-        if (isolate->m_stdout)
-            isolate->m_stdout->cc_flush();
-        if (isolate->m_stderr)
-            isolate->m_stderr->cc_flush();
+        obj_ptr<Stream_base> out = isolate->m_stdout.load();
+        if (out)
+            out->cc_flush();
+        obj_ptr<Stream_base> err = isolate->m_stderr.load();
+        if (err)
+            err->cc_flush();
     }
 }
 
