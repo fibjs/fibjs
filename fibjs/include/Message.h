@@ -111,7 +111,7 @@ public:
     obj_ptr<Stream_base> m_bodyStream;      // streaming (non-seekable) body
     exlib::string m_lastError;
     bool m_end;
-    bool m_bodyUsed = false;
+    exlib::atomic m_bodyUsed;
 };
 
 } /* namespace fibjs */

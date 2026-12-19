@@ -87,7 +87,7 @@ result_t Message::set_body(Stream_base* newVal)
 
 result_t Message::get_bodyUsed(bool& retVal)
 {
-    retVal = m_bodyUsed;
+    retVal = m_bodyUsed.value() != 0;
     return result_t();
 }
 
@@ -114,7 +114,7 @@ public:
         , m_pThis(pThis)
         , m_fn(std::move(fn))
     {
-        if (pThis->m_bodyUsed && !pThis->m_body) {
+        if (pThis->m_bodyUsed.value() != 0 && !pThis->m_body) {
             // Enforce single-consumption only for streaming bodies (no seekable
             // m_body to rewind). Buffered bodies (m_body != null) may be re-read.
             init(alreadyUsed);
