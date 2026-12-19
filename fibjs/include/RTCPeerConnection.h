@@ -48,6 +48,7 @@ public:
     virtual result_t get_remoteDescription(obj_ptr<RTCSessionDescriptionInfo>& retVal);
     virtual result_t get_remoteFingerprint(obj_ptr<RTCFingerprint>& retVal);
     virtual result_t get_signalingState(exlib::string& retVal);
+    virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func) override;
 
 public:
     result_t create(RTCPeerConnectionOptions* options);

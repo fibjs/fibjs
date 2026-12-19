@@ -1006,6 +1006,19 @@ void RTCPeerConnection::ensureEventScope()
         m_scope = scope;
 }
 
+result_t RTCPeerConnection::onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
+{
+    if (type == "newListener") {
+        bool closed;
+        m_lock.lock();
+        closed = m_closed;
+        m_lock.unlock();
+        if (!closed)
+            ensureEventScope();
+    }
+    return result_t();
+}
+
 void RTCPeerConnection::finishEventScope()
 {
     obj_ptr<EventScope> scope = m_scope.load();
