@@ -22,6 +22,7 @@
 #include "FileStream.h"
 #include "RangeStream.h"
 #include "AsyncUV.h"
+#include "Fiber.h"
 #include "EventEmitter.h"
 #include "utils.h"
 #include "encoding.h"
@@ -3147,16 +3148,46 @@ static result_t stream_open_error(exlib::string fname, exlib::string flags, resu
     obj_ptr<SeekableStream_base> stm = failed;
     obj_ptr<FileStream> failedStream = failed;
 
-    // Defer one turn so the caller receives the stream wrapper and can attach
-    // its listener before the queued error event runs; direct post_error here
-    // could deliver before createReadStream returns to JS. If a listener has
-    // started an emit-mode EventScope by then, deliver through it and finish the
-    // scope; otherwise keep the historical post_error fallback.
-    async([stm, failedStream, hr]() {
-        failedStream->postStreamError(stm, hr);
-        failedStream->completeOpenError();
-        failedStream->finishStreamScope();
-    });
+    // Defer one turn on the owning JS thread so the caller receives the stream
+    // wrapper and can attach its listener before the queued error event runs;
+    // direct post_error here could deliver before createReadStream returns to
+    // JS. Running this task on the JS thread also keeps the scope lookup and
+    // finish atomic with listener registration: a pool thread racing with
+    // onEventChange() could post through the fallback before the scope was
+    // published and lose the event after the wrapper was not yet pinned.
+    class asyncOpenError : public AsyncEvent {
+    public:
+        asyncOpenError(obj_ptr<SeekableStream_base> stm,
+            obj_ptr<FileStream> failedStream, result_t hr)
+            : AsyncEvent(failedStream->holder())
+            , m_stm(std::move(stm))
+            , m_failedStream(std::move(failedStream))
+            , m_hr(hr)
+        {
+        }
+
+        virtual result_t js_invoke() override
+        {
+            JSFiber::EnterJsScope s;
+            m_failedStream->postStreamError(m_stm, m_hr);
+            m_failedStream->completeOpenError();
+            m_failedStream->finishStreamScope();
+            delete this;
+            return result_t();
+        }
+
+    private:
+        obj_ptr<SeekableStream_base> m_stm;
+        obj_ptr<FileStream> m_failedStream;
+        result_t m_hr;
+    };
+
+    Isolate* isolate = failed->holder();
+    asyncOpenError* openError = new asyncOpenError(std::move(stm), std::move(failedStream), hr);
+    if (!isolate || !isolate->post_task(openError)) {
+        delete openError;
+        failed->completeOpenError();
+    }
 
     return result_t();
 }
