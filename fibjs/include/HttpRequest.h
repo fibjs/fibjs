@@ -222,7 +222,12 @@ public:
     // This keeps req.response aligned with the object emitted in 'response'.
     void _set_response(HttpResponse_base* resp)
     {
-        m_response = resp;
+        obj_ptr<HttpResponse_base> old;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            old = m_response.load();
+            m_response = resp;
+        }
     }
 
     // Deferred send: asyncRequest saves itself here so that end() can wake it.
@@ -281,15 +286,18 @@ private:
     // start after this call, so a socket that appears later is covered too
     void _apply_timeout();
 
-    obj_ptr<HttpResponse_base> m_response;
+    // Request state shared with the worker/async state. Scalar strings and
+    // pointer caches use m_stateLock to publish/read snapshots; the cache
+    // shared_ptrs keep objects alive while a getter uses its local snapshot.
+    shared_ptr<HttpResponse_base> m_response;
     obj_ptr<HttpMessage> m_message;
     shared_ptr<Stream_base> m_socket;
     exlib::string m_method;
     exlib::string m_address;
     exlib::string m_queryString;
-    obj_ptr<HttpCollection_base> m_cookies;
-    obj_ptr<URLSearchParams_base> m_query;
-    obj_ptr<FormData_base> m_form;
+    shared_ptr<HttpCollection_base> m_cookies;
+    shared_ptr<URLSearchParams_base> m_query;
+    shared_ptr<FormData_base> m_form;
 
     // request.setTimeout(): the value the caller asked for, whether it was set at
     // all, the one-shot callback, and whether destroy() has been called

@@ -597,6 +597,8 @@ describe("client", () => {
                 } else if (r.address == '/stall') {
                     coroutine.sleep(3000);
                     r.response.write('late');
+                } else if (r.address == '/redirect') {
+                    r.response.redirect('/node');
                 } else {
                     r.response.write('ok:' + r.url);
                 }
@@ -668,6 +670,76 @@ describe("client", () => {
             assert.equal(req.url, '/a/b?x=1&y=2', 'and it is the same string as url');
 
             req.destroy();
+        });
+
+        it('redirect/retry and cache getters stay consistent under stress', async () => {
+            for (var i = 0; i < 50; i++) {
+                await new Promise((resolve, reject) => {
+                    var settled = false;
+                    var req = http.request(cr_url('/redirect?i=' + i), (r) => {
+                        if (settled)
+                            return;
+                        try {
+                            r.readAll();
+                            settled = true;
+                            resolve();
+                        } catch (e) {
+                            settled = true;
+                            reject(e);
+                        }
+                    });
+
+                    req.on('error', (err) => {
+                        if (settled)
+                            return;
+                        settled = true;
+                        reject(err);
+                    });
+
+                    req.end();
+
+                    coroutine.start(() => {
+                        while (!settled) {
+                            try {
+                                var response = req.response;
+                                var cookies = req.cookies;
+                                var query = req.query;
+                                var form = req.form;
+                                assert.ok(response && cookies && query && form);
+                                req.method;
+                                req.path;
+                                req.queryString;
+                                req.destroyed;
+                            } catch (e) {
+                                if (!settled) {
+                                    settled = true;
+                                    reject(e);
+                                }
+                                return;
+                            }
+                            coroutine.sleep(1);
+                        }
+                    });
+                });
+            }
+
+            // destroy() while getters read the request fields cleared by retry
+            for (var j = 0; j < 10; j++) {
+                var req = http.request(cr_url('/redirect'));
+                req.on('error', () => { });
+                req.end();
+                for (var k = 0; k < 5; k++) {
+                    req.response;
+                    req.cookies;
+                    req.query;
+                    req.form;
+                    req.method;
+                    req.path;
+                    req.queryString;
+                    coroutine.sleep(1);
+                }
+                req.destroy();
+            }
         });
 
         it('refuses a callback that is not a function', () => {

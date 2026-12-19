@@ -950,8 +950,9 @@ result_t HttpRequest::end(exlib::string data, exlib::string encoding, obj_ptr<Me
 
 result_t HttpRequest::isEnded(bool& retVal)
 {
-    if (m_response) {
-        m_response->isEnded(retVal);
+    obj_ptr<HttpResponse_base> response = m_response.load();
+    if (response) {
+        response->isEnded(retVal);
         if (retVal)
             return result_t();
     }
@@ -961,21 +962,33 @@ result_t HttpRequest::isEnded(bool& retVal)
 
 result_t HttpRequest::clear()
 {
-    if (m_response)
-        m_response->clear();
+    obj_ptr<HttpResponse_base> response;
+    obj_ptr<HttpCollection_base> cookies;
+    obj_ptr<URLSearchParams_base> query;
+    obj_ptr<FormData_base> form;
+    exlib::string defaultMethod = "GET";
+    exlib::string defaultAddress = "/";
+    exlib::string defaultQueryString;
+
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        response = m_response.load();
+        cookies = m_cookies.load();
+        query = m_query.load();
+        form = m_form.load();
+        m_cookies = nullptr;
+        m_query = nullptr;
+        m_form = nullptr;
+        std::swap(m_method, defaultMethod);
+        std::swap(m_address, defaultAddress);
+        std::swap(m_queryString, defaultQueryString);
+    }
+
+    if (response)
+        response->clear();
 
     m_message->clear();
-
-    m_method.assign("GET", 3);
-    m_address.assign("/", 1);
-    m_queryString.clear();
     m_valueCanonical = 0;
-
-    if (m_cookies)
-        m_cookies.Release();
-
-    m_query.Release();
-    m_form.Release();
 
     return result_t();
 }
@@ -985,14 +998,22 @@ result_t HttpRequest::sendTo(Stream_base* stm, Options_Message_sendTo_options* o
     if (ac.isSync())
         return result_t::nosync();
 
-    exlib::string strCommand = m_method;
+    exlib::string method, address, queryString;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        method = m_method;
+        address = m_address;
+        queryString = m_queryString;
+    }
+
+    exlib::string strCommand = std::move(method);
     exlib::string strProtocol;
 
     strCommand.append(1, ' ');
-    strCommand.append(m_address);
-    if (!m_queryString.empty()) {
+    strCommand.append(address);
+    if (!queryString.empty()) {
         strCommand.append(1, '?');
-        strCommand.append(m_queryString);
+        strCommand.append(queryString);
     }
 
     get_protocol(strProtocol);
@@ -1027,13 +1048,14 @@ result_t HttpRequest::readFrom(Stream_base* stm, Options_Message_readFrom_option
 
             _parser p(m_strLine);
             result_t hr;
+            exlib::string method;
+            exlib::string addr;
+            exlib::string queryString;
 
-            if (!p.getWord(m_pThis->m_method))
+            if (!p.getWord(method))
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpRequest: bad method.");
 
             p.skipSpace();
-
-            exlib::string& addr = m_pThis->m_address;
 
             if (!p.getWord(addr, '?'))
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpRequest: bad address.");
@@ -1059,8 +1081,17 @@ result_t HttpRequest::readFrom(Stream_base* stm, Options_Message_readFrom_option
                     return hr;
             }
 
-            if (p.want('?'))
-                p.getWord(m_pThis->m_queryString);
+            bool hasQuery = p.want('?');
+            if (hasQuery)
+                p.getWord(queryString);
+
+            {
+                std::lock_guard<exlib::spinlock> lock(m_pThis->m_stateLock);
+                std::swap(m_pThis->m_method, method);
+                std::swap(m_pThis->m_address, addr);
+                if (hasQuery)
+                    std::swap(m_pThis->m_queryString, queryString);
+            }
 
             p.skipSpace();
 
@@ -1095,6 +1126,7 @@ result_t HttpRequest::readFrom(Stream_base* stm, Options_Message_readFrom_option
 
 result_t HttpRequest::get_method(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_stateLock);
     retVal = m_method;
     return result_t();
 }
@@ -1106,29 +1138,38 @@ result_t HttpRequest::get_stream(obj_ptr<Stream_base>& retVal)
 
 result_t HttpRequest::set_method(exlib::string newVal)
 {
-    m_method = newVal;
+    std::lock_guard<exlib::spinlock> lock(m_stateLock);
+    std::swap(m_method, newVal);
     return result_t();
 }
 
 result_t HttpRequest::get_address(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_stateLock);
     retVal = m_address;
     return result_t();
 }
 
 result_t HttpRequest::set_address(exlib::string newVal)
 {
-    m_address = newVal;
+    std::lock_guard<exlib::spinlock> lock(m_stateLock);
+    std::swap(m_address, newVal);
     return result_t();
 }
 
 result_t HttpRequest::get_url(exlib::string& retVal)
 {
-    retVal = m_address;
+    exlib::string address, queryString;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        address = m_address;
+        queryString = m_queryString;
+    }
 
-    if (!m_queryString.empty()) {
+    retVal = std::move(address);
+    if (!queryString.empty()) {
         retVal.append(1, '?');
-        retVal.append(m_queryString);
+        retVal.append(queryString);
     }
 
     return result_t();
@@ -1136,13 +1177,20 @@ result_t HttpRequest::get_url(exlib::string& retVal)
 
 result_t HttpRequest::set_url(exlib::string newVal)
 {
+    exlib::string address;
+    exlib::string queryString;
+
     size_t pos = newVal.find('?');
     if (pos != exlib::string::npos) {
-        m_address = newVal.substr(0, pos);
-        m_queryString = newVal.substr(pos + 1);
-    } else {
-        m_address = newVal;
-        m_queryString.clear();
+        address = newVal.substr(0, pos);
+        queryString = newVal.substr(pos + 1);
+    } else
+        address = std::move(newVal);
+
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        std::swap(m_address, address);
+        std::swap(m_queryString, queryString);
     }
 
     return result_t();
@@ -1150,6 +1198,13 @@ result_t HttpRequest::set_url(exlib::string newVal)
 
 result_t HttpRequest::get_href(exlib::string& retVal)
 {
+    exlib::string address, queryString;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        address = m_address;
+        queryString = m_queryString;
+    }
+
     exlib::string protocol;
     if (firstHeader("X-Forwarded-Proto", protocol).is_return_null() || protocol.empty()) {
         obj_ptr<Stream_base> socket;
@@ -1170,11 +1225,11 @@ result_t HttpRequest::get_href(exlib::string& retVal)
     retVal = protocol;
     retVal.append("://");
     retVal.append(host);
-    retVal.append(m_address);
+    retVal.append(address);
 
-    if (!m_queryString.empty()) {
+    if (!queryString.empty()) {
         retVal.append(1, '?');
-        retVal.append(m_queryString);
+        retVal.append(queryString);
     }
 
     return result_t();
@@ -1182,49 +1237,72 @@ result_t HttpRequest::get_href(exlib::string& retVal)
 
 result_t HttpRequest::get_queryString(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_stateLock);
     retVal = m_queryString;
     return result_t();
 }
 
 result_t HttpRequest::set_queryString(exlib::string newVal)
 {
-    m_queryString = newVal;
+    std::lock_guard<exlib::spinlock> lock(m_stateLock);
+    std::swap(m_queryString, newVal);
     return result_t();
 }
 
 result_t HttpRequest::get_response(obj_ptr<HttpResponse_base>& retVal)
 {
-    if (!m_response)
-        m_response = new HttpResponse();
+    obj_ptr<HttpResponse_base> response = m_response.load();
+    if (!response) {
+        obj_ptr<HttpResponse_base> created = new HttpResponse();
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            response = m_response.load();
+            if (!response) {
+                m_response = created;
+                response = created;
+            }
+        }
+    }
 
-    retVal = m_response;
+    retVal = response;
     return result_t();
 }
 
 result_t HttpRequest::get_cookies(obj_ptr<HttpCollection_base>& retVal)
 {
-    if (!m_cookies) {
+    obj_ptr<HttpCollection_base> cookies = m_cookies.load();
+    if (!cookies) {
         exlib::string strCookie;
-        obj_ptr<HttpCollection> c = new HttpCollection();
+        obj_ptr<HttpCollection> created = new HttpCollection();
 
         firstHeader("cookie", strCookie);
+        created->parseCookie(strCookie);
 
-        c->parseCookie(strCookie);
-        m_cookies = c;
+        obj_ptr<HttpCollection_base> candidate = created;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            cookies = m_cookies.load();
+            if (!cookies) {
+                m_cookies = candidate;
+                cookies = candidate;
+            }
+        }
     }
 
-    retVal = m_cookies;
+    retVal = cookies;
     return result_t();
 }
 
 result_t HttpRequest::get_form(obj_ptr<FormData_base>& retVal)
 {
-    if (m_form == NULL) {
+    obj_ptr<FormData_base> form = m_form.load();
+    if (!form) {
         int64_t len = 0;
+        obj_ptr<FormData> created;
 
         get_length(len);
         if (len == 0)
-            m_form = new FormData();
+            created = new FormData();
         else {
             exlib::string strType;
             bool bUpload = false;
@@ -1254,34 +1332,58 @@ result_t HttpRequest::get_form(obj_ptr<FormData_base>& retVal)
             obj_ptr<Buffer_base> buf = bodyBuf;
 
             if (bUpload) {
-                obj_ptr<FormData> col = new FormData();
-                col->parseMultipart(buf, strType.c_str());
-                m_form = col;
+                created = new FormData();
+                created->parseMultipart(buf, strType.c_str());
             } else {
                 exlib::string strForm;
                 buf->toString(strForm);
 
-                obj_ptr<FormData> c = new FormData();
-                c->parse(strForm);
-                m_form = c;
+                created = new FormData();
+                created->parse(strForm);
+            }
+        }
+
+        obj_ptr<FormData_base> candidate = created;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            form = m_form.load();
+            if (!form) {
+                m_form = candidate;
+                form = candidate;
             }
         }
     }
 
-    retVal = m_form;
+    retVal = form;
 
     return result_t();
 }
 
 result_t HttpRequest::get_query(obj_ptr<URLSearchParams_base>& retVal)
 {
-    if (m_query == NULL) {
-        obj_ptr<URLSearchParams> c = new URLSearchParams();
-        c->parse(m_queryString);
-        m_query = c;
+    obj_ptr<URLSearchParams_base> query = m_query.load();
+    if (!query) {
+        exlib::string queryString;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            queryString = m_queryString;
+        }
+
+        obj_ptr<URLSearchParams> created = new URLSearchParams();
+        created->parse(queryString);
+
+        obj_ptr<URLSearchParams_base> candidate = created;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            query = m_query.load();
+            if (!query) {
+                m_query = candidate;
+                query = candidate;
+            }
+        }
     }
 
-    retVal = m_query;
+    retVal = query;
     return result_t();
 }
 
@@ -1450,9 +1552,12 @@ result_t HttpRequest::clone(obj_ptr<Message_base>& retVal)
     m_message->copyTo(req->m_message);
 
     // Copy HttpRequest specific properties
-    req->m_method = m_method;
-    req->m_address = m_address;
-    req->m_queryString = m_queryString;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        req->m_method = m_method;
+        req->m_address = m_address;
+        req->m_queryString = m_queryString;
+    }
 
     // Note: m_cookies, m_query, m_form are lazily parsed,
     // they will be recreated on demand from headers/body
