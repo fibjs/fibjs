@@ -176,7 +176,8 @@ public:
         bool auto_send = false);
     result_t request(exlib::string method, exlib::string url, SeekableStream_base* body,
         Headers_base* headers, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac);
-    result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpMessage_base>* retVal, AsyncHandle ac, bool streaming);
+    result_t request(Stream_base* conn, HttpRequest_base* req, obj_ptr<HttpMessage_base>* retVal, AsyncHandle ac, bool streaming,
+        obj_ptr<EventScope> req_scope = nullptr);
     result_t requestSync(exlib::string method, exlib::string url, HttpRequestOptions* opts, obj_ptr<HttpResponse_base>& retVal, AsyncHandle ac, bool headerOnly);
 
     result_t update_cookies(exlib::string url, std::vector<obj_ptr<HttpCookie_base>>& cookies);

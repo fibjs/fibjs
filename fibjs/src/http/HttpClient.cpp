@@ -1313,17 +1313,24 @@ private:
 };
 
 result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
-    obj_ptr<HttpMessage_base>* retVal, AsyncHandle ac, bool)
+    obj_ptr<HttpMessage_base>* retVal, AsyncHandle ac, bool, obj_ptr<EventScope> req_scope)
 {
     class asyncRequest : public AsyncState {
     public:
+        ~asyncRequest()
+        {
+            if (m_req_scope && !m_req_scope->closed())
+                m_req_scope->finish();
+        }
+
         asyncRequest(HttpClient* hc, Stream_base* conn, HttpRequest_base* req,
-            obj_ptr<HttpMessage_base>* retVal, AsyncHandle ac)
+            obj_ptr<HttpMessage_base>* retVal, AsyncHandle ac, obj_ptr<EventScope> req_scope)
             : AsyncState(ac)
             , m_hc(hc)
             , m_conn(conn)
             , m_req(req)
             , m_retVal(retVal)
+            , m_req_scope(req_scope)
         {
             init(send);
 
@@ -1443,7 +1450,10 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
             if (!m_retVal) {
                 static_cast<HttpRequest*>(request.get())->_set_response(response);
                 Variant resp_var = response;
-                static_cast<HttpRequest*>(request.get())->post("response", &resp_var, 1);
+                if (m_req_scope && !m_req_scope->closed())
+                    m_req_scope->post("response", &resp_var, 1);
+                else
+                    static_cast<HttpRequest*>(request.get())->post("response", &resp_var, 1);
             }
             return next();
         }
@@ -1456,6 +1466,7 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
         shared_ptr<Stream_base> m_body;
         obj_ptr<HttpMessage_base>* m_retVal;
         shared_ptr<HttpResponse> m_response;
+        obj_ptr<EventScope> m_req_scope;
         bool m_bNoBody;
         bool m_bConnect;
         result_t m_send_hr;
@@ -1464,7 +1475,7 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
     if (ac.isSync())
         return result_t::nosync();
 
-    return (new asyncRequest(this, conn, req, retVal, std::move(ac)))->post(result_t());
+    return (new asyncRequest(this, conn, req, retVal, std::move(ac), std::move(req_scope)))->post(result_t());
 }
 
 // Public virtual implementation — delegates to the streaming overload.
@@ -3642,7 +3653,13 @@ result_t HttpClient::head(exlib::string url, v8::Local<v8::Function> callback,
 result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
     obj_ptr<HttpRequest_base>& retVal)
 {
-    request(conn, req, nullptr, new FireAndForgetEvent(Isolate::current()), true);
+    obj_ptr<EventScope> req_scope;
+    if (req && req->hasJSHandle()) {
+        obj_ptr<EventScope> scope = EventScope::start(req);
+        if (scope)
+            req_scope = scope;
+    }
+    request(conn, req, nullptr, new FireAndForgetEvent(Isolate::current()), true, req_scope);
     retVal = req;
     return result_t();
 }
