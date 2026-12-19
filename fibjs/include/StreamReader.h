@@ -25,9 +25,10 @@ public:
     // StreamReader_base
     class AsyncRead : public AsyncState {
     public:
-        AsyncRead(StreamReader* reader, obj_ptr<ReadType>& retVal, AsyncHandle ac)
+        AsyncRead(StreamReader* reader, obj_ptr<Stream_base> stream, obj_ptr<ReadType>& retVal, AsyncHandle ac)
             : AsyncState(ac)
             , m_reader(reader)
+            , m_stream(stream)
             , m_retVal(retVal)
         {
             init(doRead);
@@ -35,7 +36,9 @@ public:
 
         ON_STATE(AsyncRead, doRead)
         {
-            return m_reader->m_stream->readBuffer(-1, m_buf, next(done));
+            if (!m_stream)
+                return result_t::closed();
+            return m_stream->readBuffer(-1, m_buf, next(done));
         }
 
         ON_STATE(AsyncRead, done)
@@ -55,6 +58,7 @@ public:
 
     private:
         obj_ptr<StreamReader> m_reader;
+        obj_ptr<Stream_base> m_stream;
         obj_ptr<ReadType>& m_retVal;
         obj_ptr<Buffer_base> m_buf;
     };
@@ -64,15 +68,16 @@ public:
         if (ac.isSync())
             return result_t::nosync();
 
-        if (!m_stream)
+        obj_ptr<Stream_base> stream = m_stream.load();
+        if (!stream)
             return result_t::invalid_call();
 
-        return (new AsyncRead(this, retVal, std::move(ac)))->post(result_t());
+        return (new AsyncRead(this, stream, retVal, std::move(ac)))->post(result_t());
     }
 
     virtual result_t releaseLock()
     {
-        m_stream.Release();
+        m_stream = nullptr;
         return result_t();
     }
 
@@ -87,21 +92,24 @@ public:
 
         ON_STATE(AsyncCancel, doClose)
         {
-            if (!m_reader->m_stream)
+            m_stream = m_reader->m_stream.load();
+            if (!m_stream)
                 return next(0);
 
-            return m_reader->m_stream->close(next(done));
+            return m_stream->close(next(done));
         }
 
         ON_STATE(AsyncCancel, done)
         {
-            m_reader->m_stream.Release();
+            m_reader->m_stream = nullptr;
+            m_stream = nullptr;
             m_reader->resolve_closed();
             return next(0);
         }
 
     private:
         obj_ptr<StreamReader> m_reader;
+        obj_ptr<Stream_base> m_stream;
     };
 
     virtual result_t cancel(exlib::string reason, AsyncHandle ac)
@@ -109,7 +117,7 @@ public:
         if (ac.isSync())
             return result_t::nosync();
 
-        if (!m_stream)
+        if (!m_stream.load())
             return result_t();
 
         return (new AsyncCancel(this, std::move(ac)))->post(result_t());
@@ -155,7 +163,7 @@ private:
     }
 
 private:
-    obj_ptr<Stream_base> m_stream;
+    shared_ptr<Stream_base> m_stream;
     v8::Global<v8::Promise::Resolver> m_closed_resolver;
     v8::Global<v8::Promise> m_closed_promise;
 };

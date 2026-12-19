@@ -216,20 +216,23 @@ RangeStream::RangeStream(Stream_base* stream, int64_t end)
 result_t RangeStream::get_fd(int32_t& retVal)
 {
     if (m_seekable) {
-        if (!m_stream)
+        obj_ptr<SeekableStream_base> stream = m_stream.load();
+        if (!stream)
             return result_t::closed();
-        return m_stream->get_fd(retVal);
+        return stream->get_fd(retVal);
     } else {
-        if (!m_raw_stream)
+        obj_ptr<Stream_base> stream = m_raw_stream.load();
+        if (!stream)
             return result_t::closed();
-        return m_raw_stream->get_fd(retVal);
+        return stream->get_fd(retVal);
     }
 }
 
 result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
     if (m_seekable) {
-        if (!m_stream)
+        obj_ptr<SeekableStream_base> stream = m_stream.load();
+        if (!stream)
             return result_t::closed();
 
         if (e_pos < real_pos || b_pos > real_pos)
@@ -237,16 +240,20 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
 
         class asyncRead : public AsyncState {
         public:
-            asyncRead(RangeStream* pThis, AsyncHandle ac, int32_t bytes, obj_ptr<Buffer_base>& retVal)
+            asyncRead(RangeStream* pThis, obj_ptr<SeekableStream_base> stream, AsyncHandle ac, int32_t bytes, obj_ptr<Buffer_base>& retVal)
                 : AsyncState(ac)
                 , m_pThis(pThis)
+                , m_stream(stream)
                 , m_bytes(bytes)
                 , m_retVal(retVal)
             {
-                m_c_pos_snap = m_pThis->get_c_pos();
+                int64_t pos;
+                if (m_stream->tell(pos).failed())
+                    pos = m_pThis->real_pos;
+                m_c_pos_snap = pos;
 
                 if (m_c_pos_snap != m_pThis->real_pos)
-                    m_pThis->m_stream->seek(m_pThis->real_pos, fs_base::C_SEEK_SET);
+                    m_stream->seek(m_pThis->real_pos, fs_base::C_SEEK_SET);
 
                 init(read);
             }
@@ -257,9 +264,9 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                 int64_t rest_sz = m_pThis->e_pos - m_pThis->real_pos;
 
                 if (m_bytes < 0 || m_bytes > rest_sz)
-                    return m_pThis->m_stream->readBuffer((int32_t)rest_sz, m_retVal, next(ready));
+                    return m_stream->readBuffer((int32_t)rest_sz, m_retVal, next(ready));
                 else
-                    return m_pThis->m_stream->readBuffer(m_bytes, m_retVal, next(ready));
+                    return m_stream->readBuffer(m_bytes, m_retVal, next(ready));
             }
 
             ON_STATE(asyncRead, ready)
@@ -269,7 +276,7 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                     m_pThis->real_pos += len;
                 }
 
-                result_t hr = m_pThis->m_stream->seek(m_c_pos_snap, fs_base::C_SEEK_SET);
+                result_t hr = m_stream->seek(m_c_pos_snap, fs_base::C_SEEK_SET);
 
                 if (!n.is_return_null() || hr.failed())
                     return next(hr);
@@ -279,6 +286,7 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
 
         private:
             obj_ptr<RangeStream> m_pThis;
+            obj_ptr<SeekableStream_base> m_stream;
             int32_t m_bytes;
             obj_ptr<Buffer_base>& m_retVal;
 
@@ -288,9 +296,10 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
         if (ac.isSync())
             return result_t::nosync();
 
-        return (new asyncRead(this, std::move(ac), bytes, retVal))->post(result_t());
+        return (new asyncRead(this, stream, std::move(ac), bytes, retVal))->post(result_t());
     } else {
-        if (!m_raw_stream)
+        obj_ptr<Stream_base> stream = m_raw_stream.load();
+        if (!stream)
             return result_t::closed();
 
         int64_t rest_sz = e_pos - real_pos;
@@ -299,9 +308,10 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
 
         class asyncReadRaw : public AsyncState {
         public:
-            asyncReadRaw(RangeStream* pThis, AsyncHandle ac, int32_t bytes, obj_ptr<Buffer_base>& retVal)
+            asyncReadRaw(RangeStream* pThis, obj_ptr<Stream_base> stream, AsyncHandle ac, int32_t bytes, obj_ptr<Buffer_base>& retVal)
                 : AsyncState(ac)
                 , m_pThis(pThis)
+                , m_stream(stream)
                 , m_bytes(bytes)
                 , m_retVal(retVal)
             {
@@ -316,7 +326,7 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                     return next(result_t::return_null());
 
                 int32_t to_read = (m_bytes < 0 || m_bytes > rest_sz) ? (int32_t)rest_sz : m_bytes;
-                return m_pThis->m_raw_stream->readBuffer(to_read, m_retVal, next(ready));
+                return m_stream->readBuffer(to_read, m_retVal, next(ready));
             }
 
             ON_STATE(asyncReadRaw, ready)
@@ -330,6 +340,7 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
 
         private:
             obj_ptr<RangeStream> m_pThis;
+            obj_ptr<Stream_base> m_stream;
             int32_t m_bytes;
             obj_ptr<Buffer_base>& m_retVal;
         };
@@ -337,7 +348,7 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
         if (ac.isSync())
             return result_t::nosync();
 
-        return (new asyncReadRaw(this, std::move(ac), bytes, retVal))->post(result_t());
+        return (new asyncReadRaw(this, stream, std::move(ac), bytes, retVal))->post(result_t());
     }
 }
 
@@ -346,8 +357,13 @@ int64_t RangeStream::get_c_pos()
     if (!m_seekable)
         return real_pos;
 
+    obj_ptr<SeekableStream_base> stream = m_stream.load();
+    if (!stream)
+        return real_pos;
+
     int64_t pos;
-    m_stream->tell(pos);
+    if (stream->tell(pos).failed())
+        return real_pos;
     return pos;
 }
 
@@ -356,8 +372,13 @@ int64_t RangeStream::valid_end()
     if (!m_seekable)
         return e_pos;
 
+    obj_ptr<SeekableStream_base> stream = m_stream.load();
+    if (!stream)
+        return e_pos;
+
     int64_t sz;
-    m_stream->size(sz);
+    if (stream->size(sz).failed())
+        return e_pos;
 
     return sz > e_pos ? e_pos : sz;
 }
@@ -381,10 +402,8 @@ result_t RangeStream::close(AsyncHandle ac)
 {
     releaseKeepAlive();
 
-    if (m_seekable)
-        m_stream = NULL;
-    else
-        m_raw_stream = NULL;
+    m_stream = nullptr;
+    m_raw_stream = nullptr;
 
     return result_t();
 }
@@ -419,10 +438,13 @@ static void cancel_pending_read(Stream_base* stm)
 
 void RangeStream::cancelPendingRead()
 {
-    if (m_seekable)
-        cancel_pending_read(m_stream);
-    else
-        cancel_pending_read(m_raw_stream);
+    if (m_seekable) {
+        obj_ptr<SeekableStream_base> stream = m_stream.load();
+        cancel_pending_read(stream);
+    } else {
+        obj_ptr<Stream_base> stream = m_raw_stream.load();
+        cancel_pending_read(stream);
+    }
 }
 
 result_t RangeStream::seek(int64_t offset, int32_t whence)
@@ -457,7 +479,8 @@ result_t RangeStream::stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac)
     if (!m_seekable)
         return result_t::invalid_call();
 
-    if (!m_stream)
+    obj_ptr<SeekableStream_base> stream = m_stream.load();
+    if (!stream)
         return result_t::closed();
 
     if (ac.isSync())
@@ -465,9 +488,10 @@ result_t RangeStream::stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 
     class asyncStat : public AsyncState {
     public:
-        asyncStat(RangeStream* pThis, AsyncHandle ac, obj_ptr<Stat_base>& retVal)
+        asyncStat(RangeStream* pThis, obj_ptr<SeekableStream_base> stream, AsyncHandle ac, obj_ptr<Stat_base>& retVal)
             : AsyncState(ac)
             , m_pThis(pThis)
+            , m_stream(stream)
             , m_retVal(retVal)
         {
             init(stat);
@@ -476,7 +500,7 @@ result_t RangeStream::stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac)
     public:
         ON_STATE(asyncStat, stat)
         {
-            return m_pThis->m_stream->stat(m_retVal, next(stat_ok));
+            return m_stream->stat(m_retVal, next(stat_ok));
         }
 
         ON_STATE(asyncStat, stat_ok)
@@ -492,19 +516,20 @@ result_t RangeStream::stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 
     private:
         obj_ptr<RangeStream> m_pThis;
+        obj_ptr<SeekableStream_base> m_stream;
         obj_ptr<Stat_base>& m_retVal;
     };
 
-    return (new asyncStat(this, std::move(ac), retVal))->post(result_t());
+    return (new asyncStat(this, stream, std::move(ac), retVal))->post(result_t());
 }
 
 result_t RangeStream::tell(int64_t& retVal)
 {
     if (m_seekable) {
-        if (!m_stream)
+        if (!m_stream.load())
             return result_t::closed();
     } else {
-        if (!m_raw_stream)
+        if (!m_raw_stream.load())
             return result_t::closed();
     }
 
@@ -524,11 +549,11 @@ result_t RangeStream::rewind()
 result_t RangeStream::size(int64_t& retVal)
 {
     if (m_seekable) {
-        if (!m_stream)
+        if (!m_stream.load())
             return result_t::closed();
         retVal = valid_end() - valid_start();
     } else {
-        if (!m_raw_stream)
+        if (!m_raw_stream.load())
             return result_t::closed();
         retVal = e_pos;
     }
@@ -549,11 +574,11 @@ result_t RangeStream::truncate(int64_t bytes, AsyncHandle ac)
 result_t RangeStream::eof(bool& retVal)
 {
     if (m_seekable) {
-        if (!m_stream)
+        if (!m_stream.load())
             return result_t::closed();
         retVal = get_c_pos() >= valid_end();
     } else {
-        if (!m_raw_stream)
+        if (!m_raw_stream.load())
             return result_t::closed();
         retVal = real_pos >= e_pos;
     }

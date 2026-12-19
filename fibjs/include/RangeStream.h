@@ -69,8 +69,8 @@ public:
     void cancelPendingRead();
 
 private:
-    obj_ptr<SeekableStream_base> m_stream; // seekable mode
-    obj_ptr<Stream_base> m_raw_stream; // non-seekable mode
+    shared_ptr<SeekableStream_base> m_stream; // seekable mode
+    shared_ptr<Stream_base> m_raw_stream; // non-seekable mode
     bool m_seekable; // mode flag
     int64_t b_pos; // begin position
     int64_t real_pos; // real position

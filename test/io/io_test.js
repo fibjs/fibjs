@@ -335,6 +335,22 @@ describe('streams', () => {
             var reader = ms.getReader();
             await reader.cancel('no longer needed');
         });
+
+        it('MemoryStream getReader releaseLock during pending read', async () => {
+            for (var i = 0; i < 50; i++) {
+                var ms = new io.MemoryStream();
+                ms.write(Buffer.from('race'));
+                ms.rewind();
+
+                var reader = ms.getReader();
+                var pending = reader.read();
+                reader.releaseLock();
+                try {
+                    await pending;
+                } catch (e) {
+                }
+            }
+        });
     });
 
     describe('io.RangeStream', () => {
