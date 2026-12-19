@@ -710,16 +710,16 @@ result_t HttpRequest::get_value(exlib::string& retVal)
 
 result_t HttpRequest::set_value(exlib::string newVal)
 {
-    m_valueCanonical = false;
+    m_valueCanonical = 0;
     return m_message->set_value(newVal);
 }
 
 result_t HttpRequest::set_canonical_value(exlib::string newVal)
 {
-    m_valueCanonical = false;
+    m_valueCanonical = 0;
     result_t hr = m_message->set_value(std::move(newVal));
     if (hr.ok())
-        m_valueCanonical = true;
+        m_valueCanonical = 1;
     return hr;
 }
 
@@ -969,7 +969,7 @@ result_t HttpRequest::clear()
     m_method.assign("GET", 3);
     m_address.assign("/", 1);
     m_queryString.clear();
-    m_valueCanonical = false;
+    m_valueCanonical = 0;
 
     if (m_cookies)
         m_cookies.Release();
@@ -1309,28 +1309,39 @@ void HttpRequest::abort_socket(Stream_base* socket)
 
 result_t HttpRequest::abort()
 {
-    abort_socket_impl(m_socket);
+    obj_ptr<Stream_base> socket = m_socket.load();
+    abort_socket_impl(socket.get());
     return result_t();
 }
 
 void HttpRequest::_apply_timeout()
 {
-    if (!m_has_node_timeout || m_node_timeout <= 0 || !m_socket)
+    obj_ptr<Stream_base> socket = m_socket.load();
+    int32_t timeout;
+    bool has_timeout;
+
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        timeout = m_node_timeout;
+        has_timeout = m_has_node_timeout;
+    }
+
+    if (!has_timeout || timeout <= 0 || !socket)
         return;
 
-    Socket_base* sock = Socket_base::getInstance(m_socket);
+    Socket_base* sock = Socket_base::getInstance(socket.get());
     if (sock) {
-        sock->set_timeout(m_node_timeout);
+        sock->set_timeout(timeout);
         return;
     }
 
     // a TLS stream carries no timer of its own: the timeout belongs to the TCP
     // socket underneath it
-    TLSSocket* tls = (TLSSocket*)TLSSocket_base::getInstance(m_socket);
+    TLSSocket* tls = (TLSSocket*)TLSSocket_base::getInstance(socket.get());
     if (tls && tls->m_stream) {
         Socket_base* inner = Socket_base::getInstance(tls->m_stream);
         if (inner)
-            inner->set_timeout(m_node_timeout);
+            inner->set_timeout(timeout);
     }
 }
 
@@ -1359,7 +1370,7 @@ result_t HttpRequest::get_path(exlib::string& retVal)
 
 result_t HttpRequest::get_destroyed(bool& retVal)
 {
-    retVal = m_destroyed;
+    retVal = m_destroyed.value() != 0;
     return result_t();
 }
 
@@ -1367,8 +1378,11 @@ result_t HttpRequest::setTimeout(int32_t msecs, v8::Local<v8::Function> callback
 {
     retVal = this;
 
-    m_node_timeout = msecs > 0 ? msecs : 0;
-    m_has_node_timeout = true;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        m_node_timeout = msecs > 0 ? msecs : 0;
+        m_has_node_timeout = true;
+    }
 
     if (!callback.IsEmpty())
         m_timeout_cb.Reset(holder()->m_isolate, callback);
@@ -1389,7 +1403,7 @@ result_t HttpRequest::destroy(v8::Local<v8::Value> err, obj_ptr<HttpRequest_base
     // a destroyed request reports no transport failure of its own: Node's redirect
     // path drops the request it replaces, and an 'error' there would fail a caller
     // that is already asking for something else
-    m_destroyed = true;
+    m_destroyed = 1;
     abort();
 
     // A request dropped before end() still owns the client's wait-for-end state:

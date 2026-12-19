@@ -15,6 +15,9 @@
 #include "Url.h"
 #include "AbortController.h"
 
+#include <exlib/include/utils.h>
+#include <mutex>
+
 namespace fibjs {
 
 class HttpClient_base;
@@ -40,7 +43,7 @@ public:
     }
 
 public:
-    bool value_is_canonical() const { return m_valueCanonical; }
+    bool value_is_canonical() const { return m_valueCanonical.value() != 0; }
     result_t set_canonical_value(exlib::string newVal);
 
     // parameter count of the wrapped message, without creating its array
@@ -232,18 +235,22 @@ public:
         m_socket = socket;
         _apply_timeout();
     }
-    Stream_base* _get_socket() const { return m_socket; }
+    obj_ptr<Stream_base> _get_socket() const { return m_socket.load(); }
 
     // Node's ClientRequest.setTimeout: the idle timeout the caller asked for, which
     // outlives the client's own `timeout` option (-1 when it was never set)
-    int32_t _node_timeout() const { return m_has_node_timeout ? m_node_timeout : -1; }
+    int32_t _node_timeout() const
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        return m_has_node_timeout ? m_node_timeout : -1;
+    }
 
     // Called by the client when the request failed with a timeout, to run the
     // callback passed to setTimeout(). Must run inside a JS scope.
     void _fire_timeout();
 
     // destroy(): no transport error is reported for a request the caller dropped
-    bool _is_destroyed() const { return m_destroyed; }
+    bool _is_destroyed() const { return m_destroyed.value() != 0; }
 
     // Abort a socket (TCP or TLS-wrapped). Used by abort() and BodyStream.
     static void abort_socket(Stream_base* socket);
@@ -276,7 +283,7 @@ private:
 
     obj_ptr<HttpResponse_base> m_response;
     obj_ptr<HttpMessage> m_message;
-    obj_ptr<Stream_base> m_socket;
+    shared_ptr<Stream_base> m_socket;
     exlib::string m_method;
     exlib::string m_address;
     exlib::string m_queryString;
@@ -287,10 +294,11 @@ private:
     // request.setTimeout(): the value the caller asked for, whether it was set at
     // all, the one-shot callback, and whether destroy() has been called
     v8::Global<v8::Function> m_timeout_cb;
+    mutable exlib::spinlock m_stateLock;
     int32_t m_node_timeout = 0;
     bool m_has_node_timeout = false;
-    bool m_destroyed = false;
-    bool m_valueCanonical = false;
+    exlib::atomic m_destroyed;
+    exlib::atomic m_valueCanonical;
 };
 
 } /* namespace fibjs */
