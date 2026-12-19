@@ -9,6 +9,7 @@
 #include "HttpClient.h"
 #include "EventInfo.h"
 #include "EventClasses.h"
+#include "EventScope.h"
 #include "MessageEvent.h"
 #include "BufferedStream.h"
 #include "Buffer.h"
@@ -90,17 +91,42 @@ public:
         m_isolate = es->holder();
         m_token = new EventSourceHoldToken(m_isolate);
 
-        m_holder = new ValueHolder(es->wrap());
+        m_scope = EventScope::start(es);
 
         init(open);
     }
 
     ~AsyncEventSource()
     {
-        // 事务结束：摘掉读流并释放 token，
-        // isolate_unref() 由 ~EventSourceHoldToken() 完成。
+        // 事务结束时先 finish scope：已入队事件仍按 FIFO 投递，wrapper root
+        // 在最后一个事件派发完成后才释放；isolate_unref() 由 ~EventSourceHoldToken() 完成。
+        finishEventScope();
         m_token->clearStream();
         m_token.Release();
+    }
+
+    bool hasEventScope() const
+    {
+        return m_scope != nullptr;
+    }
+
+    result_t postEvent(exlib::string ev, obj_ptr<object_base> event)
+    {
+        if (!event)
+            return result_t::invalid_arg();
+
+        obj_ptr<EventScope> scope = m_scope;
+        if (!scope || scope->closed())
+            return result_t::invalid_call();
+
+        return scope->post(std::move(ev), Variant(event));
+    }
+
+    void finishEventScope()
+    {
+        obj_ptr<EventScope> scope = m_scope;
+        if (scope && !scope->closed())
+            scope->finish();
     }
 
 public:
@@ -146,7 +172,7 @@ public:
         m_es->m_readyState = sse_base::C_OPEN;
         obj_ptr<DOMEvent> openEv = new DOMEvent("open", false, false, false);
         openEv->set_target(m_es);
-        emit_event_object(m_es, "open", openEv);
+        postEvent("open", openEv);
 
         return m_sse_stm->readLine(4096, strLine, next(read_message));
     }
@@ -183,7 +209,7 @@ public:
             ev->set_target(m_es);
             ev->add_extra("code", status);
             ev->add_extra("reason", msg);
-            emit_event_object(m_es, "error", ev);
+            postEvent("error", ev);
             return next();
         }
 
@@ -197,7 +223,7 @@ public:
         ev->set_target(m_es);
         ev->add_extra("code", 0);
         ev->add_extra("reason", msg);
-        emit_event_object(m_es, "error", ev);
+        postEvent("error", ev);
         return next();
     }
 
@@ -212,7 +238,7 @@ public:
                 m_token->clearStream();
                 obj_ptr<DOMEvent> ev = new DOMEvent("close", false, false, false);
                 ev->set_target(m_es);
-                emit_event_object(m_es, "close", ev);
+                postEvent("close", ev);
                 return next();
             } else {
                 obj_ptr<MessageEvent> ev = new MessageEvent(event, false, false, false, data);
@@ -220,7 +246,7 @@ public:
                 if (!id.empty())
                     ev->add_extra("id", id);
                 ev->add_extra("retry", retry);
-                emit_event_object(m_es, event, ev);
+                postEvent(event, ev);
 
                 id.clear();
                 event = "message";
@@ -275,7 +301,7 @@ public:
             ev->set_target(m_es);
             ev->add_extra("code", 0);
             ev->add_extra("reason", "Connection error");
-            emit_event_object(m_es, "error", ev);
+            postEvent("error", ev);
         }
         return v;
     }
@@ -283,7 +309,7 @@ public:
 private:
     obj_ptr<HttpClient> m_hc;
     obj_ptr<EventSource> m_es;
-    obj_ptr<ValueHolder> m_holder;
+    obj_ptr<EventScope> m_scope;
     obj_ptr<HttpResponse_base> m_response;
     obj_ptr<EventSourceHoldToken> m_token;
     exlib::string m_url;
@@ -311,6 +337,10 @@ result_t EventSource_base::_new(exlib::string url, HttpRequestOptions* options,
         hc = options->httpClient.value();
 
     AsyncEventSource* ac = new AsyncEventSource(hc.As<HttpClient>(), es, url);
+    if (!ac->hasEventScope()) {
+        delete ac;
+        return result_t::invalid_call();
+    }
 
     // Default to POST when a request body is implied by body/json/pack options,
     // mirroring the behaviour of http.post(). The caller can still override with
