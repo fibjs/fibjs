@@ -1350,10 +1350,9 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
                     obj_ptr<Stream_base> stm = (Stream_base*)m_bs.get();
 
                     if (chunked) {
-                        if (!m_response->m_message->m_trailers)
-                            m_response->m_message->m_trailers = new Headers();
-                        m_response->m_message->m_trailers->m_lowercase_keys = true;
-                        stm = new ChunkedStream(m_bs, m_hc->m_maxChunkSize, m_hc->m_maxBodySize, m_response->m_message->m_trailers);
+                        obj_ptr<Headers> trailers = m_response->m_message->ensure_trailers();
+                        trailers->m_lowercase_keys = true;
+                        stm = new ChunkedStream(m_bs, m_hc->m_maxChunkSize, m_hc->m_maxBodySize, trailers.get());
                     } else if (cl > 0) {
                         stm = new RangeStream(stm, cl);
                     }
@@ -1377,7 +1376,7 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
                         }
                     }
 
-                    m_response->m_message->m_bodyStream = bs;
+                    m_response->m_message->set_body_stream(bs);
                 }
             }
 
@@ -2242,7 +2241,7 @@ public:
 
         // Set body stream to H2 stream for subsequent reads
         resp->set_keepAlive(true);
-        resp->m_message->m_bodyStream = m_h2stream;
+        resp->m_message->set_body_stream(m_h2stream);
 
         m_retVal = resp;
         if (should_probe_h2_body(resp_status) && m_h2stream->hasReadableOrClosed())
@@ -2285,7 +2284,7 @@ public:
 
         if (m_h2buf) {
             HttpResponse* resp = static_cast<HttpResponse*>(static_cast<HttpResponse_base*>(m_retVal.get()));
-            resp->m_message->m_bodyStream = new H2PrefetchedBodyStream(m_h2buf, m_h2stream);
+            resp->m_message->set_body_stream(new H2PrefetchedBodyStream(m_h2buf, m_h2stream));
             m_h2buf = obj_ptr<Buffer_base>();
         }
 
@@ -2369,7 +2368,7 @@ public:
         m_decodeStream->rewind();
 
         HttpResponse* resp = static_cast<HttpResponse*>(static_cast<HttpResponse_base*>(m_retVal.get()));
-        resp->m_message->m_bodyStream = m_decodeStream;
+        resp->m_message->set_body_stream(m_decodeStream);
         resp->removeHeader("Content-Encoding");
         resp->removeHeader("Content-Length");
 

@@ -39,49 +39,75 @@ result_t Message::set_value(exlib::string newVal)
 
 result_t Message::get_params(obj_ptr<NArray>& retVal)
 {
-    if (m_params == NULL)
-        m_params = new NArray();
+    obj_ptr<NArray> params = m_params.load();
+    if (!params) {
+        obj_ptr<NArray> created = new NArray();
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            params = m_params.load();
+            if (!params) {
+                m_params = created;
+                params = created;
+            }
+        }
+    }
 
-    retVal = m_params;
+    retVal = params;
     return result_t();
 }
 
 result_t Message::get_body(obj_ptr<Stream_base>& retVal)
 {
     // Streaming body takes precedence over buffered body
-    if (m_bodyStream) {
-        retVal = m_bodyStream;
+    obj_ptr<Stream_base> bodyStream = m_bodyStream.load();
+    if (bodyStream) {
+        retVal = bodyStream;
         return result_t();
     }
 
-    if (m_body == NULL)
+    obj_ptr<SeekableStream_base> body = m_body.load();
+    if (!body)
         return result_t::return_null();
 
     // Return null for empty body (Web API compatibility)
     int64_t size = 0;
-    m_body->size(size);
+    body->size(size);
     if (size == 0)
         return result_t::return_null();
 
-    retVal = m_body;
+    retVal = body;
     return result_t();
 }
 
 result_t Message::set_body(Stream_base* newVal)
 {
+    obj_ptr<SeekableStream_base> seekable;
+    obj_ptr<Stream_base> stream;
+
     if (newVal) {
-        obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(newVal);
+        seekable = SeekableStream_base::getInstance(newVal);
+        if (!seekable)
+            stream = newVal;
+    }
+
+    obj_ptr<SeekableStream_base> oldBody;
+    obj_ptr<Stream_base> oldBodyStream;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        oldBody = m_body.load();
+        oldBodyStream = m_bodyStream.load();
         if (seekable) {
             m_body = seekable;
-            m_bodyStream.Release();
+            m_bodyStream = nullptr;
+        } else if (stream) {
+            m_body = nullptr;
+            m_bodyStream = stream;
         } else {
-            m_bodyStream = newVal;
-            m_body.Release();
+            m_body = nullptr;
+            m_bodyStream = nullptr;
         }
-    } else {
-        m_body.Release();
-        m_bodyStream.Release();
     }
+
     return result_t();
 }
 
@@ -94,13 +120,15 @@ result_t Message::get_bodyUsed(bool& retVal)
 result_t Message::read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     AsyncHandle ac)
 {
-    if (m_bodyStream)
-        return m_bodyStream->readBuffer(bytes, retVal, std::move(ac));
+    obj_ptr<Stream_base> bodyStream = m_bodyStream.load();
+    if (bodyStream)
+        return bodyStream->readBuffer(bytes, retVal, std::move(ac));
 
-    if (m_body == NULL)
+    obj_ptr<SeekableStream_base> body = m_body.load();
+    if (!body)
         return result_t::return_null();
 
-    return m_body->readBuffer(bytes, retVal, std::move(ac));
+    return body->readBuffer(bytes, retVal, std::move(ac));
 }
 
 // Reads the full message body then invokes fn(status, data).
@@ -114,16 +142,21 @@ public:
         , m_pThis(pThis)
         , m_fn(std::move(fn))
     {
-        if (pThis->m_bodyUsed.value() != 0 && !pThis->m_body) {
+        obj_ptr<Stream_base> bodyStream = pThis->body_stream_snapshot();
+        obj_ptr<SeekableStream_base> body = pThis->body_snapshot();
+
+        if (pThis->m_bodyUsed.value() != 0 && !body) {
             // Enforce single-consumption only for streaming bodies (no seekable
             // m_body to rewind). Buffered bodies (m_body != null) may be re-read.
             init(alreadyUsed);
             return;
         }
-        if (pThis->m_bodyStream)
+        if (bodyStream) {
+            m_bodyStream = bodyStream;
             init(read);
-        else if (pThis->m_body) {
-            pThis->m_body->rewind();
+        } else if (body) {
+            m_body = body;
+            body->rewind();
             init(read);
         } else
             init(noBody);
@@ -131,9 +164,7 @@ public:
 
     ON_STATE(asyncConsumeBody, read)
     {
-        Stream_base* body = m_pThis->m_bodyStream
-            ? m_pThis->m_bodyStream.get()
-            : (Stream_base*)m_pThis->m_body.get();
+        Stream_base* body = m_bodyStream ? m_bodyStream.get() : (Stream_base*)m_body.get();
         return body->readAll(m_data, next(done));
     }
 
@@ -158,16 +189,20 @@ private:
     obj_ptr<Message> m_pThis;
     ProcessFn m_fn;
     obj_ptr<Buffer_base> m_data;
+    obj_ptr<Stream_base> m_bodyStream;
+    obj_ptr<SeekableStream_base> m_body;
 };
 
 result_t Message::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
-    if (m_bodyStream)
-        return m_bodyStream->readAll(retVal, std::move(ac));
+    obj_ptr<Stream_base> bodyStream = m_bodyStream.load();
+    if (bodyStream)
+        return bodyStream->readAll(retVal, std::move(ac));
 
-    if (m_body) {
-        m_body->rewind();
-        return m_body->readAll(retVal, std::move(ac));
+    obj_ptr<SeekableStream_base> body = m_body.load();
+    if (body) {
+        body->rewind();
+        return body->readAll(retVal, std::move(ac));
     }
 
     return result_t::return_null();
@@ -209,13 +244,12 @@ result_t Message::write(Union_write_data data, bool& retVal, AsyncHandle ac)
 
 result_t Message::write(Buffer_base* data, bool& retVal, AsyncHandle ac)
 {
-    if (m_body == NULL)
-        m_body = new MemoryStream();
+    obj_ptr<SeekableStream_base> body = ensure_body();
 
     // A memory body never blocks: finish the write here and skip the async
     // writer queue (an Event, a queued handle and a writer fiber per write)
     // that a socket-backed stream needs.
-    if (MemoryStream* ms = as_memory_stream(m_body.get())) {
+    if (MemoryStream* ms = as_memory_stream(body.get())) {
         result_t hr = ms->writeBuffer(data, nullptr);
         retVal = true;
         return hr;
@@ -224,21 +258,20 @@ result_t Message::write(Buffer_base* data, bool& retVal, AsyncHandle ac)
     // the byte count this used to return was never written (the wrapper read an
     // uninitialized slot); the Stream contract behind writeBuffer has the node
     // backpressure answer, so take it from there
-    return m_body->write(data, retVal, std::move(ac));
+    return body->write(data, retVal, std::move(ac));
 }
 
 result_t Message::write(exlib::string data, bool& retVal, AsyncHandle ac)
 {
-    if (m_body == NULL)
-        m_body = new MemoryStream();
+    obj_ptr<SeekableStream_base> body = ensure_body();
 
-    if (MemoryStream* ms = as_memory_stream(m_body.get())) {
+    if (MemoryStream* ms = as_memory_stream(body.get())) {
         result_t hr = ms->writeString(data);
         retVal = true;
         return hr;
     }
 
-    return m_body->write(data, "utf8", retVal, std::move(ac));
+    return body->write(data, "utf8", retVal, std::move(ac));
 }
 
 result_t Message::text(exlib::string data, AsyncHandle ac)
@@ -295,7 +328,13 @@ result_t Message::json(v8::Local<v8::Value> data, AsyncHandle ac)
     obj_ptr<Buffer_base> buf = (Buffer_base*)ac.ctxv()[0].object();
     obj_ptr<MemoryStream> ms = new MemoryStream();
     ms->writeBuffer(buf, nullptr);
-    m_body = ms;
+    obj_ptr<SeekableStream_base> body = ms;
+    obj_ptr<SeekableStream_base> oldBody;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        oldBody = m_body.load();
+        m_body = body;
+    }
     return result_t();
 }
 
@@ -360,11 +399,12 @@ result_t Message::pack(Variant& retVal, AsyncHandle ac)
 
 result_t Message::get_length(int64_t& retVal)
 {
-    if (m_body == NULL) {
+    obj_ptr<SeekableStream_base> body = m_body.load();
+    if (!body) {
         retVal = 0;
         return result_t();
     }
-    return m_body->size(retVal);
+    return body->size(retVal);
 }
 
 result_t Message_base::_new(obj_ptr<Message_base>& retVal, v8::Local<v8::Object> This)
@@ -382,41 +422,38 @@ result_t Message::end(obj_ptr<Message_base>& retVal, AsyncHandle ac)
 
 result_t Message::end(Buffer_base* data, obj_ptr<Message_base>& retVal, AsyncHandle ac)
 {
-    if (m_body == NULL)
-        m_body = new MemoryStream();
+    obj_ptr<SeekableStream_base> body = ensure_body();
 
     m_end = true;
 
     // the inner stream ends into its own slot (it writes itself there); the
     // message re-asserts itself so `end()` chains on the message (B3)
     obj_ptr<Stream_base> stm;
-    result_t hr = m_body->end(data, stm, std::move(ac));
+    result_t hr = body->end(data, stm, std::move(ac));
     retVal = this;
     return hr;
 }
 
 result_t Message::end(Buffer_base* data, exlib::string encoding, obj_ptr<Message_base>& retVal, AsyncHandle ac)
 {
-    if (m_body == NULL)
-        m_body = new MemoryStream();
+    obj_ptr<SeekableStream_base> body = ensure_body();
 
     m_end = true;
 
     obj_ptr<Stream_base> stm;
-    result_t hr = m_body->end(data, encoding, stm, std::move(ac));
+    result_t hr = body->end(data, encoding, stm, std::move(ac));
     retVal = this;
     return hr;
 }
 
 result_t Message::end(exlib::string data, exlib::string encoding, obj_ptr<Message_base>& retVal, AsyncHandle ac)
 {
-    if (m_body == NULL)
-        m_body = new MemoryStream();
+    obj_ptr<SeekableStream_base> body = ensure_body();
 
     m_end = true;
 
     obj_ptr<Stream_base> stm;
-    result_t hr = m_body->end(data, encoding, stm, std::move(ac));
+    result_t hr = body->end(data, encoding, stm, std::move(ac));
     retVal = this;
     return hr;
 }
@@ -430,39 +467,65 @@ result_t Message::isEnded(bool& retVal)
 MemoryStream* Message::reset_memory_body()
 {
     // Reuse the current body only when this message is its sole owner: a body
-    // something else still holds (a JS reference) must keep its bytes.
-    if (MemoryStream* ms = as_memory_stream(m_body.get())) {
-        if (ms->refCount() == 1) {
+    // something else still holds (a JS reference) must keep its bytes. The
+    // local snapshot accounts for one reference; the field itself is the other.
+    obj_ptr<SeekableStream_base> body = m_body.load();
+    if (MemoryStream* ms = as_memory_stream(body.get())) {
+        if (ms->refCount() == 2) {
             ms->clear();
             return ms;
         }
     }
 
     obj_ptr<MemoryStream> ms = new MemoryStream();
-    m_body = ms;
-    return ms;
+    obj_ptr<SeekableStream_base> newBody = ms;
+    obj_ptr<SeekableStream_base> oldBody;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        oldBody = m_body.load();
+        m_body = newBody;
+    }
+    return ms.get();
 }
 
 result_t Message::clear()
 {
     m_end = false;
-    m_params.Release();
+
+    obj_ptr<NArray> params;
+    obj_ptr<Stream_base> bodyStream;
+    obj_ptr<SeekableStream_base> body;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_stateLock);
+        params = m_params.load();
+        bodyStream = m_bodyStream.load();
+        body = m_body.load();
+        m_params = nullptr;
+        m_bodyStream = nullptr;
+    }
+
     m_value.clear();
-    m_bodyStream.Release();
 
     // Keep a small, exclusively owned in-memory body instead of releasing it:
     // building a MemoryStream (async stream bookkeeping plus the stringstream)
     // costs more than the write that fills it, and a keep-alive connection
     // would otherwise build one per request. A larger body, or one something
     // else still holds, is released as before so an occasional big response
-    // does not pin its buffer.
+    // does not pin its buffer. The local snapshot is one reference; the field
+    // is the other when the message owns the stream exclusively.
     static const int64_t kMaxReusedBody = 8192;
-    MemoryStream* ms = as_memory_stream(m_body.get());
+    MemoryStream* ms = as_memory_stream(body.get());
 
-    if (ms && ms->refCount() == 1 && ms->buffered_size() <= kMaxReusedBody)
+    if (ms && ms->refCount() == 2 && ms->buffered_size() <= kMaxReusedBody)
         ms->clear();
-    else
-        m_body.Release();
+    else {
+        obj_ptr<SeekableStream_base> oldBody;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            oldBody = m_body.load();
+            m_body = nullptr;
+        }
+    }
 
     return result_t();
 }
@@ -577,27 +640,30 @@ void Message::copyTo(Message* target)
     target->m_end = m_end;
 
     // Clone params array
-    if (m_params) {
-        target->m_params = new NArray();
-        int32_t len = m_params->length();
+    obj_ptr<NArray> params = m_params.load();
+    if (params) {
+        obj_ptr<NArray> copied = new NArray();
+        int32_t len = params->length();
         for (int32_t i = 0; i < len; i++) {
             Variant v;
-            m_params->_indexed_getter(i, v);
-            target->m_params->append(v);
+            params->_indexed_getter(i, v);
+            copied->append(v);
         }
+        target->m_params = copied;
     }
 
     // Clone body stream
-    if (m_body) {
+    obj_ptr<SeekableStream_base> body = m_body.load();
+    if (body) {
         int64_t pos;
-        m_body->tell(pos);
-        m_body->rewind();
+        body->tell(pos);
+        body->rewind();
 
         obj_ptr<Buffer_base> buf;
         obj_ptr<Buffer_base> bodyBuf;
-        result_t hr = m_body->ac_readAll(bodyBuf);
+        result_t hr = body->ac_readAll(bodyBuf);
 
-        m_body->seek(pos, fs_base::C_SEEK_SET);
+        body->seek(pos, fs_base::C_SEEK_SET);
 
         buf = bodyBuf;
 
@@ -605,7 +671,8 @@ void Message::copyTo(Message* target)
             obj_ptr<MemoryStream> ms = new MemoryStream();
             ms->writeBuffer(buf, nullptr);
             ms->rewind();
-            target->m_body = ms;
+            obj_ptr<SeekableStream_base> newBody = ms;
+            target->m_body = newBody;
         }
     }
 }

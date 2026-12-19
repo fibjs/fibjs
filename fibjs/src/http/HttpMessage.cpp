@@ -798,8 +798,11 @@ public:
 
     ON_STATE(asyncSendTo, tinybody)
     {
-        m_pThis->body()->rewind();
-        return m_pThis->body()->readBuffer((int32_t)m_contentLength, m_bodyReadBuf, next(header));
+        obj_ptr<SeekableStream_base> body = m_pThis->body_snapshot();
+        if (!body)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP_BODY_NOT_COMPLETE").with_message("HttpMessage: body is not complete.");
+        body->rewind();
+        return body->readBuffer((int32_t)m_contentLength, m_bodyReadBuf, next(header));
     }
 
     ON_STATE(asyncSendTo, header)
@@ -861,14 +864,15 @@ public:
         if (m_headerOnly || m_contentLength == 0 || m_body_length > 0)
             return next();
 
-        if (!m_pThis->body())
+        obj_ptr<SeekableStream_base> body = m_pThis->body_snapshot();
+        if (!body)
             return next();
 
-        obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(m_pThis->body());
+        obj_ptr<SeekableStream_base> seekable = SeekableStream_base::getInstance(body);
         if (!seekable)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpMessage: request body must be seekable.");
         seekable->rewind();
-        return m_pThis->body()->copyTo(m_stm, m_contentLength, m_copySize, next(body_ok));
+        return body->copyTo(m_stm, m_contentLength, m_copySize, next(body_ok));
     }
 
     ON_STATE(asyncSendTo, body_ok)
@@ -1157,7 +1161,7 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
     if (ac.isSync())
         return result_t::nosync();
 
-    m_headers->m_lowercase_keys = true;
+    m_headers.load()->m_lowercase_keys = true;
 
     obj_ptr<BufferedStream_base> _stm = BufferedStream_base::getInstance(stm);
     if (!_stm)
@@ -1197,12 +1201,11 @@ result_t HttpMessage::readBody(AsyncHandle ac)
                         return result_t::invalid_data();
                     m_pThis->m_contentLength = 0;
 
-                    if (!m_pThis->m_trailers)
-                        m_pThis->m_trailers = new Headers();
-                    m_pThis->m_trailers->m_lowercase_keys = true;
+                    obj_ptr<Headers> trailers = m_pThis->ensure_trailers();
+                    trailers->m_lowercase_keys = true;
 
                     m_body = m_pThis->ensure_body();
-                    m_chunked = new ChunkedStream(m_stm, m_pThis->m_maxChunkSize, m_pThis->m_maxBodySize, m_pThis->m_trailers);
+                    m_chunked = new ChunkedStream(m_stm, m_pThis->m_maxChunkSize, m_pThis->m_maxBodySize, trailers.get());
                     return m_chunked->copyTo(m_body, -1, m_copySize, next(body));
                 }
 
@@ -1255,8 +1258,9 @@ result_t HttpMessage::readFrom(Stream_base* stm, AsyncHandle ac)
 
 void HttpMessage::scanResponseHeaders(ResponseHeaders& out) const
 {
-    for (size_t i = 0; i < m_headers->m_map.size(); i++) {
-        const std::pair<exlib::string, Variant>& p = m_headers->m_map[i];
+    obj_ptr<Headers> headers = m_headers.load();
+    for (size_t i = 0; i < headers->m_map.size(); i++) {
+        const std::pair<exlib::string, Variant>& p = headers->m_map[i];
         const exlib::string& n = p.first;
 
         if (!out.server && !qstricmp(n.c_str(), "server"))
@@ -1278,8 +1282,10 @@ void HttpMessage::appendHeader(const char* name, int32_t szName, const char* val
 {
     if (szName == 10 && !qstricmp(name, "connection", szName))
         apply_connection_value(exlib::string(value, szValue));
-    else
-        m_headers->append_string(name, szName, value, szValue);
+    else {
+        obj_ptr<Headers> headers = m_headers.load();
+        headers->append_string(name, szName, value, szValue);
+    }
 }
 
 // Connection is managed by the message rather than emitted as an ordinary
@@ -1326,8 +1332,9 @@ inline void cp(char* buf, size_t sz, size_t& pos, const char* str, size_t szStr)
 
 size_t HttpMessage::getDataWithLength(char* buf, size_t sz, const int64_t* contentLength)
 {
+    obj_ptr<Headers> headers = m_headers.load();
     if (!buf) {
-        size_t sz = 2 + m_headers->size();
+        size_t sz = 2 + headers->size();
 
         // connection 10
         sz += 10 + 4 + (m_upgrade ? 7 : (m_keepAlive ? 10 : 5));
@@ -1349,7 +1356,7 @@ size_t HttpMessage::getDataWithLength(char* buf, size_t sz, const int64_t* conte
         return sz;
     }
 
-    size_t pos = m_headers->getData(buf, sz);
+    size_t pos = headers->getData(buf, sz);
 
     // connection 10
     cp(buf, sz, pos, "Connection: ", 12);
@@ -1414,7 +1421,7 @@ result_t HttpMessage::set_protocol(exlib::string newVal)
 
 result_t HttpMessage::get_headers(obj_ptr<Headers_base>& retVal)
 {
-    retVal = m_headers;
+    retVal = m_headers.load();
     return result_t();
 }
 
@@ -1508,12 +1515,12 @@ result_t HttpMessage::get_socket(obj_ptr<Stream_base>& retVal)
 
 result_t HttpMessage::hasHeader(exlib::string name, bool& retVal)
 {
-    return m_headers->has(name, retVal);
+    return m_headers.load()->has(name, retVal);
 }
 
 result_t HttpMessage::firstHeader(exlib::string name, exlib::string& retVal)
 {
-    return m_headers->first_string(name, retVal);
+    return m_headers.load()->first_string(name, retVal);
 }
 
 result_t firstHeaderValue(HttpMessage_base* msg, exlib::string name, exlib::string& retVal)
@@ -1540,7 +1547,7 @@ result_t HttpMessage::allHeader(exlib::string name, HttpMessage_base::Union_allH
     }
 
     std::vector<exlib::string> values;
-    result_t hr = m_headers->all(name, values);
+    result_t hr = m_headers.load()->all(name, values);
     if (hr.failed())
         return hr;
 
@@ -1560,7 +1567,7 @@ result_t HttpMessage::appendHeader(HeaderMap& map)
     if (hr.failed())
         return hr;
 
-    return m_headers->append(map);
+    return m_headers.load()->append(map);
 }
 
 result_t HttpMessage::appendHeader(Headers_base* headers)
@@ -1590,7 +1597,7 @@ result_t HttpMessage::appendHeaderString(exlib::string name, exlib::string value
         return result_t();
     }
 
-    return m_headers->append_pair(std::move(name), std::move(value));
+    return m_headers.load()->append_pair(std::move(name), std::move(value));
 }
 
 result_t HttpMessage::setHeaderString(exlib::string name, exlib::string value)
@@ -1604,7 +1611,7 @@ result_t HttpMessage::setHeaderString(exlib::string name, exlib::string value)
         return result_t();
     }
 
-    return m_headers->set_pair(std::move(name), std::move(value));
+    return m_headers.load()->set_pair(std::move(name), std::move(value));
 }
 
 result_t HttpMessage::appendHeader(exlib::string name, HttpMessage_base::Union_appendHeader_value value)
@@ -1628,8 +1635,9 @@ result_t HttpMessage::appendHeader(exlib::string name, std::vector<HttpMessage_b
         return result_t();
     }
 
+    obj_ptr<Headers> current = m_headers.load();
     for (auto& str : strs) {
-        hr = m_headers->append_pair(name, str);
+        hr = current->append_pair(name, str);
         if (hr.failed())
             return hr;
     }
@@ -1649,7 +1657,7 @@ result_t HttpMessage::setHeader(HeaderMap& map)
     if (hr.failed())
         return hr;
 
-    return m_headers->set(map);
+    return m_headers.load()->set(map);
 }
 
 result_t HttpMessage::setHeader(Headers_base* headers)
@@ -1658,8 +1666,9 @@ result_t HttpMessage::setHeader(Headers_base* headers)
     if (hr.failed())
         return hr;
 
-    m_headers->clear();
-    return m_headers->init(headers);
+    obj_ptr<Headers> current = m_headers.load();
+    current->clear();
+    return current->init(headers);
 }
 
 result_t HttpMessage::setHeader(exlib::string name, HttpMessage_base::Union_setHeader_value value)
@@ -1683,12 +1692,13 @@ result_t HttpMessage::setHeader(exlib::string name, std::vector<HttpMessage_base
         return result_t();
     }
 
-    hr = m_headers->remove(name);
+    obj_ptr<Headers> current = m_headers.load();
+    hr = current->remove(name);
     if (hr.failed())
         return hr;
 
     for (auto& str : strs) {
-        hr = m_headers->append_pair(name, str);
+        hr = current->append_pair(name, str);
         if (hr.failed())
             return hr;
     }
@@ -1698,13 +1708,14 @@ result_t HttpMessage::setHeader(exlib::string name, std::vector<HttpMessage_base
 
 result_t HttpMessage::removeHeader(exlib::string name)
 {
-    return m_headers->remove(name);
+    return m_headers.load()->remove(name);
 }
 
 result_t HttpMessage::getHeader(exlib::string name, v8::Local<v8::Value>& retVal)
 {
+    obj_ptr<Headers> headers = m_headers.load();
     bool has;
-    result_t hr = m_headers->has(name, has);
+    result_t hr = headers->has(name, has);
     if (hr.failed())
         return hr;
 
@@ -1712,7 +1723,7 @@ result_t HttpMessage::getHeader(exlib::string name, v8::Local<v8::Value>& retVal
         return result_t::return_undefined();
 
     Variant value;
-    hr = m_headers->first(name, value);
+    hr = headers->first(name, value);
     if (hr.failed())
         return hr;
 
@@ -1727,7 +1738,8 @@ result_t HttpMessage::getHeaders(HeaderMap& retVal)
     // headers is a string-only collection, so every entry is one string; a
     // repeated name becomes a String[] value, the same shape the former
     // multi-value NObject produced.
-    for (auto& item : m_headers->m_map) {
+    obj_ptr<Headers> headers = m_headers.load();
+    for (auto& item : headers->m_map) {
         exlib::string value = item.second.string();
         HeaderMapValue* existing = map.find(item.first);
 
@@ -1755,17 +1767,14 @@ result_t HttpMessage::get_headersSent(bool& retVal)
 
 result_t HttpMessage::get_trailers(obj_ptr<Headers_base>& retVal)
 {
-    if (!m_trailers)
-        m_trailers = new Headers();
-    retVal = m_trailers;
+    retVal = ensure_trailers();
     return result_t();
 }
 
 result_t HttpMessage::addTrailers(HeaderMap& headers)
 {
-    if (!m_trailers)
-        m_trailers = new Headers();
-    return m_trailers->append(headers);
+    obj_ptr<Headers> trailers = ensure_trailers();
+    return trailers->append(headers);
 }
 
 result_t HttpMessage::get_stream(obj_ptr<Stream_base>& retVal)
@@ -1789,11 +1798,13 @@ result_t HttpMessage::clear()
     m_origin.clear();
     m_encoding.clear();
 
-    m_headers->clear();
-    m_headers->m_lowercase_keys = false;
+    obj_ptr<Headers> headers = m_headers.load();
+    headers->clear();
+    headers->m_lowercase_keys = false;
 
-    if (m_trailers)
-        m_trailers->clear();
+    obj_ptr<Headers> trailers = m_trailers.load();
+    if (trailers)
+        trailers->clear();
 
     m_stm = nullptr;
     m_socket = nullptr;
@@ -1830,21 +1841,25 @@ void HttpMessage::copyTo(HttpMessage* target)
     target->m_bChunked = m_bChunked;
 
     // Clone headers by iterating over the map directly
-    if (m_headers) {
-        target->m_headers = new Headers();
-        for (size_t i = 0; i < m_headers->m_map.size(); i++) {
-            auto& p = m_headers->m_map[i];
-            target->m_headers->append(p.first, p.second.string());
+    obj_ptr<Headers> headers = m_headers.load();
+    if (headers) {
+        obj_ptr<Headers> copied = new Headers();
+        for (size_t i = 0; i < headers->m_map.size(); i++) {
+            auto& p = headers->m_map[i];
+            copied->append(p.first, p.second.string());
         }
+        target->m_headers = copied;
     }
 
     // Clone trailers
-    if (m_trailers) {
-        target->m_trailers = new Headers();
-        for (size_t i = 0; i < m_trailers->m_map.size(); i++) {
-            auto& p = m_trailers->m_map[i];
-            target->m_trailers->append(p.first, p.second.string());
+    obj_ptr<Headers> trailers = m_trailers.load();
+    if (trailers) {
+        obj_ptr<Headers> copied = new Headers();
+        for (size_t i = 0; i < trailers->m_map.size(); i++) {
+            auto& p = trailers->m_map[i];
+            copied->append(p.first, p.second.string());
         }
+        target->m_trailers = copied;
     }
 }
 

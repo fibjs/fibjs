@@ -1083,7 +1083,7 @@ result_t HttpResponse::sendHeader(Stream_base* stm, bool content_length, AsyncHa
 result_t HttpResponse::clone(obj_ptr<Message_base>& retVal)
 {
     // Streaming responses cannot be cloned (body is a live socket stream)
-    if (m_message->m_bodyStream)
+    if (m_message->body_stream_snapshot())
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("Response body is a streaming body and cannot be cloned.");
 
     obj_ptr<HttpResponse> resp = new HttpResponse();

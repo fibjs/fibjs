@@ -643,7 +643,7 @@ result_t WebSocketMessage::get_data(Union_get_data_ret& retVal)
     // TEXT type: return as string; BINARY type: return as Buffer
     int32_t type = m_type;
 
-    auto& body = m_message->body();
+    obj_ptr<SeekableStream_base> body = m_message->body_snapshot();
     if (!body)
         return result_t::return_null();
 

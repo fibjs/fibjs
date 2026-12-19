@@ -142,7 +142,35 @@ public:
 
     result_t allHeader(exlib::string name, obj_ptr<NArray>& retVal)
     {
-        return m_headers->all(name, retVal);
+        obj_ptr<Headers> headers = m_headers.load();
+        return headers->all(name, retVal);
+    }
+
+    obj_ptr<Headers> headers_snapshot() const
+    {
+        return m_headers.load();
+    }
+
+    obj_ptr<Headers> trailers_snapshot() const
+    {
+        return m_trailers.load();
+    }
+
+    obj_ptr<Headers> ensure_trailers()
+    {
+        obj_ptr<Headers> trailers = m_trailers.load();
+        if (!trailers) {
+            obj_ptr<Headers> created = new Headers();
+            {
+                std::lock_guard<exlib::spinlock> lock(m_stateLock);
+                trailers = m_trailers.load();
+                if (!trailers) {
+                    m_trailers = created;
+                    trailers = created;
+                }
+            }
+        }
+        return trailers;
     }
 
 public:
@@ -163,8 +191,8 @@ public:
     int32_t m_maxBodySize;
     exlib::string m_origin;
     exlib::string m_encoding;
-    obj_ptr<Headers> m_headers;
-    obj_ptr<Headers> m_trailers;
+    shared_ptr<Headers> m_headers;
+    shared_ptr<Headers> m_trailers;
 
     int64_t m_contentLength;
     bool m_bChunked;

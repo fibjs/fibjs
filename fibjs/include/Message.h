@@ -67,17 +67,48 @@ public:
     }
 
 public:
-    obj_ptr<SeekableStream_base>& body()
+    obj_ptr<NArray> params_snapshot() const
     {
-        return m_body;
+        return m_params.load();
+    }
+
+    obj_ptr<SeekableStream_base> body_snapshot() const
+    {
+        return m_body.load();
+    }
+
+    obj_ptr<Stream_base> body_stream_snapshot() const
+    {
+        return m_bodyStream.load();
+    }
+
+    void set_body_stream(Stream_base* stream)
+    {
+        obj_ptr<Stream_base> newStream = stream;
+        obj_ptr<Stream_base> oldStream;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_stateLock);
+            oldStream = m_bodyStream.load();
+            m_bodyStream = newStream;
+        }
     }
 
     // Ensure body stream exists for writing, creates MemoryStream if needed
-    obj_ptr<SeekableStream_base>& ensure_body()
+    obj_ptr<SeekableStream_base> ensure_body()
     {
-        if (m_body == NULL)
-            m_body = new MemoryStream();
-        return m_body;
+        obj_ptr<SeekableStream_base> body = m_body.load();
+        if (!body) {
+            obj_ptr<SeekableStream_base> created = new MemoryStream();
+            {
+                std::lock_guard<exlib::spinlock> lock(m_stateLock);
+                body = m_body.load();
+                if (!body) {
+                    m_body = created;
+                    body = created;
+                }
+            }
+        }
+        return body;
     }
 
     // Proxy stream events (data/end/close/error/readable) to body stream
@@ -102,16 +133,20 @@ public:
     // into it, but the dispatch path only needs the count.
     int32_t params_count() const
     {
-        return m_params ? m_params->length() : 0;
+        obj_ptr<NArray> params = m_params.load();
+        return params ? params->length() : 0;
     }
 
-    obj_ptr<NArray> m_params;
+    shared_ptr<NArray> m_params;
     exlib::string m_value;
-    obj_ptr<SeekableStream_base> m_body;    // buffered (seekable) body
-    obj_ptr<Stream_base> m_bodyStream;      // streaming (non-seekable) body
+    shared_ptr<SeekableStream_base> m_body;    // buffered (seekable) body
+    shared_ptr<Stream_base> m_bodyStream;      // streaming (non-seekable) body
     exlib::string m_lastError;
     bool m_end;
     exlib::atomic m_bodyUsed;
+
+protected:
+    mutable exlib::spinlock m_stateLock;
 };
 
 } /* namespace fibjs */
