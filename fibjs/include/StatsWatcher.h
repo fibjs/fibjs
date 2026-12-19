@@ -51,11 +51,11 @@ public:
         obj_ptr<Stat> tmp;
         tmp = new Stat();
         tmp->init();
-        prev = tmp;
+        prev = tmp.get();
 
         tmp = new Stat();
         tmp->init();
-        cur = tmp;
+        cur = tmp.get();
 
         setTargetWatcher(m_target, this);
     }
@@ -101,6 +101,7 @@ public:
     void close_timer()
     {
         TimerSlot* slot = m_slot;
+        m_slot = nullptr;
 
         if (slot && !uv_is_closing((uv_handle_t*)&slot->timer)) {
             uv_timer_stop(&slot->timer);
@@ -111,12 +112,10 @@ public:
     // 记账：不改 uv 句柄
     void close_impl()
     {
-        if (m_closed)
+        if (m_closed.CompareAndSwap(0, 1) != 0)
             return;
 
         removeTargetWatcher(m_target);
-
-        m_closed = true;
 
         if (m_Persistent)
             isolate_unref();
@@ -210,11 +209,11 @@ public:
 
         close_impl();
 
-        // 句柄关闭 post 给 uv 线程；slot 保活到 close 回调
-        if (m_slot)
-            uv_post([this] {
-                close_timer();
-            });
+        // m_slot 只在 uv 线程读写；close() 只提交任务，不直接读取。
+        obj_ptr<StatsWatcher> self = this;
+        uv_post([self] {
+            self->close_timer();
+        });
 
         return result_t();
     };
@@ -248,48 +247,77 @@ public:
         if (m_closed || holder()->is_terminating())
             return result_t();
 
-        async([this]() {
-            if (m_closed || holder()->is_terminating())
+        if (m_checking.CompareAndSwap(0, 1) != 0)
+            return result_t();
+
+        obj_ptr<StatsWatcher> self = this;
+        async([self]() {
+            struct CheckGuard {
+                exlib::atomic& flag;
+                explicit CheckGuard(exlib::atomic& f)
+                    : flag(f)
+                {
+                }
+                ~CheckGuard()
+                {
+                    flag = 0;
+                }
+            } guard(self->m_checking);
+
+            if (self->m_closed || self->holder()->is_terminating())
                 return;
 
             result_t hr;
             bool existed;
-            bool ready = m_bStarted;
+            bool ready = self->m_bStarted;
             if (!ready)
-                m_bStarted = true;
+                self->m_bStarted = true;
 
-            hr = fs_base::cc_exists(m_target, existed, holder());
+            hr = fs_base::cc_exists(self->m_target, existed, self->holder());
             if (hr.failed())
                 return;
 
+            obj_ptr<Stat_base> prevSnap;
+            obj_ptr<Stat_base> curSnap;
+
             if (existed) {
                 obj_ptr<Stat_base> fileStat;
-                hr = fs_base::cc_stat(m_target, fileStat, holder());
+                hr = fs_base::cc_stat(self->m_target, fileStat, self->holder());
                 if (hr.failed())
                     return;
 
-                prev = cur;
-                cur = fileStat;
+                {
+                    std::lock_guard<exlib::spinlock> lock(self->m_stateLock);
+                    obj_ptr<Stat_base> oldCur = self->cur.load();
+                    self->prev = oldCur;
+                    self->cur = fileStat;
+                    prevSnap = oldCur;
+                    curSnap = fileStat;
+                }
 
                 double pt;
-                prev->get_mtimeMs(pt);
+                prevSnap->get_mtimeMs(pt);
                 double ct;
-                cur->get_mtimeMs(ct);
+                curSnap->get_mtimeMs(ct);
 
-                if (pt == ct) {
+                if (pt == ct)
                     return;
-                }
             } else if (ready)
                 return;
+            else {
+                std::lock_guard<exlib::spinlock> lock(self->m_stateLock);
+                prevSnap = self->prev.load();
+                curSnap = self->cur.load();
+            }
 
             Variant args[2];
-            args[0] = cur;
-            args[1] = prev;
+            args[0] = curSnap;
+            args[1] = prevSnap;
 
-            if (m_closed || holder()->is_terminating())
+            if (self->m_closed || self->holder()->is_terminating())
                 return;
 
-            obj_ptr<EventScope> scope = m_scope.load();
+            obj_ptr<EventScope> scope = self->m_scope.load();
             if (scope)
                 scope->post("change", args, 2);
         });
@@ -304,6 +332,7 @@ public:
 
     exlib::atomic m_closed;
     exlib::atomic m_bStarted;
+    exlib::atomic m_checking;
 
 protected:
     exlib::string m_target;
@@ -312,11 +341,12 @@ protected:
     int32_t m_intervalMS;
     bool m_useBigInt;
     shared_ptr<EventScope> m_scope;
-    obj_ptr<Stat_base> prev;
-    obj_ptr<Stat_base> cur;
+    shared_ptr<Stat_base> prev;
+    shared_ptr<Stat_base> cur;
+    exlib::spinlock m_stateLock;
 
 private:
-    // 在 start() 的 uv_call 内写入后只读；只在 uv 线程解引用
+    // 仅 uv 线程访问；start() 的 uv_call 写入，close_timer() 在 uv 线程清空。
     TimerSlot* m_slot = nullptr;
 
     // 仅 JS 线程使用
