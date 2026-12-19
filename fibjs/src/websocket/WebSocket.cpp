@@ -488,7 +488,7 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
             m_this->m_stream = stream;
 
             m_this->m_readyState = WebSocket_base::C_OPEN;
-            m_this->post("open");
+            m_this->postEvent("open");
 
             m_this->startRecv(m_isolate);
 
@@ -497,7 +497,6 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
 
         virtual result_t error(result_t v)
         {
-            m_this->clear_holder();
             m_this->endConnect(1002, "");
             m_this->isolate_unref();
             return v;
@@ -540,7 +539,9 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
         hc = *opts->httpClient;
 
     obj_ptr<WebSocket> sock = new WebSocket(url, protocols, origin, perMessageDeflate, maxPayload);
-    sock->set_holder(new ValueHolder(sock->wrap(This)));
+    sock->wrap(This);
+    if (!sock->ensureScope())
+        return result_t::invalid_call();
 
     (new asyncConnect(sock, headers, hc, sock->holder()))->apost(result_t());
 
@@ -551,6 +552,8 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
 
 WebSocket::~WebSocket()
 {
+    cancelEventScope();
+
     if (m_closeState.xchg(WebSocket_base::C_CLOSED) != WebSocket_base::C_CLOSED) {
         obj_ptr<Stream_base> stream = m_stream.load();
         if (stream)
@@ -573,40 +576,50 @@ bool WebSocket::acquire_io()
     return true;
 }
 
-void WebSocket::ensure_holder()
+bool WebSocket::ensureScope()
 {
-    if (m_holder.load())
-        return;
+    if (m_scope.load())
+        return true;
+    if (!hasJSHandle())
+        return false;
 
-    obj_ptr<ValueHolder> created = new ValueHolder(wrap());
-    obj_ptr<ValueHolder> oldHolder;
+    obj_ptr<EventScope> created = EventScope::start(this);
+    if (!created)
+        return false;
+
+    bool installed = false;
     {
         std::lock_guard<exlib::spinlock> lock(m_stateLock);
-        oldHolder = m_holder.load();
-        if (!oldHolder)
-            m_holder = created;
+        if (!m_scope.load()) {
+            m_scope = created;
+            installed = true;
+        }
     }
+    if (!installed)
+        created->cancel();
+
+    return true;
 }
 
-void WebSocket::clear_holder()
+void WebSocket::finishEventScope()
 {
-    obj_ptr<ValueHolder> oldHolder;
-    {
-        std::lock_guard<exlib::spinlock> lock(m_stateLock);
-        oldHolder = m_holder.load();
-        m_holder = nullptr;
-    }
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->finish();
 }
 
-void WebSocket::set_holder(ValueHolder* holder)
+void WebSocket::cancelEventScope()
 {
-    obj_ptr<ValueHolder> newHolder = holder;
-    obj_ptr<ValueHolder> oldHolder;
-    {
-        std::lock_guard<exlib::spinlock> lock(m_stateLock);
-        oldHolder = m_holder.load();
-        m_holder = newHolder;
-    }
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
+}
+
+void WebSocket::postEvent(exlib::string ev, Variant* args, int32_t argCount)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->post(std::move(ev), args, argCount);
 }
 
 void WebSocket::free_mem()
@@ -615,8 +628,8 @@ void WebSocket::free_mem()
     obj_ptr<ZlibStream> inflate;
     obj_ptr<Buffer_base> flushTail;
     obj_ptr<SeekableStream_base> buffer;
-    obj_ptr<ValueHolder> holder;
     bool uncharge = false;
+    bool released = false;
 
     {
         std::lock_guard<exlib::spinlock> lock(m_stateLock);
@@ -627,24 +640,26 @@ void WebSocket::free_mem()
             return;
 
         m_ioReleased = true;
+        released = true;
         deflate = m_deflate.load();
         inflate = m_inflate.load();
         flushTail = m_flushTail.load();
         buffer = m_buffer.load();
-        holder = m_holder.load();
 
         m_deflate = nullptr;
         m_inflate = nullptr;
         m_flushTail = nullptr;
         m_buffer = nullptr;
-        m_holder = nullptr;
         uncharge = m_compress;
     }
 
     // Old references were moved to local snapshots; release them outside the
-    // leaf lock. ValueHolder::Unref() dispatches its deletion to the JS thread.
+    // leaf lock.
     if (uncharge)
         extMemory(-WS_DEFALTE_BUF_SIZE);
+
+    if (released)
+        finishEventScope();
 }
 
 void WebSocket::startRecv(Isolate* isolate)
@@ -655,7 +670,7 @@ void WebSocket::startRecv(Isolate* isolate)
             : AsyncState(NULL)
             , m_this(pThis)
         {
-            m_this->ensure_holder();
+            m_this->ensureScope();
             m_isolate = isolate;
             init(recv);
         }
@@ -721,7 +736,10 @@ void WebSocket::startRecv(Isolate* isolate)
             }
             case WebSocket_base::C_TEXT:
             case WebSocket_base::C_BINARY:
-                m_this->post("message", Variant(m_msg));
+                {
+                    Variant msgArg = Variant(m_msg);
+                    m_this->postEvent("message", &msgArg, 1);
+                }
             }
 
             return next(recv);
@@ -771,7 +789,8 @@ void WebSocket::endConnect(int32_t code, exlib::string reason)
                 err->add_extra("errno", 0);
                 err->add_extra("syscall", "");
                 err->add_extra("hostname", "");
-                emit_event_object(this, "error", err);
+                Variant errArg = Variant(err);
+                postEvent("error", &errArg, 1);
             } else {
                 m_code = code;
                 m_reason = reason;
@@ -780,7 +799,9 @@ void WebSocket::endConnect(int32_t code, exlib::string reason)
             obj_ptr<CloseEvent> ev = new CloseEvent("close", false, false, false,
                 m_code, m_reason, m_code != 1006);
             ev->set_target(this);
-            emit_event_object(this, "close", ev);
+            Variant closeArg = Variant(ev);
+            postEvent("close", &closeArg, 1);
+            finishEventScope();
         }
 
         obj_ptr<Stream_base> stream = m_stream.load();

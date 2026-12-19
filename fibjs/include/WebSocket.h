@@ -10,6 +10,7 @@
 #include "ifs/WebSocket.h"
 #include "ifs/Stream.h"
 #include "ZlibStream.h"
+#include "EventScope.h"
 #include <vector>
 
 namespace fibjs {
@@ -90,13 +91,14 @@ public:
     void endConnect(SeekableStream_base* body);
     void enableCompress();
 
-    // Lifecycle token protocol for m_ioState/m_holder/free_mem. acquire_io()
+    // Lifecycle token protocol for m_ioState/m_scope/free_mem. acquire_io()
     // must succeed before an asyncSend is constructed; free_mem() returns a
     // token and performs the idempotent final release when the count hits zero.
     bool acquire_io();
-    void ensure_holder();
-    void clear_holder();
-    void set_holder(ValueHolder* holder);
+    bool ensureScope();
+    void finishEventScope();
+    void cancelEventScope();
+    void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
     void free_mem();
 
 public:
@@ -134,7 +136,7 @@ public:
     int32_t m_code;
     exlib::string m_reason;
 
-    shared_ptr<ValueHolder> m_holder;
+    shared_ptr<EventScope> m_scope;
 };
 
 } /* namespace fibjs */
