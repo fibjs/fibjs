@@ -17,6 +17,7 @@
 #include "Buffer.h"
 #include "MessagePort.h"
 #include "SimpleObject.h"
+#include "EventScope.h"
 #include <uv/include/uv.h>
 #include <map>
 
@@ -347,6 +348,10 @@ result_t Worker_base::_new(exlib::string path, WorkerOptions* opts,
     }
 
     worker->wrap(This);
+    obj_ptr<EventScope> scope = EventScope::start(worker.get());
+    if (!scope)
+        return result_t::invalid_call();
+    worker->m_scope = scope;
     worker->isolate_ref();
     worker->start();
 
@@ -374,7 +379,7 @@ void Worker::_main()
 
     m_isolate->start_profiler();
     m_peer_worker->wrap();
-    post("online");
+    postEvent("online");
 
     m_isolate->m_topSandbox = new SandBox();
     m_isolate->m_topSandbox->addBuiltinModules();
@@ -417,7 +422,8 @@ void Worker::_main()
             if (!stack.empty())
                 err->setStack(stack);
 
-            post("error", Variant(err));
+            Variant errArg = err;
+            postEvent("error", &errArg, 1);
         }
 
         emitExit(1);
@@ -492,6 +498,11 @@ Worker::Worker(exlib::string source, WorkerOptions* opts, bool isEval)
     m_port = parentPort;
     m_peer_worker->m_port = childPort;
     m_isolate->m_parent_port = childPort;
+}
+
+Worker::~Worker()
+{
+    cancelEventScope();
 }
 
 result_t Worker::get_threadId(int32_t& retVal)
@@ -708,7 +719,6 @@ result_t Worker::unref()
 result_t Worker::onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
 {
     if (type == "newListener") {
-        pinWrapper();
         if (m_port && ev == "message")
             m_port->start();
     }
@@ -716,33 +726,25 @@ result_t Worker::onEventChange(exlib::string type, exlib::string ev, v8::Local<v
     return result_t();
 }
 
-void Worker::pinWrapper()
+void Worker::postEvent(exlib::string ev, Variant* args, int32_t argCount)
 {
-    // Worker event listeners live on the JS wrapper's private event table,
-    // while the native Worker is kept alive by its peer isolate and the parent
-    // isolate's activity reference.  Keep the wrapper rooted for the whole
-    // worker lifetime so message/error/exit listeners survive GC.
-    if (!m_pinned_wrapper)
-        m_pinned_wrapper = create_wrapper_holder(this);
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->post(std::move(ev), args, argCount);
 }
 
-void Worker::scheduleUnpinWrapper()
+void Worker::finishEventScope()
 {
-    Isolate* isolate = get_holder();
-    if (!isolate || !isolate->m_isolate)
-        return;
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->finish();
+}
 
-    // emitExit() posts the "exit" event asynchronously; unpin in a
-    // later job on the owning isolate so the wrapper (and its listeners)
-    // stays alive until that event has been delivered. The check and clear
-    // must both run on the owning JS thread: scheduleUnpinWrapper() can be
-    // called from the worker thread while pinWrapper() writes on the parent
-    // thread, so an unsynchronized early read would race with the write.
-    obj_ptr<Worker> self = this;
-    isolate->sync([self]() {
-        if (self->m_pinned_wrapper)
-            self->m_pinned_wrapper = nullptr;
-    });
+void Worker::cancelEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
 }
 
 void Worker::onIsolateIdle(int32_t exitCode)
@@ -887,15 +889,32 @@ void Worker::emitExit(int32_t exitCode)
     }
 
     Variant exitValue = static_cast<int32_t>(exitCode);
-    post("exit", &exitValue, 1);
-    scheduleUnpinWrapper();
+    postEvent("exit", &exitValue, 1);
+    finishEventScope();
     isolate_unref();
 
     // Node 语义：terminate() 的 Promise 在 exit 之后以退出码 resolve。
-    // 等待者在函数开头随 m_exited 一起取走，避免 post 回溯到 JS 时重复完成。
-    for (auto& waiter : waiters) {
-        *waiter.retVal = exitCode;
-        waiter.ac.post(result_t());
+    // EventScope 的投递链比原来的直接 post 多一层 pump job；直接在这里投递
+    // waiter 会让 Promise 回调先于 exit listener 执行。用两段 JS 队列任务把
+    // waiter 完成排到 pump 和 AsyncEmitter 的 exit 任务之后（队列 FIFO）。
+    if (!waiters.empty()) {
+        Isolate* isolate = get_holder();
+        if (isolate && isolate->m_isolate) {
+            auto state = std::make_shared<std::vector<TerminateWaiter>>(std::move(waiters));
+            isolate->sync([isolate, state, exitCode]() {
+                isolate->sync([state, exitCode]() {
+                    for (auto& waiter : *state) {
+                        *waiter.retVal = exitCode;
+                        waiter.ac.post(result_t());
+                    }
+                });
+            });
+        } else {
+            for (auto& waiter : waiters) {
+                *waiter.retVal = exitCode;
+                waiter.ac.post(result_t());
+            }
+        }
     }
 }
 

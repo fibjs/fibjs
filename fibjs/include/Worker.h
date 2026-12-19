@@ -9,6 +9,7 @@
 
 #include "ifs/Worker.h"
 #include "MessagePort.h"
+#include "EventScope.h"
 #include <vector>
 
 namespace fibjs {
@@ -44,6 +45,7 @@ public:
 
     Worker(exlib::string path, WorkerOptions* opts);
     Worker(exlib::string path, WorkerOptions* opts, bool isEval);
+    ~Worker();
 
 public:
     // object_base：isolate 终止时的中断。本对象是 worker 的父侧句柄；
@@ -87,8 +89,9 @@ private:
     void requestTerminate();
     void emitExit(int32_t exitCode);
     bool hasExitListeners();
-    void pinWrapper();
-    void scheduleUnpinWrapper();
+    void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
+    void finishEventScope();
+    void cancelEventScope();
 
     // Node 语义：terminate() 返回 Promise，在 worker 退出时以退出码 resolve。
     // retVal 是调用方（AsyncCall 实例）持有的值槽，仅在本次调用完成前有效。
@@ -107,7 +110,10 @@ public:
     bool m_terminating;
     bool m_has_worker_data;
     obj_ptr<Buffer_base> m_workerData;
-    obj_ptr<ValueHolder> m_pinned_wrapper;
+
+    // Roots the parent-side JS wrapper while the worker is alive and owns the
+    // ordered native event queue for online/error/exit.
+    shared_ptr<EventScope> m_scope;
 
 private:
     exlib::spinlock m_terminate_lock;
