@@ -841,6 +841,29 @@ describe('ECMAScript modules', () => {
             assert.equal(m.message, "loaded ok without type field");
         });
     });
+
+    describe('BUGFIX: TLA dependency must not resume while module graph evaluates', () => {
+        const child_process = require('child_process');
+        const cmd = process.execPath;
+
+        it("synchronous await in a sibling module keeps TLA continuations queued", () => {
+            const testFile = path.join(__dirname, 'esm_files', 'tla_sync_await', 'main.mjs');
+            const result = child_process.execFileSync(cmd, [testFile], {
+                encoding: 'utf8',
+                stdio: ['pipe', 'pipe', 'pipe']
+            }).trim();
+            assert.equal(result, '42');
+        });
+
+        it("dynamic import of the same graph from -e keeps TLA continuations queued", () => {
+            const testFile = path.join(__dirname, 'esm_files', 'tla_sync_await', 'main.mjs');
+            const result = child_process.execFileSync(cmd, ['-e', "await import(" + JSON.stringify(testFile) + ")"], {
+                encoding: 'utf8',
+                stdio: ['pipe', 'pipe', 'pipe']
+            }).trim();
+            assert.equal(result, '42');
+        });
+    });
 });
 
 

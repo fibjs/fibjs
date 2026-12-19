@@ -13,8 +13,49 @@
 #include "ts_cache.h"
 #include "../../util/ts_strip/ts_strip.h"
 #include "ifs/url.h"
+#include "ModuleEvalState.h"
 
 namespace fibjs {
+
+// Registers every module of the graph while v8::Module::Evaluate() runs so
+// the microtask dispatcher can keep top-level-await continuations queued until
+// the synchronous module-graph evaluation has finished.
+class EvalModuleScope {
+public:
+    EvalModuleScope(Isolate* isolate, v8::Local<v8::Module> root_module,
+        const std::vector<SandBox::module_map_iter>& module_refs)
+        : m_isolate(isolate)
+    {
+        std::vector<v8::Global<v8::Module>> modules;
+        modules.reserve(module_refs.size() + 1);
+        modules.emplace_back(isolate->m_isolate, root_module);
+
+        for (auto& ref : module_refs) {
+            v8::Local<v8::Module> mod = ref->second.first.Get(isolate->m_isolate);
+            if (!mod.IsEmpty())
+                modules.emplace_back(isolate->m_isolate, mod);
+        }
+
+        PushEvalModuleScope(isolate, std::move(modules));
+    }
+
+    ~EvalModuleScope()
+    {
+        PopEvalModuleScope(m_isolate);
+    }
+
+private:
+    Isolate* m_isolate;
+};
+
+static v8::Local<v8::Value> evaluateRootModule(Isolate* isolate,
+    v8::Local<v8::Module> root_module,
+    const std::vector<SandBox::module_map_iter>& module_refs,
+    v8::Local<v8::Context> context)
+{
+    EvalModuleScope eval_scope(isolate, root_module, module_refs);
+    return root_module->Evaluate(context).FromMaybe(v8::Local<v8::Value>());
+}
 
 // A CommonJS export object that cannot take the `default` binding in place -
 // a frozen/sealed object, a primitive, an ES module namespace re-exported from
@@ -278,8 +319,8 @@ public:
         }
 
         // Evaluate the module. m_eval_evaluating must be > 0 around Evaluate()
-        // so that Isolate::RunMicrotasks defers microtask dispatch while the
-        // module graph DFS is in progress (same as esm_importer::evaluate).
+        // so that Isolate::RunMicrotasks keeps TLA continuations queued while
+        // the module graph DFS is in progress (same as esm_importer::evaluate).
         // Otherwise a TLA continuation dispatched to another fiber can fulfill
         // a dependency while this module is still kEvaluating and crash V8 with
         // "Check failed: status() >= kEvaluatingAsync." in SourceTextModule::GetCycleRoot.
@@ -288,7 +329,7 @@ public:
         // global require keeps working inside the evaluated module body, as
         // fibjs allows require() in -e code (see eval_test.js).
         m_isolate->m_eval_evaluating++;
-        v8::Local<v8::Value> result = root_module->Evaluate(_context).FromMaybe(v8::Local<v8::Value>());
+        v8::Local<v8::Value> result = evaluateRootModule(m_isolate, root_module, module_refs, _context);
         m_isolate->m_eval_evaluating--;
 
         if (result.IsEmpty()) {
@@ -839,7 +880,7 @@ private:
         m_isolate->m_module_evaluating++;
 
         TryCatch try_catch;
-        v8::Local<v8::Value> result = root_module->Evaluate(_context).FromMaybe(v8::Local<v8::Value>());
+        v8::Local<v8::Value> result = evaluateRootModule(m_isolate, root_module, module_refs, _context);
 
         m_isolate->m_module_evaluating--;
 
