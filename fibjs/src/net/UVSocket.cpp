@@ -52,6 +52,7 @@ result_t UVSocket::close(AsyncHandle ac)
 
     m_lock.lock();
 
+    m_closing = true;
     m_socks.clear();
     while (m_accepts.size() > 0) {
         m_accepts.front().second.apost(result_t::invalid_call());
@@ -595,7 +596,7 @@ result_t UVSocket::accept(obj_ptr<Socket_base>& retVal, AsyncHandle ac)
 
     m_lock.lock();
 
-    if (uv_is_closing(&m_handle))
+    if (m_closing || uv_is_closing(&m_handle))
         hr = result_t::invalid_call();
     else if (m_socks.size() > 0) {
         retVal = m_socks.front();

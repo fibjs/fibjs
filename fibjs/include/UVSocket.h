@@ -84,6 +84,10 @@ private:
 private:
     int32_t m_family;
     exlib::spinlock m_lock;
+    // Set under m_lock before the pending accept list is drained. uv_close()
+    // is posted to the uv loop thread, so uv_is_closing() alone still lets an
+    // accept() racing close() enqueue itself after the drain and hang forever.
+    bool m_closing = false;
     std::list<obj_ptr<UVSocket>> m_socks;
     std::list<std::pair<obj_ptr<Socket_base>&, AsyncHandle>> m_accepts;
 };
