@@ -274,7 +274,10 @@ public:
             return next(ok);
 
         m_buffer->rewind();
-        return m_buffer->copyTo(m_this->m_stream, -1, m_size, next(ok));
+        obj_ptr<Stream_base> stream = m_this->m_stream.load();
+        if (!stream)
+            return next(result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_CLOSED").with_message("WebSocket: stream is closed."));
+        return m_buffer->copyTo(stream.get(), -1, m_size, next(ok));
     }
 
     ON_STATE(asyncSend, ok)
@@ -476,7 +479,11 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
             if (!hr.is_return_null() && m_this->m_enableCompress && !qstricmp(v.c_str(), "permessage-deflate", 18))
                 m_this->enableCompress();
 
-            m_httprep->get_stream(m_this->m_stream);
+            obj_ptr<Stream_base> stream;
+            result_t stream_hr = m_httprep->get_stream(stream);
+            if (stream_hr.failed())
+                return stream_hr;
+            m_this->m_stream = stream;
 
             m_this->m_readyState = WebSocket_base::C_OPEN;
             m_this->post("open");
@@ -543,8 +550,9 @@ result_t WebSocket_base::_new(exlib::string url, WebSocketOptions* opts,
 WebSocket::~WebSocket()
 {
     if (m_closeState.xchg(WebSocket_base::C_CLOSED) != WebSocket_base::C_CLOSED) {
-        if (m_stream)
-            m_stream->cc_close();
+        obj_ptr<Stream_base> stream = m_stream.load();
+        if (stream)
+            stream->cc_close();
 
         if (m_ac)
             m_ac.post(result_t::return_null());
@@ -593,7 +601,10 @@ void WebSocket::startRecv(Isolate* isolate)
                 m_this->m_inflate = new infraw(NULL, m_this->m_maxSize);
 
             m_msg = new WebSocketMessage(WebSocket_base::C_TEXT, false, false, m_this->m_maxSize);
-            return m_msg->readFrom(m_this->m_stream, m_this, next(event));
+            obj_ptr<Stream_base> stream = m_this->m_stream.load();
+            if (!stream)
+                return next(result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_CLOSED").with_message("WebSocket: stream is closed."));
+            return m_msg->readFrom(stream.get(), m_this, next(event));
         }
 
         ON_STATE(asyncRead, event)
@@ -660,7 +671,8 @@ void WebSocket::startRecv(Isolate* isolate)
         obj_ptr<WebSocketMessage> m_msg;
     };
 
-    if (m_stream && m_readState.xchg(WebSocket_base::C_OPEN) != WebSocket_base::C_OPEN)
+    obj_ptr<Stream_base> stream = m_stream.load();
+    if (stream && m_readState.xchg(WebSocket_base::C_OPEN) != WebSocket_base::C_OPEN)
         (new asyncRead(this, isolate))->apost(result_t());
 }
 
@@ -694,8 +706,9 @@ void WebSocket::endConnect(int32_t code, exlib::string reason)
             emit_event_object(this, "close", ev);
         }
 
-        if (m_stream)
-            m_stream->cc_close();
+        obj_ptr<Stream_base> stream = m_stream.load();
+        if (stream)
+            stream->cc_close();
 
         if (m_ac)
             m_ac.post(result_t::return_null());
@@ -771,8 +784,9 @@ result_t WebSocket::stop()
     if (m_closeState.xchg(WebSocket_base::C_CLOSED) == WebSocket_base::C_CLOSED)
         return result_t();
 
-    if (m_stream)
-        m_stream->cc_close();
+    obj_ptr<Stream_base> stream = m_stream.load();
+    if (stream)
+        stream->cc_close();
 
     if (m_ac)
         m_ac.post(result_t::return_null());

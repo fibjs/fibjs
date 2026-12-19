@@ -91,7 +91,9 @@ public:
     void free_mem();
 
 public:
-    obj_ptr<Stream_base> m_stream;
+    // Written when the HTTP upgrade completes / constructed with a stream;
+    // async send/read/close paths snapshot it with load().
+    shared_ptr<Stream_base> m_stream;
     AsyncHandle m_ac;
 
     obj_ptr<ZlibStream> m_deflate;
