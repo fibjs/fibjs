@@ -9,12 +9,11 @@
 #include "ifs/util.h"
 #include "crypto_util.h"
 #include "Digest.h"
-#include "Fiber.h"
+#include "EventScope.h"
 #include "Buffer.h"
 #include "KeyObject.h"
 #include "encoding.h"
 #include <string.h>
-#include <memory>
 
 namespace fibjs {
 
@@ -268,45 +267,22 @@ result_t Digest::emit_ready()
     if (!isolate || isolate->is_terminating())
         return result_t();
 
-    // data, end and finish are delivered as one posted task. Three separate
-    // posts are picked up by different worker fibers, so the finish listener
-    // could run before the pipe's data listener had written the digest - a
-    // destination read at 'finish' saw an empty stream, while Node runs every
-    // data listener before end and finish. One task keeps that order across
-    // the async delivery: emit joins the listener fibers before it returns, so
-    // data is complete before end, and end before finish
-    obj_ptr<Digest> self = this;
+    // data, end and finish are delivered through an emit-mode scope: the pump
+    // runs on the owning JS thread and dispatches each event synchronously, so
+    // a pipe's data listener writes the digest before end/finish run, matching
+    // Node's EventEmitter order. The scope roots the wrapper until all queued
+    // deliveries complete.
+    obj_ptr<EventScope> scope = EventScope::start(this, EventScope::DeliveryMode::Emit);
+    if (!scope)
+        return result_t();
 
-    // Same wrapper lifetime rule as the async post path: the data/end/finish
-    // listeners live on the JS wrapper, which the native object only keeps
-    // weakly.  Root the wrapper until the posted task has delivered them; a GC
-    // while the task waits in the job queue would otherwise drop the pipe
-    // listeners and leave a waiting stream endpoint with no 'finish' event.
-    std::shared_ptr<v8::Global<v8::Object>> pinned;
-    if (isolate->m_isolate && hasJSHandle() && Isolate::safe_current() == isolate) {
-        v8::Local<v8::Object> target = wrap(isolate);
-        if (!target.IsEmpty())
-            pinned = std::make_shared<v8::Global<v8::Object>>(isolate->m_isolate, target);
+    if (count > 0) {
+        scope->post("data", v);
+        scope->post("end");
     }
 
-    isolate->sync([self, v, count, pinned]() {
-        JSFiber::EnterJsScope s;
-        Isolate* isolate = self->holder();
-
-        if (!isolate || isolate->is_terminating()
-            || isolate->m_isolate->IsExecutionTerminating())
-            return;
-
-        bool r;
-
-        if (count > 0) {
-            v8::Local<v8::Value> argv[] = { v };
-            self->emit("data", argv, 1, r);
-            self->emit("end", nullptr, 0, r);
-        }
-
-        self->emit("finish", nullptr, 0, r);
-    });
+    scope->post("finish");
+    scope->finish();
 
     return result_t();
 }

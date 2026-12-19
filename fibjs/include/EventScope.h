@@ -5,21 +5,29 @@
  *
  * EventScope owns a FIFO queue of native async events for one object_base
  * target and roots the target's JS wrapper while events are queued or pending.
- * Its pump dequeues events in FIFO order and calls the existing
- * object_base::post / object_base::post_error pipeline (AsyncEmitter); it never
- * calls JSTrigger::dispatch itself and never waits for a dispatch to return.
- * Delivery order is therefore the order in which events enter the JS job queue.
- * EventScope depends on the existing delivery pipeline, not the other way
- * around.
+ * It supports two opt-in delivery modes:
+ *
+ * - Post (default): the pump calls object_base::post / post_error, which post
+ *   AsyncEmitter jobs to the isolate job queue. Delivery order is the enqueue
+ *   order; a posted event does not wait for listener completion and the next
+ *   queued event may be posted before the previous listener fiber finishes.
+ * - Emit: the pump runs on the owning JS thread and calls object_base::emit
+ *   synchronously for each queued event. The synchronous listener dispatch
+ *   completes before the next queued event is delivered, similar to Node's
+ *   EventEmitter.emit (an async listener's Promise is not awaited). Emit mode
+ *   requires the target's JS wrapper to already exist at start().
+ *
+ * All events in one scope use the same delivery mode. EventScope depends on
+ * the existing delivery pipeline, not the other way around.
  *
  * EventScope is NOT a generic thread-marshalling/timer/async-callback helper
  * and NOT a general wrapper pin: non-event sync/async operations (for example
  * Timer callbacks, handler-chain continuations or object destruction tasks)
  * must not use it. It only manages native events and does not manage JS
- * synchronous events (use object_base::emit) nor JS asynchronous Value events
- * (use the JS-only object_base::post_js / post_js_object path). EventScope
- * never accepts or stores v8::Local/Global event arguments; its event payloads
- * are native-safe Variants or result_t errors.
+ * asynchronous Value events (use the JS-only object_base::post_js /
+ * post_js_object path). EventScope never accepts or stores v8::Local/Global
+ * event arguments; its event payloads are native-safe Variants or result_t
+ * errors.
  */
 
 #pragma once
@@ -34,18 +42,28 @@ namespace fibjs {
 
 class Isolate;
 
-// EventScope maintains a FIFO post queue per scope. The pump only calls
-// object_base::post / post_error on the owning JS thread in queue order and
-// does not wait for dispatch completion. pause()/resume() gate whether queued
-// events are posted. finish() drains the queue and releases the wrapper root
-// after all posted AsyncEmitter jobs have completed (pending reaches zero).
-// cancel() drops unposted queue entries and lets already posted jobs skip
-// dispatch through their cancelled hook.
+// EventScope maintains a FIFO event queue per scope. The delivery mode decides
+// how the pump dispatches each queued event on the owning JS thread:
+// - Post: object_base::post / post_error via AsyncEmitter (default).
+// - Emit: synchronous object_base::emit; the next queued event starts only
+//   after the current synchronous listener dispatch returns.
+// pause()/resume() gate whether queued events are delivered. finish() drains
+// the queue and releases the wrapper root after all deliveries have completed
+// (pending reaches zero). cancel() drops queued entries and lets already posted
+// AsyncEmitter jobs skip dispatch through their cancelled hook.
 class EventScope : public obj_base {
 public:
+    enum class DeliveryMode {
+        Post,
+        Emit
+    };
+
     // Only callable on the owning isolate's JS thread, when the async operation
     // starts. Captures the target native ref and its existing JS wrapper root.
-    static obj_ptr<EventScope> start(object_base* target);
+    // Emit mode requires the wrapper to already exist; Post mode keeps the
+    // historical best-effort root capture when the handle is already present.
+    static obj_ptr<EventScope> start(object_base* target,
+        DeliveryMode delivery = DeliveryMode::Post);
 
     EventScope(const EventScope&) = delete;
     EventScope& operator=(const EventScope&) = delete;
@@ -69,20 +87,22 @@ public:
         std::function<void(object_base*)> before,
         bool only_if_listened = false);
 
-    // Pause/resume posting of queued events. pause() does not affect jobs that
-    // were already posted; resume() schedules the pump to continue FIFO order.
+    // Pause/resume delivery of queued events. pause() does not interrupt an
+    // event already being dispatched; resume() schedules the pump to continue
+    // in FIFO order.
     void pause();
     void resume();
     bool paused() const;
 
-    // Stop accepting new events; already queued events are still posted in
+    // Stop accepting new events; already queued events are still delivered in
     // order, and the wrapper root is released on the owning JS thread once
     // pending reaches zero. Idempotent.
     void finish();
 
-    // Cancel queued delivery: unposted queue entries are dropped; already
-    // posted jobs skip dispatch through their cancelled hook. The wrapper root
-    // is released on the owning JS thread once pending reaches zero.
+    // Cancel queued delivery: unposted queue entries are dropped; already posted
+    // AsyncEmitter jobs skip dispatch through their cancelled hook and an
+    // in-progress Emit dispatch finishes normally. The wrapper root is released
+    // on the owning JS thread once pending reaches zero.
     // Idempotent.
     void cancel();
 
@@ -106,7 +126,7 @@ private:
         bool only_if_listened = false;
     };
 
-    EventScope(Isolate* isolate, object_base* target);
+    EventScope(Isolate* isolate, object_base* target, DeliveryMode delivery);
 
     bool is_owning_js_thread() const;
     result_t enqueue_event(QueuedEvent&& ev);
@@ -115,6 +135,7 @@ private:
     void discard_queued_locked(std::deque<QueuedEvent>& dropped);
     void drain_queue_on_js();
     void deliver_queued(QueuedEvent& ev, obj_ptr<object_base>& target);
+    result_t deliver_emit_queued(QueuedEvent& ev, obj_ptr<object_base>& target);
     void abort_scheduled_pump();
     void on_event_done();
     void maybe_finish_release();
@@ -124,6 +145,7 @@ private:
 private:
     Isolate* m_isolate;
     obj_ptr<object_base> m_target;
+    DeliveryMode m_delivery;
     v8::Global<v8::Object> m_wrapper;
     mutable std::mutex m_lock;
     std::deque<QueuedEvent> m_queue;

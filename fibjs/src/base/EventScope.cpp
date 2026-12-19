@@ -1,8 +1,9 @@
 /*
  * EventScope.cpp
  *
- * Native async event scope implementation: FIFO post queue, wrapper root
- * lifetime and pending tracking through object_base::post / post_error.
+ * Native async event scope implementation: FIFO event queue, wrapper root
+ * lifetime and pending tracking for Post (object_base::post / post_error) and
+ * Emit (owning JS thread synchronous object_base::emit) delivery modes.
  */
 
 #include "object.h"
@@ -64,7 +65,7 @@ private:
     obj_ptr<EventScope> m_scope;
 };
 
-obj_ptr<EventScope> EventScope::start(object_base* target)
+obj_ptr<EventScope> EventScope::start(object_base* target, DeliveryMode delivery)
 {
     if (!target) {
         ex_assert(false);
@@ -82,12 +83,21 @@ obj_ptr<EventScope> EventScope::start(object_base* target)
     if (isolate->is_stopping() || isolate->is_terminating())
         return nullptr;
 
-    obj_ptr<EventScope> scope = new EventScope(isolate, target);
+    obj_ptr<EventScope> scope = new EventScope(isolate, target, delivery);
 
     if (target->hasJSHandle()) {
         v8::Local<v8::Object> wrapper = target->wrap(isolate);
         if (!wrapper.IsEmpty())
             scope->m_wrapper.Reset(isolate->m_isolate, wrapper);
+    }
+
+    // Synchronous emit dispatch needs the target's wrapper to exist when the
+    // scope starts; unlike Post mode it cannot tolerate an empty root because
+    // the pump dispatches directly through object_base::emit.
+    if (delivery == DeliveryMode::Emit && scope->m_wrapper.IsEmpty()) {
+        ex_assert(false);
+        ex_report(false, "EventScope::start emit mode requires an existing JS wrapper");
+        return nullptr;
     }
 
     {
@@ -99,9 +109,10 @@ obj_ptr<EventScope> EventScope::start(object_base* target)
     return scope;
 }
 
-EventScope::EventScope(Isolate* isolate, object_base* target)
+EventScope::EventScope(Isolate* isolate, object_base* target, DeliveryMode delivery)
     : m_isolate(isolate)
     , m_target(target)
+    , m_delivery(delivery)
 {
 }
 
@@ -349,6 +360,7 @@ void EventScope::drain_queue_on_js()
         m_pumping = true;
     }
 
+    bool reschedule = false;
     for (;;) {
         QueuedEvent ev;
         obj_ptr<object_base> target;
@@ -388,10 +400,28 @@ void EventScope::drain_queue_on_js()
         if (!has_event)
             break;
 
-        deliver_queued(ev, target);
+        if (m_delivery == DeliveryMode::Emit) {
+            result_t hr = deliver_emit_queued(ev, target);
+            on_event_done();
+            if (hr.failed()) {
+                // A listener threw or an unhandled error event set a V8
+                // exception. Stop using V8 in this task and let EnterJsScope
+                // report it; remaining queued events continue in a new task.
+                {
+                    std::lock_guard<std::mutex> lock(m_lock);
+                    m_pumping = false;
+                }
+                reschedule = true;
+                break;
+            }
+        } else {
+            deliver_queued(ev, target);
+        }
     }
 
     maybe_finish_release();
+    if (reschedule)
+        schedule_pump();
 }
 
 void EventScope::deliver_queued(QueuedEvent& ev, obj_ptr<object_base>& target)
@@ -418,6 +448,46 @@ void EventScope::deliver_queued(QueuedEvent& ev, obj_ptr<object_base>& target)
     if (hr.failed()) {
         on_event_done();
     }
+}
+
+result_t EventScope::deliver_emit_queued(QueuedEvent& ev, obj_ptr<object_base>& target)
+{
+    Isolate* isolate = m_isolate;
+    if (!isolate || !isolate->m_isolate || isolate->is_stopping()
+        || isolate->is_terminating() || isolate->m_isolate->IsExecutionTerminating())
+        return result_t();
+
+    exlib::string ev_name = ev.is_error ? "error" : ev.ev;
+    if (!target || !target->canEmit(ev_name))
+        return result_t();
+
+    if (ev.is_error && ev.only_if_listened) {
+        int32_t count = 0;
+        result_t hr = target->listenerCount(isolate->NewString(ev_name), count);
+        if (hr.failed() || count == 0)
+            return result_t();
+    }
+
+    v8::HandleScope handle_scope(isolate->m_isolate);
+    std::vector<v8::Local<v8::Value>> argv;
+
+    if (ev.is_error) {
+        if (ev.before) {
+            ev.before(target.get());
+            if (isolate->is_terminating()
+                || isolate->m_isolate->IsExecutionTerminating()
+                || cancelled())
+                return result_t();
+        }
+        argv.push_back(FillError(ev.error));
+    } else {
+        argv.resize(ev.args.size());
+        for (size_t i = 0; i < ev.args.size(); i++)
+            argv[i] = ev.args[i];
+    }
+
+    bool retVal = false;
+    return target->emit(ev_name, argv.data(), (int32_t)argv.size(), retVal);
 }
 
 void EventScope::maybe_finish_release()
