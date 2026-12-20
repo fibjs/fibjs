@@ -283,8 +283,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      * @description Reads the id of the process this object refers to
      *
      *       The operating system process id, available immediately after a successful spawn. A
-     *       spawnSync result reports pid 0 when the process could not be spawned. A ChildProcess
-     *       returned for a failed spawn reports pid 0 as well; option validation errors still throw.
+     *       failed spawn reports pid -1; option validation errors still throw.
      *
      */
     readonly pid: number;
@@ -813,8 +812,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      * @description Reads the id of the process this object refers to
      *
      *       The operating system process id, available immediately after a successful spawn. A
-     *       spawnSync result reports pid 0 when the process could not be spawned. A ChildProcess
-     *       returned for a failed spawn reports pid 0 as well; option validation errors still throw.
+     *       failed spawn reports pid -1; option validation errors still throw.
      *
      */
     readonly pid: number;

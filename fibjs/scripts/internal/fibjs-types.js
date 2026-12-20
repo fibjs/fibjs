@@ -12171,8 +12171,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
      * @description Reads the id of the process this object refers to
      *
      *       The operating system process id, available immediately after a successful spawn. A
-     *       spawnSync result reports pid 0 when the process could not be spawned. A ChildProcess
-     *       returned for a failed spawn reports pid 0 as well; option validation errors still throw.
+     *       failed spawn reports pid -1; option validation errors still throw.
      *
      */
     readonly pid: number;
@@ -12701,8 +12700,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
      * @description Reads the id of the process this object refers to
      *
      *       The operating system process id, available immediately after a successful spawn. A
-     *       spawnSync result reports pid 0 when the process could not be spawned. A ChildProcess
-     *       returned for a failed spawn reports pid 0 as well; option validation errors still throw.
+     *       failed spawn reports pid -1; option validation errors still throw.
      *
      */
     readonly pid: number;
@@ -126540,16 +126538,16 @@ declare module 'gui' {
     /**
      * @description Requests a graceful application quit
      *
-     *      Asks the GUI host to terminate the application: the loop that owns the
-     *      windows stops after posting a \`quit\` request to the platform, open windows
-     *      are destroyed and the process then exits through the normal shutdown path
-     *      with \`process.exitCode\` (0 by default). Use \`process.exit(code)\` for an
-     *      immediate exit that skips this path.
+     *      Asks the GUI host to shut down: every open WebView and Tray is closed and
+     *      destroyed, its keepalive reference is released, and later GUI entry points
+     *      are rejected with \`ERR_GUI_CLOSED\`. The process then leaves through the
+     *      normal isolate shutdown path with \`process.exitCode\` (0 by default). Use
+     *      \`process.exit(code)\` for an immediate exit that skips this path.
      *
      *      The call itself returns immediately; repeated calls are harmless. It is a
-     *      request rather than a guarantee: a platform can keep the process alive for
-     *      another reason, and a \`before-quit\` style hook (added with the application
-     *      lifecycle events) can cancel it in a later version.
+     *      request rather than a guarantee: other active event sources can keep the
+     *      process alive until they finish, and a \`before-quit\` style hook (added with
+     *      the application lifecycle events) can cancel it in a later version.
      *
      */
     function quit(): void;
