@@ -104,6 +104,13 @@ function rmdir_recursive(pathname) {
     fs.rmdir(pathname);
 }
 
+function waitOpen(stm) {
+    return new Promise(function (resolve, reject) {
+        stm.on('open', function () { resolve(stm); });
+        stm.on('error', reject);
+    });
+}
+
 describe('stream', () => {
     before(() => {
         rmdir_recursive(pathname);
@@ -132,8 +139,11 @@ describe('stream', () => {
                 fs.unlink(tmpFile);
         });
 
-        it("basic read", () => {
+        it("basic read", async () => {
             var stm = fs.createReadStream(tmpFile);
+            assert.throws(() => stm.readAll());
+            assert.throws(() => stm.size());
+            await waitOpen(stm);
             assert.equal(stm.readAll().toString(), testContent);
             stm.close();
         });
@@ -165,8 +175,9 @@ describe('stream', () => {
             });
         });
 
-        it("with start and end (end is inclusive)", () => {
+        it("with start and end (end is inclusive)", async () => {
             var stm = fs.createReadStream(tmpFile, { start: 7, end: 22 });
+            await waitOpen(stm);
             assert.equal(stm.readAll().toString(), "createReadStream");
             stm.close();
         });
@@ -175,7 +186,7 @@ describe('stream', () => {
         // is opened by resetting whatever descriptor the object still holds, so
         // the reset must not leave it marked as closed: that would make ref() a
         // silent no-op for the whole life of the stream.
-        it("ref() takes a keepalive and close() releases it", () => {
+        it("ref() takes a keepalive and close() releases it", async () => {
             var liveStreams = () => process.getActiveResourcesInfo()
                 .filter((name) => name === 'FileStream').length;
             var before = liveStreams();
@@ -184,6 +195,7 @@ describe('stream', () => {
             assert.strictEqual(stm.ref(), stm);
             assert.equal(liveStreams(), before + 1);
 
+            await waitOpen(stm);
             stm.close();
             assert.equal(liveStreams(), before);
 
@@ -194,26 +206,30 @@ describe('stream', () => {
             assert.equal(liveStreams(), before);
         });
 
-        it("with start only", () => {
+        it("with start only", async () => {
             var stm = fs.createReadStream(tmpFile, { start: 7 });
+            await waitOpen(stm);
             assert.equal(stm.readAll().toString(), "createReadStream!");
             stm.close();
         });
 
-        it("with end only", () => {
+        it("with end only", async () => {
             var stm = fs.createReadStream(tmpFile, { end: 4 });
+            await waitOpen(stm);
             assert.equal(stm.readAll().toString(), "Hello");
             stm.close();
         });
 
-        it("start=0, end=0 reads one byte", () => {
+        it("start=0, end=0 reads one byte", async () => {
             var stm = fs.createReadStream(tmpFile, { start: 0, end: 0 });
+            await waitOpen(stm);
             assert.equal(stm.readAll().toString(), "H");
             stm.close();
         });
 
-        it("returned stream supports seek/tell/size", () => {
+        it("returned stream supports seek/tell/size", async () => {
             var stm = fs.createReadStream(tmpFile, { start: 7, end: 22 });
+            await waitOpen(stm);
             assert.equal(stm.size(), 16);
             assert.equal(stm.tell(), 0);
 
@@ -223,8 +239,9 @@ describe('stream', () => {
             stm.close();
         });
 
-        it("returned stream without range is a plain file stream", () => {
+        it("returned stream without range is a plain file stream", async () => {
             var stm = fs.createReadStream(tmpFile);
+            await waitOpen(stm);
             var sz = stm.size();
             assert.equal(sz, testContent.length);
             stm.seek(0, fs.SEEK_SET);
@@ -232,22 +249,55 @@ describe('stream', () => {
             stm.close();
         });
 
-        it("async callback", (ctx, done) => {
-            fs.createReadStream(tmpFile, { start: 0, end: 4 }, (err, stm) => {
+        it("returns synchronously and emits open asynchronously", (ctx, done) => {
+            var stm = fs.createReadStream(tmpFile, { start: 0, end: 4 });
+            assert.isObject(stm);
+            assert.throws(() => stm.readAll());
+
+            var opened = false;
+            stm.on('open', () => {
+                opened = true;
                 done(() => {
-                    assert.isNull(err);
+                    assert.isTrue(opened);
                     assert.equal(stm.readAll().toString(), "Hello");
                     stm.close();
                 });
             });
+            assert.isFalse(opened);
         });
 
-        it("read existing file without options", () => {
+        it("read existing file without options", async () => {
             var stm = fs.createReadStream(testFile);
+            await waitOpen(stm);
             var buf = stm.readAll();
             assert.ok(buf.length > 0);
             assert.equal(buf.length, fs.stat(testFile).size);
             stm.close();
+        });
+
+        it("zip_fs stream reads and reports open", async () => {
+            var mount = '/unzip_stream_' + vmid + '.zip';
+            var ms = new io.MemoryStream();
+            var zf = zip.open(ms, 'w');
+            zf.write(new Buffer('zip stream data'), 'data.txt');
+            zf.close();
+            ms.rewind();
+            fs.setZipFS(mount, ms.readAll());
+            try {
+                var stm = fs.createReadStream(mount + '$/data.txt');
+                assert.throws(() => stm.readAll());
+                await waitOpen(stm);
+                assert.equal(stm.readAll().toString(), 'zip stream data');
+                stm.close();
+
+                var range = fs.createReadStream(mount + '$/data.txt', { start: 4, end: 8 });
+                await waitOpen(range);
+                assert.equal(range.readAll().toString(), 'strea');
+                range.close();
+            } finally {
+                fs.clearZipFS(mount);
+                ms.close();
+            }
         });
 
         it("error on non-existent file (Node.js compatibility: emitted, not thrown)", () => {

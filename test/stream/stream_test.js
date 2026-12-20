@@ -38,12 +38,17 @@ describe('state and events', () => {
             assert.strictEqual(stream.isReadable(w), null);
         });
 
-        it("recognises a native stream", () => {
+        it("recognises a native stream", async () => {
             const fr = fs.createReadStream(__filename);
 
             assert.strictEqual(stream.isReadable(fr), true);
             assert.strictEqual(stream.isWritable(fr), true);
             assert.strictEqual(stream.isDestroyed(fr), false);
+
+            await new Promise(function (resolve, reject) {
+                fr.on('open', resolve);
+                fr.on('error', reject);
+            });
 
             fr.destroy();
             assert.strictEqual(stream.isReadable(fr), false);

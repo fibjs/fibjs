@@ -682,7 +682,7 @@ result_t fs_base::readTextFile(exlib::string fname, exlib::string& retVal,
  *              Only the reading flags are translated: `open(dir, 'w')` is a different
  *              failure and Node does not call it EISDIR.
  */
-static result_t as_directory_open_error(result_t hr, const exlib::string& fname,
+result_t as_directory_open_error(result_t hr, const exlib::string& fname,
     const exlib::string& flag)
 {
     if (!hr.is_system_error())
@@ -3133,123 +3133,46 @@ static result_t readdir_ext(exlib::string path, bool recursive, bool withFileTyp
     return result_t();
 }
 
-// Node.js compatibility: createReadStream/createWriteStream never throw synchronously,
-// failures are reported through the 'error' event instead.
-static result_t stream_open_error(exlib::string fname, exlib::string flags, result_t hr,
+result_t fs_base::createReadStream(exlib::string fname, Options_fs_createReadStream_options* options,
     obj_ptr<SeekableStream_base>& retVal)
 {
-    obj_ptr<FileStream> failed = new FileStream();
-    // record the path and the failure state, the result is ignored on purpose
-    failed->open(fname, flags);
-    failed->markOpenErrorPending();
-
-    retVal = failed;
-
-    obj_ptr<SeekableStream_base> stm = failed;
-    obj_ptr<FileStream> failedStream = failed;
-
-    // Defer one turn on the owning JS thread so the caller receives the stream
-    // wrapper and can attach its listener before the queued error event runs;
-    // direct post_error here could deliver before createReadStream returns to
-    // JS. Running this task on the JS thread also keeps the scope lookup and
-    // finish atomic with listener registration: a pool thread racing with
-    // onEventChange() could post through the fallback before the scope was
-    // published and lose the event after the wrapper was not yet pinned.
-    class asyncOpenError : public AsyncEvent {
-    public:
-        asyncOpenError(obj_ptr<SeekableStream_base> stm,
-            obj_ptr<FileStream> failedStream, result_t hr)
-            : AsyncEvent(failedStream->holder())
-            , m_stm(std::move(stm))
-            , m_failedStream(std::move(failedStream))
-            , m_hr(hr)
-        {
-        }
-
-        virtual result_t js_invoke() override
-        {
-            JSFiber::EnterJsScope s;
-            m_failedStream->postStreamError(m_stm, m_hr);
-            m_failedStream->completeOpenError();
-            m_failedStream->finishStreamScope();
-            delete this;
-            return result_t();
-        }
-
-    private:
-        obj_ptr<SeekableStream_base> m_stm;
-        obj_ptr<FileStream> m_failedStream;
-        result_t m_hr;
-    };
-
-    Isolate* isolate = failed->holder();
-    asyncOpenError* openError = new asyncOpenError(std::move(stm), std::move(failedStream), hr);
-    if (!isolate || !isolate->post_task(openError)) {
-        delete openError;
-        failed->completeOpenError();
-    }
-
-    return result_t();
-}
-
-result_t fs_base::createReadStream(exlib::string fname, Options_fs_createReadStream_options* options,
-    obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac)
-{
-    if (ac.isSync())
-        return result_t::nosync();
-
-    // Node validates all three; a silently defaulted start/end would read
-    // a different range than the caller asked for.
     exlib::string flags = options ? options->flags.value_or("r") : "r";
     int64_t start = options ? options->start.value_or(-1) : -1;
     int64_t end = options ? options->end.value_or(-1) : -1;
 
-    obj_ptr<SeekableStream_base> stm;
-    result_t hr = openFile(fname, flags, stm, std::move(ac));
-    if (hr.failed())
-        return stream_open_error(fname, flags, as_directory_open_error(hr, fname, flags), retVal);
+    Isolate* isolate = Isolate::current();
+    obj_ptr<FileStream> file = new FileStream();
+    object_base* target = file;
 
     if (start >= 0 || end >= 0) {
-        int64_t sz;
-        stm->size(sz);
-
         int64_t begin = (start >= 0) ? start : 0;
-        int64_t e = (end >= 0) ? (end + 1) : sz;
+        // -1 means "to end of file", resolved lazily once the open has
+        // produced a descriptor; the factory must not block on size().
+        int64_t e = (end >= 0) ? (end + 1) : -1;
 
-        retVal = new RangeStream(stm, begin, e);
+        RangeStream* range = new RangeStream(file, begin, e);
+        retVal = range;
+        target = range;
     } else {
-        retVal = stm;
+        retVal = file;
     }
+
+    file->startBackgroundOpen(isolate, fname, flags, -1, target);
 
     return result_t();
 }
 
 result_t fs_base::createWriteStream(exlib::string fname, Options_fs_createWriteStream_options* options,
-    obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac)
+    obj_ptr<SeekableStream_base>& retVal)
 {
-    if (ac.isSync())
-        return result_t::nosync();
-
     exlib::string flags = options ? options->flags.value_or("w") : "w";
     int64_t start = options ? options->start.value_or(-1) : -1;
 
-    obj_ptr<SeekableStream_base> stm;
-    result_t hr = openFile(fname, flags, stm, std::move(ac));
-    if (hr.failed())
-        return stream_open_error(fname, flags, hr, retVal);
+    Isolate* isolate = Isolate::current();
+    obj_ptr<FileStream> file = new FileStream();
+    retVal = file;
 
-    // Node.js: options.start sets the offset of the first write
-    if (start > 0) {
-        FileStream_base* pFileBase = FileStream_base::getInstance(stm);
-        if (pFileBase) {
-            FileStream* pFile = static_cast<FileStream*>(pFileBase);
-            hr = pFile->seek(start, SEEK_SET);
-            if (hr.failed())
-                return stream_open_error(fname, flags, hr, retVal);
-        }
-    }
-
-    retVal = stm;
+    file->startBackgroundOpen(isolate, fname, flags, start, file);
 
     return result_t();
 }

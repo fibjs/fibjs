@@ -321,7 +321,7 @@ describe('node compat', () => {
                     var w = fs.createWriteStream(f, { start: 2 });
                     w.on('close', resolve);
                     w.on('error', reject);
-                    w.end('x');
+                    w.on('open', () => w.end('x'));
                 });
 
                 try {
@@ -368,16 +368,19 @@ describe('node compat', () => {
                 }
             });
 
-            it("returns the same class the factory returns", () => {
+            it("returns the same class the factory returns", async () => {
                 var a = new fs.ReadStream(rsFile);
                 var b = fs.createReadStream(rsFile);
 
                 try {
                     assert.equal(a.constructor, b.constructor);
                     assert.ok(b instanceof fs.ReadStream);
+                    await new Promise((resolve, reject) => {
+                        b.on('open', () => { b.close(); resolve(); });
+                        b.on('error', reject);
+                    });
                 } finally {
                     a.close();
-                    b.close();
                 }
             });
 
@@ -424,7 +427,7 @@ describe('node compat', () => {
                     (e) => e.code === 'ENOENT');
             });
 
-            it("rejects the end option, which the class cannot honour", () => {
+            it("rejects the end option, which the class cannot honour", async () => {
                 // A bounded range needs the RangeStream that createReadStream
                 // builds; silently reading past it would hand back more data
                 // than the caller asked for.
@@ -436,6 +439,10 @@ describe('node compat', () => {
                 // directory in the after hook (EBUSY): close it here.
                 var bounded = fs.createReadStream(rsFile, { start: 0, end: 4 });
                 try {
+                    await new Promise((resolve, reject) => {
+                        bounded.on('open', resolve);
+                        bounded.on('error', reject);
+                    });
                     assert.equal(bounded.readAll().toString(), 'hello');
                 } finally {
                     bounded.close();

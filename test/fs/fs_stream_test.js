@@ -21,6 +21,13 @@ function collectStream(stream) {
     });
 }
 
+function openStream(stream) {
+    return new Promise(function (resolve, reject) {
+        stream.on("open", function () { resolve(stream); });
+        stream.on("error", reject);
+    });
+}
+
 describe("fs.ReadStream - baseline", function () {
     var content = "Hello, createReadStream!";
     var f;
@@ -71,13 +78,10 @@ describe("fs.ReadStream - baseline", function () {
 
     it("fd is available", async function () {
         var rs = fs.createReadStream(f);
-        rs.on("data", function () { });
-        await new Promise(function (resolve) {
-            if (typeof rs.fd === 'number') return resolve();
-            rs.on('open', function () { resolve(); });
-        });
+        await openStream(rs);
         assert.strictEqual(typeof rs.fd, "number");
         assert.ok(rs.fd >= 0);
+        rs.close();
     });
 
     it("setEncoding returns string data", async function () {
@@ -129,6 +133,7 @@ describe("fs.WriteStream - baseline", function () {
     it("write + end produces correct file", async function () {
         var dest = tmpFile("ws1");
         var ws = fs.createWriteStream(dest);
+        await openStream(ws);
         ws.write("hello ");
         ws.end("world");
         // Wait for data to be flushed (no finish event yet)
@@ -141,6 +146,7 @@ describe("fs.WriteStream - baseline", function () {
         var dest = tmpFile("ws2");
         fs.writeFileSync(dest, "");
         var ws = fs.createWriteStream(dest);
+        await openStream(ws);
         ws.end();
         await new Promise(function (resolve) { setTimeout(resolve, 500); });
         assert.strictEqual(fs.readFileSync(dest, "utf8"), "");
@@ -150,10 +156,7 @@ describe("fs.WriteStream - baseline", function () {
     it("fd is available", async function () {
         var dest = tmpFile("ws3");
         var ws = fs.createWriteStream(dest);
-        await new Promise(function (resolve) {
-            if (typeof ws.fd === 'number') return resolve();
-            ws.on('open', function () { resolve(); });
-        });
+        await openStream(ws);
         assert.strictEqual(typeof ws.fd, "number");
         assert.ok(ws.fd >= 0);
         ws.end();
@@ -165,6 +168,7 @@ describe("fs.WriteStream - baseline", function () {
         var dest = tmpFile("ws4");
         fs.writeFileSync(dest, "first ");
         var ws = fs.createWriteStream(dest, { flags: "a" });
+        await openStream(ws);
         ws.end("second");
         await new Promise(function (resolve) { setTimeout(resolve, 500); });
         assert.strictEqual(fs.readFileSync(dest, "utf8"), "first second");
@@ -174,6 +178,7 @@ describe("fs.WriteStream - baseline", function () {
     it("multiple writes before end", async function () {
         var dest = tmpFile("ws5");
         var ws = fs.createWriteStream(dest);
+        await openStream(ws);
         ws.write("a");
         ws.write("b");
         ws.write("c");
@@ -229,6 +234,7 @@ describe("fs.WriteStream - finish/close events", function () {
     it("finish event fires on end()", async function () {
         var dest = tmpFile("ws_fin1");
         var ws = fs.createWriteStream(dest);
+        await openStream(ws);
         ws.write("data");
         var finished = false;
         // Register all listeners BEFORE end() — events may fire synchronously
@@ -247,6 +253,7 @@ describe("fs.WriteStream - finish/close events", function () {
     it("close event fires on end()", async function () {
         var dest = tmpFile("ws_fin2");
         var ws = fs.createWriteStream(dest);
+        await openStream(ws);
         ws.write("data");
         var p = new Promise(function (resolve, reject) {
             var timer = setTimeout(function () { reject(new Error("timeout")); }, 3000);
@@ -262,6 +269,7 @@ describe("fs.WriteStream - finish/close events", function () {
     it("event order: finish before close", async function () {
         var dest = tmpFile("ws_fin3");
         var ws = fs.createWriteStream(dest);
+        await openStream(ws);
         var events = [];
         // Register all listeners BEFORE end()
         var p = new Promise(function (resolve, reject) {
@@ -356,6 +364,7 @@ describe("stream.finished() with native streams", function () {
     it("finished() resolves for WriteStream", async function () {
         var dest = tmpFile("fin_ws");
         var ws = fs.createWriteStream(dest);
+        await openStream(ws);
         ws.write("data");
         var p = finished(ws);
         ws.end();

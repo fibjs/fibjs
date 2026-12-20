@@ -106,8 +106,8 @@ inline ClassInfo& fs_base::class_info()
         { "readdir", s_static_readdir, true, ClassData::ASYNC_ASYNC },
         { "opendir", s_static_opendir, true, ClassData::ASYNC_ASYNC },
         { "glob", s_static_glob, true, ClassData::ASYNC_ASYNC },
-        { "createReadStream", s_static_createReadStream, true, ClassData::ASYNC_ASYNC },
-        { "createWriteStream", s_static_createWriteStream, true, ClassData::ASYNC_ASYNC },
+        { "createReadStream", s_static_createReadStream, true, ClassData::ASYNC_SYNC },
+        { "createWriteStream", s_static_createWriteStream, true, ClassData::ASYNC_SYNC },
         { "openFile", s_static_openFile, true, ClassData::ASYNC_ASYNC },
         { "open", s_static_open, true, ClassData::ASYNC_ASYNC },
         { "close", s_static_close, true, ClassData::ASYNC_ASYNC },
@@ -904,38 +904,32 @@ inline void fs_base::s_static_createReadStream(const v8::FunctionCallbackInfo<v8
 {
     obj_ptr<SeekableStream_base> vr;
 
-    ASYNC_METHOD_ENTER("fs.createReadStream");
+    METHOD_ENTER();
 
     METHOD_OVER_NAMED(2, 1, "fname");
 
     ARG_NAMED(exlib::string, 0, "fname");
     OPT_ARG_NAMED(obj_ptr<Options_fs_createReadStream_options>, 1, new Options_fs_createReadStream_options(), "options");
 
-    if (!cb.IsEmpty())
-        hr = acb_createReadStream(v0, v1, cb, args);
-    else
-        hr = ac_createReadStream(v0, v1, vr);
+    hr = createReadStream(v0, (Options_fs_createReadStream_options*)v1, vr);
 
-    ASYNC_METHOD_RETURN();
+    METHOD_RETURN();
 }
 
 inline void fs_base::s_static_createWriteStream(const v8::FunctionCallbackInfo<v8::Value>& args)
 {
     obj_ptr<SeekableStream_base> vr;
 
-    ASYNC_METHOD_ENTER("fs.createWriteStream");
+    METHOD_ENTER();
 
     METHOD_OVER_NAMED(2, 1, "fname");
 
     ARG_NAMED(exlib::string, 0, "fname");
     OPT_ARG_NAMED(obj_ptr<Options_fs_createWriteStream_options>, 1, new Options_fs_createWriteStream_options(), "options");
 
-    if (!cb.IsEmpty())
-        hr = acb_createWriteStream(v0, v1, cb, args);
-    else
-        hr = ac_createWriteStream(v0, v1, vr);
+    hr = createWriteStream(v0, (Options_fs_createWriteStream_options*)v1, vr);
 
-    ASYNC_METHOD_RETURN();
+    METHOD_RETURN();
 }
 
 inline void fs_base::s_static_openFile(const v8::FunctionCallbackInfo<v8::Value>& args)

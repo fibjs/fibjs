@@ -147,10 +147,18 @@ describe('file url path-like inputs', () => {
 
             if (isFibjs) {
                 const writer = fs.createWriteStream(toFileURL(streamTarget));
+                await new Promise(function (resolve, reject) {
+                    writer.on('open', resolve);
+                    writer.on('error', reject);
+                });
                 writer.write(Buffer.from('stream-write'));
                 writer.close();
 
                 const reader = fs.createReadStream(toFileURL(streamTarget));
+                await new Promise(function (resolve, reject) {
+                    reader.on('open', resolve);
+                    reader.on('error', reject);
+                });
                 text = reader.readAll().toString();
                 reader.close();
             } else {

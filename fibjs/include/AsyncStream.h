@@ -46,6 +46,39 @@ public:
         return true;
     }
 
+    // Background open transaction state. A stream returned before its open
+    // completes marks itself pending so listener registration does not probe
+    // get_fd()/emit 'open' early; the open completion reports the result
+    // through completeBackgroundOpen().
+    exlib::atomic m_openPending = 0;
+
+    bool isOpenPending() const
+    {
+        return m_openPending.value() != 0;
+    }
+
+    virtual bool isOpenReady(int32_t& fd)
+    {
+        return false;
+    }
+
+    virtual void onOpenEventPosted()
+    {
+    }
+
+    virtual void beginBackgroundOpen()
+    {
+    }
+
+    virtual bool completeBackgroundOpen(result_t hr, int32_t fd)
+    {
+        return false;
+    }
+
+    virtual void cancelBackgroundOpenPhase()
+    {
+    }
+
     void ensureStreamScope(Stream_base* stream)
     {
         obj_ptr<EventScope> current = m_streamScope.load();
@@ -105,7 +138,7 @@ public:
     bool m_paused = false;
     exlib::atomic m_ended = 0;
     bool m_finished = false;
-    bool m_openEmitted = false;
+    exlib::atomic m_openEmitted = 0;
 
     // Stream lifecycle state
     //
@@ -632,6 +665,38 @@ public:
     // Buffer pointer and result_t carries the null marker.
     typedef obj_ptr<Buffer_base> read_buffer_ret_t;
     typedef obj_ptr<Buffer_base> read_all_ret_t;
+    virtual void beginBackgroundOpen() override
+    {
+        m_openPending = 1;
+        m_needsConnect = true;
+        m_connectStarted = 1;
+    }
+
+    virtual bool completeBackgroundOpen(result_t hr, int32_t fd) override
+    {
+        if (m_openPending.CompareAndSwap(1, 0) != 1)
+            return false;
+
+        if (hr.ok()) {
+            if (m_eventMode.value() && m_openEmitted.CompareAndSwap(0, 1) == 0) {
+                Variant fdArg = fd;
+                postStreamEvent(static_cast<T*>(this), "open", &fdArg, 1);
+                onOpenEventPosted();
+            }
+            on_connected(result_t());
+        } else {
+            postStreamError(static_cast<T*>(this), hr);
+            on_connected(hr);
+        }
+        return true;
+    }
+
+    virtual void cancelBackgroundOpenPhase() override
+    {
+        m_openPending = 0;
+        finishStreamScope();
+    }
+
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func)
     {
         // A listener makes the caller an event consumer: a 'connect' that
@@ -644,13 +709,15 @@ public:
             enterEventMode();
         }
 
-        if (!m_openEmitted) {
+        if (!m_openEmitted.value() && !isOpenPending()) {
             int32_t fd = -1;
-            this->get_fd(fd);
-            if (fd >= 0) {
-                m_openEmitted = true;
+            bool opened = isOpenReady(fd);
+            if (!opened)
+                opened = this->get_fd(fd).ok() && fd >= 0;
+            if (opened && m_openEmitted.CompareAndSwap(0, 1) == 0) {
                 Variant fdArg = fd;
                 postStreamEvent(static_cast<T*>(this), "open", &fdArg, 1);
+                onOpenEventPosted();
             }
         }
 

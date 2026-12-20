@@ -8,6 +8,7 @@
 
 #include "object.h"
 #include "RangeStream.h"
+#include "FileStream.h"
 #include "Buffer.h"
 #include "BufferedStream.h"
 #include "TLSSocket.h"
@@ -213,8 +214,51 @@ RangeStream::RangeStream(Stream_base* stream, int64_t end)
     real_pos = 0;
 }
 
+FileStream* RangeStream::fileStream(obj_ptr<SeekableStream_base>& hold)
+{
+    if (!m_seekable)
+        return nullptr;
+
+    hold = m_stream.load();
+    if (!hold)
+        return nullptr;
+
+    FileStream_base* fileBase = FileStream_base::getInstance(hold);
+    return fileBase ? static_cast<FileStream*>(fileBase) : nullptr;
+}
+
+bool RangeStream::isOpenReady(int32_t& fd)
+{
+    obj_ptr<SeekableStream_base> hold;
+    FileStream* file = fileStream(hold);
+    return file ? file->isOpenReady(fd) : false;
+}
+
+void RangeStream::onOpenEventPosted()
+{
+    obj_ptr<SeekableStream_base> hold;
+    if (FileStream* file = fileStream(hold))
+        file->markOpenAvailable();
+}
+
+result_t RangeStream::checkOpen()
+{
+    if (isOpenPending())
+        return file_not_open();
+
+    obj_ptr<SeekableStream_base> hold;
+    if (FileStream* file = fileStream(hold))
+        return file->checkOpen();
+
+    return result_t();
+}
+
 result_t RangeStream::get_fd(int32_t& retVal)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
     if (m_seekable) {
         obj_ptr<SeekableStream_base> stream = m_stream.load();
         if (!stream)
@@ -230,12 +274,16 @@ result_t RangeStream::get_fd(int32_t& retVal)
 
 result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
     if (m_seekable) {
         obj_ptr<SeekableStream_base> stream = m_stream.load();
         if (!stream)
             return result_t::closed();
 
-        if (e_pos < real_pos || b_pos > real_pos)
+        if ((e_pos >= 0 && e_pos < real_pos) || b_pos > real_pos)
             return result_t::return_null();
 
         class asyncRead : public AsyncState {
@@ -261,7 +309,11 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
         public:
             ON_STATE(asyncRead, read)
             {
-                int64_t rest_sz = m_pThis->e_pos - m_pThis->real_pos;
+                int64_t end_pos = m_pThis->e_pos;
+                if (end_pos < 0)
+                    end_pos = m_pThis->valid_end();
+
+                int64_t rest_sz = end_pos - m_pThis->real_pos;
 
                 if (m_bytes < 0 || m_bytes > rest_sz)
                     return m_stream->readBuffer((int32_t)rest_sz, m_retVal, next(ready));
@@ -380,6 +432,9 @@ int64_t RangeStream::valid_end()
     if (stream->size(sz).failed())
         return e_pos;
 
+    if (e_pos < 0)
+        return sz;
+
     return sz > e_pos ? e_pos : sz;
 }
 
@@ -400,6 +455,9 @@ result_t RangeStream::flush(AsyncHandle ac)
 
 result_t RangeStream::close(AsyncHandle ac)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
     releaseKeepAlive();
 
     m_stream = nullptr;
@@ -452,8 +510,14 @@ void RangeStream::cancelPendingRead()
 
 result_t RangeStream::seek(int64_t offset, int32_t whence)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
     if (!m_seekable)
         return result_t::invalid_call();
+
+    int64_t end = e_pos >= 0 ? e_pos : valid_end();
 
     switch (whence) {
     case fs_base::C_SEEK_SET:
@@ -463,13 +527,13 @@ result_t RangeStream::seek(int64_t offset, int32_t whence)
         offset += real_pos;
         break;
     case fs_base::C_SEEK_END:
-        offset += e_pos;
+        offset += end;
         break;
     default:
         return result_t::invalid_arg();
     }
 
-    if (offset < b_pos || offset > e_pos)
+    if (offset < b_pos || offset > end)
         return result_t::out_of_range();
 
     real_pos = offset;
@@ -479,6 +543,10 @@ result_t RangeStream::seek(int64_t offset, int32_t whence)
 
 result_t RangeStream::stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
     if (!m_seekable)
         return result_t::invalid_call();
 
@@ -528,6 +596,10 @@ result_t RangeStream::stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 
 result_t RangeStream::tell(int64_t& retVal)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
     if (m_seekable) {
         if (!m_stream.load())
             return result_t::closed();
@@ -551,6 +623,10 @@ result_t RangeStream::rewind()
 
 result_t RangeStream::size(int64_t& retVal)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
     if (m_seekable) {
         if (!m_stream.load())
             return result_t::closed();
@@ -576,6 +652,10 @@ result_t RangeStream::truncate(int64_t bytes, AsyncHandle ac)
 
 result_t RangeStream::eof(bool& retVal)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
     if (m_seekable) {
         if (!m_stream.load())
             return result_t::closed();
@@ -591,13 +671,21 @@ result_t RangeStream::eof(bool& retVal)
 
 result_t RangeStream::get_rangeBegin(int64_t& retVal)
 {
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
     retVal = b_pos;
     return result_t();
 }
 
 result_t RangeStream::get_rangeEnd(int64_t& retVal)
 {
-    retVal = e_pos;
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    retVal = e_pos >= 0 ? e_pos : valid_end();
     return result_t();
 }
 }

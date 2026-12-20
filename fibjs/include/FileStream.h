@@ -34,8 +34,26 @@
 
 namespace fibjs {
 
+// Translate a platform-specific directory open failure to Node's EISDIR
+// contract. Shared with the stream factories in fs.cpp.
+result_t as_directory_open_error(result_t hr, const exlib::string& fname,
+    const exlib::string& flag);
+
+result_t file_not_open();
+
+class asyncOpenFile;
+
 class FileStream : public AsyncStream<FileStream_base> {
 public:
+    friend class asyncOpenFile;
+
+    enum OpenState {
+        kOpenIdle = 0,
+        kOpenPending,
+        kOpenDone,
+        kOpenFailed
+    };
+
     FileStream()
         : m_fd(-1)
     {
@@ -44,27 +62,48 @@ public:
     FileStream(int32_t fd)
         : m_fd(fd)
     {
+        m_openAvailable.store(true, std::memory_order_release);
+        m_openState.store(kOpenDone, std::memory_order_release);
     }
 
     ~FileStream();
 
     virtual bool allowEventScope() override
     {
-        // A failed open (m_fd == -1) reports only the deferred 'error' event
-        // and never emits a terminal close; allow a scope only while that
-        // error is pending so the listener can root the wrapper until delivery.
-        return m_fd != -1 || m_openErrorPending.load(std::memory_order_acquire);
+        return m_fd != -1 || m_inner != nullptr || isOpenPending();
     }
 
-    void markOpenErrorPending()
+    virtual bool isOpenReady(int32_t& fd) override
     {
-        m_openErrorPending.store(true, std::memory_order_release);
+        if (m_openState.load(std::memory_order_acquire) != kOpenDone
+            || (m_fd == -1 && !m_inner))
+            return false;
+        fd = m_fd;
+        return true;
     }
 
-    void completeOpenError()
+    virtual void onOpenEventPosted() override
     {
-        m_openErrorPending.store(false, std::memory_order_release);
+        markOpenAvailable();
     }
+
+    void markOpenAvailable()
+    {
+        m_openAvailable.store(true, std::memory_order_release);
+    }
+
+    // Start opening the file asynchronously and return immediately. The open
+    // request runs through fs_base::openFile in an AsyncState machine. Until
+    // it completes, the stream rejects all file operations; its result and
+    // events are posted through target's AsyncStream pipeline.
+    void startBackgroundOpen(Isolate* isolate, exlib::string fname,
+        exlib::string flags, int64_t start, object_base* target);
+
+    // Publish the background open result and notify the target stream.
+    void completeOpen(object_base* target, result_t hr, int32_t fd);
+
+    // Reject operations before the file has been opened.
+    result_t checkOpen();
 
 public:
     // Stream_base
@@ -120,7 +159,10 @@ public:
 protected:
     exlib::string name;
     int32_t m_fd;
-    std::atomic<bool> m_openErrorPending { false };
+    obj_ptr<SeekableStream_base> m_inner;
+    std::atomic<int32_t> m_openState { kOpenIdle };
+    std::atomic<bool> m_openAvailable { false };
+    result_t m_openError;
 };
 
 #ifndef _WIN32

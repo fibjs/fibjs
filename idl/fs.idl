@@ -854,11 +854,13 @@ module fs
      ```
 
      When start or end is given, the returned stream only covers the [start, end] range (boundaries included); the same stream can be used for reading at explicit positions.
+
+     The stream is returned immediately; the file is opened in the background and the result is reported through the 'open' event, or through the 'error' event when opening fails.
      @param fname the file name
      @param options the read options
      @return the file stream object
      */
-    static SeekableStream createReadStream(String fname, (String flags = "r", Long start = -1, Long end = -1) options = {}) async;
+    static SeekableStream createReadStream(String fname, (String flags = "r", Long start = -1, Long end = -1) options = {});
 
     /*! @brief Opens a file and creates a writable stream
 
@@ -873,11 +875,12 @@ module fs
          "flags": "w" // the open mode, "w" (create or truncate) by default
      })
      ```
+     The stream is returned immediately; the file is opened in the background and the result is reported through the 'open' event, or through the 'error' event when opening fails.
      @param fname the file name
      @param options the write options, supporting flags ('w' by default)
      @return the file stream object
      */
-    static SeekableStream createWriteStream(String fname, (String flags = "w", Long start = -1) options = {}) async;
+    static SeekableStream createWriteStream(String fname, (String flags = "w", Long start = -1) options = {});
 
     /*! @brief Opens a file for reading, writing, or both
 

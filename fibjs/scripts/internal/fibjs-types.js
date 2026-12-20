@@ -119285,6 +119285,8 @@ declare module 'fs' {
      *      \`\`\`
      *
      *      When start or end is given, the returned stream only covers the [start, end] range (boundaries included); the same stream can be used for reading at explicit positions.
+     *
+     *      The stream is returned immediately; the file is opened in the background and the result is reported through the 'open' event, or through the 'error' event when opening fails.
      *      @param fname the file name
      *      @param options the read options
      *      @return the file stream object
@@ -119296,64 +119298,6 @@ declare module 'fs' {
         end?: number;
     }): Class_SeekableStream;
 
-    function createReadStream(fname: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
-
-    function createReadStream(fname: string | Class_UrlObject, options: {
-        flags?: string;
-        start?: number;
-        end?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
-
-    /**
-     * @description Creates a readable file stream
-     *
-     *      options supports the following options:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "flags": "r",      // the open mode, "r" (read only) by default
-     *          "start": 0,        // the start position of the read
-     *          "end": undefined    // end position of the read (inclusive). Default: end of file
-     *      })
-     *      \`\`\`
-     *
-     *      When start or end is given, the returned stream only covers the [start, end] range (boundaries included); the same stream can be used for reading at explicit positions.
-     *      @param fname the file name
-     *      @param options the read options
-     *      @return the file stream object
-     *
-     */
-    function createReadStreamSync(fname: string | Class_UrlObject, options?: {
-        flags?: string;
-        start?: number;
-        end?: number;
-    }): Class_SeekableStream;
-
-    /**
-     * @description Creates a readable file stream
-     *
-     *      options supports the following options:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "flags": "r",      // the open mode, "r" (read only) by default
-     *          "start": 0,        // the start position of the read
-     *          "end": undefined    // end position of the read (inclusive). Default: end of file
-     *      })
-     *      \`\`\`
-     *
-     *      When start or end is given, the returned stream only covers the [start, end] range (boundaries included); the same stream can be used for reading at explicit positions.
-     *      @param fname the file name
-     *      @param options the read options
-     *      @return the file stream object
-     *
-     */
-    function createReadStreamAsync(fname: string | Class_UrlObject, options?: {
-        flags?: string;
-        start?: number;
-        end?: number;
-    }): Promise<Class_SeekableStreamPromise>;
-
     /**
      * @description Opens a file and creates a writable stream
      *
@@ -119368,6 +119312,7 @@ declare module 'fs' {
      *          "flags": "w" // the open mode, "w" (create or truncate) by default
      *      })
      *      \`\`\`
+     *      The stream is returned immediately; the file is opened in the background and the result is reported through the 'open' event, or through the 'error' event when opening fails.
      *      @param fname the file name
      *      @param options the write options, supporting flags ('w' by default)
      *      @return the file stream object
@@ -119377,61 +119322,6 @@ declare module 'fs' {
         flags?: string;
         start?: number;
     }): Class_SeekableStream;
-
-    function createWriteStream(fname: string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
-
-    function createWriteStream(fname: string | Class_UrlObject, options: {
-        flags?: string;
-        start?: number;
-    }, callback: (err: Error | undefined | null, retVal: Class_SeekableStream)=>any): void;
-
-    /**
-     * @description Opens a file and creates a writable stream
-     *
-     *      The stream writes from the beginning of the file and truncates existing content by default;
-     *      use an 'r+' flag to write into an existing file instead. See SeekableStream for the
-     *      positioning and write methods.
-     *
-     *      options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "flags": "w" // the open mode, "w" (create or truncate) by default
-     *      })
-     *      \`\`\`
-     *      @param fname the file name
-     *      @param options the write options, supporting flags ('w' by default)
-     *      @return the file stream object
-     *
-     */
-    function createWriteStreamSync(fname: string | Class_UrlObject, options?: {
-        flags?: string;
-        start?: number;
-    }): Class_SeekableStream;
-
-    /**
-     * @description Opens a file and creates a writable stream
-     *
-     *      The stream writes from the beginning of the file and truncates existing content by default;
-     *      use an 'r+' flag to write into an existing file instead. See SeekableStream for the
-     *      positioning and write methods.
-     *
-     *      options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "flags": "w" // the open mode, "w" (create or truncate) by default
-     *      })
-     *      \`\`\`
-     *      @param fname the file name
-     *      @param options the write options, supporting flags ('w' by default)
-     *      @return the file stream object
-     *
-     */
-    function createWriteStreamAsync(fname: string | Class_UrlObject, options?: {
-        flags?: string;
-        start?: number;
-    }): Promise<Class_SeekableStreamPromise>;
 
     /**
      * @description Opens a file for reading, writing, or both
@@ -123286,6 +123176,8 @@ declare module 'fs/promises' {
      *      \`\`\`
      *
      *      When start or end is given, the returned stream only covers the [start, end] range (boundaries included); the same stream can be used for reading at explicit positions.
+     *
+     *      The stream is returned immediately; the file is opened in the background and the result is reported through the 'open' event, or through the 'error' event when opening fails.
      *      @param fname the file name
      *      @param options the read options
      *      @return the file stream object
@@ -123295,57 +123187,7 @@ declare module 'fs/promises' {
         flags?: string;
         start?: number;
         end?: number;
-    }): Promise<Class_SeekableStreamPromise>;
-
-    /**
-     * @description Creates a readable file stream
-     *
-     *      options supports the following options:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "flags": "r",      // the open mode, "r" (read only) by default
-     *          "start": 0,        // the start position of the read
-     *          "end": undefined    // end position of the read (inclusive). Default: end of file
-     *      })
-     *      \`\`\`
-     *
-     *      When start or end is given, the returned stream only covers the [start, end] range (boundaries included); the same stream can be used for reading at explicit positions.
-     *      @param fname the file name
-     *      @param options the read options
-     *      @return the file stream object
-     *
-     */
-    function createReadStreamSync(fname: string | Class_UrlObject, options?: {
-        flags?: string;
-        start?: number;
-        end?: number;
     }): Class_SeekableStream;
-
-    /**
-     * @description Creates a readable file stream
-     *
-     *      options supports the following options:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "flags": "r",      // the open mode, "r" (read only) by default
-     *          "start": 0,        // the start position of the read
-     *          "end": undefined    // end position of the read (inclusive). Default: end of file
-     *      })
-     *      \`\`\`
-     *
-     *      When start or end is given, the returned stream only covers the [start, end] range (boundaries included); the same stream can be used for reading at explicit positions.
-     *      @param fname the file name
-     *      @param options the read options
-     *      @return the file stream object
-     *
-     */
-    function createReadStreamAsync(fname: string | Class_UrlObject, options?: {
-        flags?: string;
-        start?: number;
-        end?: number;
-    }): Promise<Class_SeekableStreamPromise>;
 
     /**
      * @description Opens a file and creates a writable stream
@@ -123361,6 +123203,7 @@ declare module 'fs/promises' {
      *          "flags": "w" // the open mode, "w" (create or truncate) by default
      *      })
      *      \`\`\`
+     *      The stream is returned immediately; the file is opened in the background and the result is reported through the 'open' event, or through the 'error' event when opening fails.
      *      @param fname the file name
      *      @param options the write options, supporting flags ('w' by default)
      *      @return the file stream object
@@ -123369,55 +123212,7 @@ declare module 'fs/promises' {
     function createWriteStream(fname: string | Class_UrlObject, options?: {
         flags?: string;
         start?: number;
-    }): Promise<Class_SeekableStreamPromise>;
-
-    /**
-     * @description Opens a file and creates a writable stream
-     *
-     *      The stream writes from the beginning of the file and truncates existing content by default;
-     *      use an 'r+' flag to write into an existing file instead. See SeekableStream for the
-     *      positioning and write methods.
-     *
-     *      options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "flags": "w" // the open mode, "w" (create or truncate) by default
-     *      })
-     *      \`\`\`
-     *      @param fname the file name
-     *      @param options the write options, supporting flags ('w' by default)
-     *      @return the file stream object
-     *
-     */
-    function createWriteStreamSync(fname: string | Class_UrlObject, options?: {
-        flags?: string;
-        start?: number;
     }): Class_SeekableStream;
-
-    /**
-     * @description Opens a file and creates a writable stream
-     *
-     *      The stream writes from the beginning of the file and truncates existing content by default;
-     *      use an 'r+' flag to write into an existing file instead. See SeekableStream for the
-     *      positioning and write methods.
-     *
-     *      options supports:
-     *      \`\`\`JavaScript
-     *      // fragment: options
-     *      ({
-     *          "flags": "w" // the open mode, "w" (create or truncate) by default
-     *      })
-     *      \`\`\`
-     *      @param fname the file name
-     *      @param options the write options, supporting flags ('w' by default)
-     *      @return the file stream object
-     *
-     */
-    function createWriteStreamAsync(fname: string | Class_UrlObject, options?: {
-        flags?: string;
-        start?: number;
-    }): Promise<Class_SeekableStreamPromise>;
 
     /**
      * @description Opens a file for reading, writing, or both

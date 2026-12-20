@@ -411,8 +411,8 @@ function untar_scratch(mvm, tgz) {
         if (tgz.digest.gzip) {
             // the compressed payload goes through a scratch file as well
             tar_path = tgz.path + '.tar';
-            const gz_in = fs.createReadStream(tgz.path);
-            const tar_out = fs.createWriteStream(tar_path);
+            const gz_in = fs.openFile(tgz.path, 'r');
+            const tar_out = fs.openFile(tar_path, 'w');
 
             try {
                 zlib.gunzipTo(gz_in, tar_out);
@@ -538,10 +538,8 @@ function temp_dir() {
 
     // the path must not be visible before the directory exists: `mkdir` suspends
     // the fiber, and the downloads run in parallel fibers. One that read the path
-    // while it was still being created opened its scratch file in a directory that
-    // was not there yet, and fibjs surfaces a failed `createWriteStream` as a
-    // stream that is already closed (the error rides the stream's `error` event),
-    // so the download loop retried and fetched that tarball a second time
+    // while it was still being created opened its scratch file in a directory
+    // that was not there yet.
     fs.mkdir(dir, { recursive: true });
 
     // several fibers arrive here together: the first to finish creating the
@@ -597,7 +595,7 @@ function download_to_file(r, file_path, dist) {
     // the body has nothing buffered — which is how a partial download came to be hashed
     // and reported as an integrity mismatch, with a retry passing because the bytes the
     // registry serves were never the problem
-    const out = fs.createWriteStream(file_path);
+    const out = fs.openFile(file_path, 'w');
     let copied;
 
     try {

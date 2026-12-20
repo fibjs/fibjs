@@ -30,6 +30,8 @@ enum class range_parse_result {
 range_parse_result parse_range(const exlib::string& range, int64_t size,
     bool clamp_end, int64_t& begin, int64_t& end);
 
+class FileStream;
+
 class RangeStream : public AsyncStream<RangeStream_base> {
 public:
     RangeStream(SeekableStream_base* stream, int64_t begin, int64_t end);
@@ -39,9 +41,13 @@ private:
     int64_t get_c_pos();
     int64_t valid_end();
     int64_t valid_start();
+    FileStream* fileStream(obj_ptr<SeekableStream_base>& hold);
+    result_t checkOpen();
 
 public:
     // Stream_base
+    virtual bool isOpenReady(int32_t& fd) override;
+    virtual void onOpenEventPosted() override;
     virtual result_t get_fd(int32_t& retVal);
     virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);

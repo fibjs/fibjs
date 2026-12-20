@@ -182,8 +182,8 @@ public:
     static result_t glob(exlib::string pattern, Options_fs_glob_opts* opts, Union_glob_ret& retVal, AsyncHandle ac);
     static result_t glob(std::vector<exlib::string>& patterns, std::vector<exlib::string>& retVal, AsyncHandle ac);
     static result_t glob(std::vector<exlib::string>& patterns, Options_fs_glob_opts* opts, Union_glob_ret& retVal, AsyncHandle ac);
-    static result_t createReadStream(exlib::string fname, Options_fs_createReadStream_options* options, obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac);
-    static result_t createWriteStream(exlib::string fname, Options_fs_createWriteStream_options* options, obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac);
+    static result_t createReadStream(exlib::string fname, Options_fs_createReadStream_options* options, obj_ptr<SeekableStream_base>& retVal);
+    static result_t createWriteStream(exlib::string fname, Options_fs_createWriteStream_options* options, obj_ptr<SeekableStream_base>& retVal);
     static result_t openFile(exlib::string fname, Union_openFile_flags flags, obj_ptr<SeekableStream_base>& retVal, AsyncHandle ac);
     static result_t open(exlib::string fname, int32_t flags, int32_t mode, obj_ptr<FileHandle_base>& retVal, AsyncHandle ac);
     static result_t open(exlib::string fname, exlib::string flags, Union_open_mode mode, obj_ptr<FileHandle_base>& retVal, AsyncHandle ac);
@@ -324,8 +324,6 @@ public:
     ASYNC_STATICVALUE3(fs_base, glob, exlib::string, obj_ptr<Options_fs_glob_opts>, Union_glob_ret);
     ASYNC_STATICVALUE2(fs_base, glob, std::vector<exlib::string>, std::vector<exlib::string>);
     ASYNC_STATICVALUE3(fs_base, glob, std::vector<exlib::string>, obj_ptr<Options_fs_glob_opts>, Union_glob_ret);
-    ASYNC_STATICVALUE3(fs_base, createReadStream, exlib::string, obj_ptr<Options_fs_createReadStream_options>, obj_ptr<SeekableStream_base>);
-    ASYNC_STATICVALUE3(fs_base, createWriteStream, exlib::string, obj_ptr<Options_fs_createWriteStream_options>, obj_ptr<SeekableStream_base>);
     ASYNC_STATICVALUE3(fs_base, openFile, exlib::string, Union_openFile_flags, obj_ptr<SeekableStream_base>);
     ASYNC_STATICVALUE4(fs_base, open, exlib::string, int32_t, int32_t, obj_ptr<FileHandle_base>);
     ASYNC_STATICVALUE4(fs_base, open, exlib::string, exlib::string, Union_open_mode, obj_ptr<FileHandle_base>);

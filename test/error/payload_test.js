@@ -102,6 +102,10 @@ describe('error payload', () => {
         assert.isUndefined(closedError.args);
 
         var stream = fs.createWriteStream(path.join(os.tmpdir(), 'fibjs_error_payload_closed_' + vmid));
+        await new Promise(function (resolve, reject) {
+            stream.on('open', resolve);
+            stream.on('error', reject);
+        });
         await stream.close();
 
         closedError = null;
@@ -126,6 +130,16 @@ describe('error payload', () => {
         var dest = fs.createWriteStream('/dev/full');
 
         try {
+            await Promise.all([
+                new Promise(function (resolve, reject) {
+                    src.on('open', resolve);
+                    src.on('error', reject);
+                }),
+                new Promise(function (resolve, reject) {
+                    dest.on('open', resolve);
+                    dest.on('error', reject);
+                }),
+            ]);
             await assert.rejects(async () => {
                 await io.copyStream(src, dest);
             }, (err) => {
@@ -144,6 +158,17 @@ describe('error payload', () => {
         var target = path.join(os.tmpdir(), 'fibjs_error_payload_copyclose_' + vmid);
         var src = fs.createReadStream(__filename);
         var dest = fs.createWriteStream(target);
+
+        await Promise.all([
+            new Promise(function (resolve, reject) {
+                src.on('open', resolve);
+                src.on('error', reject);
+            }),
+            new Promise(function (resolve, reject) {
+                dest.on('open', resolve);
+                dest.on('error', reject);
+            }),
+        ]);
 
         await dest.close();
 

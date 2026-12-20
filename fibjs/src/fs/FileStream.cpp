@@ -42,6 +42,192 @@ static result_t file_closed()
     return errhelp::closed("EBADF", "FileStream: file is closed.");
 }
 
+result_t file_not_open()
+{
+    return errhelp::closed("EBADF", "FileStream: file is not open.");
+}
+
+// Drives a file open through the standard AsyncState continuation protocol.
+// The open itself goes through fs_base::openFile, which already implements
+// path normalization, zip mount resolution, the FileSystem switch and the
+// platform open details (flags, directory check, FD_CLOEXEC, error payloads).
+// The stream returned by the synchronous factory rejects file operations until
+// this machine publishes the result; events are then posted through the
+// regular stream pipeline (EventScope / AsyncEmitter).
+class asyncOpenFile : public AsyncState {
+public:
+    asyncOpenFile(FileStream* file, Isolate* isolate, exlib::string fname,
+        exlib::string flags, int64_t start, object_base* target)
+        : AsyncState(NULL)
+        , m_file(file)
+        , m_target(target)
+        , m_fname(std::move(fname))
+        , m_flags(std::move(flags))
+        , m_start(start)
+        , m_isolate(isolate)
+    {
+        init(open);
+    }
+
+    ~asyncOpenFile()
+    {
+        if (m_activityHeld) {
+            m_isolate->activity_end();
+            m_isolate->Unref();
+        }
+    }
+
+    virtual Isolate* isolate() override
+    {
+        return m_isolate;
+    }
+
+    void start()
+    {
+        m_isolate->activity_begin();
+        m_isolate->Ref();
+        m_activityHeld = true;
+        apost(result_t());
+    }
+
+    ON_STATE(asyncOpenFile, open)
+    {
+        return fs_base::openFile(m_fname, m_flags, m_opened, next(opened));
+    }
+
+    ON_STATE(asyncOpenFile, opened)
+    {
+        result_t hr = m_error;
+        m_error = result_t();
+        int32_t fd = -1;
+
+        if (hr.ok()) {
+            if (m_start > 0)
+                hr = m_opened->seek(m_start, SEEK_SET);
+
+            if (hr.ok()) {
+                FileStream_base* fileBase = FileStream_base::getInstance(m_opened);
+                if (fileBase) {
+                    FileStream* opened = static_cast<FileStream*>(fileBase);
+                    fd = opened->m_fd;
+                    opened->m_fd = -1;
+                    m_file->name = opened->name;
+                } else {
+                    // A mounted zip entry comes back as an in-memory stream;
+                    // keep it as the stream's backing store so the synchronous
+                    // factory can still return a FileStream.
+                    m_file->m_inner = m_opened;
+                    m_opened.Release();
+                    if (normalize_file_path_like(m_fname, m_file->name).failed())
+                        m_file->name = m_fname;
+                }
+            } else
+                m_opened->cc_close();
+        } else
+            hr = as_directory_open_error(hr, m_fname, m_flags);
+
+        if (m_isolate->is_stopping()) {
+            if (fd != -1)
+                ::_close(fd);
+            if (AsyncStreamBase* base = m_target ? dynamic_cast<AsyncStreamBase*>(m_target.get()) : nullptr)
+                base->cancelBackgroundOpenPhase();
+        } else
+            m_file->completeOpen(m_target, hr, fd);
+
+        return next();
+    }
+
+    virtual result_t error(result_t v) override
+    {
+        m_error = v;
+        return result_t();
+    }
+
+private:
+    obj_ptr<FileStream> m_file;
+    obj_ptr<object_base> m_target;
+    obj_ptr<SeekableStream_base> m_opened;
+    exlib::string m_fname;
+    exlib::string m_flags;
+    int64_t m_start;
+    result_t m_error;
+    Isolate* m_isolate;
+    bool m_activityHeld = false;
+};
+
+result_t FileStream::checkOpen()
+{
+    int32_t st = m_openState.load(std::memory_order_acquire);
+
+    if (st == kOpenPending)
+        return file_not_open();
+
+    if (st == kOpenFailed)
+        return m_openError;
+
+    if (st != kOpenDone || (m_fd == -1 && !m_inner))
+        return file_closed();
+
+    if (!m_openAvailable.load(std::memory_order_acquire))
+        return file_not_open();
+
+    return result_t();
+}
+
+void FileStream::startBackgroundOpen(Isolate* isolate, exlib::string fname,
+    exlib::string flags, int64_t start, object_base* target)
+{
+    if (isolate) {
+        holder(isolate);
+        if (target && target != this)
+            target->holder(isolate);
+    }
+
+    m_openError = result_t();
+    m_openAvailable.store(false, std::memory_order_release);
+    m_openState.store(kOpenPending, std::memory_order_release);
+
+    AsyncStreamBase* targetBase = target ? dynamic_cast<AsyncStreamBase*>(target) : nullptr;
+    if (targetBase)
+        targetBase->beginBackgroundOpen();
+
+    asyncOpenFile* open = new asyncOpenFile(this, isolate, std::move(fname),
+        std::move(flags), start, target);
+    open->start();
+}
+
+void FileStream::completeOpen(object_base* target, result_t hr, int32_t fd)
+{
+    if (hr.ok() && fd == -1 && !m_inner)
+        hr = result_t::invalid_call();
+
+    if (hr.ok()) {
+        m_fd = fd;
+        m_openError = result_t();
+        m_openState.store(kOpenDone, std::memory_order_release);
+    } else {
+        if (fd != -1)
+            ::_close(fd);
+        fd = -1;
+        m_fd = -1;
+        m_inner.Release();
+        m_openError = hr;
+        m_openState.store(kOpenFailed, std::memory_order_release);
+    }
+
+    AsyncStreamBase* base = target ? dynamic_cast<AsyncStreamBase*>(target) : nullptr;
+    if (base && !base->completeBackgroundOpen(hr, fd)) {
+        if (hr.ok()) {
+            if (fd != -1)
+                ::_close(fd);
+            m_fd = -1;
+            m_inner.Release();
+            m_openError = result_t::abort();
+            m_openState.store(kOpenFailed, std::memory_order_release);
+        }
+    }
+}
+
 #ifndef _WIN32
 // A read-only directory descriptor is valid on POSIX (fstat/futimes work on it,
 // as Node permits), but its contents cannot be read. The whole-file reads below
@@ -90,8 +276,12 @@ result_t FileStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->readBuffer(bytes, retVal, std::move(ac));
 
     exlib::string strBuf;
     bool probe_empty = false;
@@ -163,8 +353,12 @@ result_t FileStream::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->readAll(retVal, std::move(ac));
 
 #ifndef _WIN32
     result_t dir_hr = check_read_dir(m_fd, name);
@@ -224,8 +418,23 @@ result_t FileStream::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 
 result_t FileStream::readAllText(exlib::string& retVal)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner) {
+        obj_ptr<Buffer_base> buf;
+        result_t hr = m_inner->readAll(buf, AsyncHandle());
+        if (hr.failed())
+            return hr;
+        if (!buf) {
+            retVal.clear();
+            return result_t();
+        }
+        Buffer* pBuf = Buffer::Cast(buf);
+        retVal.assign((const char*)pBuf->data(), pBuf->length());
+        return result_t();
+    }
 
 #ifndef _WIN32
     result_t dir_hr = check_read_dir(m_fd, name);
@@ -287,8 +496,12 @@ result_t FileStream::readAllText(exlib::string& retVal)
 
 result_t FileStream::Write(const char* p, int32_t sz, int64_t diag_buffer_len)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return result_t::invalid_call();
 
     while (sz) {
         int32_t n = (int32_t)::_write(m_fd, p, sz > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : sz);
@@ -321,9 +534,6 @@ result_t FileStream::writeBuffer(Buffer_base* data, AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_fd == -1)
-        return file_closed();
-
     return Write(data);
 }
 
@@ -331,17 +541,38 @@ result_t FileStream::open(exlib::string fname, exlib::string flags, int32_t mode
 {
     close();
 
-    result_t hr = normalize_file_path_like(fname, name);
-    if (hr.failed())
-        return hr;
+    m_inner.Release();
+    m_openError = result_t();
+    m_openAvailable.store(false, std::memory_order_release);
+    m_openState.store(kOpenIdle, std::memory_order_release);
 
-    return file_open(name, flags, mode, m_fd);
+    result_t hr = normalize_file_path_like(fname, name);
+    if (hr.failed()) {
+        m_openError = hr;
+        m_openState.store(kOpenFailed, std::memory_order_release);
+        return hr;
+    }
+
+    int32_t fd = -1;
+    hr = file_open(name, flags, mode, fd);
+    if (hr.failed()) {
+        m_fd = -1;
+        m_openError = hr;
+        m_openState.store(kOpenFailed, std::memory_order_release);
+        return hr;
+    }
+
+    m_fd = fd;
+    m_openAvailable.store(true, std::memory_order_release);
+    m_openState.store(kOpenDone, std::memory_order_release);
+    return result_t();
 }
 
 result_t FileStream::get_name(exlib::string& retVal)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
 
     retVal = name;
     return result_t();
@@ -349,8 +580,12 @@ result_t FileStream::get_name(exlib::string& retVal)
 
 result_t FileStream::get_fd(int32_t& retVal)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->get_fd(retVal);
 
     retVal = m_fd;
     return result_t();
@@ -358,16 +593,24 @@ result_t FileStream::get_fd(int32_t& retVal)
 
 result_t FileStream::stat(obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->stat(retVal, std::move(ac));
 
     return fs_base::stat(name, retVal, std::move(ac));
 }
 
 result_t FileStream::size(int64_t& retVal)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->size(retVal);
 
     int64_t p = _lseeki64(m_fd, 0, SEEK_CUR);
     if (p < 0)
@@ -386,8 +629,12 @@ result_t FileStream::size(int64_t& retVal)
 
 result_t FileStream::eof(bool& retVal)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->eof(retVal);
 
     int64_t p = _lseeki64(m_fd, 0, SEEK_CUR);
     if (p < 0)
@@ -407,8 +654,12 @@ result_t FileStream::eof(bool& retVal)
 
 result_t FileStream::seek(int64_t offset, int32_t whence)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->seek(offset, whence);
 
     if (_lseeki64(m_fd, offset, whence) < 0)
         return LastError("lseek", name);
@@ -418,8 +669,12 @@ result_t FileStream::seek(int64_t offset, int32_t whence)
 
 result_t FileStream::tell(int64_t& retVal)
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->tell(retVal);
 
     retVal = _lseeki64(m_fd, 0, SEEK_CUR);
     if (retVal < 0)
@@ -430,8 +685,12 @@ result_t FileStream::tell(int64_t& retVal)
 
 result_t FileStream::rewind()
 {
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->rewind();
 
     if (_lseeki64(m_fd, 0, SEEK_SET) < 0)
         return LastError("lseek", name);
@@ -444,18 +703,42 @@ result_t FileStream::flush(AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->flush(std::move(ac));
 
     return result_t();
 }
 
 result_t FileStream::close()
 {
-    if (m_fd != -1) {
-        ::_close(m_fd);
-        m_fd = -1;
+    int32_t st = m_openState.load(std::memory_order_acquire);
+
+    if (st == kOpenPending)
+        return file_not_open();
+
+    if (st == kOpenIdle)
+        return file_closed();
+
+    if (st == kOpenFailed)
+        return result_t();
+
+    if (!m_openAvailable.load(std::memory_order_acquire))
+        return file_not_open();
+
+    if (m_inner) {
+        m_inner.Release();
+        return result_t();
     }
+
+    int32_t fd = m_fd;
+    m_fd = -1;
+
+    if (fd != -1)
+        ::_close(fd);
 
     return result_t();
 }
@@ -468,14 +751,22 @@ result_t FileStream::close(AsyncHandle ac)
     // (it would make every later ref() a no-op).
     releaseKeepAlive();
 
-    if (m_fd != -1) {
-        if (ac.isSync())
-            return result_t::nosync();
+    int32_t st = m_openState.load(std::memory_order_acquire);
 
-        return close();
-    }
+    if (st == kOpenPending
+        || (st == kOpenDone && !m_openAvailable.load(std::memory_order_acquire)))
+        return file_not_open();
 
-    return result_t();
+    if (st == kOpenIdle)
+        return file_closed();
+
+    if (st == kOpenFailed)
+        return result_t();
+
+    if (ac.isSync() && (m_inner || m_fd != -1))
+        return result_t::nosync();
+
+    return close();
 }
 
 result_t FileStream::truncate(int64_t bytes, AsyncHandle ac)
@@ -483,8 +774,12 @@ result_t FileStream::truncate(int64_t bytes, AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_fd == -1)
-        return file_closed();
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return m_inner->truncate(bytes, std::move(ac));
 
     if (ftruncate64(m_fd, bytes) < 0)
         return LastError("ftruncate", name);
@@ -499,6 +794,13 @@ result_t FileStream::chmod(int32_t mode, AsyncHandle ac)
 #else
     if (ac.isSync())
         return result_t::nosync();
+
+    result_t open_hr = checkOpen();
+    if (open_hr.failed())
+        return open_hr;
+
+    if (m_inner)
+        return result_t::invalid_call();
 
     if (::fchmod(m_fd, mode))
         return LastError("fchmod", name);
