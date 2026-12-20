@@ -68,16 +68,17 @@ void JSFiber::FiberProcRunJavascript(void* p)
             }
 
             // Keep a spare worker fiber parked so a newly posted job always has
-            // someone to run it. With thread affinity all these fibers live on
-            // the isolate's dedicated service, so they share one OS thread.
+            // someone to run it. All these fibers live on the isolate's
+            // dedicated service, so they share one OS thread.
             if (isolate->m_idleFibers == 0) {
                 isolate->m_currentFibers++;
                 isolate->m_idleFibers++;
 
+                // The worker detaches m_jsService before joining its job
+                // fibers; there is no service to create a spare fiber on once
+                // teardown has started.
                 if (isolate->m_jsService)
                     exlib::Service::CreateFiber(isolate->m_jsService, FiberProcRunJavascript, isolate, stack_size * 1024, "JSFiber");
-                else
-                    exlib::Service::CreateFiber(FiberProcRunJavascript, isolate, stack_size * 1024, "JSFiber");
             }
 
             {

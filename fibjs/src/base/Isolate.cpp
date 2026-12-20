@@ -583,23 +583,18 @@ Isolate::Isolate(exlib::string jsFilename, exlib::string jsCode)
     if (g_use_env_proxy)
         m_httpclient->setEnvProxy();
 
-    if (!exlib::Service::use_thread) {
-        // Pin all JS of this isolate to one OS thread, so N-API addons that keep
-        // state in thread-local storage observe a stable thread (the contract
-        // every addon written for Node.js assumes). The main isolate uses the
-        // service the GUI host attached to the process main thread.
-        if (m_id == 1 && g_main_js_service)
-            m_jsService = g_main_js_service;
-        else
-            m_jsService = exlib::Service::createDedicated();
-    }
+    // Pin all JS of this isolate to one OS thread, so N-API addons that keep
+    // state in thread-local storage observe a stable thread (the contract
+    // every addon written for Node.js assumes). The main isolate uses the
+    // service the GUI host attached to the process main thread.
+    if (m_id == 1 && g_main_js_service)
+        m_jsService = g_main_js_service;
+    else
+        m_jsService = exlib::Service::createDedicated();
 
     m_ready.store(true, std::memory_order_release);
 
-    if (!exlib::Service::use_thread)
-        exlib::Service::CreateFiber(m_jsService, FiberProcIsolate, this, stack_size * 1024, "JSFiber");
-    else
-        exlib::Service::CreateFiber(FiberProcIsolate, this, stack_size * 1024, "JSFiber");
+    exlib::Service::CreateFiber(m_jsService, FiberProcIsolate, this, stack_size * 1024, "JSFiber");
 }
 
 void Isolate::check_js_thread()
@@ -614,7 +609,8 @@ void Isolate::check_js_thread()
     if (s_check != 1)
         return;
 
-    // --use-thread mode has no dedicated service; nothing to check.
+    // The service is detached during worker teardown; no JS thread is left to
+    // check.
     if (!m_jsService)
         return;
 

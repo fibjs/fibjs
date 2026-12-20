@@ -46,8 +46,8 @@ extern bool g_is_sea;
 
 // Desktop GUI builds: the dedicated service the main isolate runs on. It is
 // created before start() and attached to the process main thread by run_gui(),
-// so the whole main isolate executes inside the native event loop. NULL in
-// --use-thread mode and on non-desktop builds.
+// so the whole main isolate executes inside the native event loop. NULL on
+// non-desktop builds.
 extern exlib::Service* g_main_js_service;
 
 // Every isolate runs all of its JS on one dedicated OS thread, which matches

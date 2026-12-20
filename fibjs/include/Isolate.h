@@ -672,7 +672,7 @@ public:
     // All JS of this isolate runs inside fiber(s) created on m_jsService, a
     // dedicated single-thread service, so the OS thread that executes JS never
     // changes. Other (C++) fibers keep using the shared service pool.
-    // NULL only in --use-thread mode, where every JS fiber is an OS thread.
+    // Detached (set to NULL) when the worker service shuts down.
     exlib::Service* m_jsService = NULL;
 
     // Serializes post_job() against Worker::onIsolateIdle() detaching the

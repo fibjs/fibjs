@@ -323,7 +323,6 @@ static void printHelp()
          "  -e, --eval code             evaluate script\n"
          "  -p, --print code            evaluate script and print the result\n"
          "\n"
-         "  --use-thread                run fibjs in thread mode.\n"
          "  --no-deprecation            silence deprecation warnings.\n"
          "  --tcpdump                   print out the contents of the tcp package.\n"
          "  --ssldump                   print out the contents of the ssl package.\n"
@@ -409,9 +408,6 @@ void options(int32_t& pos, char* argv[])
             printf("v%s\n", fibjs_version);
             fflush(stdout);
             _exit(0);
-        } else if (!qstrcmp(arg, "--use-thread")) {
-            exlib::Service::use_thread = true;
-            df++;
         } else if (!qstrcmp(arg, "--no-deprecation")) {
             g_no_deprecation = true;
             df++;
