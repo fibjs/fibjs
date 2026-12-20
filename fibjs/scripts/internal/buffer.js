@@ -1945,6 +1945,14 @@ function bufferSourceOf(value) {
             return valueOf;
     }
 
+    // Node also delegates objects carrying Symbol.toPrimitive to it, passing
+    // the "string" hint (e.g. Buffer.from({ [Symbol.toPrimitive]() { return 'cd'; } })).
+    if (typeof value.length !== 'number' && typeof value[Symbol.toPrimitive] === 'function') {
+        const primitive = value[Symbol.toPrimitive]('string');
+        if (primitive !== null && primitive !== value && typeof primitive !== 'object')
+            return primitive;
+    }
+
     return value;
 }
 
@@ -2327,9 +2335,16 @@ function transcode(source, fromEnc, toEnc) {
     return Buffer.from(encoding.encode(new Buffer(source), from), to);
 }
 
+function bufferInputToUint8Array(input) {
+    if (isAnyArrayBuffer(input))
+        return new Uint8Array(input);
+    if (ArrayBuffer.isView(input) && !(input instanceof DataView))
+        return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+    throw invalidArgType('input', 'an instance of ArrayBuffer, Buffer, or TypedArray', input);
+}
+
 function isAscii(buffer) {
-    if (!(buffer instanceof Uint8Array))
-        throw invalidArgType('buffer', 'an instance of Uint8Array', buffer);
+    buffer = bufferInputToUint8Array(buffer);
     for (let i = 0; i < buffer.byteLength; i++)
         if (buffer[i] > 0x7f)
             return false;
@@ -2337,9 +2352,7 @@ function isAscii(buffer) {
 }
 
 function isUtf8(buffer) {
-    if (!(buffer instanceof Uint8Array))
-        throw invalidArgType('buffer', 'an instance of Uint8Array', buffer);
-    return isValidUtf8(buffer);
+    return isValidUtf8(bufferInputToUint8Array(buffer));
 }
 
 const INSPECT_MAX_BYTES = 50;

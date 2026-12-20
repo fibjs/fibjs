@@ -579,14 +579,14 @@ describe("timer Node.js additions", () => {
         assert.equal(typeof require('timers/promises').setInterval, 'function');
     });
 
-    it("timers/promises.setInterval yields {} per tick and stops on break", () => {
+    it("timers/promises.setInterval yields the value per tick and stops on break", () => {
         var tp = require('timers/promises');
         var t0 = Date.now();
         var n = 0;
 
         (async () => {
-            for await (const v of tp.setInterval(10)) {
-                assert.deepEqual(v, {});
+            for await (const v of tp.setInterval(10, 'tick')) {
+                assert.equal(v, 'tick');
                 if (++n === 3) break;
             }
         })();
@@ -599,38 +599,56 @@ describe("timer Node.js additions", () => {
         assert.ok(Date.now() - t0 >= 20);
     });
 
-    it("timers/promises.setInterval stops when the signal aborts", () => {
+    it("timers/promises.setInterval rejects with AbortError when the signal aborts", () => {
         var tp = require('timers/promises');
         var ctrl = new AbortController();
         var ticks = 0;
+        var aborted = null;
+        var done = false;
 
         timers.setTimeout(() => ctrl.abort(), 40);
 
         (async () => {
-            for await (const v of tp.setInterval(10, null, { signal: ctrl.signal }))
-                ticks++;
+            try {
+                for await (const v of tp.setInterval(10, 'tick', { signal: ctrl.signal })) {
+                    assert.equal(v, 'tick');
+                    ticks++;
+                }
+            } catch (e) {
+                aborted = e;
+            } finally {
+                done = true;
+            }
         })();
 
         var deadline = Date.now() + 2000;
-        while (!ctrl.signal.aborted && Date.now() < deadline)
+        while (!done && Date.now() < deadline)
             coroutine.sleep(5);
-        coroutine.sleep(60);
 
+        assert.equal(done, true);
+        assert.ok(aborted && aborted.name === 'AbortError' && aborted.code === 'ABORT_ERR',
+            'expected AbortError, got: ' + (aborted && aborted.name));
         assert.ok(ticks >= 1, 'ticks ' + ticks);
         assert.ok(ticks < 20, 'the iterator must stop, ticks ' + ticks);
     });
 
-    it("timers/promises.setInterval returns immediately when already aborted", () => {
+    it("timers/promises.setInterval rejects when already aborted", () => {
         var tp = require('timers/promises');
         var ctrl = new AbortController();
         ctrl.abort();
 
         var ticks = 0;
+        var aborted = null;
         var done = false;
         (async () => {
-            for await (const v of tp.setInterval(10, null, { signal: ctrl.signal }))
-                ticks++;
-            done = true;
+            try {
+                for await (const v of tp.setInterval(10, 'tick', { signal: ctrl.signal }))
+                    ticks++;
+            } catch (e) {
+                aborted = e;
+            } finally {
+                done = true;
+            }
         })();
 
         var deadline = Date.now() + 1000;
@@ -639,6 +657,8 @@ describe("timer Node.js additions", () => {
 
         assert.equal(ticks, 0);
         assert.equal(done, true);
+        assert.ok(aborted && aborted.name === 'AbortError' && aborted.code === 'ABORT_ERR',
+            'expected AbortError, got: ' + (aborted && aborted.name));
     });
 });
 
@@ -714,6 +734,34 @@ describe("timer ref/unref liveness", () => {
         fired.ref();
         assert.equal(timerCount(), before, 'ref() must not resurrect a fired timer');
         fired.unref();
+        assert.equal(timerCount(), before);
+    });
+
+    it("timers/promises honors the ref option", async () => {
+        var tp = require('timers/promises');
+        var before = timerCount();
+
+        var ctrl = new AbortController();
+        var unrefed = tp.setTimeout(60000, null, { ref: false, signal: ctrl.signal });
+        assert.equal(timerCount(), before, 'ref: false must not keep the timer live');
+        ctrl.abort();
+        await unrefed.catch(() => { });
+        assert.equal(timerCount(), before);
+
+        var ctrl2 = new AbortController();
+        var refed = tp.setTimeout(60000, null, { signal: ctrl2.signal });
+        assert.equal(timerCount(), before + 1, 'default ref keeps the timer live');
+        ctrl2.abort();
+        await refed.catch(() => { });
+        assert.equal(timerCount(), before);
+
+        var ctrl3 = new AbortController();
+        var it = tp.setInterval(50, 'tick', { ref: false, signal: ctrl3.signal });
+        var pending = it.next();
+        assert.equal(timerCount(), before, 'setInterval ref: false must not keep the timer live');
+        assert.deepStrictEqual(await pending, { value: 'tick', done: false });
+        ctrl3.abort();
+        await it.next().catch(() => { });
         assert.equal(timerCount(), before);
     });
 });

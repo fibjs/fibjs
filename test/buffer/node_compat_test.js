@@ -670,4 +670,52 @@ describe('Buffer node-compat (node v23.9 baseline)', () => {
             assert.equal(isUtf8(Buffer.from(bytes)), expected, 'isUtf8(' + bytes.toString('hex') + ')');
         });
     });
+
+    it('R12c Buffer.from delegates Symbol.toPrimitive and rejects non-array-like iterables', () => {
+        let hint;
+        const fromPrimitive = Buffer.from({
+            [Symbol.toPrimitive](h) {
+                hint = h;
+                return 'cd';
+            }
+        });
+        assert.equal(hint, 'string');
+        assert.equal(fromPrimitive.toString(), 'cd');
+        assert.equal(Buffer.from({ valueOf() { return 'ef'; } }).toString(), 'ef');
+        // Node ignores the mapfn argument and rejects Set (only array-like).
+        assert.equal(Buffer.from([1, 2], (v) => v * 2).toString('hex'), '0102');
+        assert.throws(() => Buffer.from(new Set([65, 66])), TypeError);
+    });
+
+    it('R12d isAscii/isUtf8 accept ArrayBuffer and TypedArray inputs and reject DataView', () => {
+        const { isAscii, isUtf8 } = require('buffer');
+
+        const ab = new ArrayBuffer(2);
+        new Uint8Array(ab).set([0x41, 0x42]);
+        assert.equal(isAscii(ab), true);
+        assert.equal(isUtf8(ab), true);
+
+        assert.equal(isAscii(new Uint16Array([0x4141])), true);
+        assert.equal(isUtf8(new Uint16Array([0x4141])), true);
+
+        const sub = new Uint8Array(new ArrayBuffer(4), 1, 2);
+        sub.set([0x41, 0x42]);
+        assert.equal(isAscii(sub), true);
+        assert.equal(isUtf8(sub), true);
+
+        if (typeof SharedArrayBuffer !== 'undefined') {
+            const sab = new SharedArrayBuffer(2);
+            new Uint8Array(sab).set([0x41, 0x42]);
+            assert.equal(isAscii(sab), true);
+            assert.equal(isUtf8(sab), true);
+        }
+
+        assert.equal(isAscii(Buffer.from('ab')), true);
+        assert.equal(isAscii(Buffer.from([0x41, 0x80])), false);
+        assert.equal(isUtf8(Buffer.from([0xc3, 0xa9])), true);
+
+        const bad = new DataView(new ArrayBuffer(2));
+        assert.throws(() => isAscii(bad), (e) => e.code === 'ERR_INVALID_ARG_TYPE');
+        assert.throws(() => isUtf8(bad), (e) => e.code === 'ERR_INVALID_ARG_TYPE');
+    });
 });
