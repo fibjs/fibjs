@@ -40,6 +40,30 @@ private:
     obj_ptr<EventScope> m_scope;
 };
 
+// One-shot idle barrier task: runs registered callbacks on the owning JS
+// thread after the queued events have finished dispatching.
+class EventScope::IdleTask : public AsyncEvent {
+public:
+    explicit IdleTask(EventScope* scope)
+        : AsyncEvent(scope->m_isolate)
+        , m_scope(scope)
+    {
+    }
+
+    virtual result_t js_invoke() override
+    {
+        JSFiber::EnterJsScope s;
+        if (m_scope)
+            m_scope->run_idle_on_js();
+
+        delete this;
+        return result_t();
+    }
+
+private:
+    obj_ptr<EventScope> m_scope;
+};
+
 // One-shot queue pump task. It posts queued events through the existing
 // object_base::post pipeline in FIFO order and does not wait for dispatch to
 // return before posting the next event.
@@ -193,6 +217,73 @@ result_t EventScope::post_error(result_t err,
     return enqueue_event(std::move(queued));
 }
 
+void EventScope::on_idle(std::function<void()> callback)
+{
+    if (!callback)
+        return;
+
+    bool schedule = false;
+    {
+        std::lock_guard<std::mutex> lock(m_lock);
+        if (m_released || !m_isolate || !m_isolate->m_isolate
+            || m_isolate->is_stopping() || m_isolate->is_terminating())
+            return;
+
+        m_idle_callbacks.push_back(std::move(callback));
+        if (m_queue.empty() && m_pending == 0 && !m_idle_scheduled) {
+            m_idle_scheduled = true;
+            schedule = true;
+        }
+    }
+
+    if (schedule)
+        schedule_idle();
+}
+
+void EventScope::schedule_idle()
+{
+    IdleTask* task = new IdleTask(this);
+    if (!m_isolate->post_task(task)) {
+        delete task;
+        std::lock_guard<std::mutex> lock(m_lock);
+        m_idle_scheduled = false;
+        if (m_queue.empty() && m_pending == 0)
+            m_idle_callbacks.clear();
+    }
+}
+
+void EventScope::trigger_idle()
+{
+    bool schedule = false;
+    {
+        std::lock_guard<std::mutex> lock(m_lock);
+        if (!m_idle_scheduled && !m_idle_callbacks.empty()
+            && m_queue.empty() && m_pending == 0) {
+            m_idle_scheduled = true;
+            schedule = true;
+        }
+    }
+
+    if (schedule)
+        schedule_idle();
+}
+
+void EventScope::run_idle_on_js()
+{
+    std::vector<std::function<void()>> callbacks;
+    {
+        std::lock_guard<std::mutex> lock(m_lock);
+        m_idle_scheduled = false;
+        if (!m_queue.empty() || m_pending != 0)
+            return;
+
+        callbacks.swap(m_idle_callbacks);
+    }
+
+    for (auto& callback : callbacks)
+        callback();
+}
+
 void EventScope::pause()
 {
     std::lock_guard<std::mutex> lock(m_lock);
@@ -226,6 +317,7 @@ void EventScope::finish()
 
     schedule_pump();
     maybe_finish_release();
+    trigger_idle();
 }
 
 void EventScope::cancel()
@@ -242,6 +334,7 @@ void EventScope::cancel()
     // posted jobs skip dispatch through their cancelled hook.
     dropped.clear();
     maybe_finish_release();
+    trigger_idle();
 }
 
 bool EventScope::closed() const
@@ -271,6 +364,7 @@ void EventScope::on_event_done()
     }
 
     maybe_finish_release();
+    trigger_idle();
 }
 
 result_t EventScope::enqueue_event(QueuedEvent&& ev)
@@ -597,11 +691,13 @@ void EventScope::cancel_on_isolate_stop()
         m_registered = false;
         m_pumping = false;
         m_pump_scheduled = false;
+        m_idle_scheduled = false;
         discard_queued_locked(dropped);
         m_pending = 0;
         had_wrapper = !m_wrapper.IsEmpty();
         target = m_target;
         m_target.Release();
+        m_idle_callbacks.clear();
     }
 
     dropped.clear();

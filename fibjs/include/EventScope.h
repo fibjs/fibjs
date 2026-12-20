@@ -99,6 +99,10 @@ public:
     // pending reaches zero. Idempotent.
     void finish();
 
+    // Run `callback` on the owning JS thread once every event queued before
+    // this call has finished dispatching. Callbacks run in registration order.
+    void on_idle(std::function<void()> callback);
+
     // Cancel queued delivery: unposted queue entries are dropped; already posted
     // AsyncEmitter jobs skip dispatch through their cancelled hook and an
     // in-progress Emit dispatch finishes normally. The wrapper root is released
@@ -116,6 +120,8 @@ private:
     friend class ReleaseTask;
     class PumpTask;
     friend class PumpTask;
+    class IdleTask;
+    friend class IdleTask;
 
     struct QueuedEvent {
         bool is_error = false;
@@ -141,6 +147,9 @@ private:
     void maybe_finish_release();
     void release_root_on_js();
     void cancel_on_isolate_stop();
+    void schedule_idle();
+    void trigger_idle();
+    void run_idle_on_js();
 
 private:
     Isolate* m_isolate;
@@ -149,12 +158,14 @@ private:
     v8::Global<v8::Object> m_wrapper;
     mutable std::mutex m_lock;
     std::deque<QueuedEvent> m_queue;
+    std::vector<std::function<void()>> m_idle_callbacks;
     int32_t m_pending = 0;
     bool m_finished = false;
     bool m_cancelled = false;
     bool m_paused = false;
     bool m_pump_scheduled = false;
     bool m_pumping = false;
+    bool m_idle_scheduled = false;
     bool m_release_scheduled = false;
     bool m_released = false;
     bool m_registered = false;
