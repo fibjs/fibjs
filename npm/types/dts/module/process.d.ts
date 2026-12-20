@@ -42,7 +42,7 @@
  *    terminates the process), and a `SIGINT`/`SIGTERM` without a listener terminates with
  *    code 1 as well. On Windows the console control events are mapped to `SIGINT`.
  *  - **Arguments and environment**: `argv` holds the runner path, the script path and the
- *    user arguments, while fibjs runtime options (such as `--use-thread`) are
+ *    user arguments, while fibjs runtime options (such as `--use-env-proxy`) are
  *    removed and reported by `execArgv`. `env` is backed by the operating system environment
  *    instead of being a copy: reads, assignments, `delete`, `in` and `Object.keys` all reach
  *    the process environment, values are strings, assigning `undefined` unsets a variable,

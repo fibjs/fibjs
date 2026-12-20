@@ -126390,6 +126390,9 @@ declare module 'global' {
  *    no display server (on Linux: \`DISPLAY\` and \`WAYLAND_DISPLAY\` are both unset)
  *    reports \`ERR_GUI_UNAVAILABLE\` from those entry points instead of trying to open
  *    a connection, so a CLI or server process never loads the toolkit.
+ *  - **Isolates**: GUI objects belong to the main isolate; calling any entry
+ *    point other than \`capabilities\` from a worker isolate fails with
+ *    \`ERR_GUI_UNAVAILABLE\`.
  *  - **Window lifecycle**: \`open\`/\`openFile\` return after the native window has
  *    been created, so the returned WebView can be used at once; there is no
  *    "window not created yet" state. An open window keeps the process alive until
@@ -144396,7 +144399,7 @@ declare module 'performance' {
  *    terminates the process), and a \`SIGINT\`/\`SIGTERM\` without a listener terminates with
  *    code 1 as well. On Windows the console control events are mapped to \`SIGINT\`.
  *  - **Arguments and environment**: \`argv\` holds the runner path, the script path and the
- *    user arguments, while fibjs runtime options (such as \`--use-thread\`) are
+ *    user arguments, while fibjs runtime options (such as \`--use-env-proxy\`) are
  *    removed and reported by \`execArgv\`. \`env\` is backed by the operating system environment
  *    instead of being a copy: reads, assignments, \`delete\`, \`in\` and \`Object.keys\` all reach
  *    the process environment, values are strings, assigning \`undefined\` unsets a variable,

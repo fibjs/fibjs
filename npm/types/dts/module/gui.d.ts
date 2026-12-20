@@ -32,6 +32,9 @@
  *    no display server (on Linux: `DISPLAY` and `WAYLAND_DISPLAY` are both unset)
  *    reports `ERR_GUI_UNAVAILABLE` from those entry points instead of trying to open
  *    a connection, so a CLI or server process never loads the toolkit.
+ *  - **Isolates**: GUI objects belong to the main isolate; calling any entry
+ *    point other than `capabilities` from a worker isolate fails with
+ *    `ERR_GUI_UNAVAILABLE`.
  *  - **Window lifecycle**: `open`/`openFile` return after the native window has
  *    been created, so the returned WebView can be used at once; there is no
  *    "window not created yet" state. An open window keeps the process alive until

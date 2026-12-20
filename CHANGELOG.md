@@ -400,6 +400,19 @@
       types without an incompatible override of a `Class_Iterator` base. The
       runtime returns the same iterator objects.
 * **breaking** :
+    * core - remove the thread-per-fiber runtime option `--use-thread`; every
+      isolate's JS fibers run on its dedicated OS thread and the option is now
+      rejected as an unknown command-line option.
+    * gui - restrict GUI entry points to the main isolate: non-main isolates
+      fail with `ERR_GUI_UNAVAILABLE`, while `gui.capabilities` remains
+      readable from any isolate.
+    * gui - `gui.quit()` now closes and destroys every open WebView and Tray,
+      releases their keepalive references and rejects later GUI entry points
+      with `ERR_GUI_CLOSED`; the process exits through the normal isolate
+      shutdown path using `process.exitCode`. GUI creation failures are
+      returned and cleaned up instead of hanging, and Windows WebView2
+      environment/controller failures return errors instead of terminating the
+      process.
     * child_process - `exec` and `execFile` now always return `ChildProcess`
       immediately and call back with the Node 3 arguments
       `(error, stdout, stderr)`; a non-zero exit or signal death passes an
