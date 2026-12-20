@@ -1760,16 +1760,44 @@ declare module 'child_process' {
 // this block with the generated declarations.
 
 declare module 'child_process' {
-    /** The stdio descriptor values accepted by spawn. */
-    type IOType = FIBJS.IOType;
+    import { Abortable } from 'events';
 
-    /** Options accepted by spawn; alias of the fibjs idl record. */
-    type SpawnOptions = FIBJS.ChildProcessOptions;
+    /** The stdio descriptor values accepted by spawn (Node shape). */
+    type IOType = "overlapped" | "pipe" | "ignore" | "inherit";
 
-    /**
-     * Spawn options whose standard descriptors stay piped: omitting `stdio`
-     * defaults to 'pipe', and 'pty' also exposes live streams.
-     */
+    type SerializationType = "json" | "advanced";
+
+    interface ProcessEnvOptions {
+        uid?: number | undefined;
+        gid?: number | undefined;
+        cwd?: string | URL | undefined;
+        env?: NodeJS.ProcessEnv | undefined;
+    }
+
+    interface CommonOptions extends ProcessEnvOptions {
+        windowsHide?: boolean | undefined;
+        timeout?: number | undefined;
+    }
+
+    interface MessagingOptions extends Abortable {
+        serialization?: SerializationType | undefined;
+        killSignal?: NodeJS.Signals | number | undefined;
+        timeout?: number | undefined;
+    }
+
+    interface CommonSpawnOptions extends CommonOptions, MessagingOptions {
+        argv0?: string | undefined;
+        stdio?: StdioOptions | undefined;
+        shell?: boolean | string | undefined;
+        windowsVerbatimArguments?: boolean | undefined;
+    }
+
+    /** Options accepted by spawn (Node shape). */
+    interface SpawnOptions extends CommonSpawnOptions {
+        detached?: boolean | undefined;
+    }
+
+    /** Options accepted by spawn (fibjs helper allowing pty). */
     type PipedSpawnOptions = FIBJS.ChildProcessOptions & {
         stdio?: 'pipe' | 'pty';
     };
@@ -1813,25 +1841,99 @@ declare module 'child_process' {
         cmd?: string;
         killed?: boolean;
         code?: number;
-        signal?: string | null;
-        stdout?: Class_Buffer | string;
-        stderr?: Class_Buffer | string;
+        signal?: NodeJS.Signals;
+        stdout?: string;
+        stderr?: string;
     }
 
-    /** Options accepted by exec and execFile (Node naming alias). */
-    type ExecOptions = FIBJS.ChildProcessOptions;
-    type ExecFileOptions = FIBJS.ChildProcessOptions;
-    type CommonExecOptions = FIBJS.ChildProcessOptions;
+    /** Options accepted by exec (Node shape). */
+    interface ExecOptions extends CommonOptions {
+        shell?: string | undefined;
+        signal?: AbortSignal | undefined;
+        maxBuffer?: number | undefined;
+        killSignal?: NodeJS.Signals | number | undefined;
+        encoding?: string | null | undefined;
+    }
+
+    /** Options accepted by execFile (Node shape). */
+    interface ExecFileOptions extends CommonOptions, Abortable {
+        maxBuffer?: number | undefined;
+        killSignal?: NodeJS.Signals | number | undefined;
+        windowsVerbatimArguments?: boolean | undefined;
+        shell?: boolean | string | undefined;
+        signal?: AbortSignal | undefined;
+        encoding?: string | null | undefined;
+    }
+
+    interface CommonExecOptions extends CommonOptions {
+        input?: string | Buffer | undefined;
+        stdio?: StdioOptions | undefined;
+        killSignal?: NodeJS.Signals | number | undefined;
+        maxBuffer?: number | undefined;
+        encoding?: string | null | undefined;
+    }
+
+    /** Node-shaped execFile overloads (accept Node option objects). */
+    function execFile(
+        file: string,
+        callback?: (error: ExecException | null, stdout: string, stderr: string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        args: readonly string[] | undefined | null,
+        callback?: (error: ExecException | null, stdout: string, stderr: string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        options: ExecFileOptionsWithBufferEncoding,
+        callback?: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        args: readonly string[] | undefined | null,
+        options: ExecFileOptionsWithBufferEncoding,
+        callback?: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        options: ExecFileOptionsWithStringEncoding,
+        callback?: (error: ExecException | null, stdout: string, stderr: string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        args: readonly string[] | undefined | null,
+        options: ExecFileOptionsWithStringEncoding,
+        callback?: (error: ExecException | null, stdout: string, stderr: string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        options: ExecFileOptions | undefined | null,
+        callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        args: readonly string[] | undefined | null,
+        options: ExecFileOptions | undefined | null,
+        callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string) => void,
+    ): Class_ChildProcess;
 
     /** Options whose stdio stays piped so the captured output is non-null. */
-    type PipedExecFileOptions = ExecFileOptions & {
+    type PipedExecFileOptions = FIBJS.ChildProcessOptions & {
         stdio?: 'pipe' | 'pty';
     };
 
-    type ExecOptionsWithStringEncoding = ExecOptions & { encoding: string };
-    type ExecOptionsWithBufferEncoding = ExecOptions & { encoding: 'buffer' };
-    type ExecFileOptionsWithStringEncoding = ExecFileOptions & { encoding: string };
-    type ExecFileOptionsWithBufferEncoding = ExecFileOptions & { encoding: 'buffer' };
+    interface ExecOptionsWithStringEncoding extends ExecOptions {
+        encoding?: BufferEncoding | undefined;
+    }
+    interface ExecOptionsWithBufferEncoding extends ExecOptions {
+        encoding: "buffer" | null;
+    }
+    interface ExecFileOptionsWithStringEncoding extends ExecFileOptions {
+        encoding?: BufferEncoding | undefined;
+    }
+    interface ExecFileOptionsWithBufferEncoding extends ExecFileOptions {
+        encoding: "buffer" | null;
+    }
     type PipedExecFileOptionsWithStringEncoding = PipedExecFileOptions & { encoding?: BufferEncoding };
     type PipedExecFileOptionsWithBufferEncoding = PipedExecFileOptions & { encoding: 'buffer' };
 
@@ -1842,17 +1944,17 @@ declare module 'child_process' {
     type PipedSpawnBufferOptions = PipedSpawnSyncOptions & { encoding?: '' | 'buffer' };
     type PipedSpawnStringOptions = PipedSpawnSyncOptions & { encoding: BufferEncoding };
 
-    /** Stdio values accepted by spawn and the sync helpers. */
-    type StdioOptions = IOType | IOType[];
+    /** Stdio values accepted by spawn and the sync helpers (Node shape plus fibjs pty). */
+    type StdioOptions = IOType | 'pty' | Array<IOType | 'ipc' | 'pty' | import('stream').Stream | number | null | undefined>;
 
-    /** Return shape shared by spawnSync (Node naming alias). */
+    /** Return shape shared by spawnSync (Node shape). */
     interface SpawnSyncReturns<T = Class_Buffer | string | null> {
         pid: number;
         output: (Class_Buffer | string | null)[];
-        stdout: T | null;
-        stderr: T | null;
+        stdout: T;
+        stderr: T;
         status: number | null;
-        signal: string | null;
+        signal: NodeJS.Signals | null;
         error?: Error;
     }
 

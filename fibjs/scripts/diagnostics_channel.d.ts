@@ -3,8 +3,11 @@
 // fibjs/scripts/diagnostics_channel.js).
 
 declare module 'diagnostics_channel' {
-    /** A subscriber of a named channel. */
-    type ChannelSubscriber = (message: any, name: string) => void;
+    /** A subscriber of a named channel (Node's ChannelListener). */
+    type ChannelListener = (message: unknown, name: string | symbol) => void;
+
+    /** Backwards-compatible alias of ChannelListener. */
+    type ChannelSubscriber = ChannelListener;
 
     /**
      * @description A named publish/subscribe channel
@@ -14,34 +17,35 @@ declare module 'diagnostics_channel' {
      *      cheap guard before building a message.
      */
     class Channel {
-        constructor(name: string);
+        constructor(name: string | symbol);
 
         /** The channel name. */
-        readonly name: string;
+        readonly name: string | symbol;
 
         /** Whether anything is subscribed. */
         readonly hasSubscribers: boolean;
 
-        /** Subscribes a listener; returns a function that unsubscribes it. */
-        subscribe(listener: ChannelSubscriber): () => void;
+        /** Subscribes a listener. */
+        subscribe(listener: ChannelListener): void;
 
         /** Removes a listener. */
-        unsubscribe(listener: ChannelSubscriber): boolean;
+        unsubscribe(listener: ChannelListener): void;
 
         /** Publishes a message to the listeners. */
-        publish(message: any): void;
+        publish(message: unknown): void;
     }
 
     /**
      * @description A group of channels following one operation through its phases
      *
-     *      `dc.tracingChannel(name)` exposes the six channels Node defines
-     *      (`<name>:start`, `:end`, `:asyncStart`, `:asyncEnd`, `:error`) plus
-     *      the traceSync/tracePromise/traceCallback wrappers that publish to
-     *      them around a call.
+     *      `dc.tracingChannel(name)` exposes the five channels Node defines
+     *      (`start`, `end`, `asyncStart`, `asyncEnd`, `error`, named with the
+     *      `tracing:<name>:` prefix) plus the traceSync/tracePromise/
+     *      traceCallback wrappers that publish to them around a call. Each call
+     *      returns a new TracingChannel instance.
      */
     class TracingChannel {
-        constructor(name: string);
+        constructor(name: string | symbol);
 
         /** Whether anything is subscribed to any of the group's channels. */
         readonly hasSubscribers: boolean;
@@ -63,22 +67,23 @@ declare module 'diagnostics_channel' {
     }
 
     /** @description Returns the singleton channel of the given name */
-    function channel(name: string): Channel;
+    function channel(name: string | symbol): Channel;
 
     /** @description Whether the named channel has subscribers */
-    function hasSubscribers(name: string): boolean;
+    function hasSubscribers(name: string | symbol): boolean;
 
     /** @description Subscribes to the named channel */
-    function subscribe(name: string, listener: ChannelSubscriber): () => void;
+    function subscribe(name: string | symbol, listener: ChannelListener): void;
 
     /** @description Removes a listener from the named channel */
-    function unsubscribe(name: string, listener: ChannelSubscriber): boolean;
+    function unsubscribe(name: string | symbol, listener: ChannelListener): boolean;
 
-    /** @description Returns the singleton tracing channel group of the given name */
-    function tracingChannel(name: string): TracingChannel;
+    /** @description Returns a new tracing channel group of the given name */
+    function tracingChannel(name: string | symbol): TracingChannel;
 
     export {
         Channel,
+        ChannelListener,
         ChannelSubscriber,
         TracingChannel,
         channel,

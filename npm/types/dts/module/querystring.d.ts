@@ -161,11 +161,17 @@ declare module 'querystring' {
 // block with the generated declarations.
 
 declare module 'querystring' {
+    /** The result of querystring.parse(). */
+    interface ParsedUrlQuery extends NodeJS.Dict<string | string[]> {}
+
     /** The input value accepted by querystring.stringify for one field. */
-    interface ParsedUrlQueryInput {
-        [key: string]: string | number | boolean
-            | readonly (string | number | boolean)[]
-            | ParsedUrlQueryInput
-            | null | undefined;
-    }
+    interface ParsedUrlQueryInput extends
+        NodeJS.Dict<
+            | string
+            | number
+            | boolean
+            | bigint
+            | ReadonlyArray<string | number | boolean | bigint>
+            | null
+        > {}
 }

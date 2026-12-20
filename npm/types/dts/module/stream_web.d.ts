@@ -219,8 +219,8 @@ declare module 'stream/web' {
 
     /** @description Controls a WritableStream from the inside */
     class WritableStreamDefaultController {
-        /** The AbortSignal given to the sink's start(). */
-        readonly signal: Class_AbortSignal;
+        /** The AbortSignal given to the sink's start(); aborts with the stop reason. */
+        readonly signal: AbortSignal;
 
         /** Errors the stream. */
         error(reason?: any): void;

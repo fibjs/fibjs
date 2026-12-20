@@ -3,6 +3,17 @@
 // fibjs/scripts/internal/readline/).
 
 declare module 'readline' {
+    import { Abortable } from 'events';
+
+    /** The terminal cursor position returned by getCursorPos(). */
+    interface CursorPos {
+        rows: number;
+        cols: number;
+    }
+
+    /** The direction accepted by clearLine(). */
+    type Direction = -1 | 0 | 1;
+
     /**
      * @description The options createInterface() accepts
      *
@@ -21,7 +32,7 @@ declare module 'readline' {
         crlfDelay?: number;
         escapeCodeTimeout?: number;
         tabSize?: number;
-        signal?: Class_AbortSignal;
+        signal?: AbortSignal;
         [k: string]: any;
     }
 
@@ -52,7 +63,7 @@ declare module 'readline' {
          *      Aborting the signal cancels the question. The runtime answers
          *      it, so it is typed here.
          */
-        question(query: string, options: { signal?: Class_AbortSignal }, callback: (answer: string) => void): void;
+        question(query: string, options: Abortable, callback: (answer: string) => void): void;
 
         /** Sets the prompt string (the alias of the `prompt` property). */
         setPrompt(prompt: string): void;
@@ -67,7 +78,7 @@ declare module 'readline' {
         close(): void;
 
         /** The terminal cursor position, `{ rows, cols }`. */
-        getCursorPos(): Promise<{ rows: number; cols: number }>;
+        getCursorPos(): CursorPos;
 
         /** The current line. */
         line: string;
@@ -151,7 +162,7 @@ declare module 'readline' {
     function moveCursor(stream: any, dx: number, dy: number, callback?: () => void): boolean;
 
     /** @description Clears the current line of the stream */
-    function clearLine(stream: any, dir: -1 | 0 | 1, callback?: () => void): boolean;
+    function clearLine(stream: any, dir: Direction, callback?: () => void): boolean;
 
     /** @description Clears the whole screen of the stream */
     function clearScreenDown(stream: any, callback?: () => void): boolean;
@@ -165,6 +176,8 @@ declare module 'readline' {
     export {
         Interface,
         InterfaceOptions,
+        CursorPos,
+        Direction,
         createInterface,
         cursorTo,
         moveCursor,

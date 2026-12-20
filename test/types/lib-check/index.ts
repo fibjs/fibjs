@@ -234,13 +234,12 @@ type _alsAlias = Assert<Assignable<typeof als, AsyncLocalStorage<AlsStore>>>;
 const pathType: path.PlatformPath = path.posix;
 const pathSame: typeof path.posix = path.posix;
 const pathType2: path.PlatformPath = pathSame;
-const urlObject: UrlObject = {} as Class_UrlObject;
-const urlObjectCore: Class_UrlObject = urlObject;
+const urlObject: UrlObject = { pathname: '/x', query: { ok: true } };
+const urlObjectFromCore: UrlObject = {} as Class_UrlObject;
 const ioType: cp.IOType = 'pipe';
 // @ts-expect-error unknown stdio descriptor
 const badIoType: cp.IOType = 'socket';
-const spawnOptions: cp.SpawnOptions = { cwd: '.' };
-const spawnOptionsCore: FIBJS.ChildProcessOptions = spawnOptions;
+const spawnOptions: cp.SpawnOptions = { cwd: '.', detached: false };
 const requestOptions: http.RequestOptions = { method: 'GET' };
 const requestOptionsCore: FIBJS.HttpRequestOptions = requestOptions;
 const queryInput: querystring.ParsedUrlQueryInput = {
@@ -249,12 +248,14 @@ const queryInput: querystring.ParsedUrlQueryInput = {
     c: true,
     d: null,
     e: ['x', 1],
-    nested: { ok: false },
+    f: 1n,
 };
-const tlsOptions: tls.ConnectionOptions = {};
+// @ts-expect-error nested object is not accepted by Node's ParsedUrlQueryInput
+const badQueryInput: querystring.ParsedUrlQueryInput = { nested: { ok: false } };
+const tlsOptions: tls.ConnectionOptions = { host: 'localhost', port: 443, minDHSize: 1024 };
 const tlsOptionsCore: FIBJS.TlsConnectOptions = tlsOptions;
-const h2Options: http2.SessionOptions = {};
-const h2OptionsCore: FIBJS.TlsConnectOptions = h2Options;
+const h2Options: http2.SessionOptions = { maxSettings: 32, settings: { enablePush: false } };
+const h2ClientOptions: http2.ClientSessionOptions = { maxReservedRemoteStreams: 10 };
 const lookupFunction: net.LookupFunction = (hostname, options, callback) => {
     const h: string = hostname;
     const o: import('node:dns').LookupOptions = options;
@@ -263,28 +264,35 @@ const lookupFunction: net.LookupFunction = (hostname, options, callback) => {
     callback(null, [{ address: '127.0.0.1', family: 4 }]);
     console.log(h, o);
 };
-const ipcOptions: net.IpcNetConnectOpts = { host: '/tmp/sock', path: '/tmp/sock' };
+const ipcOptions: net.IpcNetConnectOpts = { path: '/tmp/sock' };
+// @ts-expect-error IPC options do not accept lookup (Node shape)
+const badIpcOptions: net.IpcNetConnectOpts = { path: '/tmp/sock', lookup: lookupFunction };
 const tcpOptions: net.TcpNetConnectOpts = { port: 80, lookup: lookupFunction };
-const ipcOptionsCore: FIBJS.ConnectOptions = ipcOptions;
 const tcpOptionsCore: FIBJS.ConnectOptions = tcpOptions;
 const lookupAddress: dns.LookupAddress = { address: '127.0.0.1', family: 4 };
 const lookupAddressCore: FIBJS.LookupAddress = lookupAddress;
 const lookupAddressBack: dns.LookupAddress = lookupAddressCore;
 const lookupOptions: dns.LookupOptions = { all: true, family: 4, order: 'ipv4first' };
+// @ts-expect-error LookupOptions family only accepts Node's literal/string forms
+const badLookupOptions: dns.LookupOptions = { family: 'IPv9' };
 const addressInfo: net.AddressInfo = { address: '127.0.0.1', family: 'IPv4', port: 0 };
 const addressInfoCore: ReturnType<Class_TcpServer['address']> = addressInfo;
 
-type _pathType = Assert<Equal<path.PlatformPath, typeof import('path/posix')>>;
-type _urlObject = Assert<Equal<UrlObject, Class_UrlObject>>;
-type _spawnOptions = Assert<Equal<cp.SpawnOptions, FIBJS.ChildProcessOptions>>;
-type _requestOptions = Assert<Equal<http.RequestOptions, FIBJS.HttpRequestOptions>>;
-type _tlsOptions = Assert<Equal<tls.ConnectionOptions, FIBJS.TlsConnectOptions>>;
-type _h2Options = Assert<Equal<http2.SessionOptions, FIBJS.TlsConnectOptions>>;
-type _ipcOptions = Assert<Assignable<net.IpcNetConnectOpts, FIBJS.ConnectOptions>>;
+type _pathType = Assert<Assignable<typeof path.posix, path.PlatformPath>>;
+type _urlObject = Assert<Assignable<Class_UrlObject, UrlObject>>;
+type _spawnOptions = Assert<Assignable<cp.SpawnOptions, cp.CommonSpawnOptions>>;
+type _requestOptions = Assert<Assignable<http.RequestOptions, http.ClientRequestArgs>>;
+type _tlsOptions = Assert<Assignable<tls.ConnectionOptions, FIBJS.TlsConnectOptions>>;
+type _h2Settings = Assert<Equal<http2.SessionOptions['settings'], http2.Settings | undefined>>;
+type _ipcOptions = Assert<Assignable<net.IpcNetConnectOpts, { path: string }>>;
 type _tcpOptions = Assert<Assignable<net.TcpNetConnectOpts, FIBJS.ConnectOptions>>;
-type _ipcOptionsCore = Assert<Assignable<FIBJS.ConnectOptions, net.IpcNetConnectOpts>>;
-type _tcpOptionsCore = Assert<Assignable<FIBJS.ConnectOptions, net.TcpNetConnectOpts>>;
 type _lookupAddress = Assert<Equal<dns.LookupAddress, FIBJS.LookupAddress>>;
+console.log(pathType, pathType2, urlObject, urlObjectFromCore, ioType, badIoType,
+    spawnOptions, requestOptions, requestOptionsCore, queryInput, badQueryInput,
+    tlsOptions, tlsOptionsCore, h2Options, h2ClientOptions, lookupFunction,
+    ipcOptions, badIpcOptions, tcpOptions, tcpOptionsCore, lookupAddress,
+    lookupAddressCore, lookupAddressBack, lookupOptions, badLookupOptions,
+    addressInfo, addressInfoCore);
 
 // ---------------------------------------------------------------------------
 // H3 createRequire(URL) and .resolve
@@ -404,12 +412,18 @@ const execFileBufChild: cp.ChildProcess = cp.execFile('echo', ['hi'], (err, stdo
     const errOut: Buffer | string | null = stderr;
     console.log(e, out, errOut);
 });
-const cpOptions: cp.ExecOptions = { encoding: 'utf8', maxBuffer: 1024, shell: true };
+const cpOptions: cp.ExecOptions = { encoding: 'utf8', maxBuffer: 1024, shell: '/bin/sh' };
 const cpFileOptions: cp.ExecFileOptionsWithStringEncoding = { encoding: 'utf8' };
+const cpExecFileChild: cp.ChildProcess = cp.execFile('echo', ['hi'], cpOptions, (err, stdout, stderr) => {
+    const e: cp.ExecException | null = err;
+    const out: Buffer | string = stdout;
+    const errOut: Buffer | string = stderr;
+    console.log(e, out, errOut);
+});
 const cpStdio: cp.StdioOptions = ['pipe', 'ignore'];
 const cpSync: cp.SpawnSyncReturns<string> = cp.spawnSync('echo', ['hi'], { encoding: 'utf8' });
 const cpSyncOut: string | null = cpSync.stdout;
-console.log(execChild, execFileChild, execFileBufChild, cpOptions, cpFileOptions, cpStdio, cpSyncOut);
+console.log(execChild, execFileChild, execFileBufChild, cpOptions, cpFileOptions, cpExecFileChild, cpStdio, cpSyncOut);
 
 // ---------------------------------------------------------------------------
 // D3 crypto.getRandomValues generic
@@ -489,9 +503,9 @@ const zstdOptions: ZstdOptions = { level: 3, params: {} };
 const zstdCoreOptions: CoreZstdOptions = zstdOptions;
 type _zstdOptions = Assert<Equal<ZstdOptions, FIBJS.ZstdOptions>>;
 
-type _lookupOptions = Assert<Equal<dns.LookupOptions, FIBJS.LookupOptions>>;
+type _lookupOptions = Assert<Equal<dns.LookupOptions['family'], number | 'IPv4' | 'IPv6' | undefined>>;
 type _lookupFunction = Assert<Assignable<FIBJS.LookupFunction, net.LookupFunction>>;
-type _ioType = Assert<Equal<cp.IOType, FIBJS.IOType>>;
+type _ioType = Assert<Equal<cp.IOType, 'overlapped' | 'pipe' | 'ignore' | 'inherit'>>;
 type _bodyInit = Assert<Equal<BodyInit, FIBJS.BodyInit>>;
 type _listenerType = Assert<Equal<EventListenerOrEventListenerObject, FIBJS.EventListenerOrEventListenerObject>>;
 type _parsedResult = Assert<Assignable<typeof parsed, FIBJS.ParseArgsResult>>;

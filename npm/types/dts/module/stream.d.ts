@@ -53,24 +53,23 @@
 // inherit them.
 
 declare module 'stream' {
+    import { Abortable } from 'events';
+
     /**
      * @description The options every stream constructor accepts
      */
-    interface StreamOptions<T extends Stream = Stream> {
+    interface StreamOptions<T extends Stream = Stream> extends Abortable {
         /** Whether destroy() emits 'close' (on by default). */
-        emitClose?: boolean;
+        emitClose?: boolean | undefined;
 
         /** The buffer size of one side, in chunks. */
-        highWaterMark?: number;
+        highWaterMark?: number | undefined;
 
         /** Whether the stream carries values rather than bytes. */
-        objectMode?: boolean;
+        objectMode?: boolean | undefined;
 
-        /** Whether the stream destroys itself once both sides finished. */
-        autoDestroy?: boolean;
-
-        /** The AbortSignal that destroys the stream when aborted. */
-        signal?: Class_AbortSignal;
+        /** Whether the stream destroys itself once both sides finished (default true). */
+        autoDestroy?: boolean | undefined;
 
         /** The teardown hook, called by destroy(). */
         destroy?: (this: T, error: Error | null, callback: (error?: Error | null) => void) => void;
@@ -81,7 +80,7 @@ declare module 'stream' {
      */
     interface ReadableOptions<T extends Stream.Readable = Stream.Readable> extends StreamOptions<T> {
         /** The encoding setEncoding() starts with. */
-        encoding?: string;
+        encoding?: BufferEncoding | undefined;
 
         /** The implementation of _read(size). */
         read?: (this: T, size: number) => void;
@@ -95,7 +94,7 @@ declare module 'stream' {
         decodeStrings?: boolean;
 
         /** The encoding end() defaults to. */
-        defaultEncoding?: string;
+        defaultEncoding?: BufferEncoding | undefined;
 
         /** The implementation of _write(chunk, encoding, callback). */
         write?: (this: T, chunk: any, encoding: string, callback: (error?: Error | null) => void) => void;
@@ -148,7 +147,7 @@ declare module 'stream' {
     /** The second argument the operator callbacks receive. */
     interface OperatorOptions {
         /** The signal of the operator options, when one was given. */
-        signal?: Class_AbortSignal;
+        signal?: AbortSignal | undefined;
     }
 
     /**
@@ -172,7 +171,7 @@ declare module 'stream' {
      *      operators run one callback at a time.
      */
     interface ReadableOperatorOptions {
-        signal?: Class_AbortSignal;
+        signal?: AbortSignal | undefined;
     }
 
     /**
@@ -233,27 +232,10 @@ declare module 'stream' {
      */
     class Stream extends Class_EventEmitter {
         /** Sends the stream's data to the writable `destination`. */
-        pipe<D>(destination: D, options?: { end?: boolean }): D;
-
-        /** Removes a destination registered with pipe(). */
-        unpipe(destination?: any): this;
-
-        /** Whether the stream has been destroyed. */
-        readonly destroyed: boolean;
-
-        /**
-         * Destroys the stream, optionally reporting an error.
-         *
-         *      The callback runs when the teardown finished; the stream then
-         *      emits 'close' (and 'error' first, when one was given).
-         */
-        destroy(error?: Error | null, callback?: (error?: Error | null) => void): this;
-
-        /**
-         * Binds an AbortSignal to this stream (the method form of the module's
-         * `addAbortSignal(signal, stream)`); aborting destroys the stream.
-         */
-        addAbortSignal(signal: Class_AbortSignal): this;
+        pipe<T extends NodeJS.WritableStream>(
+            destination: T,
+            options?: { end?: boolean | undefined },
+        ): T;
     }
 
     namespace Stream {
@@ -287,6 +269,22 @@ declare module 'stream' {
 
             /** Whether the stream can still be read from. */
             readable: boolean;
+
+            /** Whether the stream has been destroyed. */
+            destroyed: boolean;
+
+            /** Removes a destination registered with pipe(). */
+            unpipe(destination?: NodeJS.WritableStream): this;
+
+            /** Destroys the stream, optionally reporting an error. */
+            destroy(error?: Error): this;
+            /** fibjs extension: optional destroy() completion callback. */
+            destroy(error?: Error | null, callback?: (error?: Error | null) => void): this;
+            /**
+             * Binds an AbortSignal to this stream (fibjs extension; Node only
+             * exposes the module function addAbortSignal(signal, stream)).
+             */
+            addAbortSignal(signal: AbortSignal): this;
 
             /** The configured buffer size of the readable side. */
             readonly readableHighWaterMark: number;
@@ -434,6 +432,19 @@ declare module 'stream' {
 
             /** Whether the stream can still be written to. */
             writable: boolean;
+
+            /** Whether the stream has been destroyed. */
+            destroyed: boolean;
+
+            /** Destroys the stream, optionally reporting an error. */
+            destroy(error?: Error): this;
+            /** fibjs extension: optional destroy() completion callback. */
+            destroy(error?: Error | null, callback?: (error?: Error | null) => void): this;
+            /**
+             * Binds an AbortSignal to this stream (fibjs extension; Node only
+             * exposes the module function addAbortSignal(signal, stream)).
+             */
+            addAbortSignal(signal: AbortSignal): this;
 
             /** The configured buffer size of the writable side. */
             readonly writableHighWaterMark: number;
@@ -604,9 +615,9 @@ declare module 'stream' {
          *      Aborting the
          *      signal destroys the stream - immediately when it is already
          *      aborted. Returns the stream, so the call chains. Available as the
-         *      method `stream.addAbortSignal(signal)` as well.
+         *      method `stream.addAbortSignal(signal)` as well (fibjs extension).
          */
-        function addAbortSignal<T extends Readable | Writable>(signal: Class_AbortSignal, stream: T): T;
+        function addAbortSignal<T extends Stream>(signal: AbortSignal, stream: T): T;
 
         /** The promise-flavoured helpers: the same object as `stream/promises`. */
         const promises: typeof import('stream/promises');

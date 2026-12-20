@@ -3,18 +3,18 @@
 // fibjs/scripts/timers/promises.js).
 
 declare module 'timers/promises' {
+    import { Abortable } from 'events';
+
     /** The options both helpers accept: aborting the signal rejects with AbortError. */
-    interface TimerOptions {
-        signal?: Class_AbortSignal;
-        ref?: boolean;
+    interface TimerOptions extends Abortable {
+        ref?: boolean | undefined;
     }
 
     /**
      * @description Resolves with `value` after `delay` milliseconds (default 1)
      *
      *      An already-aborted `options.signal` rejects immediately; aborting it
-     *      later rejects the pending Promise with the signal's reason (an
-     *      AbortError by default).
+     *      later rejects the pending Promise with an `AbortError`.
      */
     function setTimeout<T = void>(delay?: number, value?: T, options?: TimerOptions): Promise<T>;
 
@@ -27,19 +27,17 @@ declare module 'timers/promises' {
     function setImmediate<T = void>(value?: T, options?: TimerOptions): Promise<T>;
 
     /**
-     * @description Yields an empty object once per `delay` milliseconds
+     * @description Yields `value` once per `delay` milliseconds
      *
-     *      This function is an async iterator, not a
-     *      promise: `for await (const _ of setInterval(10))` runs once per tick.
-     *      Each iteration yields `{}`; the `value` argument is accepted for
-     *      signature compatibility and is not yielded.
+     *      This function is an async iterator, not a promise: `for await (const v
+     *      of setInterval(10, 'tick'))` yields `'tick'` once per tick.
      *
      *      The iteration ends when the consumer breaks out of the loop (the
-     *      iterator is closed, which clears the timer) or when `options.signal`
-     *      aborts (silently, not by throwing); an already-aborted signal makes
-     *      the first `next()` report done immediately.
+     *      iterator is closed, which clears the timer); when `options.signal`
+     *      aborts it rejects with an `AbortError` (including when the signal is
+     *      already aborted).
      */
-    function setInterval(delay?: number, value?: any, options?: TimerOptions): AsyncIterableIterator<{}>;
+    function setInterval<T = void>(delay?: number, value?: T, options?: TimerOptions): NodeJS.AsyncIterator<T>;
 
     export { setTimeout, setImmediate, setInterval, TimerOptions };
 }

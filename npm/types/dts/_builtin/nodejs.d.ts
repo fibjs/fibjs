@@ -18,6 +18,13 @@ declare namespace NodeJS {
         readonly [key: string]: T | undefined;
     }
 
+    interface AsyncIterator<T, TReturn = any, TNext = any> {
+        next(...args: [] | [TNext]): Promise<IteratorResult<T, TReturn>>;
+        return?(value?: TReturn | PromiseLike<TReturn>): Promise<IteratorResult<T, TReturn>>;
+        throw?(e?: any): Promise<IteratorResult<T, TReturn>>;
+        [Symbol.asyncIterator](): AsyncIterator<T, TReturn, TNext>;
+    }
+
     interface ProcessEnv extends FIBJS.ProcessEnv {}
     interface ProcessVersions extends FIBJS.ProcessVersions {}
 

@@ -3544,5 +3544,5 @@ declare module 'http' {
 
 declare module 'http' {
     /** Options for the http request builders and fetch. */
-    type RequestOptions = FIBJS.HttpRequestOptions;
+    interface RequestOptions extends ClientRequestArgs {}
 }

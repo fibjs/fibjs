@@ -24,7 +24,15 @@
  *  "utf16be"/"utf32" and all charsets supported by the iconv module).
  */
 
-declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> extends Uint8Array<TArrayBuffer> {
+type WithImplicitCoercion<T> =
+    | T
+    | { valueOf(): T }
+    | (T extends string ? { [Symbol.toPrimitive](hint: "string"): T } : never);
+
+type ImplicitArrayBuffer<T extends WithImplicitCoercion<ArrayBufferLike>> =
+    T extends { valueOf(): infer V extends ArrayBufferLike } ? V : T;
+
+declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> {
     // ---------------------------------------------------------------- Static members
 
     /**
@@ -35,18 +43,18 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
 
     /**
      * @description Creates a buffer object
-     *      @param value the data source: array / ArrayBuffer / SharedArrayBuffer / Uint8Array / string / object with valueOf / iterable
-     *      @param byteOffset the starting offset; valid only when the source is an ArrayBuffer / SharedArrayBuffer / Uint8Array; default 0
-     *      @param length the length; valid only when the source is an ArrayBuffer / SharedArrayBuffer / Uint8Array; defaults to the remaining data in the source
+     *      @param value the data source: array / ArrayBuffer / SharedArrayBuffer / Uint8Array / string / object with valueOf or Symbol.toPrimitive
+     *      @param byteOffset the starting offset; valid only for an ArrayBuffer / SharedArrayBuffer source; default 0
+     *      @param length the length; valid only for an ArrayBuffer / SharedArrayBuffer source; defaults to the remaining data in the source
      *      @return the buffer object created
      *
      */
-    static from(value: ArrayLike<number> | ArrayBufferLike, byteOffset?: number, length?: number): Class_Buffer<ArrayBuffer>;
-    static from(value: Class_Buffer | Uint8Array, byteOffset?: number, length?: number): Class_Buffer<ArrayBuffer>;
-    static from(str: string, encoding?: string): Class_Buffer<ArrayBuffer>;
-    static from(obj: { valueOf(): string | object } | { [Symbol.toPrimitive](hint: 'string'): string }, encoding?: string): Class_Buffer<ArrayBuffer>;
-    static from(elements: Iterable<number>): Class_Buffer<ArrayBuffer>;
-    static from<T>(arrayLike: ArrayLike<T>, mapfn: (v: T, k: number) => number, thisArg?: any): Class_Buffer<ArrayBuffer>;
+    static from(array: WithImplicitCoercion<ArrayLike<number>>): Class_Buffer<ArrayBuffer>;
+    static from<TArrayBuffer extends WithImplicitCoercion<ArrayBufferLike>>(arrayBuffer: TArrayBuffer, byteOffset?: number, length?: number): Class_Buffer<ImplicitArrayBuffer<TArrayBuffer>>;
+    static from(string: WithImplicitCoercion<string>, encoding?: BufferEncoding): Class_Buffer<ArrayBuffer>;
+    static from(arrayOrString: WithImplicitCoercion<ArrayLike<number> | string>): Class_Buffer<ArrayBuffer>;
+
+    // Instance surface of Uint8Array is added by the merged interface below.
 
     /**
      * @description Allocates a buffer object of the specified size and fills it with the specified content
@@ -325,22 +333,6 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
     readInt32BE(offset?: number): number;
 
     /**
-     * @description Reads a 64-bit signed integer from the buffer object, in little-endian byte order, returned as a number
-     *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
-     *      @return the integer value read
-     *
-     */
-    readInt64LE(offset?: number): number;
-
-    /**
-     * @description Reads a 64-bit signed integer from the buffer object, in big-endian byte order, returned as a number
-     *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
-     *      @return the integer value read
-     *
-     */
-    readInt64BE(offset?: number): number;
-
-    /**
      * @description Reads a 64-bit signed integer from the buffer object, in little-endian byte order, returned as a bigint
      *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
      *      @return the integer value read
@@ -533,24 +525,6 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
     writeInt32BE(value: number, offset?: number): number;
 
     /**
-     * @description Writes a 64-bit signed integer to the buffer object, in little-endian byte order; value is a number
-     *      @param value the value to write
-     *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
-     *      @return offset plus the number of bytes written
-     *
-     */
-    writeInt64LE(value: number, offset?: number): number;
-
-    /**
-     * @description Writes a 64-bit signed integer to the buffer object, in big-endian byte order; value is a number
-     *      @param value the value to write
-     *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
-     *      @return offset plus the number of bytes written
-     *
-     */
-    writeInt64BE(value: number, offset?: number): number;
-
-    /**
      * @description Writes a 64-bit signed integer to the buffer object, in little-endian byte order; value is a bigint
      *      @param value the integer to write
      *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
@@ -682,15 +656,6 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
     subarray(start?: number, end?: number): Class_Buffer<TArrayBuffer>;
 
     /**
-     * @description Copies data from a region of the source buffer object to a region of the current buffer object
-     *      @param src the source buffer object
-     *      @param start the starting position to write to in the current buffer object, default 0
-     *      @return the number of bytes written
-     *
-     */
-    set(src: Class_Buffer | Uint8Array, start?: number): number;
-
-    /**
      * @description Returns a new array containing all the data of the buffer object, equivalent to `Array.from(buf)`
      *      @return the array containing the object data
      *
@@ -725,3 +690,5 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
      */
     base64(): string;
 }
+
+interface Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> extends Uint8Array<TArrayBuffer> {}

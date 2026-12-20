@@ -924,7 +924,7 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, 'cp.ts'), [
             "import * as cp from 'child_process';",
-            'const opts: cp.ExecOptions = { encoding: "utf8", maxBuffer: 1024, shell: true };',
+            'const opts: cp.ExecOptions = { encoding: "utf8", maxBuffer: 1024, shell: "/bin/sh" };',
             'const fileOpts: cp.ExecFileOptionsWithStringEncoding = { encoding: "utf8" };',
             'const stdio: cp.StdioOptions = ["pipe", "ignore"];',
             'const child1: Class_ChildProcess = cp.exec("echo hi", (err, stdout, stderr) => {',
@@ -941,8 +941,8 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
             '});',
             'const child2: Class_ChildProcess = cp.execFile("echo", ["hi"], opts, (err, stdout, stderr) => {',
             '    const e: cp.ExecException | null = err;',
-            '    const out: string | null = stdout;',
-            '    const errors: string | null = stderr;',
+            '    const out: Class_Buffer | string | null = stdout;',
+            '    const errors: Class_Buffer | string | null = stderr;',
             '    console.log(e, out, errors);',
             '});',
             'const child3: Class_ChildProcess = cp.execFile("echo", ["hi"], { encoding: "buffer" }, (err, stdout, stderr) => {',
@@ -1333,7 +1333,7 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
     it('types the node compatibility modules (events/buffer/stream/... and the subpaths)', () => {
         // The modules below have no IDL definition: the runtime builds them in
         // the pure-JS compatibility layer (fibjs/scripts/*.js) and their
-        // declarations are hand-written under tools/handwritten/module
+        // declarations are hand-written under idl/types/module and fibjs/scripts
         // (plans/fibjs-upstream-gaps.md B1). Every one of them used to answer
         // TS2591 "Cannot find name 'node:events'", which reads like a missing
         // global while the module is really there.

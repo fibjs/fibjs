@@ -9482,7 +9482,15 @@ declare class Class_BrotliDecompress extends Class_ZlibCodec {
  *  "utf16be"/"utf32" and all charsets supported by the iconv module).
  */
 
-declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> extends Uint8Array<TArrayBuffer> {
+type WithImplicitCoercion<T> =
+    | T
+    | { valueOf(): T }
+    | (T extends string ? { [Symbol.toPrimitive](hint: "string"): T } : never);
+
+type ImplicitArrayBuffer<T extends WithImplicitCoercion<ArrayBufferLike>> =
+    T extends { valueOf(): infer V extends ArrayBufferLike } ? V : T;
+
+declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> {
     // ---------------------------------------------------------------- Static members
 
     /**
@@ -9493,18 +9501,18 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
 
     /**
      * @description Creates a buffer object
-     *      @param value the data source: array / ArrayBuffer / SharedArrayBuffer / Uint8Array / string / object with valueOf / iterable
-     *      @param byteOffset the starting offset; valid only when the source is an ArrayBuffer / SharedArrayBuffer / Uint8Array; default 0
-     *      @param length the length; valid only when the source is an ArrayBuffer / SharedArrayBuffer / Uint8Array; defaults to the remaining data in the source
+     *      @param value the data source: array / ArrayBuffer / SharedArrayBuffer / Uint8Array / string / object with valueOf or Symbol.toPrimitive
+     *      @param byteOffset the starting offset; valid only for an ArrayBuffer / SharedArrayBuffer source; default 0
+     *      @param length the length; valid only for an ArrayBuffer / SharedArrayBuffer source; defaults to the remaining data in the source
      *      @return the buffer object created
      *
      */
-    static from(value: ArrayLike<number> | ArrayBufferLike, byteOffset?: number, length?: number): Class_Buffer<ArrayBuffer>;
-    static from(value: Class_Buffer | Uint8Array, byteOffset?: number, length?: number): Class_Buffer<ArrayBuffer>;
-    static from(str: string, encoding?: string): Class_Buffer<ArrayBuffer>;
-    static from(obj: { valueOf(): string | object } | { [Symbol.toPrimitive](hint: 'string'): string }, encoding?: string): Class_Buffer<ArrayBuffer>;
-    static from(elements: Iterable<number>): Class_Buffer<ArrayBuffer>;
-    static from<T>(arrayLike: ArrayLike<T>, mapfn: (v: T, k: number) => number, thisArg?: any): Class_Buffer<ArrayBuffer>;
+    static from(array: WithImplicitCoercion<ArrayLike<number>>): Class_Buffer<ArrayBuffer>;
+    static from<TArrayBuffer extends WithImplicitCoercion<ArrayBufferLike>>(arrayBuffer: TArrayBuffer, byteOffset?: number, length?: number): Class_Buffer<ImplicitArrayBuffer<TArrayBuffer>>;
+    static from(string: WithImplicitCoercion<string>, encoding?: BufferEncoding): Class_Buffer<ArrayBuffer>;
+    static from(arrayOrString: WithImplicitCoercion<ArrayLike<number> | string>): Class_Buffer<ArrayBuffer>;
+
+    // Instance surface of Uint8Array is added by the merged interface below.
 
     /**
      * @description Allocates a buffer object of the specified size and fills it with the specified content
@@ -9783,22 +9791,6 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
     readInt32BE(offset?: number): number;
 
     /**
-     * @description Reads a 64-bit signed integer from the buffer object, in little-endian byte order, returned as a number
-     *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
-     *      @return the integer value read
-     *
-     */
-    readInt64LE(offset?: number): number;
-
-    /**
-     * @description Reads a 64-bit signed integer from the buffer object, in big-endian byte order, returned as a number
-     *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
-     *      @return the integer value read
-     *
-     */
-    readInt64BE(offset?: number): number;
-
-    /**
      * @description Reads a 64-bit signed integer from the buffer object, in little-endian byte order, returned as a bigint
      *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
      *      @return the integer value read
@@ -9991,24 +9983,6 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
     writeInt32BE(value: number, offset?: number): number;
 
     /**
-     * @description Writes a 64-bit signed integer to the buffer object, in little-endian byte order; value is a number
-     *      @param value the value to write
-     *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
-     *      @return offset plus the number of bytes written
-     *
-     */
-    writeInt64LE(value: number, offset?: number): number;
-
-    /**
-     * @description Writes a 64-bit signed integer to the buffer object, in big-endian byte order; value is a number
-     *      @param value the value to write
-     *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
-     *      @return offset plus the number of bytes written
-     *
-     */
-    writeInt64BE(value: number, offset?: number): number;
-
-    /**
      * @description Writes a 64-bit signed integer to the buffer object, in little-endian byte order; value is a bigint
      *      @param value the integer to write
      *      @param offset the starting position, default 0, must satisfy 0 <= offset <= length - 8
@@ -10140,15 +10114,6 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
     subarray(start?: number, end?: number): Class_Buffer<TArrayBuffer>;
 
     /**
-     * @description Copies data from a region of the source buffer object to a region of the current buffer object
-     *      @param src the source buffer object
-     *      @param start the starting position to write to in the current buffer object, default 0
-     *      @return the number of bytes written
-     *
-     */
-    set(src: Class_Buffer | Uint8Array, start?: number): number;
-
-    /**
      * @description Returns a new array containing all the data of the buffer object, equivalent to \`Array.from(buf)\`
      *      @return the array containing the object data
      *
@@ -10183,6 +10148,8 @@ declare class Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLik
      */
     base64(): string;
 }
+
+interface Class_Buffer<TArrayBuffer extends ArrayBufferLike = ArrayBufferLike> extends Uint8Array<TArrayBuffer> {}
 `,
         "dts/interface/BufferedStream.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
 /// <reference path="../interface/Stream.d.ts" />
@@ -96999,17 +96966,23 @@ declare module 'buffer' {
      */
     function transcode(source: Uint8Array, fromEnc: string, toEnc: string): Class_Buffer;
 
-    /** Decodes a base64 string into a Buffer (a global in fibjs as well). */
-    function atob(data: string): Class_Buffer;
+    /** Decodes a base64 string into a string (a global in fibjs as well). */
+    function atob(data: string): string;
 
-    /** Encodes a Buffer (or a string, taken as utf8) into base64. */
-    function btoa(data: string | Uint8Array): string;
+    /** Encodes a string (via String() coercion) into base64. */
+    function btoa(data: string): string;
 
     /** Whether the buffer is valid UTF-8. */
-    function isUtf8(input: Uint8Array | ArrayBufferView | ArrayBufferLike): boolean;
+    function isUtf8(input: ArrayBuffer | NodeJS.TypedArray): boolean;
 
     /** Whether every byte is ASCII (0x00 - 0x7F). */
-    function isAscii(input: Uint8Array | ArrayBufferView | ArrayBufferLike): boolean;
+    function isAscii(input: ArrayBuffer | NodeJS.TypedArray): boolean;
+
+    /** Node's implicit primitive coercion type accepted by Buffer.from(). */
+    type WithImplicitCoercion<T> =
+        | T
+        | { valueOf(): T }
+        | (T extends string ? { [Symbol.toPrimitive](hint: "string"): T } : never);
 
     /**
      * The Blob class, the same one the global \`Blob\` is. The type twin is what
@@ -97037,6 +97010,7 @@ declare module 'buffer' {
         btoa,
         isUtf8,
         isAscii,
+        WithImplicitCoercion,
         Blob,
         File,
     };
@@ -98804,16 +98778,44 @@ declare module 'child_process' {
 // this block with the generated declarations.
 
 declare module 'child_process' {
-    /** The stdio descriptor values accepted by spawn. */
-    type IOType = FIBJS.IOType;
+    import { Abortable } from 'events';
 
-    /** Options accepted by spawn; alias of the fibjs idl record. */
-    type SpawnOptions = FIBJS.ChildProcessOptions;
+    /** The stdio descriptor values accepted by spawn (Node shape). */
+    type IOType = "overlapped" | "pipe" | "ignore" | "inherit";
 
-    /**
-     * Spawn options whose standard descriptors stay piped: omitting \`stdio\`
-     * defaults to 'pipe', and 'pty' also exposes live streams.
-     */
+    type SerializationType = "json" | "advanced";
+
+    interface ProcessEnvOptions {
+        uid?: number | undefined;
+        gid?: number | undefined;
+        cwd?: string | URL | undefined;
+        env?: NodeJS.ProcessEnv | undefined;
+    }
+
+    interface CommonOptions extends ProcessEnvOptions {
+        windowsHide?: boolean | undefined;
+        timeout?: number | undefined;
+    }
+
+    interface MessagingOptions extends Abortable {
+        serialization?: SerializationType | undefined;
+        killSignal?: NodeJS.Signals | number | undefined;
+        timeout?: number | undefined;
+    }
+
+    interface CommonSpawnOptions extends CommonOptions, MessagingOptions {
+        argv0?: string | undefined;
+        stdio?: StdioOptions | undefined;
+        shell?: boolean | string | undefined;
+        windowsVerbatimArguments?: boolean | undefined;
+    }
+
+    /** Options accepted by spawn (Node shape). */
+    interface SpawnOptions extends CommonSpawnOptions {
+        detached?: boolean | undefined;
+    }
+
+    /** Options accepted by spawn (fibjs helper allowing pty). */
     type PipedSpawnOptions = FIBJS.ChildProcessOptions & {
         stdio?: 'pipe' | 'pty';
     };
@@ -98857,25 +98859,99 @@ declare module 'child_process' {
         cmd?: string;
         killed?: boolean;
         code?: number;
-        signal?: string | null;
-        stdout?: Class_Buffer | string;
-        stderr?: Class_Buffer | string;
+        signal?: NodeJS.Signals;
+        stdout?: string;
+        stderr?: string;
     }
 
-    /** Options accepted by exec and execFile (Node naming alias). */
-    type ExecOptions = FIBJS.ChildProcessOptions;
-    type ExecFileOptions = FIBJS.ChildProcessOptions;
-    type CommonExecOptions = FIBJS.ChildProcessOptions;
+    /** Options accepted by exec (Node shape). */
+    interface ExecOptions extends CommonOptions {
+        shell?: string | undefined;
+        signal?: AbortSignal | undefined;
+        maxBuffer?: number | undefined;
+        killSignal?: NodeJS.Signals | number | undefined;
+        encoding?: string | null | undefined;
+    }
+
+    /** Options accepted by execFile (Node shape). */
+    interface ExecFileOptions extends CommonOptions, Abortable {
+        maxBuffer?: number | undefined;
+        killSignal?: NodeJS.Signals | number | undefined;
+        windowsVerbatimArguments?: boolean | undefined;
+        shell?: boolean | string | undefined;
+        signal?: AbortSignal | undefined;
+        encoding?: string | null | undefined;
+    }
+
+    interface CommonExecOptions extends CommonOptions {
+        input?: string | Buffer | undefined;
+        stdio?: StdioOptions | undefined;
+        killSignal?: NodeJS.Signals | number | undefined;
+        maxBuffer?: number | undefined;
+        encoding?: string | null | undefined;
+    }
+
+    /** Node-shaped execFile overloads (accept Node option objects). */
+    function execFile(
+        file: string,
+        callback?: (error: ExecException | null, stdout: string, stderr: string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        args: readonly string[] | undefined | null,
+        callback?: (error: ExecException | null, stdout: string, stderr: string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        options: ExecFileOptionsWithBufferEncoding,
+        callback?: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        args: readonly string[] | undefined | null,
+        options: ExecFileOptionsWithBufferEncoding,
+        callback?: (error: ExecException | null, stdout: Class_Buffer, stderr: Class_Buffer) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        options: ExecFileOptionsWithStringEncoding,
+        callback?: (error: ExecException | null, stdout: string, stderr: string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        args: readonly string[] | undefined | null,
+        options: ExecFileOptionsWithStringEncoding,
+        callback?: (error: ExecException | null, stdout: string, stderr: string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        options: ExecFileOptions | undefined | null,
+        callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string) => void,
+    ): Class_ChildProcess;
+    function execFile(
+        file: string,
+        args: readonly string[] | undefined | null,
+        options: ExecFileOptions | undefined | null,
+        callback?: (error: ExecException | null, stdout: Class_Buffer | string, stderr: Class_Buffer | string) => void,
+    ): Class_ChildProcess;
 
     /** Options whose stdio stays piped so the captured output is non-null. */
-    type PipedExecFileOptions = ExecFileOptions & {
+    type PipedExecFileOptions = FIBJS.ChildProcessOptions & {
         stdio?: 'pipe' | 'pty';
     };
 
-    type ExecOptionsWithStringEncoding = ExecOptions & { encoding: string };
-    type ExecOptionsWithBufferEncoding = ExecOptions & { encoding: 'buffer' };
-    type ExecFileOptionsWithStringEncoding = ExecFileOptions & { encoding: string };
-    type ExecFileOptionsWithBufferEncoding = ExecFileOptions & { encoding: 'buffer' };
+    interface ExecOptionsWithStringEncoding extends ExecOptions {
+        encoding?: BufferEncoding | undefined;
+    }
+    interface ExecOptionsWithBufferEncoding extends ExecOptions {
+        encoding: "buffer" | null;
+    }
+    interface ExecFileOptionsWithStringEncoding extends ExecFileOptions {
+        encoding?: BufferEncoding | undefined;
+    }
+    interface ExecFileOptionsWithBufferEncoding extends ExecFileOptions {
+        encoding: "buffer" | null;
+    }
     type PipedExecFileOptionsWithStringEncoding = PipedExecFileOptions & { encoding?: BufferEncoding };
     type PipedExecFileOptionsWithBufferEncoding = PipedExecFileOptions & { encoding: 'buffer' };
 
@@ -98886,17 +98962,17 @@ declare module 'child_process' {
     type PipedSpawnBufferOptions = PipedSpawnSyncOptions & { encoding?: '' | 'buffer' };
     type PipedSpawnStringOptions = PipedSpawnSyncOptions & { encoding: BufferEncoding };
 
-    /** Stdio values accepted by spawn and the sync helpers. */
-    type StdioOptions = IOType | IOType[];
+    /** Stdio values accepted by spawn and the sync helpers (Node shape plus fibjs pty). */
+    type StdioOptions = IOType | 'pty' | Array<IOType | 'ipc' | 'pty' | import('stream').Stream | number | null | undefined>;
 
-    /** Return shape shared by spawnSync (Node naming alias). */
+    /** Return shape shared by spawnSync (Node shape). */
     interface SpawnSyncReturns<T = Class_Buffer | string | null> {
         pid: number;
         output: (Class_Buffer | string | null)[];
-        stdout: T | null;
-        stderr: T | null;
+        stdout: T;
+        stderr: T;
         status: number | null;
-        signal: string | null;
+        signal: NodeJS.Signals | null;
         error?: Error;
     }
 
@@ -112377,8 +112453,11 @@ declare module 'dgram' {
 // fibjs/scripts/diagnostics_channel.js).
 
 declare module 'diagnostics_channel' {
-    /** A subscriber of a named channel. */
-    type ChannelSubscriber = (message: any, name: string) => void;
+    /** A subscriber of a named channel (Node's ChannelListener). */
+    type ChannelListener = (message: unknown, name: string | symbol) => void;
+
+    /** Backwards-compatible alias of ChannelListener. */
+    type ChannelSubscriber = ChannelListener;
 
     /**
      * @description A named publish/subscribe channel
@@ -112388,34 +112467,35 @@ declare module 'diagnostics_channel' {
      *      cheap guard before building a message.
      */
     class Channel {
-        constructor(name: string);
+        constructor(name: string | symbol);
 
         /** The channel name. */
-        readonly name: string;
+        readonly name: string | symbol;
 
         /** Whether anything is subscribed. */
         readonly hasSubscribers: boolean;
 
-        /** Subscribes a listener; returns a function that unsubscribes it. */
-        subscribe(listener: ChannelSubscriber): () => void;
+        /** Subscribes a listener. */
+        subscribe(listener: ChannelListener): void;
 
         /** Removes a listener. */
-        unsubscribe(listener: ChannelSubscriber): boolean;
+        unsubscribe(listener: ChannelListener): void;
 
         /** Publishes a message to the listeners. */
-        publish(message: any): void;
+        publish(message: unknown): void;
     }
 
     /**
      * @description A group of channels following one operation through its phases
      *
-     *      \`dc.tracingChannel(name)\` exposes the six channels Node defines
-     *      (\`<name>:start\`, \`:end\`, \`:asyncStart\`, \`:asyncEnd\`, \`:error\`) plus
-     *      the traceSync/tracePromise/traceCallback wrappers that publish to
-     *      them around a call.
+     *      \`dc.tracingChannel(name)\` exposes the five channels Node defines
+     *      (\`start\`, \`end\`, \`asyncStart\`, \`asyncEnd\`, \`error\`, named with the
+     *      \`tracing:<name>:\` prefix) plus the traceSync/tracePromise/
+     *      traceCallback wrappers that publish to them around a call. Each call
+     *      returns a new TracingChannel instance.
      */
     class TracingChannel {
-        constructor(name: string);
+        constructor(name: string | symbol);
 
         /** Whether anything is subscribed to any of the group's channels. */
         readonly hasSubscribers: boolean;
@@ -112437,22 +112517,23 @@ declare module 'diagnostics_channel' {
     }
 
     /** @description Returns the singleton channel of the given name */
-    function channel(name: string): Channel;
+    function channel(name: string | symbol): Channel;
 
     /** @description Whether the named channel has subscribers */
-    function hasSubscribers(name: string): boolean;
+    function hasSubscribers(name: string | symbol): boolean;
 
     /** @description Subscribes to the named channel */
-    function subscribe(name: string, listener: ChannelSubscriber): () => void;
+    function subscribe(name: string | symbol, listener: ChannelListener): void;
 
     /** @description Removes a listener from the named channel */
-    function unsubscribe(name: string, listener: ChannelSubscriber): boolean;
+    function unsubscribe(name: string | symbol, listener: ChannelListener): boolean;
 
-    /** @description Returns the singleton tracing channel group of the given name */
-    function tracingChannel(name: string): TracingChannel;
+    /** @description Returns a new tracing channel group of the given name */
+    function tracingChannel(name: string | symbol): TracingChannel;
 
     export {
         Channel,
+        ChannelListener,
         ChannelSubscriber,
         TracingChannel,
         channel,
@@ -114310,10 +114391,29 @@ declare module 'dns' {
 
 declare module 'dns' {
     /** One address returned by lookup with all set. */
-    type LookupAddress = FIBJS.LookupAddress;
+    interface LookupAddress {
+        address: string;
+        family: number;
+    }
 
-    /** Options accepted by lookup (single source: the IDL record). */
-    type LookupOptions = FIBJS.LookupOptions;
+    /** Options accepted by lookup (Node shape). */
+    interface LookupOptions {
+        family?: number | "IPv4" | "IPv6" | undefined;
+        hints?: number | undefined;
+        all?: boolean | undefined;
+        order?: "ipv4first" | "ipv6first" | "verbatim" | undefined;
+        verbatim?: boolean | undefined;
+    }
+
+    /** Options for a single-address lookup. */
+    interface LookupOneOptions extends LookupOptions {
+        all?: false | undefined;
+    }
+
+    /** Options for a lookup returning all addresses. */
+    interface LookupAllOptions extends LookupOptions {
+        all: true;
+    }
 }
 `,
         "dts/module/dns.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -116387,13 +116487,18 @@ declare module 'events' {
     /** The listener-count default of newly constructed emitters. */
     let defaultMaxListeners: number;
 
+    /** Options carrying an AbortSignal (shared by readline/stream/timers). */
+    interface Abortable {
+        signal?: AbortSignal | undefined;
+    }
+
     /**
      * @description Subscribes to a promise for the named event
      *
      *      Resolves with the event arguments and rejects with an 'error'
      *      event.
      */
-    function once(emitter: Class_EventEmitter, name: string, options?: FIBJS.EventIteratorOptions): Promise<any[]>;
+    function once(emitter: Class_EventEmitter, name: string | symbol, options?: FIBJS.EventIteratorOptions): Promise<any[]>;
 
     /**
      * @description Binds an AbortSignal to a listener
@@ -116401,9 +116506,9 @@ declare module 'events' {
      *      Runs the listener when the signal aborts (at once when it is
      *      already aborted) and returns a handle whose \`dispose()\` removes it.
      */
-    function addAbortListener(signal: Class_AbortSignal, listener: (event: FIBJS.GeneralObject) => void): { [Symbol.dispose](): void };
+    function addAbortListener(signal: AbortSignal, listener: (event: Event) => void): Disposable;
 
-    export { EventEmitter, defaultMaxListeners, once, addAbortListener };
+    export { EventEmitter, defaultMaxListeners, Abortable, once, addAbortListener };
 }
 `,
         "dts/module/fs.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -130482,7 +130587,7 @@ declare module 'http' {
 
 declare module 'http' {
     /** Options for the http request builders and fetch. */
-    type RequestOptions = FIBJS.HttpRequestOptions;
+    interface RequestOptions extends ClientRequestArgs {}
 }
 `,
         "dts/module/http.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -134602,8 +134707,44 @@ declare module 'http2' {
 // with the generated declarations.
 
 declare module 'http2' {
-    /** Options for http2.connect; alias of the fibjs idl TLS connect record. */
-    type SessionOptions = FIBJS.TlsConnectOptions;
+    import { ConnectionOptions as TlsConnectionOptions } from 'tls';
+
+    /** HTTP/2 SETTINGS payload (Node shape). */
+    interface Settings {
+        headerTableSize?: number | undefined;
+        enablePush?: boolean | undefined;
+        initialWindowSize?: number | undefined;
+        maxFrameSize?: number | undefined;
+        maxConcurrentStreams?: number | undefined;
+        maxHeaderListSize?: number | undefined;
+        maxHeaderSize?: number | undefined;
+        enableConnectProtocol?: boolean | undefined;
+        customSettings?: { [key: string]: number } | undefined;
+    }
+
+    /** HTTP/2 session options (Node shape; not TLS options). */
+    interface SessionOptions {
+        maxDeflateDynamicTableSize?: number | undefined;
+        maxSettings?: number | undefined;
+        maxSessionMemory?: number | undefined;
+        maxHeaderListPairs?: number | undefined;
+        maxOutstandingPings?: number | undefined;
+        maxSendHeaderBlockLength?: number | undefined;
+        paddingStrategy?: number | undefined;
+        peerMaxConcurrentStreams?: number | undefined;
+        settings?: Settings | undefined;
+        remoteCustomSettings?: number[] | undefined;
+        unknownProtocolTimeout?: number | undefined;
+        strictFieldWhitespaceValidation?: boolean | undefined;
+    }
+
+    interface ClientSessionOptions extends SessionOptions {
+        maxReservedRemoteStreams?: number | undefined;
+        createConnection?: ((authority: URL, option: SessionOptions) => import('stream').Duplex) | undefined;
+        protocol?: "http:" | "https:" | undefined;
+    }
+
+    interface SecureClientSessionOptions extends ClientSessionOptions, TlsConnectionOptions {}
 }
 `,
         "dts/module/http2.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -137537,10 +137678,16 @@ declare module 'module' {
 // with the generated declarations.
 
 declare module 'module' {
-    /** The require function returned by createRequire. */
+    /** The require function returned by createRequire (Node shape). */
     interface NodeRequire {
         (id: string): any;
-        resolve(id: string): string;
+        cache: { [filename: string]: any };
+        extensions: { [ext: string]: (module: any, filename: string) => any };
+        main: any;
+        resolve: {
+            (request: string, options?: { paths?: string[] | undefined }): string;
+            paths?(request: string): string[] | null;
+        };
     }
 }
 `,
@@ -139688,9 +139835,11 @@ declare module 'net' {
 }
 
 // Additional declarations for the \`net\` module; TypeScript merges this block
-// with the generated declarations.
+// with the generated declarations. Shapes follow @types/node 22/26.
 
 declare module 'net' {
+    import { LookupAddress, LookupOptions } from 'dns';
+
     /**
      * @description The address a server or socket is bound to
      *
@@ -139698,38 +139847,65 @@ declare module 'net' {
      *      \`socket.address()\`; \`family\` is the string form (\`'IPv4'\` /
      *      \`'IPv6'\`). For a unix domain socket \`address\` is the path and the
      *      other two fields are placeholders.
-     *
-     *      It is the address result of the core \`TcpServer#address()\` method
-     *      (the same shape as DgramSocket/RTCListener address()), so the field
-     *      list has one source in the IDL-generated declarations.
-     *
-     *      \`import type { AddressInfo } from 'node:net'\` resolves to this
-     *      alias.
      */
-    type AddressInfo = ReturnType<Class_TcpServer['address']>;
-
-    /**
-     * Options for net.connect on an IPC endpoint.
-     *
-     * Extends the fibjs connect options with the Node-specific fields that
-     * third-party declarations (undici's connector, for example) reference.
-     */
-    interface IpcNetConnectOpts extends FIBJS.ConnectOptions {
-        path?: string;
-        lookup?: LookupFunction;
-    }
-
-    /**
-     * Options for net.connect on a TCP endpoint.
-     *
-     * Extends the fibjs connect options with the Node-specific lookup hook.
-     */
-    interface TcpNetConnectOpts extends FIBJS.ConnectOptions {
-        lookup?: LookupFunction;
+    interface AddressInfo {
+        address: string;
+        family: string;
+        port: number;
     }
 
     /** Custom address lookup function used by net.connect. */
-    type LookupFunction = FIBJS.LookupFunction;
+    type LookupFunction = (
+        hostname: string,
+        options: LookupOptions,
+        callback: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void,
+    ) => void;
+
+    interface OnReadOpts {
+        buffer: Uint8Array | (() => Uint8Array);
+        callback(bytesWritten: number, buffer: Uint8Array): boolean;
+    }
+
+    interface SocketConstructorOpts {
+        fd?: number | undefined;
+        allowHalfOpen?: boolean | undefined;
+        onread?: OnReadOpts | undefined;
+        readable?: boolean | undefined;
+        writable?: boolean | undefined;
+        signal?: AbortSignal | undefined;
+    }
+
+    interface TcpSocketConnectOpts {
+        port: number;
+        host?: string | undefined;
+        localAddress?: string | undefined;
+        localPort?: number | undefined;
+        hints?: number | undefined;
+        family?: number | undefined;
+        lookup?: LookupFunction | undefined;
+        noDelay?: boolean | undefined;
+        keepAlive?: boolean | undefined;
+        keepAliveInitialDelay?: number | undefined;
+        autoSelectFamily?: boolean | undefined;
+        autoSelectFamilyAttemptTimeout?: number | undefined;
+        blockList?: BlockList | undefined;
+    }
+
+    interface IpcSocketConnectOpts {
+        path: string;
+    }
+
+    type SocketConnectOpts = TcpSocketConnectOpts | IpcSocketConnectOpts;
+
+    interface TcpNetConnectOpts extends TcpSocketConnectOpts, SocketConstructorOpts {
+        timeout?: number | undefined;
+    }
+
+    interface IpcNetConnectOpts extends IpcSocketConnectOpts, SocketConstructorOpts {
+        timeout?: number | undefined;
+    }
+
+    type NetConnectOpts = TcpNetConnectOpts | IpcNetConnectOpts;
 }
 `,
         "dts/module/net.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -142835,11 +143011,48 @@ declare module 'path' {
 // implementation type as \`path.PlatformPath\`.
 
 declare module 'path' {
+    interface ParsedPath {
+        root: string;
+        dir: string;
+        base: string;
+        ext: string;
+        name: string;
+    }
+
+    interface FormatInputPathObject {
+        root?: string | undefined;
+        dir?: string | undefined;
+        base?: string | undefined;
+        ext?: string | undefined;
+        name?: string | undefined;
+    }
+
     /**
      * The path implementation type of one platform (\`path.posix\` / \`path.win32\`).
      * The runtime exposes both rule sets on every platform.
      */
-    type PlatformPath = typeof import('path/posix');
+    interface PlatformPath {
+        normalize(path: string): string;
+        join(...paths: string[]): string;
+        resolve(...paths: string[]): string;
+        matchesGlob(path: string, pattern: string): boolean;
+        isAbsolute(path: string): boolean;
+        relative(from: string, to: string): string;
+        dirname(path: string): string;
+        basename(path: string, suffix?: string): string;
+        extname(path: string): string;
+        readonly sep: "\\\\" | "/";
+        readonly delimiter: ";" | ":";
+        parse(path: string): ParsedPath;
+        format(pathObject: FormatInputPathObject): string;
+        toNamespacedPath(path: string): string;
+        // path/posix and path/win32 are typed as FIBJS.GeneralObject by the
+        // current IDL; accept that until the native declarations are tightened.
+        readonly posix: PlatformPath | FIBJS.GeneralObject;
+        readonly win32: PlatformPath | FIBJS.GeneralObject;
+        /** fibjs extension: absolute path anchored at process.cwd(). */
+        fullpath(path: string): string;
+    }
 }
 `,
         "dts/module/path_posix.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -145502,13 +145715,19 @@ declare module 'querystring' {
 // block with the generated declarations.
 
 declare module 'querystring' {
+    /** The result of querystring.parse(). */
+    interface ParsedUrlQuery extends NodeJS.Dict<string | string[]> {}
+
     /** The input value accepted by querystring.stringify for one field. */
-    interface ParsedUrlQueryInput {
-        [key: string]: string | number | boolean
-            | readonly (string | number | boolean)[]
-            | ParsedUrlQueryInput
-            | null | undefined;
-    }
+    interface ParsedUrlQueryInput extends
+        NodeJS.Dict<
+            | string
+            | number
+            | boolean
+            | bigint
+            | ReadonlyArray<string | number | boolean | bigint>
+            | null
+        > {}
 }
 `,
         "dts/module/readline.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -145516,6 +145735,17 @@ declare module 'querystring' {
 // fibjs/scripts/internal/readline/).
 
 declare module 'readline' {
+    import { Abortable } from 'events';
+
+    /** The terminal cursor position returned by getCursorPos(). */
+    interface CursorPos {
+        rows: number;
+        cols: number;
+    }
+
+    /** The direction accepted by clearLine(). */
+    type Direction = -1 | 0 | 1;
+
     /**
      * @description The options createInterface() accepts
      *
@@ -145534,7 +145764,7 @@ declare module 'readline' {
         crlfDelay?: number;
         escapeCodeTimeout?: number;
         tabSize?: number;
-        signal?: Class_AbortSignal;
+        signal?: AbortSignal;
         [k: string]: any;
     }
 
@@ -145565,7 +145795,7 @@ declare module 'readline' {
          *      Aborting the signal cancels the question. The runtime answers
          *      it, so it is typed here.
          */
-        question(query: string, options: { signal?: Class_AbortSignal }, callback: (answer: string) => void): void;
+        question(query: string, options: Abortable, callback: (answer: string) => void): void;
 
         /** Sets the prompt string (the alias of the \`prompt\` property). */
         setPrompt(prompt: string): void;
@@ -145580,7 +145810,7 @@ declare module 'readline' {
         close(): void;
 
         /** The terminal cursor position, \`{ rows, cols }\`. */
-        getCursorPos(): Promise<{ rows: number; cols: number }>;
+        getCursorPos(): CursorPos;
 
         /** The current line. */
         line: string;
@@ -145664,7 +145894,7 @@ declare module 'readline' {
     function moveCursor(stream: any, dx: number, dy: number, callback?: () => void): boolean;
 
     /** @description Clears the current line of the stream */
-    function clearLine(stream: any, dir: -1 | 0 | 1, callback?: () => void): boolean;
+    function clearLine(stream: any, dir: Direction, callback?: () => void): boolean;
 
     /** @description Clears the whole screen of the stream */
     function clearScreenDown(stream: any, callback?: () => void): boolean;
@@ -145678,6 +145908,8 @@ declare module 'readline' {
     export {
         Interface,
         InterfaceOptions,
+        CursorPos,
+        Direction,
         createInterface,
         cursorTo,
         moveCursor,
@@ -145694,6 +145926,7 @@ declare module 'readline' {
 
 declare module 'readline/promises' {
     import readline = require('readline');
+    import { Abortable } from 'events';
 
     /** The promise-flavoured options of the \`readline/promises\` interface. */
     type InterfaceOptions = readline.InterfaceOptions;
@@ -145722,7 +145955,8 @@ declare module 'readline/promises' {
      */
     interface Interface extends Omit<readline.Interface, 'question'> {
         /** Asks the user a question and resolves with the answer. */
-        question(query: string, options?: { signal?: Class_AbortSignal }): Promise<string>;
+        question(query: string): Promise<string>;
+        question(query: string, options: Abortable): Promise<string>;
     }
 
     const Interface: {
@@ -145743,7 +145977,7 @@ declare module 'readline/promises' {
      *      \`new Readline(stream)\`.
      */
     class Readline {
-        constructor(stream: any, options?: { autoCommit?: boolean });
+        constructor(stream: NodeJS.WritableStream, options?: { autoCommit?: boolean });
 
         /** Moves the cursor to the x/y coordinate of the stream. */
         cursorTo(x: number, y?: number): this;
@@ -145752,7 +145986,7 @@ declare module 'readline/promises' {
         moveCursor(dx: number, dy: number): this;
 
         /** Clears the current line of the stream. */
-        clearLine(dir?: -1 | 0 | 1): this;
+        clearLine(dir: readline.Direction): this;
 
         /** Clears the whole screen of the stream. */
         clearScreenDown(): this;
@@ -147419,24 +147653,23 @@ declare module 'sse' {
 // inherit them.
 
 declare module 'stream' {
+    import { Abortable } from 'events';
+
     /**
      * @description The options every stream constructor accepts
      */
-    interface StreamOptions<T extends Stream = Stream> {
+    interface StreamOptions<T extends Stream = Stream> extends Abortable {
         /** Whether destroy() emits 'close' (on by default). */
-        emitClose?: boolean;
+        emitClose?: boolean | undefined;
 
         /** The buffer size of one side, in chunks. */
-        highWaterMark?: number;
+        highWaterMark?: number | undefined;
 
         /** Whether the stream carries values rather than bytes. */
-        objectMode?: boolean;
+        objectMode?: boolean | undefined;
 
-        /** Whether the stream destroys itself once both sides finished. */
-        autoDestroy?: boolean;
-
-        /** The AbortSignal that destroys the stream when aborted. */
-        signal?: Class_AbortSignal;
+        /** Whether the stream destroys itself once both sides finished (default true). */
+        autoDestroy?: boolean | undefined;
 
         /** The teardown hook, called by destroy(). */
         destroy?: (this: T, error: Error | null, callback: (error?: Error | null) => void) => void;
@@ -147447,7 +147680,7 @@ declare module 'stream' {
      */
     interface ReadableOptions<T extends Stream.Readable = Stream.Readable> extends StreamOptions<T> {
         /** The encoding setEncoding() starts with. */
-        encoding?: string;
+        encoding?: BufferEncoding | undefined;
 
         /** The implementation of _read(size). */
         read?: (this: T, size: number) => void;
@@ -147461,7 +147694,7 @@ declare module 'stream' {
         decodeStrings?: boolean;
 
         /** The encoding end() defaults to. */
-        defaultEncoding?: string;
+        defaultEncoding?: BufferEncoding | undefined;
 
         /** The implementation of _write(chunk, encoding, callback). */
         write?: (this: T, chunk: any, encoding: string, callback: (error?: Error | null) => void) => void;
@@ -147514,7 +147747,7 @@ declare module 'stream' {
     /** The second argument the operator callbacks receive. */
     interface OperatorOptions {
         /** The signal of the operator options, when one was given. */
-        signal?: Class_AbortSignal;
+        signal?: AbortSignal | undefined;
     }
 
     /**
@@ -147538,7 +147771,7 @@ declare module 'stream' {
      *      operators run one callback at a time.
      */
     interface ReadableOperatorOptions {
-        signal?: Class_AbortSignal;
+        signal?: AbortSignal | undefined;
     }
 
     /**
@@ -147599,27 +147832,10 @@ declare module 'stream' {
      */
     class Stream extends Class_EventEmitter {
         /** Sends the stream's data to the writable \`destination\`. */
-        pipe<D>(destination: D, options?: { end?: boolean }): D;
-
-        /** Removes a destination registered with pipe(). */
-        unpipe(destination?: any): this;
-
-        /** Whether the stream has been destroyed. */
-        readonly destroyed: boolean;
-
-        /**
-         * Destroys the stream, optionally reporting an error.
-         *
-         *      The callback runs when the teardown finished; the stream then
-         *      emits 'close' (and 'error' first, when one was given).
-         */
-        destroy(error?: Error | null, callback?: (error?: Error | null) => void): this;
-
-        /**
-         * Binds an AbortSignal to this stream (the method form of the module's
-         * \`addAbortSignal(signal, stream)\`); aborting destroys the stream.
-         */
-        addAbortSignal(signal: Class_AbortSignal): this;
+        pipe<T extends NodeJS.WritableStream>(
+            destination: T,
+            options?: { end?: boolean | undefined },
+        ): T;
     }
 
     namespace Stream {
@@ -147653,6 +147869,22 @@ declare module 'stream' {
 
             /** Whether the stream can still be read from. */
             readable: boolean;
+
+            /** Whether the stream has been destroyed. */
+            destroyed: boolean;
+
+            /** Removes a destination registered with pipe(). */
+            unpipe(destination?: NodeJS.WritableStream): this;
+
+            /** Destroys the stream, optionally reporting an error. */
+            destroy(error?: Error): this;
+            /** fibjs extension: optional destroy() completion callback. */
+            destroy(error?: Error | null, callback?: (error?: Error | null) => void): this;
+            /**
+             * Binds an AbortSignal to this stream (fibjs extension; Node only
+             * exposes the module function addAbortSignal(signal, stream)).
+             */
+            addAbortSignal(signal: AbortSignal): this;
 
             /** The configured buffer size of the readable side. */
             readonly readableHighWaterMark: number;
@@ -147800,6 +148032,19 @@ declare module 'stream' {
 
             /** Whether the stream can still be written to. */
             writable: boolean;
+
+            /** Whether the stream has been destroyed. */
+            destroyed: boolean;
+
+            /** Destroys the stream, optionally reporting an error. */
+            destroy(error?: Error): this;
+            /** fibjs extension: optional destroy() completion callback. */
+            destroy(error?: Error | null, callback?: (error?: Error | null) => void): this;
+            /**
+             * Binds an AbortSignal to this stream (fibjs extension; Node only
+             * exposes the module function addAbortSignal(signal, stream)).
+             */
+            addAbortSignal(signal: AbortSignal): this;
 
             /** The configured buffer size of the writable side. */
             readonly writableHighWaterMark: number;
@@ -147970,9 +148215,9 @@ declare module 'stream' {
          *      Aborting the
          *      signal destroys the stream - immediately when it is already
          *      aborted. Returns the stream, so the call chains. Available as the
-         *      method \`stream.addAbortSignal(signal)\` as well.
+         *      method \`stream.addAbortSignal(signal)\` as well (fibjs extension).
          */
-        function addAbortSignal<T extends Readable | Writable>(signal: Class_AbortSignal, stream: T): T;
+        function addAbortSignal<T extends Stream>(signal: AbortSignal, stream: T): T;
 
         /** The promise-flavoured helpers: the same object as \`stream/promises\`. */
         const promises: typeof import('stream/promises');
@@ -148266,8 +148511,8 @@ declare module 'stream/web' {
 
     /** @description Controls a WritableStream from the inside */
     class WritableStreamDefaultController {
-        /** The AbortSignal given to the sink's start(). */
-        readonly signal: Class_AbortSignal;
+        /** The AbortSignal given to the sink's start(); aborts with the stop reason. */
+        readonly signal: AbortSignal;
 
         /** Errors the stream. */
         error(reason?: any): void;
@@ -151374,18 +151619,18 @@ declare module 'timers' {
 // fibjs/scripts/timers/promises.js).
 
 declare module 'timers/promises' {
+    import { Abortable } from 'events';
+
     /** The options both helpers accept: aborting the signal rejects with AbortError. */
-    interface TimerOptions {
-        signal?: Class_AbortSignal;
-        ref?: boolean;
+    interface TimerOptions extends Abortable {
+        ref?: boolean | undefined;
     }
 
     /**
      * @description Resolves with \`value\` after \`delay\` milliseconds (default 1)
      *
      *      An already-aborted \`options.signal\` rejects immediately; aborting it
-     *      later rejects the pending Promise with the signal's reason (an
-     *      AbortError by default).
+     *      later rejects the pending Promise with an \`AbortError\`.
      */
     function setTimeout<T = void>(delay?: number, value?: T, options?: TimerOptions): Promise<T>;
 
@@ -151398,19 +151643,17 @@ declare module 'timers/promises' {
     function setImmediate<T = void>(value?: T, options?: TimerOptions): Promise<T>;
 
     /**
-     * @description Yields an empty object once per \`delay\` milliseconds
+     * @description Yields \`value\` once per \`delay\` milliseconds
      *
-     *      This function is an async iterator, not a
-     *      promise: \`for await (const _ of setInterval(10))\` runs once per tick.
-     *      Each iteration yields \`{}\`; the \`value\` argument is accepted for
-     *      signature compatibility and is not yielded.
+     *      This function is an async iterator, not a promise: \`for await (const v
+     *      of setInterval(10, 'tick'))\` yields \`'tick'\` once per tick.
      *
      *      The iteration ends when the consumer breaks out of the loop (the
-     *      iterator is closed, which clears the timer) or when \`options.signal\`
-     *      aborts (silently, not by throwing); an already-aborted signal makes
-     *      the first \`next()\` report done immediately.
+     *      iterator is closed, which clears the timer); when \`options.signal\`
+     *      aborts it rejects with an \`AbortError\` (including when the signal is
+     *      already aborted).
      */
-    function setInterval(delay?: number, value?: any, options?: TimerOptions): AsyncIterableIterator<{}>;
+    function setInterval<T = void>(delay?: number, value?: T, options?: TimerOptions): NodeJS.AsyncIterator<T>;
 
     export { setTimeout, setImmediate, setInterval, TimerOptions };
 }
@@ -152764,8 +153007,21 @@ declare module 'tls' {
 // with the generated declarations.
 
 declare module 'tls' {
-    /** Options for tls.connect; alias of the fibjs idl record. */
-    type ConnectionOptions = FIBJS.TlsConnectOptions;
+    /** Options for tls.connect (Node shape, keeping fibjs TLS options). */
+    interface ConnectionOptions extends SecureContextOptions {
+        host?: string | undefined;
+        port?: number | undefined;
+        path?: string | undefined;
+        socket?: import('stream').Duplex | undefined;
+        checkServerIdentity?: ((hostname: string, cert: any) => Error | undefined) | undefined;
+        servername?: string | undefined;
+        session?: Class_Buffer | undefined;
+        minDHSize?: number | undefined;
+        lookup?: import('net').LookupFunction | undefined;
+        timeout?: number | undefined;
+        ALPNProtocols?: readonly string[] | ArrayBufferView | undefined;
+        enableTrace?: boolean | undefined;
+    }
 }
 `,
         "dts/module/tls.promises.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -155403,8 +155659,46 @@ declare module 'url' {
 // with the generated declarations.
 
 declare module 'url' {
-    /** The URL object type accepted by url.format. */
-    type UrlObject = Class_UrlObject;
+    import { ParsedUrlQuery, ParsedUrlQueryInput } from 'querystring';
+
+    /** Input accepted by url.format() and components builders (Node shape). */
+    interface UrlObject {
+        auth?: string | null | undefined;
+        hash?: string | null | undefined;
+        host?: string | null | undefined;
+        hostname?: string | null | undefined;
+        href?: string | null | undefined;
+        pathname?: string | null | undefined;
+        protocol?: string | null | undefined;
+        search?: string | null | undefined;
+        slashes?: boolean | null | undefined;
+        port?: string | number | null | undefined;
+        query?: string | null | ParsedUrlQueryInput | undefined;
+    }
+
+    /** Output of url.parse() (Node shape). */
+    interface Url {
+        auth: string | null;
+        hash: string | null;
+        host: string | null;
+        hostname: string | null;
+        href: string;
+        path: string | null;
+        pathname: string | null;
+        protocol: string | null;
+        search: string | null;
+        slashes: boolean | null;
+        port: string | null;
+        query: string | null | ParsedUrlQuery;
+    }
+
+    interface UrlWithParsedQuery extends Url {
+        query: ParsedUrlQuery;
+    }
+
+    interface UrlWithStringQuery extends Url {
+        query: string | null;
+    }
 }
 `,
         "dts/module/util.d.ts": `/// <reference path="../_import/_fibjs.d.ts" />
@@ -166544,6 +166838,13 @@ declare namespace NodeJS {
 
     interface ReadOnlyDict<T> {
         readonly [key: string]: T | undefined;
+    }
+
+    interface AsyncIterator<T, TReturn = any, TNext = any> {
+        next(...args: [] | [TNext]): Promise<IteratorResult<T, TReturn>>;
+        return?(value?: TReturn | PromiseLike<TReturn>): Promise<IteratorResult<T, TReturn>>;
+        throw?(e?: any): Promise<IteratorResult<T, TReturn>>;
+        [Symbol.asyncIterator](): AsyncIterator<T, TReturn, TNext>;
     }
 
     interface ProcessEnv extends FIBJS.ProcessEnv {}

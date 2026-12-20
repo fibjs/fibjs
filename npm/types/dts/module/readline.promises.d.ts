@@ -4,6 +4,7 @@
 
 declare module 'readline/promises' {
     import readline = require('readline');
+    import { Abortable } from 'events';
 
     /** The promise-flavoured options of the `readline/promises` interface. */
     type InterfaceOptions = readline.InterfaceOptions;
@@ -32,7 +33,8 @@ declare module 'readline/promises' {
      */
     interface Interface extends Omit<readline.Interface, 'question'> {
         /** Asks the user a question and resolves with the answer. */
-        question(query: string, options?: { signal?: Class_AbortSignal }): Promise<string>;
+        question(query: string): Promise<string>;
+        question(query: string, options: Abortable): Promise<string>;
     }
 
     const Interface: {
@@ -53,7 +55,7 @@ declare module 'readline/promises' {
      *      `new Readline(stream)`.
      */
     class Readline {
-        constructor(stream: any, options?: { autoCommit?: boolean });
+        constructor(stream: NodeJS.WritableStream, options?: { autoCommit?: boolean });
 
         /** Moves the cursor to the x/y coordinate of the stream. */
         cursorTo(x: number, y?: number): this;
@@ -62,7 +64,7 @@ declare module 'readline/promises' {
         moveCursor(dx: number, dy: number): this;
 
         /** Clears the current line of the stream. */
-        clearLine(dir?: -1 | 0 | 1): this;
+        clearLine(dir: readline.Direction): this;
 
         /** Clears the whole screen of the stream. */
         clearScreenDown(): this;

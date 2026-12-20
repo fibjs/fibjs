@@ -107,7 +107,7 @@
       ],
       "target": "events",
       "kind": "authoritative",
-      "reason": "Node compatibility module implemented in fibjs/scripts; the IDL has no declaration for it."
+      "reason": "Node compatibility module exposed by fibjs/src/base/events.cpp (DECLARE_MODULE_WITH_CONSTRUCTOR_EX(events, EventEmitter)) and idl/EventEmitter.idl; the IDL has no declaration for the module alias and static helpers."
     },
     {
       "file": "idl/types/module/global.d.ts",

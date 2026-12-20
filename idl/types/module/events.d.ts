@@ -24,13 +24,18 @@ declare module 'events' {
     /** The listener-count default of newly constructed emitters. */
     let defaultMaxListeners: number;
 
+    /** Options carrying an AbortSignal (shared by readline/stream/timers). */
+    interface Abortable {
+        signal?: AbortSignal | undefined;
+    }
+
     /**
      * @description Subscribes to a promise for the named event
      *
      *      Resolves with the event arguments and rejects with an 'error'
      *      event.
      */
-    function once(emitter: Class_EventEmitter, name: string, options?: FIBJS.EventIteratorOptions): Promise<any[]>;
+    function once(emitter: Class_EventEmitter, name: string | symbol, options?: FIBJS.EventIteratorOptions): Promise<any[]>;
 
     /**
      * @description Binds an AbortSignal to a listener
@@ -38,7 +43,7 @@ declare module 'events' {
      *      Runs the listener when the signal aborts (at once when it is
      *      already aborted) and returns a handle whose `dispose()` removes it.
      */
-    function addAbortListener(signal: Class_AbortSignal, listener: (event: FIBJS.GeneralObject) => void): { [Symbol.dispose](): void };
+    function addAbortListener(signal: AbortSignal, listener: (event: Event) => void): Disposable;
 
-    export { EventEmitter, defaultMaxListeners, once, addAbortListener };
+    export { EventEmitter, defaultMaxListeners, Abortable, once, addAbortListener };
 }

@@ -39,17 +39,23 @@ declare module 'buffer' {
      */
     function transcode(source: Uint8Array, fromEnc: string, toEnc: string): Class_Buffer;
 
-    /** Decodes a base64 string into a Buffer (a global in fibjs as well). */
-    function atob(data: string): Class_Buffer;
+    /** Decodes a base64 string into a string (a global in fibjs as well). */
+    function atob(data: string): string;
 
-    /** Encodes a Buffer (or a string, taken as utf8) into base64. */
-    function btoa(data: string | Uint8Array): string;
+    /** Encodes a string (via String() coercion) into base64. */
+    function btoa(data: string): string;
 
     /** Whether the buffer is valid UTF-8. */
-    function isUtf8(input: Uint8Array | ArrayBufferView | ArrayBufferLike): boolean;
+    function isUtf8(input: ArrayBuffer | NodeJS.TypedArray): boolean;
 
     /** Whether every byte is ASCII (0x00 - 0x7F). */
-    function isAscii(input: Uint8Array | ArrayBufferView | ArrayBufferLike): boolean;
+    function isAscii(input: ArrayBuffer | NodeJS.TypedArray): boolean;
+
+    /** Node's implicit primitive coercion type accepted by Buffer.from(). */
+    type WithImplicitCoercion<T> =
+        | T
+        | { valueOf(): T }
+        | (T extends string ? { [Symbol.toPrimitive](hint: "string"): T } : never);
 
     /**
      * The Blob class, the same one the global `Blob` is. The type twin is what
@@ -77,6 +83,7 @@ declare module 'buffer' {
         btoa,
         isUtf8,
         isAscii,
+        WithImplicitCoercion,
         Blob,
         File,
     };
