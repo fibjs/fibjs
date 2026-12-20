@@ -111,6 +111,16 @@ public:
     std::vector<Variant> m_ctx;
     obj_ptr<object_base> m_ctxo;
 
+    // Root a native object's JS wrapper for the lifetime of this continuation.
+    // A wrapper only borrows its native object and is stored as a weak handle
+    // (object_base::wrap), so wrappers that are kept alive only on the native
+    // side -- e.g. a handler built from a JS function/map/array during the sync
+    // phase of a union conversion -- must be held explicitly across the async
+    // phase, and dropped together with the continuation. The root is scoped:
+    // it never creates a cycle with the wrapper's private slots.
+    void hold_wrapper(object_base* obj);
+    std::vector<obj_ptr<obj_base>> m_ctxRoots;
+
 public:
     // The union discipline (plans/idl-union-types-2026-10-02.md §3.15): a union
     // parameter that carries a v8 alternative is preprocessed in the sync phase
@@ -260,6 +270,11 @@ public:
     {
         ex_assert(m_ac);
         return m_ac->m_ctx;
+    }
+    void hold_wrapper(object_base* obj)
+    {
+        ex_assert(m_ac);
+        m_ac->hold_wrapper(obj);
     }
     obj_ptr<object_base>& ctxo()
     {

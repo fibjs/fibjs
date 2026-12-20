@@ -24,9 +24,14 @@
  *   helper, HttpRepeater relies on holder()). The converted handler is carried
  *   in `ac->m_ctx` (the parameter slot; `m_ctxo` is the callback-style
  *   return-value slot, see AsyncCallBack::check_result), then CALL_E_NOSYNC is
- *   returned. The async phase takes the prepared slot, or uses the handler
- *   class alternative directly (no conversion at all) - so a `cc_` caller keeps
- *   working with it. The async phase never calls a `_new`: those are the JS
+ *   returned. A native object only borrows its JS wrapper (the wrapper handle
+ *   is weak), and the converted handler's JS function lives in a private slot
+ *   of that wrapper; the sync phase therefore roots the wrapper on the
+ *   continuation (`ac->hold_wrapper`) so it survives a GC until the async work
+ *   completes, and the root is dropped with the continuation. The async phase
+ *   takes the prepared slot, or uses the handler class alternative directly
+ *   (no conversion at all) - so a `cc_` caller keeps working with it. The
+ *   async phase never calls a `_new`: those are the JS
  *   constructors (and the underlying construction of the array/string forms
  *   needs V8 or the current isolate even when built directly). Call sites read:
  *
@@ -134,9 +139,12 @@ result_t handler_from_union(Variant& hdlr, obj_ptr<Handler_base>& retVal, AsyncH
         result_t hr = std::visit([&](auto&& value) -> result_t {
             using T = std::decay_t<decltype(value)>;
 
-            if constexpr (std::is_same_v<T, obj_ptr<Handler_base>>)
-                return result_t(); // already a C++ object: left to the async phase
-            else if constexpr (is_variant_vector<T>::value) {
+            if constexpr (std::is_same_v<T, obj_ptr<Handler_base>>) {
+                // Already a C++ object: left to the async phase, but anchor
+                // its JS wrapper (when it has one) for this continuation.
+                ac.hold_wrapper(value);
+                return result_t();
+            } else if constexpr (is_variant_vector<T>::value) {
                 std::vector<obj_ptr<Handler_base>> handlers;
                 result_t hr = handler_list_from_union(value, handlers);
                 if (hr.failed())
@@ -153,6 +161,12 @@ result_t handler_from_union(Variant& hdlr, obj_ptr<Handler_base>& retVal, AsyncH
         if (retVal != NULL) {
             ac.ctxv().resize(1);
             ac.ctxv()[0] = retVal;
+            // The handler was built from a JS alternative (function/map/array/
+            // string). Its wrapper is weak, and only the native Handler is kept
+            // in m_ctx; root the wrapper until the continuation finishes so a
+            // GC between the sync and async phases cannot drop the function
+            // held in the wrapper's private slots.
+            ac.hold_wrapper(retVal);
         }
 
         return result_t::nosync();

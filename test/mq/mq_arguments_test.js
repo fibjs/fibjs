@@ -768,6 +768,76 @@ describe('the mq parameter unions', () => {
             'every concurrent invoke completed');
         assert.equal(Object.keys(seen).length, N, 'each concurrent call saw its own message');
     });
+
+    it('roots handler wrappers across the async phase', () => {
+        var v8_ = require('v8');
+        var N = 32;
+        var seen = {};
+        var pending = 0;
+        var settled = 0;
+
+        for (var i = 0; i < N; i++) {
+            (function (i) {
+                var msg = new mq_.Message();
+                msg.value = 'g' + i;
+                var fn = function (v) { seen[v.value] = true; };
+                var map = {};
+                map[msg.value] = fn;
+
+                // cover the function, array (Chain), map (Routing) and class
+                // handler forms: each one is converted to a native Handler in
+                // the sync phase and must keep its wrapper alive across the
+                // async phase.
+                var hdlr = i % 4 === 0 ? fn
+                    : i % 4 === 1 ? [fn]
+                        : i % 4 === 2 ? map
+                            : new mq_.Handler(fn);
+
+                pending++;
+                mq_.invokeAsync(hdlr, msg).then(function () {
+                    settled++;
+                }, function () {
+                    settled++;
+                });
+            })(i);
+        }
+
+        // A handler's JS function lives in a private slot of its weak wrapper
+        // (object_base::wrap). Force a full GC while the calls are pending: an
+        // unrooted wrapper is collected here and its handler dispatches nothing
+        // when the continuation resumes.
+        v8_.takeSnapshot();
+
+        assert.ok(test_util_.waitUntil(function () { return settled === pending; }, 3000),
+            'every concurrent invoke completed');
+        assert.equal(Object.keys(seen).length, N, 'every handler ran after the forced GC');
+    });
+
+    it('releases a handler wrapper once it is no longer referenced', () => {
+        var v8_ = require('v8');
+        var coroutine_ = require('coroutine');
+        var ref;
+
+        (function () {
+            var capture;
+            var fn = function (v) { return capture.self; };
+
+            (function () {
+                var handler = new mq_.Handler(fn);
+                capture = { self: handler };
+                ref = new WeakRef(handler);
+                handler = null;
+            })();
+        })();
+
+        // leave the job that created the WeakRef, then force a full GC
+        coroutine_.sleep(1);
+        v8_.takeSnapshot();
+        coroutine_.sleep(1);
+
+        assert.strictEqual(ref.deref(), undefined,
+            'a handler wrapper must be collectable after JS drops it');
+    });
 });
 
 describe("Message.pipe destination (union call forms)", () => {

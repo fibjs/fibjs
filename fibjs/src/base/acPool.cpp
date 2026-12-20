@@ -301,6 +301,16 @@ AsyncEvent::~AsyncEvent()
 {
 }
 
+void AsyncEvent::hold_wrapper(object_base* obj)
+{
+    if (!obj)
+        return;
+
+    obj_ptr<ValueHolder> holder = create_wrapper_holder(obj);
+    if (holder)
+        m_ctxRoots.push_back(holder);
+}
+
 void AsyncEvent::async(result_t type)
 {
     if (type.is_nosync())
