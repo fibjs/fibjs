@@ -9,4 +9,5 @@ run(__dirname + "/fibjs_runtime_test.js");
 run(__dirname + "/fibjs_terminate_test.js");
 run(__dirname + "/acpool_test.js");
 run(__dirname + "/worker_info_test.js");
+run(__dirname + "/gui_isolate_test.js");
 run(__dirname + "/isolate_recycle_test.js");
