@@ -128,6 +128,7 @@ public:
         , m_termSignal(0)
         , m_timedOut(false)
         , m_exited(false)
+        , m_spawnFailed(false)
         , m_stdoutClosed(false)
         , m_collected(false)
         , m_livenessDone(0)
@@ -280,6 +281,7 @@ public:
     int32_t m_termSignal;
     bool m_timedOut;
     bool m_exited;
+    bool m_spawnFailed;
     bool m_stdoutClosed;
     bool m_collected;
     // Set once the child's liveness has been surrendered (exit or handle

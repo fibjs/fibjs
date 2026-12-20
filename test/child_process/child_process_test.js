@@ -49,6 +49,14 @@ describe("spawn, exec and stdio", () => {
 
     after(test_util.cleanup);
 
+    it("failed spawn has no killable pid", () => {
+        var p = child_process.spawn('/nonexistent/fibjs-child-test', []);
+        p.on('error', () => { });
+
+        assert.equal(p.pid, -1);
+        assert.equal(p.kill('SIGKILL'), false);
+    });
+
     it("fibjs --version output via pipe (not TTY)", () => {
         // When stdout is a pipe (not TTY), printf/puts use full buffering.
         // If --version or --help calls _exit() without fflush(stdout),

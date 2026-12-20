@@ -211,6 +211,8 @@ void ChildProcess::schedule_on_js(std::function<void(Isolate*)> fn)
 
 void ChildProcess::mark_spawn_failed(result_t hr)
 {
+    m_spawnFailed = true;
+    m_process.pid = -1;
     m_exitCode = hr.is_system_error() ? hr.code() : -1;
     // The child never started: it must not keep the parent alive while the
     // uv handle close is still pending. The activity entry itself is released
@@ -1014,6 +1016,9 @@ result_t ChildProcess::kill(Union_kill_signal signal, bool& retVal)
 result_t ChildProcess::kill(int32_t signal, bool& retVal)
 {
     retVal = false;
+
+    if (m_spawnFailed || m_process.pid <= 0)
+        return result_t();
 
     // In-place framing: uv_call posts to the loop thread and waits, but kill()
     // also runs on the loop thread itself (KillTimer::on_timer); blocking there
