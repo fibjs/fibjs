@@ -11,11 +11,9 @@ on:
       - 'bugfix/**'
       - 'dev'
       - 'master'
-      - 'test_ci'
     tags:
       - v0.*.*
       - v1.*.*
-      - test_github_actions_*
   pull_request:
     branches:
       - 'dev'

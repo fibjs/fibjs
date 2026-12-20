@@ -20,7 +20,6 @@ const ALLOWLIST = [
     /^accept_test\.js$/,
     /^style_test\.js$/,
     /^v8_seed_test\.js$/,
-    /^_subprocess_check\//,
     /^manual\//,
     /^perf\//,
     /^[^/]+_files\//,

@@ -2,8 +2,6 @@
 
 global.full_test = process.argv.indexOf('--full') >= 0;
 
-const CI_SUBPROCESS_CHECK = !!process.env.CI_SUBPROCESS_CHECK;
-
 // Every suite writes its scratch files under temp/test and shares one run
 // directory. Install the exit hook before the first suite loads, and record
 // what was already there so a developer's old leftovers are not attributed to
@@ -98,18 +96,6 @@ if (process.platform != "android") {
     run("./icu/index.js");
     run("./workspaces/index.js");
     run("./opt_tools/index.js");
-
-
-}
-
-if (global.full_test) {
-    // huge_test 需要约 6 GB 峰值内存（几条用例各分配 1~1.7 GB 的 Buffer），
-    // 常规 CI 跑不动，所以只在 --full 下执行。
-    //
-    // 但它此前**完全不在任何套件里**，于是 2021 年那批 IDL 收紧（把"数字隐式
-    // 当 Buffer 长度"的转换移除）之后，其中两条用例已经在没有报错的情况下
-    // 变成了 "TypeError: 参数无法转换"，长期没人发现。放进 --full 至少让它
-    // 在 nightly / 本地全量跑时被覆盖。
 }
 
 run("./v8/index.js");
