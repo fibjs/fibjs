@@ -12,6 +12,7 @@
 #include "ifs/fs.h"
 #include "gui.h"
 #include "Menu.h"
+#include "EventInfo.h"
 
 namespace fibjs {
 
@@ -50,6 +51,9 @@ result_t gui_base::createMenu(std::vector<obj_ptr<MenuItemOptions>>& items, obj_
     if (gui_hr.failed())
         return gui_hr;
 
+    if (gui_is_quitting())
+        return gui_quitting_error();
+
     obj_ptr<Menu> menu = new Menu();
     retVal = menu;
     return menu->_append_items(items);
@@ -62,6 +66,15 @@ result_t Menu::create(std::vector<obj_ptr<MenuItemOptions>>& items, obj_ptr<Menu
     return menu->_append_items(items);
 }
 
+void MenuItem::post_click()
+{
+    if (!m_menu_item)
+        return;
+
+    obj_ptr<EventInfo> ei = new EventInfo(this, "click");
+    ei->emit();
+}
+
 result_t MenuItem::get_id(exlib::string& retVal)
 {
     retVal = id.value();
@@ -70,6 +83,10 @@ result_t MenuItem::get_id(exlib::string& retVal)
 
 result_t MenuItem::set_id(exlib::string newVal)
 {
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
     id = newVal;
     return result_t();
 }
@@ -90,6 +107,10 @@ result_t MenuItem::get_icon(exlib::string& retVal)
 
 result_t MenuItem::set_icon(exlib::string newVal)
 {
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
     if (!icon.has_value())
         return result_t::return_undefined();
     icon = newVal;
@@ -106,6 +127,10 @@ result_t MenuItem::get_label(exlib::string& retVal)
 
 result_t MenuItem::set_label(exlib::string newVal)
 {
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
     if (!label.has_value())
         return result_t::return_undefined();
     label = newVal;
@@ -123,6 +148,10 @@ result_t MenuItem::get_tooltip(exlib::string& retVal)
 
 result_t MenuItem::set_tooltip(exlib::string newVal)
 {
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
     if (!tooltip.has_value())
         return result_t::return_undefined();
     tooltip = newVal;
@@ -138,6 +167,10 @@ result_t MenuItem::get_enabled(bool& retVal)
 
 result_t MenuItem::set_enabled(bool newVal)
 {
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
     enabled = newVal;
     update_os_menu_item();
     return result_t();
@@ -153,6 +186,10 @@ result_t MenuItem::get_checked(bool& retVal)
 
 result_t MenuItem::set_checked(bool newVal)
 {
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
     if (!checked.has_value())
         return result_t::return_undefined();
 
@@ -292,8 +329,12 @@ result_t MenuItem::create(MenuItemOptions* item, obj_ptr<MenuItem>& retVal)
     if (mi->submenu.has_value())
         mi->m_submenu = new ValueHolder(mi->submenu.value()->wrap());
 
-    if (mi->onclick.has_value())
+    if (mi->onclick.has_value()) {
         mi->setListener("click", mi->onclick.value());
+        // The listener now owns the function; do not keep a V8 local on the
+        // native object after this JS turn.
+        mi->onclick.reset();
+    }
 
     retVal = mi;
 
@@ -313,6 +354,10 @@ result_t Menu::_append_items(std::vector<obj_ptr<MenuItemOptions>>& items)
 
 result_t Menu::append(MenuItemOptions* item)
 {
+    result_t owner_hr = ensure_gui_owner(this);
+    if (owner_hr.failed())
+        return owner_hr;
+
     if (m_menu)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("Menu: Menu is already attached to a window");
 
@@ -329,6 +374,10 @@ result_t Menu::append(MenuItemOptions* item)
 
 result_t Menu::insert(int32_t pos, MenuItemOptions* item)
 {
+    result_t owner_hr = ensure_gui_owner(this);
+    if (owner_hr.failed())
+        return owner_hr;
+
     if (m_menu)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("Menu: Menu is already attached to a window");
 
@@ -348,6 +397,10 @@ result_t Menu::insert(int32_t pos, MenuItemOptions* item)
 
 result_t Menu::remove(int32_t pos)
 {
+    result_t owner_hr = ensure_gui_owner(this);
+    if (owner_hr.failed())
+        return owner_hr;
+
     if (m_menu)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("Menu: Menu is already attached to a window");
 

@@ -19,7 +19,6 @@
 #include "ifs/gui.h"
 #include "ifs/encoding.h"
 #include "WebView.h"
-#include "EventInfo.h"
 #include "StringBuffer.h"
 
 #include <chrono>
@@ -77,26 +76,44 @@ static void settle_size(void** pwindow, int width, int height)
 
 void WebView::internal_close()
 {
+    if (!m_window || m_closed)
+        return;
+
     // close() ignores hideOnClose and always destroys the window.
     // gtk_window_close() silently does nothing for a window that was never
     // realized (delete-event is only emitted for realized windows), which used
     // to leave the object open and the window behind, so destroy that case
-    // directly.
+    // directly. gtk_widget_destroy() does not emit delete-event, so run the
+    // same close guards and release() that on_close would have performed.
     GtkWidget* window = GTK_WIDGET(m_window);
     if (gtk_widget_get_realized(window))
         gtk_window_close(GTK_WINDOW(window));
-    else
+    else {
+        if (m_options && m_options->hideOnClose.value())
+            return;
+
+        if (should_cancel_close())
+            return;
+
+        release();
         gtk_widget_destroy(window);
+    }
 }
 
 void WebView::internal_minimize()
 {
+    if (!m_window || m_closed)
+        return;
+
     GtkWindow* window = (GtkWindow*)m_window;
     gtk_window_iconify(window);
 }
 
 void WebView::internal_maximize()
 {
+    if (!m_window || m_closed)
+        return;
+
     GtkWindow* window = (GtkWindow*)m_window;
 
     if (gtk_window_is_maximized(window))
@@ -107,11 +124,17 @@ void WebView::internal_maximize()
 
 void WebView::internal_eval(exlib::string code)
 {
+    if (!m_webview || m_closed)
+        return;
+
     webkit_web_view_run_javascript(WEBKIT_WEB_VIEW(m_webview), code.c_str(), nullptr, nullptr, nullptr);
 }
 
 exlib::string WebView::internal_getUrl()
 {
+    if (!m_webview || m_closed)
+        return "";
+
     const gchar* uri = webkit_web_view_get_uri(WEBKIT_WEB_VIEW(m_webview));
     return uri ? uri : "";
 }

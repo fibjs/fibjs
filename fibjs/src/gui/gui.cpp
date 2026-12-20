@@ -20,7 +20,12 @@ namespace fibjs {
 
 DECLARE_MODULE(gui);
 
-void os_quit();
+static bool s_gui_quitting = false;
+
+bool gui_is_quitting()
+{
+    return s_gui_quitting;
+}
 
 static const char* platform_name()
 {
@@ -129,7 +134,20 @@ result_t gui_base::quit()
     if (hr.failed())
         return hr;
 
-    os_quit();
+    hr = ensure_gui_host_thread();
+    if (hr.failed())
+        return hr;
+
+    if (s_gui_quitting)
+        return result_t();
+
+    s_gui_quitting = true;
+
+    // Destroy the native windows/trays and release their isolate keepalive so
+    // the normal isolate-idle shutdown path exits with process.exitCode.
+    WebView::shutdown_all();
+    Tray::shutdown_all();
+
     return result_t();
 }
 
@@ -137,6 +155,24 @@ result_t gui_base::quit()
 // The queue is the only entry point, which is what lets the eventual fast path
 // decide "nothing is queued, safe to run inline" (gui-main-thread-plan §4.8).
 static exlib::LockedList<AsyncEvent> s_gui_pending;
+
+// Set by run_gui() once g_main_js_service is attached to the process main thread.
+static exlib::atomic s_gui_host_attached;
+
+bool is_gui_host_thread()
+{
+    return g_main_js_service && s_gui_host_attached.value()
+        && exlib::OSThread::current() == g_main_js_service;
+}
+
+result_t ensure_gui_host_thread()
+{
+    ex_assert(is_gui_host_thread());
+    if (is_gui_host_thread())
+        return result_t();
+
+    return gui_unavailable_error("gui must be used on the GUI host thread");
+}
 
 void gui_prepare_main_service()
 {
@@ -146,13 +182,14 @@ void gui_prepare_main_service()
 
 void putGuiPool(AsyncEvent* ac)
 {
-    if (exlib::Service::use_thread) {
-        // GUI entry points already reject this mode; this is the last line of
-        // defense so that a missed entry never parks a fiber forever.
-        ac->post(result_t::make(CALL_E_INVALID_CALL)
-                     .with_type_name(errtype::kError)
-                     .with_code("ERR_GUI_UNAVAILABLE")
-                     .with_message("gui is not available in --use-thread mode; rerun without --use-thread"));
+    // A task is allowed from the main isolate, the GUI host's native
+    // callbacks (no current isolate), and platform pool threads (for example
+    // the fs: scheme readers). A task submitted while another isolate is
+    // current must never run on the GUI host thread.
+    Isolate* current = Isolate::safe_current();
+    if (current && current != Isolate::main()) {
+        ex_assert(false);
+        ac->post(gui_unavailable_error("gui is only available on the main isolate"));
         return;
     }
 
@@ -162,6 +199,11 @@ void putGuiPool(AsyncEvent* ac)
 
 void gui_dispatch_pending()
 {
+    if (!is_gui_host_thread()) {
+        ex_assert(is_gui_host_thread());
+        return;
+    }
+
     // A nested native loop (for example an inline modal dialog started from the
     // fast path) re-enters the host while JS is still running. The outer drain
     // owns the queue; running GUI events from the JS stack would let them
@@ -176,7 +218,13 @@ void gui_dispatch_pending()
     if (s_gui_pending.empty())
         return;
 
-    ensure_os_gui_initialized();
+    result_t hr = ensure_os_gui_initialized();
+    if (hr.failed()) {
+        AsyncEvent* ac;
+        while ((ac = s_gui_pending.getHead()) != nullptr)
+            ac->post(hr);
+        return;
+    }
 
     AsyncEvent* ac;
     while ((ac = s_gui_pending.getHead()) != nullptr)
@@ -188,12 +236,19 @@ bool gui_has_pending()
     return !s_gui_pending.empty();
 }
 
-void gui_prepare_call()
+result_t gui_prepare_call()
 {
     // A GUI entry point runs inline in the JS fiber (the main isolate lives on
     // the GUI host thread), so it never reaches gui_dispatch_pending() and the
     // lazy backend initialization (AppKit on macOS) has to happen here.
-    ensure_os_gui_initialized();
+    result_t hr = ensure_gui_host_thread();
+    if (hr.failed())
+        return hr;
+
+    if (s_gui_quitting)
+        return gui_quitting_error();
+
+    return ensure_os_gui_initialized();
 }
 
 // Wake the native loop whenever a fiber is posted to the main isolate.
@@ -209,8 +264,8 @@ static HostWake s_host_wake;
 
 void run_gui(int argc, char* argv[])
 {
-    if (exlib::Service::use_thread || !g_main_js_service) {
-        // Test mode / no host: keep the process alive, GUI is unavailable.
+    if (!g_main_js_service) {
+        // No host service: keep the process alive, GUI is unavailable.
         exlib::OSThread th;
         th.bindCurrent();
         th.suspend();
@@ -219,6 +274,7 @@ void run_gui(int argc, char* argv[])
 
     os_prepare_host();
     g_main_js_service->attachCurrentThread();
+    s_gui_host_attached = 1;
 
     // The host-context Runtime (isolate == NULL) is fiber-local, so it has to
     // be registered after the service turned this thread's main context into

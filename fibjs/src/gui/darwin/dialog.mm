@@ -24,7 +24,9 @@ result_t gui_base::chooseFile(ChooseFileOptions* options, std::vector<exlib::str
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     ChooseFileOptions* opts = options;
 

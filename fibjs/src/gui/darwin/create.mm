@@ -16,7 +16,9 @@
 #include "WebView.h"
 #include "Buffer.h"
 #include "EventInfo.h"
+#include "../gui.h"
 #import <WebKit/WebKit.h>
+#import <objc/runtime.h>
 
 @class WKWebViewHandler;
 
@@ -28,12 +30,12 @@
 
 - (void)userContentController:(WKUserContentController*)userContentController didReceiveScriptMessage:(WKScriptMessage*)message
 {
-    if (_webView) {
+    if (_webView && !_webView->m_closed && _webView->m_window) {
         if ([message.body isKindOfClass:[NSString class]]) {
             if ([message.name isEqualToString:@"message"]) {
                 fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(_webView, "message");
                 ei->add("data", [message.body UTF8String]);
-                ei->emit();
+                _webView->postEvent("message", fibjs::Variant(ei));
             } else if ([message.name isEqualToString:@"command"]) {
                 if ([message.body isEqualToString:@"close"])
                     [_webView->m_window performClose:nil];
@@ -54,7 +56,7 @@
 - (void)webView:(WKWebView*)webView startURLSchemeTask:(id<WKURLSchemeTask>)urlSchemeTask
 {
     NSURLRequest* request = [urlSchemeTask request];
-    NSURL* url = [request URL];
+    NSURL* url = [[request URL] retain];
 
     [(id)urlSchemeTask retain];
 
@@ -83,11 +85,12 @@
                 } @catch (NSException* exception) {
                 }
 
+                [url release];
                 [(id)urlSchemeTask release];
             },
                 fibjs::result_t::guiloop());
         } else {
-            fibjs::async([fname, urlSchemeTask]() {
+            fibjs::async([fname, url, urlSchemeTask]() {
                 NSString* errorHTML = [NSString stringWithFormat:@"<html><body><h1>Error</h1><p>File not found at path:<br>%@</p></body></html>",
                                                 [NSString stringWithUTF8String:fname.c_str()]];
                 NSData* data = [errorHTML dataUsingEncoding:NSUTF8StringEncoding];
@@ -103,6 +106,7 @@
                 } @catch (NSException* exception) {
                 }
 
+                [url release];
                 [(id)urlSchemeTask release];
             },
                 fibjs::result_t::guiloop());
@@ -132,7 +136,7 @@
 
 - (void)observeValueForKeyPath:(NSString*)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey, id>*)change context:(void*)context
 {
-    if (_webView) {
+    if (_webView && !_webView->m_closed && _webView->m_window) {
         if ([keyPath isEqualToString:@"title"] && object == _webView->m_webview) {
             NSString* newTitle = change[NSKeyValueChangeNewKey];
             [_webView->m_window setTitle:newTitle];
@@ -142,7 +146,7 @@
 
 - (void)webView:(WKWebView*)webView didStartProvisionalNavigation:(WKNavigation*)navigation
 {
-    if (_webView) {
+    if (_webView && !_webView->m_closed && _webView->m_window) {
         exlib::string url = [[[webView URL] absoluteString] UTF8String];
         _webView->postLoading(url.empty() ? "" : url);
     }
@@ -150,7 +154,7 @@
 
 - (void)webView:(WKWebView*)webView didFinishNavigation:(WKNavigation*)navigation
 {
-    if (_webView) {
+    if (_webView && !_webView->m_closed && _webView->m_window) {
         exlib::string url = [[[webView URL] absoluteString] UTF8String];
         _webView->postLoad(url);
     }
@@ -158,7 +162,7 @@
 
 - (void)webView:(WKWebView*)webView didFailProvisionalNavigation:(WKNavigation*)navigation withError:(NSError*)error
 {
-    if (!_webView)
+    if (!_webView || _webView->m_closed || !_webView->m_window)
         return;
 
     // A navigation replaced by a newer one is not a failure of the window.
@@ -177,7 +181,7 @@
 
 - (void)webView:(WKWebView*)webView didFailNavigation:(WKNavigation*)navigation withError:(NSError*)error
 {
-    if (!_webView)
+    if (!_webView || _webView->m_closed || !_webView->m_window)
         return;
 
     if (error.code == NSURLErrorCancelled)
@@ -327,6 +331,55 @@ result_t WebView::createWebView()
     config();
 
     return result_t();
+}
+
+void WebView::detach_platform()
+{
+    if (m_webview) {
+        WKWebViewHandler* webView = (WKWebViewHandler*)m_webview;
+        WebViewMessageHandler* messageHandler = webView.messageHandler;
+        if (messageHandler)
+            messageHandler.webView = nil;
+
+        @try {
+            [webView removeObserver:webView forKeyPath:@"title"];
+        } @catch (NSException* exception) {
+        }
+
+        [webView setNavigationDelegate:nil];
+        [webView stopLoading];
+        [webView removeFromSuperview];
+
+        if (messageHandler) {
+            WKUserContentController* controller = webView.configuration.userContentController;
+            if (controller) {
+                [controller removeScriptMessageHandlerForName:@"message"];
+                [controller removeScriptMessageHandlerForName:@"command"];
+            }
+            webView.messageHandler = nil;
+        }
+    }
+
+    if (m_window) {
+        NSWindow* window = (NSWindow*)m_window;
+        [window setDelegate:nil];
+        objc_setAssociatedObject(window, "webview", nil, OBJC_ASSOCIATION_ASSIGN);
+    }
+}
+
+void WebView::destroy_platform()
+{
+    detach_platform();
+
+    if (m_webview) {
+        [(id)m_webview release];
+    }
+
+    if (m_window) {
+        NSWindow* window = (NSWindow*)m_window;
+        [window orderOut:nil];
+        [window close];
+    }
 }
 
 }

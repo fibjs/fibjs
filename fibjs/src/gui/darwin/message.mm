@@ -33,7 +33,9 @@ result_t gui_base::alert(exlib::string title, exlib::string message)
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     NSAlert* alert = [[NSAlert alloc] init];
     [alert setMessageText:toNSString(title)];
@@ -62,7 +64,9 @@ result_t gui_base::confirm(exlib::string title, exlib::string message, bool& ret
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     NSAlert* alert = [[NSAlert alloc] init];
     [alert setMessageText:toNSString(title)];

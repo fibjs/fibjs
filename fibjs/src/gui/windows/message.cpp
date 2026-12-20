@@ -24,7 +24,9 @@ result_t gui_base::alert(exlib::string title, exlib::string message)
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     // The modal runs inline on the host (GUI) thread: a nested native loop is
     // allowed there, a fiber-level wait is not (gui-main-thread-plan §4.3).
@@ -45,7 +47,9 @@ result_t gui_base::confirm(exlib::string title, exlib::string message, bool& ret
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     int result = MessageBoxW(NULL, (LPCWSTR)utf8to16String(message).c_str(),
         (LPCWSTR)utf8to16String(title).c_str(), MB_OKCANCEL | MB_ICONQUESTION);

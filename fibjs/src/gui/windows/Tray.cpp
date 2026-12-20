@@ -10,7 +10,7 @@
 #include "object.h"
 #include "ifs/gui.h"
 #include "Tray.h"
-#include "EventInfo.h"
+#include "../gui.h"
 
 namespace fibjs {
 
@@ -45,7 +45,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     return DefWindowProc(hwnd, uMsg, wParam, lParam);
 }
 
-void Tray::createTray()
+result_t Tray::createTray()
 {
     static bool s_inited = false;
 
@@ -62,14 +62,16 @@ void Tray::createTray()
         wc.lpszClassName = szWndClassTray;
 
         RegisterClassW(&wc);
+        s_inited = true;
     }
 
     HWND hWnd = CreateWindowExW(0, szWndClassTray, L"", 0,
         CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, nullptr, nullptr, hInstance, nullptr);
+    if (!hWnd)
+        return gui_backend_error("Tray: failed to create the tray window");
     SetWindowLongPtr(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
 
     NOTIFYICONDATA* nid = new NOTIFYICONDATA();
-    m_tray = nid;
 
     nid->cbSize = sizeof(NOTIFYICONDATA);
     nid->hWnd = hWnd;
@@ -79,18 +81,32 @@ void Tray::createTray()
     nid->hIcon = LoadPngIcon(m_icon->data(), m_icon->length());
     wcscpy_s(nid->szTip, L"fibjs");
 
-    Shell_NotifyIcon(NIM_ADD, nid);
+    if (!Shell_NotifyIcon(NIM_ADD, nid)) {
+        delete nid;
+        DestroyWindow(hWnd);
+        return gui_backend_error("Tray: failed to add the notification area icon");
+    }
+
+    m_tray = nid;
+    return result_t();
 }
 
 result_t Tray::close()
 {
+    result_t owner_hr = ensure_gui_owner(this);
+    if (owner_hr.failed())
+        return owner_hr;
+
     result_t hr = ensure_ready();
     if (hr.failed())
         return hr;
 
     NOTIFYICONDATA* _tray = (NOTIFYICONDATA*)m_tray;
-    CloseWindow(_tray->hWnd);
+    SetWindowLongPtr(_tray->hWnd, GWLP_USERDATA, 0);
     Shell_NotifyIcon(NIM_DELETE, _tray);
+    DestroyWindow(_tray->hWnd);
+    delete _tray;
+    m_tray = nullptr;
 
     release();
 

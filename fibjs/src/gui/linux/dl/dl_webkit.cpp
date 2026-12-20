@@ -44,6 +44,12 @@ WebKitUserContentManager* webkit_user_content_manager_new(void)
     return s_webkit_user_content_manager_new();
 }
 
+WebKitUserContentManager* webkit_web_view_get_user_content_manager(WebKitWebView* web_view)
+{
+    webkit_func(webkit_web_view_get_user_content_manager);
+    return s_webkit_web_view_get_user_content_manager(web_view);
+}
+
 const gchar* webkit_settings_get_user_agent(WebKitSettings* settings)
 {
     webkit_func(webkit_settings_get_user_agent);

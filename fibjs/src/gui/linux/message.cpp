@@ -31,7 +31,9 @@ result_t gui_base::alert(exlib::string title, exlib::string message)
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     GtkWidget* dialog = gtk_message_dialog_new_(NULL,
         GTK_DIALOG_MODAL,
@@ -57,7 +59,9 @@ result_t gui_base::confirm(exlib::string title, exlib::string message, bool& ret
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     GtkWidget* dialog = gtk_message_dialog_new_(NULL,
         GTK_DIALOG_MODAL,

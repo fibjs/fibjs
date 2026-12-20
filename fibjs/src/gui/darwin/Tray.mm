@@ -14,6 +14,7 @@
 #include "ifs/gui.h"
 #include "Tray.h"
 #include "EventInfo.h"
+#include "../gui.h"
 
 @interface TrayEventHandler : NSObject
 @property (nonatomic, assign) fibjs::Tray* tray;
@@ -32,21 +33,29 @@
 
 - (void)onClick:(id)sender
 {
+    if (!_tray || !_tray->m_tray)
+        return;
+
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(_tray, "click");
-    ei->emit();
+    _tray->postEvent("click", fibjs::Variant(ei));
 }
 
 @end
 
 namespace fibjs {
 
-void Tray::createTray()
+result_t Tray::createTray()
 {
     NSImage* icon = [[NSImage alloc]
         initWithData:[NSData dataWithBytes:m_icon->data() length:m_icon->length()]];
 
     NSStatusBar* bar = [NSStatusBar systemStatusBar];
     NSStatusItem* tray = [bar statusItemWithLength:NSVariableStatusItemLength];
+    if (!tray) {
+        if (icon)
+            [icon release];
+        return gui_backend_error("Tray: failed to create the status item");
+    }
     m_tray = tray;
 
     [tray retain];
@@ -72,6 +81,7 @@ void Tray::createTray()
         [tray setToolTip:[NSString stringWithUTF8String:m_options->tooltip.value().c_str()]];
 
     TrayEventHandler* eventHandler = [[TrayEventHandler alloc] initWithTray:this];
+    m_event_handler = eventHandler;
 
     [tray setTarget:eventHandler];
     [tray setAction:@selector(onClick:)];
@@ -80,15 +90,30 @@ void Tray::createTray()
         NSMenu* menu = (NSMenu*)m_menu_obj->create_os_menu();
         [tray setMenu:menu];
     }
+
+    return result_t();
 }
 
 result_t Tray::close()
 {
+    result_t owner_hr = ensure_gui_owner(this);
+    if (owner_hr.failed())
+        return owner_hr;
+
     result_t hr = ensure_ready();
     if (hr.failed())
         return hr;
 
-    [m_tray release];
+    NSStatusItem* tray = (NSStatusItem*)m_tray;
+    TrayEventHandler* eventHandler = (TrayEventHandler*)m_event_handler;
+    if (eventHandler) {
+        m_event_handler = nullptr;
+        [tray setTarget:nil];
+        [tray setAction:NULL];
+        [eventHandler release];
+    }
+    [[NSStatusBar systemStatusBar] removeStatusItem:tray];
+    [tray release];
     release();
 
     return result_t();

@@ -96,16 +96,14 @@ void os_run_host()
     }
 }
 
-void ensure_os_gui_initialized()
+result_t ensure_os_gui_initialized()
 {
+    ex_assert(is_gui_host_thread());
+    return result_t();
 }
 
-// Graceful quit: end the host message loop; the process then leaves through the
-// normal shutdown path.
-void os_quit()
-{
-    PostQuitMessage(0);
-}
+// Graceful quit is handled by gui.quit() closing the registered windows/trays
+// and letting the normal isolate shutdown path end the process.
 
 void GetDPI(HWND hWndParent, int* dpix, int* dpiy)
 {
@@ -168,7 +166,10 @@ LRESULT CALLBACK mySubClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
     }
     case WM_ACTIVATE: {
         if (wParam == WA_ACTIVE || wParam == WA_CLICKACTIVE) {
-            (new EventInfo(webview, "focus"))->emit();
+            if (webview && !webview->m_closed && webview->m_window) {
+                obj_ptr<EventInfo> ei = new EventInfo(webview, "focus");
+                webview->postEvent("focus", Variant(ei));
+            }
 
             ICoreWebView2Controller* controller = (ICoreWebView2Controller*)GetWindowLongPtr(hWnd, 0);
             if (controller != nullptr) {
@@ -177,11 +178,16 @@ LRESULT CALLBACK mySubClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                 return 0;
             }
         } else if (wParam == WA_INACTIVE) {
-            (new EventInfo(webview, "blur"))->emit();
+            if (webview && !webview->m_closed && webview->m_window) {
+                obj_ptr<EventInfo> ei = new EventInfo(webview, "blur");
+                webview->postEvent("blur", Variant(ei));
+            }
         }
         break;
     }
     case WM_MOVE: {
+        if (!webview || webview->m_closed || !webview->m_window)
+            break;
         RECT rcWin;
         GetWindowRect(hWnd, &rcWin);
 
@@ -189,10 +195,12 @@ LRESULT CALLBACK mySubClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         ei->add("left", (int32_t)rcWin.left * 96 / dpix);
         ei->add("top", (int32_t)rcWin.top * 96 / dpiy);
 
-        ei->emit();
+        webview->postEvent("move", Variant(ei));
         break;
     }
     case WM_SIZE: {
+        if (!webview || webview->m_closed || !webview->m_window)
+            break;
         RECT rcWin;
         GetWindowRect(hWnd, &rcWin);
 
@@ -200,14 +208,19 @@ LRESULT CALLBACK mySubClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         ei->add("width", (int32_t)(rcWin.right - rcWin.left) * 96 / dpix);
         ei->add("height", (int32_t)(rcWin.bottom - rcWin.top) * 96 / dpiy);
 
-        ei->emit();
+        webview->postEvent("resize", Variant(ei));
 
+        const char* state_ev = nullptr;
         if (wParam == SIZE_MINIMIZED)
-            (new EventInfo(webview, "minimize"))->emit();
+            state_ev = "minimize";
         else if (wParam == SIZE_RESTORED)
-            (new EventInfo(webview, "restore"))->emit();
+            state_ev = "restore";
         else if (wParam == SIZE_MAXIMIZED)
-            (new EventInfo(webview, "maximize"))->emit();
+            state_ev = "maximize";
+        if (state_ev) {
+            obj_ptr<EventInfo> state = new EventInfo(webview, state_ev);
+            webview->postEvent(state_ev, Variant(state));
+        }
 
         ICoreWebView2Controller* controller = (ICoreWebView2Controller*)GetWindowLongPtr(hWnd, 0);
         if (controller != nullptr) {
@@ -230,8 +243,9 @@ LRESULT CALLBACK mySubClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             if (webview->should_cancel_close())
                 return 0;
 
-            controller->Release();
             SetWindowLongPtr(hWnd, 0, 0);
+            controller->Close();
+            controller->Release();
             webview->release();
         }
         break;

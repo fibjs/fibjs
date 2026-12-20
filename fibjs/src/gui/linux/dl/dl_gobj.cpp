@@ -87,6 +87,13 @@ gulong g_signal_connect_data(gpointer instance, const gchar* detailed_signal, GC
     return s_g_signal_connect_data(instance, detailed_signal, c_handler, data, destroy_data, connect_flags);
 }
 
+guint g_signal_handlers_disconnect_matched(gpointer instance, GSignalMatchType mask, guint signal_id,
+    GQuark detail, GClosure* closure, gpointer func, gpointer data)
+{
+    gobj_func(g_signal_handlers_disconnect_matched);
+    return s_g_signal_handlers_disconnect_matched(instance, mask, signal_id, detail, closure, func, data);
+}
+
 void g_object_unref(gpointer object)
 {
     gobj_func(g_object_unref);

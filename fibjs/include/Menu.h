@@ -45,15 +45,14 @@ public:
 
 public:
     void update_os_menu_item();
+    void post_click();
     void update_menu_item()
     {
         if (m_menu_item) {
-            Ref();
-            async([this]() {
-                if (m_menu_item)
-                    update_os_menu_item();
-
-                Unref();
+            obj_ptr<MenuItem> self = this;
+            async([self]() {
+                if (self->m_menu_item)
+                    self->update_os_menu_item();
             },
                 result_t::guiloop());
         }
@@ -111,6 +110,7 @@ public:
     std::vector<obj_ptr<ValueHolder>> m_itemholders;
 
     void* m_menu = nullptr;
+    void* m_event_handler = nullptr;
 };
 
 result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Menu>& vr, bool bStrict = false);

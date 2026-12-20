@@ -19,6 +19,46 @@
 
 namespace fibjs {
 
+static std::vector<obj_ptr<WebView>> s_open_views;
+
+void WebView::register_open()
+{
+    if (m_registered)
+        return;
+
+    m_registered = true;
+    obj_ptr<WebView> self = this;
+    s_open_views.push_back(self);
+}
+
+void WebView::unregister_open()
+{
+    if (!m_registered)
+        return;
+
+    m_registered = false;
+    for (auto it = s_open_views.begin(); it != s_open_views.end(); ++it) {
+        if (it->get() == this) {
+            s_open_views.erase(it);
+            break;
+        }
+    }
+}
+
+void WebView::shutdown_all()
+{
+    std::vector<obj_ptr<WebView>> views = s_open_views;
+    for (auto& view : views) {
+        if (view->m_released)
+            continue;
+
+        view->m_allowClose = true;
+        if (view->m_options)
+            view->m_options->hideOnClose = false;
+        view->internal_close();
+    }
+}
+
 // The schemes that carry a document the caller expects to arrive. An engine
 // that answers one of them with an empty document failed the navigation;
 // inline content does not: setHtml navigates to a data: URL on Windows and the
@@ -92,7 +132,7 @@ void WebView::postLoading(exlib::string url)
 
     obj_ptr<EventInfo> ei = new EventInfo(this, "loading");
     ei->add("url", url);
-    ei->emit();
+    postEvent("loading", Variant(ei));
 }
 
 void WebView::postLoad(exlib::string url, result_t hr, exlib::string message)
@@ -138,19 +178,34 @@ void WebView::postLoad(exlib::string url, result_t hr, exlib::string message)
         obj_ptr<EventInfo> ei = new EventInfo(this, "load-failed");
         ei->add("url", url);
         ei->add("message", message);
-        ei->emit();
+        postEvent("load-failed", Variant(ei));
     } else {
         obj_ptr<EventInfo> ei = new EventInfo(this, "load");
         ei->add("url", url);
-        ei->emit();
+        postEvent("load", Variant(ei));
     }
 
-    m_load->set();
+    // Blocking navigation calls return after the events this navigation
+    // produced have been dispatched, preserving the synchronous contract of
+    // getHtml/eval/loadFile while events themselves travel through EventScope.
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed()) {
+        obj_ptr<WebView> self = this;
+        scope->on_idle([self]() {
+            self->m_load->set();
+        });
+    } else {
+        m_load->set();
+    }
 }
 
 result_t WebView::waitForLoad(exlib::string url)
 {
-    if (m_closed)
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
+    if (m_closed || !m_window)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_GUI_CLOSED").with_message("WebView: webview is closed");
 
     // Asking for a document that is already the current one answers at once.
@@ -182,7 +237,11 @@ result_t WebView::waitForLoad(exlib::string url)
 
 void WebView::app_rpc(exlib::string json)
 {
-    holder()->sync([this, json]() {
+    obj_ptr<WebView> self = this;
+    holder()->sync([this, self, json]() {
+        if (self->m_closed || !self->m_window)
+            return;
+
         Isolate* isolate = holder();
         v8::HandleScope handle_scope(isolate->m_isolate);
         JSFiber::EnterJsScope s;
@@ -272,8 +331,12 @@ void WebView::app_rpc(exlib::string json)
 
         v8::String::Utf8Value utf8(isolate->m_isolate, result_json);
         exlib::string code = "window.app(" + exlib::string(*utf8, utf8.length()) + ")";
-        async([this, code]() {
-            internal_eval(code);
+        if (self->m_closed || !self->m_window)
+            return;
+
+        async([self, code]() {
+            if (!self->m_closed && self->m_window)
+                self->internal_eval(code);
         },
             result_t::guiloop());
     });
@@ -344,7 +407,11 @@ result_t WebView::setup(WebViewOptions* opt)
 
 result_t WebView::ensure_open()
 {
-    if (!m_window)
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
+    if (m_closed || !m_window)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_GUI_CLOSED").with_message("WebView: webview is closed");
 
     return result_t();
@@ -416,17 +483,18 @@ bool WebView::should_cancel_close()
     // The platform asked (title-bar button, Alt+F4) from inside the native
     // window teardown, where a JS turn cannot start. Cancel now, run the
     // listeners on the isolate and close again when nobody prevented it.
-    isolate->sync([this]() {
-        if (m_allowClose || m_closed || !m_window)
+    obj_ptr<WebView> self = this;
+    isolate->sync([self]() {
+        if (self->m_allowClose || self->m_closed || !self->m_window)
             return;
 
-        if (emit_close_requested())
+        if (self->emit_close_requested())
             return;
 
-        m_allowClose = true;
-        async([this]() {
-            if (m_allowClose && !m_closed && m_window)
-                internal_close();
+        self->m_allowClose = true;
+        async([self]() {
+            if (self->m_allowClose && !self->m_closed && self->m_window)
+                self->internal_close();
         },
             result_t::guiloop());
     });
@@ -436,6 +504,10 @@ bool WebView::should_cancel_close()
 
 result_t WebView::waitForClose()
 {
+    result_t hr = ensure_gui_owner(this);
+    if (hr.failed())
+        return hr;
+
     wait_close();
     return result_t();
 }
@@ -483,10 +555,22 @@ result_t WebView::destroy()
 result_t WebView::async_open()
 {
     isolate_ref();
-    m_self = new ValueHolder(wrap());
+    m_isolate_held = true;
+    wrap();
 
-    async([this]() {
-        createWebView();
+    obj_ptr<EventScope> scope = EventScope::start(this);
+    if (!scope) {
+        release_isolate_ref();
+        return result_t::invalid_call();
+    }
+    m_scope = scope;
+    register_open();
+
+    obj_ptr<WebView> self = this;
+    async([self]() {
+        result_t hr = self->createWebView();
+        if (hr.failed())
+            self->finish_open(hr);
     },
         result_t::guiloop());
 
@@ -494,9 +578,17 @@ result_t WebView::async_open()
     // loop while this fiber is parked.
     m_ready->ac_wait();
 
-    result_t hr = ensure_open();
-    if (hr.failed())
+    if (m_open_hr.failed()) {
+        result_t hr = m_open_hr;
+        cleanup_failed_open();
         return hr;
+    }
+
+    result_t hr = ensure_open();
+    if (hr.failed()) {
+        cleanup_failed_open();
+        return hr;
+    }
 
     // The initial document belongs to the object: when open returns, the page
     // the window was created with has finished loading. A failure is reported
@@ -506,18 +598,85 @@ result_t WebView::async_open()
     return result_t();
 }
 
+void WebView::postEvent(exlib::string ev)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->post(std::move(ev));
+}
+
+void WebView::postEvent(exlib::string ev, Variant arg)
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->post(std::move(ev), std::move(arg));
+}
+
+void WebView::finishEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->finish();
+}
+
+void WebView::cancelEventScope()
+{
+    obj_ptr<EventScope> scope = m_scope.load();
+    if (scope && !scope->closed())
+        scope->cancel();
+}
+
+void WebView::release_isolate_ref()
+{
+    if (!m_isolate_held)
+        return;
+
+    m_isolate_held = false;
+    isolate_unref();
+}
+
+void WebView::finish_open(result_t hr)
+{
+    if (m_open_done)
+        return;
+
+    m_open_done = true;
+    m_open_hr = hr;
+    m_ready->set();
+}
+
+void WebView::cleanup_failed_open()
+{
+    if (m_released)
+        return;
+
+    m_released = true;
+    unregister_open();
+    destroy_platform();
+    m_webview = nullptr;
+    m_window = nullptr;
+
+    m_allowClose = true;
+    postClose();
+    cancelEventScope();
+    release_isolate_ref();
+}
+
 void WebView::release()
 {
-    if (m_webview) {
-        m_webview = nullptr;
-        m_window = nullptr;
+    if (m_released)
+        return;
 
-        postClose();
-        post("close");
+    m_released = true;
+    unregister_open();
+    detach_platform();
+    m_webview = nullptr;
+    m_window = nullptr;
 
-        m_self.Release();
-        isolate_unref();
-    }
+    postClose();
+    postEvent("close");
+    finishEventScope();
+    release_isolate_ref();
 }
 
 result_t WebView::open(exlib::string url, WebViewOptions* opt)
@@ -582,7 +741,9 @@ result_t gui_base::open(exlib::string url, WebViewOptions* opt, obj_ptr<WebView_
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     obj_ptr<WebView> webview = new WebView();
     retVal = webview;
@@ -595,7 +756,9 @@ result_t gui_base::openFile(exlib::string file, WebViewOptions* opt, obj_ptr<Web
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     obj_ptr<WebView> webview = new WebView();
     retVal = webview;
@@ -608,7 +771,9 @@ result_t gui_base::open(WebViewOptions* opt, obj_ptr<WebView_base>& retVal)
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     obj_ptr<WebView> webview = new WebView();
     retVal = webview;

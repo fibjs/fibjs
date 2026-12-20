@@ -39,7 +39,6 @@ static gint s_idle_armed = 0;
 // system without a desktop need not ship GLib (or GTK) at all.
 static std::atomic<bool> s_toolkit_active(false);
 static exlib::OSSemaphore s_wake;
-static bool s_quit = false;
 
 static gboolean host_idle(gpointer)
 {
@@ -130,18 +129,12 @@ void os_run_host()
             // loop just drained, so GLib owns the thread from here: its loop
             // dispatches the GTK events and, through the idle source, the
             // pendings of the service.
-            if (s_quit)
-                return;
-
             os_wake_host();
             g_main_loop_run(main_loop);
             return;
         }
 
         s_wake.Wait();
-
-        if (s_quit)
-            return;
 
         gui_dispatch_pending();
 
@@ -150,39 +143,43 @@ void os_run_host()
     }
 }
 
-void ensure_os_gui_initialized()
+result_t ensure_os_gui_initialized()
 {
-    static bool initialized = false;
+    ex_assert(is_gui_host_thread());
 
-    if (initialized)
-        return;
-    initialized = true;
+    static result_t s_init_hr;
+    static int32_t s_init_state = 0;
+
+    if (s_init_state > 0)
+        return result_t();
+    if (s_init_state < 0)
+        return s_init_hr;
 
     // check_gui_available() already rejected a session without a display, so a
     // failure here means a broken DISPLAY: webkit_web_context_get_default()
-    // cannot run without GDK, and the entry point reports the failure it gets
-    // from the toolkit calls that follow.
-    if (!gtk_init_check(nullptr, nullptr))
-        return;
+    // cannot run without GDK, and the entry point reports the failure.
+    if (!gtk_init_check(nullptr, nullptr)) {
+        s_init_hr = gui_unavailable_error("gui is not available: GTK initialization failed");
+        s_init_state = -1;
+        return s_init_hr;
+    }
 
     setup_webkit();
 
     main_loop = g_main_loop_new(NULL, FALSE);
+    if (!main_loop) {
+        s_init_hr = gui_unavailable_error("gui is not available: failed to create the GTK main loop");
+        s_init_state = -1;
+        return s_init_hr;
+    }
+
     s_toolkit_active.store(true);
+    s_init_state = 1;
+    return result_t();
 }
 
-// Graceful quit: stop the loop that owns the windows - the GLib one once the
-// toolkit runs, the plain wait otherwise - so the process leaves through the
-// normal shutdown path.
-void os_quit()
-{
-    s_quit = true;
-
-    if (s_toolkit_active.load())
-        g_main_loop_quit(main_loop);
-    else
-        os_wake_host();
-}
+// Graceful quit is handled by gui.quit() closing the registered windows/trays
+// and letting the normal isolate shutdown path end the process.
 
 static gboolean on_close(GObject* object, GParamSpec* pspec, gpointer data)
 {
@@ -207,6 +204,8 @@ static gboolean on_close(GObject* object, GParamSpec* pspec, gpointer data)
 static gboolean on_configure_event(GtkWidget* widget, GdkEventConfigure* event, gpointer data)
 {
     WebView* webview = (WebView*)data;
+    if (!webview || webview->m_closed || !webview->m_window)
+        return FALSE;
 
     int32_t x, y, width, height;
     gtk_window_get_position(GTK_WINDOW(webview->m_window), &x, &y);
@@ -225,7 +224,7 @@ static gboolean on_configure_event(GtkWidget* widget, GdkEventConfigure* event, 
         ei->add("left", x);
         ei->add("top", y);
 
-        ei->emit();
+        webview->postEvent("move", Variant(ei));
     }
 
     if (width != webview->m_width || height != webview->m_height) {
@@ -236,7 +235,7 @@ static gboolean on_configure_event(GtkWidget* widget, GdkEventConfigure* event, 
         ei->add("width", width);
         ei->add("height", height);
 
-        ei->emit();
+        webview->postEvent("resize", Variant(ei));
     }
 
     return FALSE;
@@ -248,7 +247,11 @@ static gboolean on_focus_event(GtkWidget* widget, GdkEvent* event, gpointer data
         GdkEventFocus* focus_event = (GdkEventFocus*)event;
         if (focus_event->in) {
             WebView* webview = (WebView*)data;
-            (new EventInfo(webview, "focus"))->emit();
+            if (!webview || webview->m_closed || !webview->m_window)
+                return FALSE;
+
+            obj_ptr<EventInfo> ei = new EventInfo(webview, "focus");
+            webview->postEvent("focus", Variant(ei));
         }
     }
     return FALSE;
@@ -260,7 +263,11 @@ static gboolean on_blur_event(GtkWidget* widget, GdkEvent* event, gpointer data)
         GdkEventFocus* focus_event = (GdkEventFocus*)event;
         if (!focus_event->in) {
             WebView* webview = (WebView*)data;
-            (new EventInfo(webview, "blur"))->emit();
+            if (!webview || webview->m_closed || !webview->m_window)
+                return FALSE;
+
+            obj_ptr<EventInfo> ei = new EventInfo(webview, "blur");
+            webview->postEvent("blur", Variant(ei));
         }
     }
     return FALSE;
@@ -269,27 +276,27 @@ static gboolean on_blur_event(GtkWidget* widget, GdkEvent* event, gpointer data)
 static gboolean on_window_state(GtkWidget* widget, GdkEventWindowState* event, gpointer data)
 {
     WebView* webview = (WebView*)data;
+    if (!webview || webview->m_closed || !webview->m_window)
+        return FALSE;
+
     GdkWindowState changed = event->changed_mask;
 
     if (changed & GDK_WINDOW_STATE_ICONIFIED) {
-        if (event->new_window_state & GDK_WINDOW_STATE_ICONIFIED)
-            (new EventInfo(webview, "minimize"))->emit();
-        else
-            (new EventInfo(webview, "restore"))->emit();
+        const char* ev = (event->new_window_state & GDK_WINDOW_STATE_ICONIFIED) ? "minimize" : "restore";
+        obj_ptr<EventInfo> ei = new EventInfo(webview, ev);
+        webview->postEvent(ev, Variant(ei));
     }
 
     if (changed & GDK_WINDOW_STATE_FULLSCREEN) {
-        if (event->new_window_state & GDK_WINDOW_STATE_FULLSCREEN)
-            (new EventInfo(webview, "enter-fullscreen"))->emit();
-        else
-            (new EventInfo(webview, "leave-fullscreen"))->emit();
+        const char* ev = (event->new_window_state & GDK_WINDOW_STATE_FULLSCREEN) ? "enter-fullscreen" : "leave-fullscreen";
+        obj_ptr<EventInfo> ei = new EventInfo(webview, ev);
+        webview->postEvent(ev, Variant(ei));
     }
 
     if (changed & GDK_WINDOW_STATE_MAXIMIZED) {
-        if (event->new_window_state & GDK_WINDOW_STATE_MAXIMIZED)
-            (new EventInfo(webview, "maximize"))->emit();
-        else
-            (new EventInfo(webview, "restore"))->emit();
+        const char* ev = (event->new_window_state & GDK_WINDOW_STATE_MAXIMIZED) ? "maximize" : "restore";
+        obj_ptr<EventInfo> ei = new EventInfo(webview, ev);
+        webview->postEvent(ev, Variant(ei));
     }
 
     return FALSE;
@@ -427,7 +434,7 @@ void WebView::config()
     g_signal_connect(window, "focus-out-event", G_CALLBACK(on_blur_event), this);
     g_signal_connect(window, "window-state-event", G_CALLBACK(on_window_state), this);
 
-    m_ready->set();
+    finish_open(result_t());
 }
 
 }

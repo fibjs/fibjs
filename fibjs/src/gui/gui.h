@@ -23,7 +23,46 @@ namespace fibjs {
 void os_prepare_host();
 void os_wake_host();
 void os_run_host();
-void ensure_os_gui_initialized();
+
+// True when called on the thread run_gui() attached as the GUI host thread.
+bool is_gui_host_thread();
+
+// Ensures the current thread is the GUI host thread. Returns ERR_GUI_UNAVAILABLE
+// otherwise; debug builds assert on violation.
+result_t ensure_gui_host_thread();
+
+// Returns an ERR_GUI_UNAVAILABLE error with the given message.
+inline result_t gui_unavailable_error(const char* message)
+{
+    return result_t::make(CALL_E_INVALID_CALL)
+        .with_type_name(errtype::kError)
+        .with_code("ERR_GUI_UNAVAILABLE")
+        .with_message(message);
+}
+
+// Returns an ERR_GUI_ERROR for a failed backend operation.
+inline result_t gui_backend_error(const char* message)
+{
+    return result_t::make(CALL_E_INVALID_DATA)
+        .with_type_name(errtype::kError)
+        .with_code("ERR_GUI_ERROR")
+        .with_message(message);
+}
+
+// Returns ERR_GUI_CLOSED once gui.quit() started shutting the host down.
+inline result_t gui_quitting_error()
+{
+    return result_t::make(CALL_E_INVALID_CALL)
+        .with_type_name(errtype::kError)
+        .with_code("ERR_GUI_CLOSED")
+        .with_message("gui is shutting down");
+}
+
+bool gui_is_quitting();
+
+// Ensure the native GUI backend is initialized on the host thread. The result
+// is cached; a failed backend initialization is reported again to later callers.
+result_t ensure_os_gui_initialized();
 
 // Drain the platform-independent GUI event queue on the host thread.
 void gui_dispatch_pending();
@@ -50,18 +89,30 @@ inline bool has_gui_session()
 #endif
 }
 
-// --use-thread has no single GUI thread: every JS fiber is its own OS thread
-// there, so there is no thread that could own the native objects. Entry points
-// that only build data (a menu template) need nothing else.
+// GUI objects live on the main isolate, whose fibers run on the GUI host
+// thread. Worker isolates run on their own OS threads and cannot own or call
+// GUI objects; capabilities is the only isolate-independent entry point.
 inline result_t check_gui_thread()
 {
-    if (!exlib::Service::use_thread)
+    Isolate* main = Isolate::main();
+    if (main && Isolate::safe_current() == main)
         return result_t();
 
-    return result_t::make(CALL_E_INVALID_CALL)
-        .with_type_name(errtype::kError)
-        .with_code("ERR_GUI_UNAVAILABLE")
-        .with_message("gui is not available in --use-thread mode; rerun without --use-thread");
+    return gui_unavailable_error("gui is only available on the main isolate");
+}
+
+// Object-level owner check for GUI JS methods: the object must belong to the
+// main isolate and the current JS turn must be on that isolate.
+inline result_t ensure_gui_owner(object_base* obj)
+{
+    result_t hr = check_gui_thread();
+    if (hr.failed())
+        return hr;
+
+    if (!obj || obj->holder() != Isolate::main())
+        return gui_unavailable_error("gui is only available on the main isolate");
+
+    return result_t();
 }
 
 // Windows, tray icons and dialogs also need a desktop to draw in. The check runs
@@ -73,10 +124,7 @@ inline result_t check_gui_available()
     if (hr.failed() || has_gui_session())
         return hr;
 
-    return result_t::make(CALL_E_INVALID_CALL)
-        .with_type_name(errtype::kError)
-        .with_code("ERR_GUI_UNAVAILABLE")
-        .with_message("gui is not available: no display server (DISPLAY and WAYLAND_DISPLAY are both unset)");
+    return gui_unavailable_error("gui is not available: no display server (DISPLAY and WAYLAND_DISPLAY are both unset)");
 }
 
 } // namespace fibjs

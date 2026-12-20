@@ -17,13 +17,18 @@
 #include "ifs/gui.h"
 #include "Tray.h"
 #include "EventInfo.h"
+#include "../gui.h"
 
 namespace fibjs {
 
 static void onClick(GtkStatusIcon* status_icon, gpointer user_data)
 {
     Tray* _tray = static_cast<Tray*>(user_data);
-    (new EventInfo(_tray, "click"))->emit();
+    if (!_tray || !_tray->m_tray)
+        return;
+
+    obj_ptr<EventInfo> ei = new EventInfo(_tray, "click");
+    _tray->postEvent("click", Variant(ei));
 }
 
 std::string calculateHash(const uint8_t* data, size_t length)
@@ -33,7 +38,7 @@ std::string calculateHash(const uint8_t* data, size_t length)
     return std::to_string(hash);
 }
 
-void Tray::createTray()
+result_t Tray::createTray()
 {
     std::string tempFileName = "/tmp/fibjs_tray_icon_" + calculateHash(m_icon->data(), m_icon->length());
     int fd = open(tempFileName.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
@@ -42,8 +47,10 @@ void Tray::createTray()
         ::close(fd);
     }
 
-    AppIndicator* tray;
-    m_tray = tray = app_indicator_new("example-simple-client", "indicator-messages", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
+    AppIndicator* tray = app_indicator_new("example-simple-client", "indicator-messages", APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
+    if (!tray)
+        return gui_backend_error("Tray: failed to create the tray indicator");
+    m_tray = tray;
 
     app_indicator_set_icon_full(tray, tempFileName.c_str(), "Tray Icon");
 
@@ -60,10 +67,16 @@ void Tray::createTray()
         gtk_widget_show_all(menu);
         app_indicator_set_menu(tray, GTK_MENU(menu));
     }
+
+    return result_t();
 }
 
 result_t Tray::close()
 {
+    result_t owner_hr = ensure_gui_owner(this);
+    if (owner_hr.failed())
+        return owner_hr;
+
     result_t hr = ensure_ready();
     if (hr.failed())
         return hr;

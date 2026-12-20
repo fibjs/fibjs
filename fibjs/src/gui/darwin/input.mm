@@ -33,7 +33,9 @@ result_t gui_base::input(exlib::string title, exlib::string message, bool passwo
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     NSAlert* alert = [[NSAlert alloc] init];
     [alert setMessageText:toNSString(title)];

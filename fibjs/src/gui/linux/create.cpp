@@ -19,6 +19,7 @@
 #include "ifs/encoding.h"
 #include "WebView.h"
 #include "EventInfo.h"
+#include "../gui.h"
 #include <regex>
 
 namespace fibjs {
@@ -72,9 +73,14 @@ static void handle_message(WebKitUserContentManager* manager, WebKitJavascriptRe
     gchar* value_str = get_string_from_js_result(js_result);
 
     WebView* _webView = (WebView*)user_data;
+    if (!_webView || _webView->m_closed || !_webView->m_window) {
+        g_free(value_str);
+        return;
+    }
+
     obj_ptr<EventInfo> ei = new EventInfo(_webView, "message");
     ei->add("data", (char*)value_str);
-    ei->emit();
+    _webView->postEvent("message", Variant(ei));
 
     g_free(value_str);
 }
@@ -84,6 +90,11 @@ static void handle_command(WebKitUserContentManager* manager, WebKitJavascriptRe
 {
     gchar* value_str = get_string_from_js_result(js_result);
     WebView* _webView = (WebView*)user_data;
+
+    if (!_webView || _webView->m_closed || !_webView->m_window) {
+        g_free(value_str);
+        return;
+    }
 
     if (strcmp(value_str, "close") == 0)
         _webView->internal_close();
@@ -229,6 +240,32 @@ result_t WebView::createWebView()
     config();
 
     return result_t();
+}
+
+void WebView::detach_platform()
+{
+    if (m_window)
+        g_signal_handlers_disconnect_by_data(GTK_WIDGET(m_window), this);
+
+    if (m_webview) {
+        g_signal_handlers_disconnect_by_data(m_webview, this);
+        WebKitUserContentManager* manager =
+            webkit_web_view_get_user_content_manager(WEBKIT_WEB_VIEW(m_webview));
+        if (manager)
+            g_signal_handlers_disconnect_by_data(manager, this);
+    }
+}
+
+void WebView::destroy_platform()
+{
+    detach_platform();
+
+    if (m_window) {
+        GtkWidget* window = GTK_WIDGET(m_window);
+        m_window = nullptr;
+        gtk_widget_destroy(window);
+    }
+    m_webview = nullptr;
 }
 
 }

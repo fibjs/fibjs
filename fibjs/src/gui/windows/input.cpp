@@ -256,7 +256,9 @@ result_t gui_base::input(exlib::string title, exlib::string message, bool passwo
     if (gui_hr.failed())
         return gui_hr;
 
-    gui_prepare_call();
+    gui_hr = gui_prepare_call();
+    if (gui_hr.failed())
+        return gui_hr;
 
     // The modal runs inline on the host (GUI) thread. The nested message loop
     // below is the same pattern macOS/Linux use (runModal / gtk_dialog_run);

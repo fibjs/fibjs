@@ -71,17 +71,15 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     if (webview == NULL)
         return;
 
-    WKWebView* webView = (WKWebView*)webview->m_webview;
-    [webView stopLoading];
-    [webView removeFromSuperview];
-    webView.navigationDelegate = nil;
+    bool counted = webview->m_options && webview->m_options->visible.value();
 
     webview->release();
 
-    if ([currentWindow isVisible]) {
-        if (--s_window_count == 0)
-            [[NSApplication sharedApplication] setActivationPolicy:NSApplicationActivationPolicyAccessory];
-    }
+    // The window was counted when config() switched the process to Regular.
+    // isVisible is already false inside windowWillClose, and a hidden window
+    // still owns its count, so track the option instead of the current state.
+    if (counted && s_window_count > 0 && --s_window_count == 0)
+        [[NSApplication sharedApplication] setActivationPolicy:NSApplicationActivationPolicyAccessory];
 }
 
 - (void)windowDidMove:(NSNotification*)didMoveNotification
@@ -89,7 +87,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     NSWindow* currentWindow = didMoveNotification.object;
     fibjs::WebView* wv = getWebViewFromNSWindow(currentWindow);
 
-    if (wv == NULL)
+    if (wv == NULL || wv->m_closed || !wv->m_window)
         return;
 
     CGPoint wcoord = currentWindow.frame.origin;
@@ -100,7 +98,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     ei->add("left", (int32_t)(wcoord.x - screen_rect.origin.x));
     ei->add("top", (int32_t)(screen_rect.size.height + screen_rect.origin.y - (ws.height + wcoord.y)));
 
-    ei->emit();
+    wv->postEvent("move", fibjs::Variant(ei));
 }
 
 - (void)windowDidResize:(NSNotification*)notification
@@ -108,7 +106,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     NSWindow* currentWindow = notification.object;
     fibjs::WebView* wv = getWebViewFromNSWindow(currentWindow);
 
-    if (wv == NULL)
+    if (wv == NULL || wv->m_closed || !wv->m_window)
         return;
 
     CGSize ws = currentWindow.frame.size;
@@ -117,7 +115,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     ei->add("width", (int32_t)ws.width);
     ei->add("height", (int32_t)ws.height);
 
-    ei->emit();
+    wv->postEvent("resize", fibjs::Variant(ei));
 }
 
 - (void)windowDidBecomeMain:(NSNotification*)notification
@@ -125,7 +123,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     NSWindow* currentWindow = notification.object;
     fibjs::WebView* wv = getWebViewFromNSWindow(currentWindow);
 
-    if (wv == NULL)
+    if (wv == NULL || wv->m_closed || !wv->m_window || !wv->m_options)
         return;
 
     if (wv->m_options->menu.has_value()) {
@@ -147,7 +145,7 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     }
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "focus");
-    ei->emit();
+    wv->postEvent("focus", fibjs::Variant(ei));
 }
 
 - (void)windowDidResignMain:(NSNotification*)notification
@@ -155,51 +153,51 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     NSWindow* currentWindow = notification.object;
     fibjs::WebView* wv = getWebViewFromNSWindow(currentWindow);
 
-    if (wv == NULL)
+    if (wv == NULL || wv->m_closed || !wv->m_window)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "blur");
-    ei->emit();
+    wv->postEvent("blur", fibjs::Variant(ei));
 }
 
 - (void)windowDidMiniaturize:(NSNotification*)notification
 {
     fibjs::WebView* wv = getWebViewFromNSWindow(notification.object);
-    if (wv == NULL)
+    if (wv == NULL || wv->m_closed || !wv->m_window)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "minimize");
-    ei->emit();
+    wv->postEvent("minimize", fibjs::Variant(ei));
 }
 
 - (void)windowDidDeminiaturize:(NSNotification*)notification
 {
     fibjs::WebView* wv = getWebViewFromNSWindow(notification.object);
-    if (wv == NULL)
+    if (wv == NULL || wv->m_closed || !wv->m_window)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "restore");
-    ei->emit();
+    wv->postEvent("restore", fibjs::Variant(ei));
 }
 
 - (void)windowDidEnterFullScreen:(NSNotification*)notification
 {
     fibjs::WebView* wv = getWebViewFromNSWindow(notification.object);
-    if (wv == NULL)
+    if (wv == NULL || wv->m_closed || !wv->m_window)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "enter-fullscreen");
-    ei->emit();
+    wv->postEvent("enter-fullscreen", fibjs::Variant(ei));
 }
 
 - (void)windowDidExitFullScreen:(NSNotification*)notification
 {
     fibjs::WebView* wv = getWebViewFromNSWindow(notification.object);
-    if (wv == NULL)
+    if (wv == NULL || wv->m_closed || !wv->m_window)
         return;
 
     fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "leave-fullscreen");
-    ei->emit();
+    wv->postEvent("leave-fullscreen", fibjs::Variant(ei));
 }
 @end
 
@@ -317,8 +315,10 @@ void os_run_host()
     }
 }
 
-void ensure_os_gui_initialized()
+result_t ensure_os_gui_initialized()
 {
+    ex_assert(is_gui_host_thread());
+
     if (!s_app_loop) {
         s_app_loop = true;
 
@@ -328,22 +328,28 @@ void ensure_os_gui_initialized()
     }
 
     if (s_app_launched)
-        return;
-
-    s_app_launched = true;
+        return result_t();
 
     // NSApp already exists: a native addon (GPUIApplication, for example) or
     // another library created it. It owns its own launching/initialization, so
     // only borrow the instance to run the host loop.
-    if (NSApp != nil)
-        return;
+    if (NSApp != nil) {
+        s_app_launched = true;
+        return result_t();
+    }
 
     GuiApplication* app = [GuiApplication sharedApplication];
+    if (!app)
+        return gui_unavailable_error("gui is not available: failed to create NSApplication");
+
+    s_app_launched = true;
 
     // Accessory keeps a pure CLI run free of a Dock icon; opening a window
     // switches to Regular (WebView.mm) and closing the last one restores this.
     [app setActivationPolicy:NSApplicationActivationPolicyAccessory];
     [app finishLaunching];
+
+    return result_t();
 }
 
 id fetchEventFromNSRunLoop(int blocking)
@@ -357,14 +363,8 @@ id fetchEventFromNSRunLoop(int blocking)
                       dequeue:YES];
 }
 
-// Graceful quit: asks the application to terminate, which closes the windows
-// and returns from [NSApp run]; the process then leaves through the normal
-// shutdown path.
-void os_quit()
-{
-    if (NSApp != nil)
-        [NSApp terminate:nil];
-}
+// Graceful quit is handled by gui.quit() closing the registered windows/trays
+// and letting the normal isolate shutdown path end the process.
 
 #define CW_USEDEFAULT -1
 void WebView::config()
@@ -502,7 +502,7 @@ void WebView::config()
         }
     }
 
-    m_ready->set();
+    finish_open(result_t());
 }
 }
 

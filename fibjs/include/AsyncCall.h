@@ -34,9 +34,9 @@ namespace fibjs {
 // GUI entry point calls the platform toolkit directly from JS. The queued path
 // does this in gui_dispatch_pending(); a call that runs inline in the JS fiber
 // (the main isolate lives on the GUI host thread) never passes through that
-// queue, so the entry point asks here first.
-// No-op on platforms that initialize eagerly and on builds without a GUI.
-void gui_prepare_call();
+// queue, so the entry point asks here first. The returned error covers host
+// thread and backend initialization failures; no-op on non-desktop builds.
+result_t gui_prepare_call();
 
 class AsyncEvent : public exlib::Task_base {
 public:

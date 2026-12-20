@@ -11,6 +11,7 @@
 #include "ifs/TrayOptions.h"
 #include "Buffer.h"
 #include "Event.h"
+#include "EventScope.h"
 #include "Menu.h"
 
 namespace fibjs {
@@ -29,8 +30,19 @@ public:
 
 public:
     result_t async_open();
-    void createTray();
+    result_t createTray();
+    void finish_open(result_t hr);
+    void cleanup_failed_open();
     void release();
+
+    void postEvent(exlib::string ev);
+    void postEvent(exlib::string ev, Variant arg);
+    void finishEventScope();
+    void cancelEventScope();
+    void release_isolate_ref();
+    void register_open();
+    void unregister_open();
+    static void shutdown_all();
 
     result_t ensure_ready()
     {
@@ -45,13 +57,21 @@ public:
 public:
     obj_ptr<TrayOptions> m_options;
 
-    obj_ptr<ValueHolder> m_self;
+    result_t m_open_hr;
+    bool m_open_done = false;
+
+    shared_ptr<EventScope> m_scope;
+    bool m_isolate_held = false;
+    bool m_released = false;
+    bool m_registered = false;
+
     obj_ptr<ValueHolder> m_menu;
     obj_ptr<Menu> m_menu_obj;
 
     obj_ptr<Buffer> m_icon;
 
     void* m_tray = nullptr;
+    void* m_event_handler = nullptr;
 
     obj_ptr<Event_base> m_ready;
 };

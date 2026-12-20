@@ -14,25 +14,33 @@
 
 #include "object.h"
 #include "Menu.h"
-#include "EventInfo.h"
 
 namespace fibjs {
 
 static void on_menu_item_click(GtkWidget* widget, gpointer data)
 {
     MenuItem* item = static_cast<MenuItem*>(data);
-    (new EventInfo(item, "click"))->emit();
+    if (!item || !item->m_menu_item)
+        return;
+
+    item->post_click();
 }
 
 static void on_menu_item_toggled(GtkCheckMenuItem* checkMenuItem, gpointer data)
 {
     MenuItem* item = static_cast<MenuItem*>(data);
+    if (!item || !item->m_menu_item)
+        return;
+
     gboolean active = gtk_check_menu_item_get_active(checkMenuItem);
     item->checked = active;
 }
 
 void MenuItem::update_os_menu_item()
 {
+    if (!m_menu_item)
+        return;
+
     GtkWidget* gtkMenu = (GtkWidget*)m_menu_item;
 
     GtkWidget* box = gtk_bin_get_child(GTK_BIN(gtkMenu));
@@ -154,6 +162,7 @@ static void release_os_menu_recursive(Menu* menu)
             release_os_menu_recursive(item->submenu.value());
         }
         if (item->m_menu_item) {
+            g_signal_handlers_disconnect_by_data(item->m_menu_item, item);
             g_object_unref(item->m_menu_item);
             item->m_menu_item = nullptr;
         }

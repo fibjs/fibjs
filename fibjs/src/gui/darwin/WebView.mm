@@ -23,29 +23,44 @@ namespace fibjs {
 
 void WebView::internal_close()
 {
+    if (!m_window)
+        return;
+
     NSWindow* window = (NSWindow*)m_window;
     [window close];
 }
 
 void WebView::internal_minimize()
 {
+    if (!m_window)
+        return;
+
     NSWindow* window = (NSWindow*)m_window;
     [window miniaturize:nil];
 }
 
 void WebView::internal_maximize()
 {
+    if (!m_window)
+        return;
+
     NSWindow* window = (NSWindow*)m_window;
     [window zoom:nil];
 }
 
 void WebView::internal_eval(exlib::string code)
 {
+    if (!m_webview || m_closed)
+        return;
+
     [(WKWebView*)m_webview evaluateJavaScript:[NSString stringWithUTF8String:code.c_str()] completionHandler:nil];
 }
 
 exlib::string WebView::internal_getUrl()
 {
+    if (!m_webview || m_closed)
+        return "";
+
     if ([(WKWebView*)m_webview URL])
         return [[((WKWebView*)m_webview).URL absoluteString] UTF8String];
 

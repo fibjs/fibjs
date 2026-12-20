@@ -17,7 +17,6 @@
 #include "ifs/encoding.h"
 #include "utf8.h"
 #include "WebView.h"
-#include "EventInfo.h"
 #include "loader/WebView2.h"
 
 #include <memory>
@@ -27,18 +26,27 @@ namespace fibjs {
 
 void WebView::internal_close()
 {
+    if (!m_window || m_closed)
+        return;
+
     HWND hWndParent = (HWND)m_window;
     SendMessage(hWndParent, WM_CLOSE, 0, 0);
 }
 
 void WebView::internal_minimize()
 {
+    if (!m_window || m_closed)
+        return;
+
     HWND hWndParent = (HWND)m_window;
     ShowWindow(hWndParent, SW_MINIMIZE);
 }
 
 void WebView::internal_maximize()
 {
+    if (!m_window || m_closed)
+        return;
+
     HWND hWndParent = (HWND)m_window;
 
     if (IsZoomed(hWndParent))
@@ -49,14 +57,23 @@ void WebView::internal_maximize()
 
 void WebView::internal_eval(exlib::string code)
 {
+    if (!m_webview || m_closed)
+        return;
+
     exlib::wstring wcode = utf8to16String(code);
     ((ICoreWebView2*)m_webview)->ExecuteScript((LPCWSTR)wcode.c_str(), nullptr);
 }
 
 exlib::string WebView::internal_getUrl()
 {
+    if (!m_webview || m_closed)
+        return "";
+
     LPWSTR url = nullptr;
     ((ICoreWebView2*)m_webview)->get_Source(&url);
+    if (!url)
+        return "";
+
     exlib::string surl = utf16to8String((const char16_t*)url);
     CoTaskMemFree(url);
 

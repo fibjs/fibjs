@@ -12,7 +12,6 @@
 
 #include "object.h"
 #include "Menu.h"
-#include "EventInfo.h"
 
 @interface MyMenuItem : NSMenuItem
 
@@ -45,13 +44,15 @@
     MyMenuItem* menuItem = (MyMenuItem*)sender;
     fibjs::MenuItem* item = menuItem.item;
 
+    if (!item || !item->m_menu_item)
+        return;
+
     if (item->checked.has_value()) {
         item->checked = !item->checked.value();
         [menuItem setState:item->checked.value() ? NSControlStateValueOn : NSControlStateValueOff];
     }
 
-    fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(item, "click");
-    ei->emit();
+    item->post_click();
 }
 
 @end
@@ -60,6 +61,9 @@ namespace fibjs {
 
 void MenuItem::update_os_menu_item()
 {
+    if (!m_menu_item)
+        return;
+
     MyMenuItem* nsMenuItem = (MyMenuItem*)m_menu_item;
 
     [nsMenuItem setTitle:[NSString stringWithUTF8String:label->c_str()]];
@@ -150,7 +154,8 @@ void* Menu::create_os_menu(bool is_popup)
     if (m_menu)
         return m_menu;
 
-    MenuEventHandler* eventHandler = [MenuEventHandler alloc];
+    MenuEventHandler* eventHandler = [[MenuEventHandler alloc] init];
+    m_event_handler = eventHandler;
     return create_os_menu_recursive(this, "main", eventHandler, is_popup);
 }
 
@@ -161,7 +166,11 @@ static void release_os_menu_recursive(Menu* menu)
             release_os_menu_recursive(item->submenu.value());
         }
         if (item->m_menu_item) {
-            [(MyMenuItem*)item->m_menu_item release];
+            MyMenuItem* nsMenuItem = (MyMenuItem*)item->m_menu_item;
+            [nsMenuItem setTarget:nil];
+            [nsMenuItem setAction:NULL];
+            nsMenuItem.item = nullptr;
+            [nsMenuItem release];
             item->m_menu_item = nullptr;
         }
     }
@@ -169,6 +178,11 @@ static void release_os_menu_recursive(Menu* menu)
     if (menu->m_menu) {
         [(NSMenu*)menu->m_menu release];
         menu->m_menu = nullptr;
+    }
+
+    if (menu->m_event_handler) {
+        [(MenuEventHandler*)menu->m_event_handler release];
+        menu->m_event_handler = nullptr;
     }
 }
 

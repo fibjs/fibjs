@@ -10,6 +10,7 @@
 #include "ifs/WebView.h"
 #include "ifs/url.h"
 #include "Event.h"
+#include "EventScope.h"
 #include "Buffer.h"
 #include "Menu.h"
 #include <boost/preprocessor.hpp>
@@ -104,6 +105,23 @@ public:
 public:
     result_t createWebView();
     void config();
+#ifdef _WIN32
+    result_t begin_controller_creation();
+#endif
+
+    void finish_open(result_t hr);
+    void cleanup_failed_open();
+    void detach_platform();
+    void destroy_platform();
+
+    void postEvent(exlib::string ev);
+    void postEvent(exlib::string ev, Variant arg);
+    void finishEventScope();
+    void cancelEventScope();
+    void release_isolate_ref();
+    void register_open();
+    void unregister_open();
+    static void shutdown_all();
 
 public:
     result_t setup(WebViewOptions* opt);
@@ -126,7 +144,14 @@ public:
 public:
     obj_ptr<WebViewOptions> m_options;
 
-    obj_ptr<ValueHolder> m_self;
+    result_t m_open_hr;
+    bool m_open_done = false;
+
+    shared_ptr<EventScope> m_scope;
+    bool m_isolate_held = false;
+    bool m_released = false;
+    bool m_registered = false;
+
     obj_ptr<ValueHolder> m_menu;
 
     obj_ptr<Buffer> m_icon;

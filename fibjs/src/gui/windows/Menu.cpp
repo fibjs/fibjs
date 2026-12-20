@@ -9,7 +9,6 @@
 
 #include "object.h"
 #include "Menu.h"
-#include "EventInfo.h"
 #include "utf8.h"
 #include <unordered_map>
 
@@ -30,6 +29,8 @@ void on_click_menu(uint32_t id)
 
     if (it != g_menuItemMap.end()) {
         MenuItem* item = it->second;
+        if (!item || !item->m_menu_item)
+            return;
 
         if (item->checked.has_value()) {
             item->checked = !item->checked.value();
@@ -38,12 +39,15 @@ void on_click_menu(uint32_t id)
             CheckMenuItem((HMENU)item->m_menu_item, item->m_id, MF_BYCOMMAND | uCheck);
         }
 
-        (new EventInfo(item, "click"))->emit();
+        item->post_click();
     }
 }
 
 void MenuItem::update_os_menu_item()
 {
+    if (!m_menu_item)
+        return;
+
     HMENU hMenu = (HMENU)m_menu_item;
     MENUITEMINFOW mii = { 0 };
     mii.cbSize = sizeof(MENUITEMINFO);

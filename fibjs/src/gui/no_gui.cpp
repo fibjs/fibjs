@@ -15,10 +15,10 @@ namespace fibjs {
 
 DECLARE_MODULE(gui);
 
-// A build without a desktop backend still parses --use-thread, and the mode is
-// rejected before the platform check so every platform reports the same
-// ERR_GUI_UNAVAILABLE there (the desktop entry points gate on it the same way).
-// Without --use-thread the call keeps its historical platform error.
+// A non-main isolate is rejected before the platform check so every build
+// reports the same ERR_GUI_UNAVAILABLE there (the desktop entry points gate on
+// it the same way). On the main isolate the call keeps its historical platform
+// error.
 static result_t no_gui_error(const char* message)
 {
     result_t gui_hr = check_gui_thread();
@@ -46,8 +46,24 @@ void gui_prepare_main_service()
 {
 }
 
-void gui_prepare_call()
+result_t gui_prepare_call()
 {
+    return result_t();
+}
+
+bool is_gui_host_thread()
+{
+    return false;
+}
+
+result_t ensure_gui_host_thread()
+{
+    return gui_unavailable_error("gui is not supported in this platform");
+}
+
+result_t ensure_os_gui_initialized()
+{
+    return gui_unavailable_error("gui is not supported in this platform");
 }
 
 bool gui_has_pending()
