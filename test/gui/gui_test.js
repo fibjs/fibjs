@@ -64,10 +64,6 @@ const TEST_PAGE = "https://example.com";
 
 var gui_env = "gui";
 
-// --use-thread has no GUI backend: every JS fiber is its own OS thread there,
-// so there is no single thread that could own the native window objects.
-var use_thread = (process.execArgv || []).indexOf('--use-thread') >= 0;
-
 var vfb;
 if (process.platform === "linux") {
     // A virtual GPU (a VM) has no DRI driver of its own, so Mesa falls back to
@@ -99,8 +95,8 @@ try {
 } catch (e) {
 }
 
-var skip_reason = (use_thread && 'gui is unavailable in --use-thread mode')
-    || (no_session && 'no display session (DISPLAY and WAYLAND_DISPLAY are both unset)');
+var skip_reason = no_session
+    && 'no display session (DISPLAY and WAYLAND_DISPLAY are both unset)';
 
 describe(gui_env, { skip: skip_reason }, () => {
     var wins = [];
@@ -2395,6 +2391,151 @@ async function async_eval(func) {
             }), { number: 20002 });
         });
     }
+
+    describe("lifecycle", () => {
+        it("app_rpc closing the window does not schedule eval on the closed object", () => {
+            var win;
+            var closed = 0;
+            const app = {
+                closeSelf: function () {
+                    win.close();
+                    return 1;
+                }
+            };
+
+            win = gui.open({
+                width: 100,
+                height: 100,
+                app
+            });
+            wins.push(win);
+
+            win.on("close", () => {
+                closed++;
+            });
+
+            win.eval("window.app.closeSelf(); 1");
+
+            for (var i = 0; i < 300 && closed === 0; i++)
+                coroutine.sleep(10);
+
+            assert.equal(closed, 1);
+            assert.throws(() => win.close(), { code: "ERR_GUI_CLOSED" });
+        });
+
+        it("native window close runs close-requested on the JS thread and retries", () => {
+            const win = gui.open({
+                width: 100,
+                height: 100
+            });
+            wins.push(win);
+
+            var requested = 0;
+            var closed = 0;
+            win.on("close-requested", () => {
+                requested++;
+            });
+            win.on("close", () => {
+                closed++;
+            });
+
+            win.eval("window.close();");
+
+            for (var i = 0; i < 300 && closed === 0; i++)
+                coroutine.sleep(10);
+
+            assert.equal(requested, 1);
+            assert.equal(closed, 1);
+        });
+
+        it("repeated open/close cycles keep close events ordered", () => {
+            const N = 50;
+            var closed = 0;
+
+            for (var i = 0; i < N; i++) {
+                const win = gui.open({
+                    width: 60,
+                    height: 60
+                });
+                win.on("close", () => {
+                    closed++;
+                });
+                win.close();
+            }
+
+            for (var i = 0; i < 500 && closed < N; i++)
+                coroutine.sleep(10);
+
+            assert.equal(closed, N);
+            gc();
+            coroutine.sleep(20);
+        });
+
+        it("tray create/close cycles", () => {
+            const icon = path.join(__dirname, "gui_files", "toolbox.512.png");
+
+            for (var i = 0; i < 10; i++) {
+                const tray = gui.createTray({ icon });
+                tray.close();
+            }
+        });
+
+        function runGuiChild(code) {
+            const r = child_process.spawnSync(process.execPath, ["-e", code], {
+                encoding: "utf8",
+                timeout: 20000
+            });
+
+            return {
+                code: r.status,
+                signal: r.signal,
+                stdout: r.stdout || "",
+                stderr: r.stderr || ""
+            };
+        }
+
+        describe("quit", () => {
+            it("repeated quit is harmless and returns", () => {
+                const r = runGuiChild(
+                    "var gui = require('gui'); gui.quit(); gui.quit(); console.log('AFTER');"
+                );
+
+                assert.equal(r.signal, null, r.stderr);
+                assert.equal(r.code, 0, r.stderr);
+                assert.ok(r.stdout.indexOf("AFTER") >= 0, r.stdout + r.stderr);
+            });
+
+            it("closes an open window and exits with process.exitCode", () => {
+                // Keep the child a background process: a visible window would
+                // register a second foreground app/Dock icon while the suite
+                // runs (the window still exists and goes through quit).
+                const r = runGuiChild(
+                    "var gui = require('gui');"
+                    + " var w = gui.open({ width: 100, height: 100, visible: false });"
+                    + " process.exitCode = 42;"
+                    + " gui.quit(); gui.quit();"
+                    + " console.log('AFTER');"
+                );
+
+                assert.equal(r.signal, null, r.stderr);
+                assert.equal(r.code, 42, r.stderr);
+                assert.ok(r.stdout.indexOf("AFTER") >= 0, r.stdout + r.stderr);
+            });
+
+            it("rejects new GUI work after quit", () => {
+                const r = runGuiChild(
+                    "var gui = require('gui'); gui.quit();"
+                    + " try { gui.open({ width: 100, height: 100 }); console.log('OPENED'); }"
+                    + " catch (e) { console.log('REJECTED:' + e.code); }"
+                );
+
+                assert.equal(r.signal, null, r.stderr);
+                assert.equal(r.code, 0, r.stderr);
+                assert.ok(r.stdout.indexOf("REJECTED:ERR_GUI_CLOSED") >= 0,
+                    r.stdout + r.stderr);
+            });
+        });
+    });
 });
 
 
