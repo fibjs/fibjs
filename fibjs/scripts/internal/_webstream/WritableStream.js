@@ -92,6 +92,7 @@ Object.defineProperty(WritableStreamDefaultController.prototype, Symbol.toString
 function createWritableStreamDefaultController() {
     const controller = Object.create(WritableStreamDefaultController.prototype);
     controller[kIsWritableStreamDefaultController] = true;
+    controller._abortController = new AbortController();
     return controller;
 }
 
@@ -575,7 +576,9 @@ function writableStreamStartErroring(stream, reason) {
 function writableStreamFinishErroring(stream) {
     stream[kState] = STATE.ERRORED;
 
-    writableStreamDefaultControllerClearAlgorithms(stream[kController]);
+    const controller = stream[kController];
+    const abortAlgorithm = controller[kAbortAlgorithm];
+    writableStreamDefaultControllerClearAlgorithms(controller);
 
     const storedError = stream[kStoredError];
     for (const writeRequest of stream[kWriteRequests]) {
@@ -597,7 +600,16 @@ function writableStreamFinishErroring(stream) {
         return;
     }
 
-    const abortPromise = stream[kController][kAbortAlgorithm](abortRequest.reason);
+    let abortPromise;
+    try {
+        abortPromise = abortAlgorithm
+            ? abortAlgorithm(abortRequest.reason)
+            : Promise.resolve(undefined);
+    } catch (reason) {
+        abortRequest.reject(reason);
+        writableStreamRejectCloseAndClosedPromiseIfNeeded(stream);
+        return;
+    }
     Promise.resolve(abortPromise).then(
         () => {
             abortRequest.resolve(undefined);

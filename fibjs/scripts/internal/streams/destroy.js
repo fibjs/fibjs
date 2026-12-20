@@ -111,7 +111,31 @@ function emitCloseNT(self) {
   self.emit('close');
 }
 
+// Destroy the stream once every side it has finished and autoDestroy is on.
+// A Duplex has both states, so it only becomes destroyed after both sides end.
+function maybeAutoDestroy(stream) {
+  const readableState = stream._readableState;
+  const writableState = stream._writableState;
+  if (!readableState && !writableState)
+    return;
+  if (readableState && !readableState.autoDestroy)
+    return;
+  if (writableState && !writableState.autoDestroy)
+    return;
+  if (readableState && !readableState.endEmitted)
+    return;
+  if (writableState && !writableState.finished)
+    return;
+  if ((readableState && readableState.destroyed) ||
+      (writableState && writableState.destroyed))
+    return;
+  if (typeof stream.destroy !== 'function')
+    return;
+  stream.destroy();
+}
+
 module.exports = {
   destroy,
-  undestroy
+  undestroy,
+  maybeAutoDestroy
 };

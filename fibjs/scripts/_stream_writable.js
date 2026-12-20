@@ -39,6 +39,7 @@ const {
   codes,
 } = require('internal/errors');
 const destroyImpl = require('internal/streams/destroy');
+const { installAbortSignal } = require('internal/streams/add-abort-signal');
 
 util.inherits(Writable, Stream);
 
@@ -100,6 +101,9 @@ function WritableState(options, stream) {
 
   // whether destroy() emits 'close' (Node's `emitClose`, on by default)
   this.emitClose = options.emitClose !== false;
+
+  // whether completing the stream destroys it (Node's `autoDestroy`, default true)
+  this.autoDestroy = options.autoDestroy !== false;
 
   // should we decode strings into buffers before passing to _write?
   // this is here so that some node-core streams can optimize string
@@ -241,6 +245,9 @@ function Writable(options) {
   }
 
   Stream.call(this);
+
+  if (options && options.signal !== undefined)
+    installAbortSignal(options.signal, this);
 }
 
 // Otherwise people can pipe Writable streams, which is just wrong.
@@ -667,6 +674,7 @@ function finishMaybe(stream, state) {
     if (state.pendingcb === 0) {
       state.finished = true;
       stream.emit('finish');
+      destroyImpl.maybeAutoDestroy(stream);
     }
   }
   return need;

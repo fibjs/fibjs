@@ -33,6 +33,7 @@ const util = require('util');
 const debug = function () {};
 const BufferList = require('internal/streams/BufferList');
 const destroyImpl = require('internal/streams/destroy');
+const { installAbortSignal } = require('internal/streams/add-abort-signal');
 const {
   createErrorWithCode,
   typeErrorWithCode,
@@ -116,6 +117,9 @@ function ReadableState(options, stream) {
   // whether destroy() emits 'close' (Node's `emitClose`, on by default)
   this.emitClose = options.emitClose !== false;
 
+  // whether completing the stream destroys it (Node's `autoDestroy`, default true)
+  this.autoDestroy = options.autoDestroy !== false;
+
   // a flag to be able to tell if the event 'readable'/'data' is emitted
   // immediately, or on a later tick.  We set this to true at first, because
   // any actions that shouldn't happen until "later" should generally also
@@ -171,6 +175,9 @@ function Readable(options) {
   }
 
   Stream.call(this);
+
+  if (options && options.signal !== undefined)
+    installAbortSignal(options.signal, this);
 }
 
 Object.defineProperty(Readable.prototype, 'destroyed', {
@@ -1165,5 +1172,6 @@ function endReadableNT(state, stream) {
     state.endEmitted = true;
     stream.readable = false;
     stream.emit('end');
+    destroyImpl.maybeAutoDestroy(stream);
   }
 }
