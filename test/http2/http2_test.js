@@ -485,6 +485,402 @@ describe('http2', () => {
         });
     });
 
+    describe('HttpClient H2 retry after reused session loss', () => {
+        var http = require('http');
+        var zlib = require('zlib');
+        var waitUntil = helpers.waitUntil;
+        var rsvr;
+        var baseUrl;
+        var sessions;
+        var reqCounts;
+        var routes;
+
+        function resetState() {
+            sessions = [];
+            reqCounts = {};
+            routes = [];
+        }
+
+        function route(prefix, handler) {
+            routes.push({ prefix: prefix, handler: handler });
+        }
+
+        function count(path) {
+            return reqCounts[path] || 0;
+        }
+
+        function abortAfterHeaders(stream, session, delay, extraHeaders) {
+            var headers = { ':status': 200, 'content-type': 'application/json' };
+            if (extraHeaders) {
+                for (var k in extraHeaders)
+                    headers[k] = extraHeaders[k];
+            }
+            stream.respond(headers);
+            coroutine.start(() => {
+                coroutine.sleep(delay || 25);
+                if (session.socket && typeof session.socket.abort === 'function')
+                    session.socket.abort();
+                else
+                    session.destroy();
+            });
+        }
+
+        async function warm(agent) {
+            var resp = await fetch(baseUrl + '/warm', { agent: agent });
+            assert.strictEqual(resp.status, 200);
+            assert.strictEqual(await resp.text(), 'ok');
+            assert.strictEqual(sessions.length, 1, 'warm request did not establish one H2 session');
+        }
+
+        before(() => {
+            resetState();
+            rsvr = new http2.Server(helpers.makeServerContext(), 0, function () { });
+            rsvr.on('session', (session) => {
+                sessions.push(session);
+                session.on('error', () => { });
+                session.on('stream', (stream, headers) => {
+                    stream.on('error', () => { });
+                    var path = headers[':path'] || '';
+                    reqCounts[path] = (reqCounts[path] || 0) + 1;
+
+                    var handler = null;
+                    for (var i = 0; i < routes.length; i++) {
+                        var prefix = routes[i].prefix;
+                        if (path === prefix || (prefix.length > 0 && path.indexOf(prefix) === 0)) {
+                            handler = routes[i].handler;
+                            break;
+                        }
+                    }
+
+                    if (handler)
+                        handler(stream, session, headers);
+                    else {
+                        stream.respond({ ':status': 200, 'content-type': 'text/plain' });
+                        stream.end('ok');
+                    }
+                });
+            });
+            rsvr.start();
+            baseUrl = `https://localhost:${rsvr.address().port}`;
+        });
+
+        after(() => {
+            if (rsvr) {
+                rsvr.stop();
+                rsvr = null;
+            }
+        });
+
+        it('retries a reused H2 GET when the session closes after response headers', async () => {
+            resetState();
+            var first = true;
+            var body = JSON.stringify({ path: '/retry', chunks: 2 });
+            route('/retry', (stream, session) => {
+                if (first) {
+                    first = false;
+                    abortAfterHeaders(stream, session, 25);
+                    return;
+                }
+                stream.respond({ ':status': 200, 'content-type': 'application/json' });
+                stream.write(body.slice(0, 10));
+                coroutine.start(() => {
+                    coroutine.sleep(10);
+                    if (!stream.closed && !stream.destroyed) {
+                        stream.write(body.slice(10));
+                        stream.end();
+                    }
+                });
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var resp = await fetch(baseUrl + '/retry', { agent: agent });
+            assert.strictEqual(resp.status, 200);
+            assert.strictEqual(resp.headers.get('content-type'), 'application/json');
+            var payload = await resp.json();
+            assert.deepStrictEqual(payload, { path: '/retry', chunks: 2 });
+
+            assert.strictEqual(count('/retry'), 2, 'request was not retried exactly once');
+            assert.strictEqual(sessions.length, 2, 'retry did not open exactly one replacement session');
+
+            agent.destroy();
+            assert.ok(waitUntil(() => sessions.every((s) => s.closed && s.destroyed), 1000),
+                'client destroy leaked retried H2 sessions');
+        });
+
+        it('retries a reused H2 GET for blocking getSync body reads', async () => {
+            resetState();
+            var first = true;
+            route('/sync-retry', (stream, session) => {
+                if (first) {
+                    first = false;
+                    abortAfterHeaders(stream, session, 25);
+                    return;
+                }
+                stream.respond({ ':status': 200, 'content-type': 'application/json' });
+                stream.end(JSON.stringify({ path: '/sync-retry' }));
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var resp = agent.getSync(baseUrl + '/sync-retry');
+            assert.strictEqual(resp.statusCode, 200);
+            assert.strictEqual(resp.firstHeader('content-type'), 'application/json');
+            assert.deepStrictEqual(JSON.parse(resp.text()), { path: '/sync-retry' });
+
+            assert.strictEqual(count('/sync-retry'), 2, 'getSync body was not retried exactly once');
+            assert.strictEqual(sessions.length, 2);
+            agent.destroy();
+        });
+
+        it('retries every concurrent reused-session GET whose body was lost before the first byte', async () => {
+            resetState();
+            var doomed = null;
+            var burstSeen = 0;
+            var burstTotal = 16;
+            route('/burst/', (stream, session, headers) => {
+                var path = headers[':path'];
+                if (!doomed) {
+                    doomed = session;
+                    burstSeen = 1;
+                    stream.respond({ ':status': 200, 'content-type': 'application/json' });
+                    return;
+                }
+                if (session === doomed) {
+                    // Every stream gets headers only; abort once all requests
+                    // have arrived so none of them can receive body data.
+                    burstSeen++;
+                    stream.respond({ ':status': 200, 'content-type': 'application/json' });
+                    if (burstSeen === burstTotal) {
+                        coroutine.start(() => {
+                            coroutine.sleep(25);
+                            if (session.socket && typeof session.socket.abort === 'function')
+                                session.socket.abort();
+                            else
+                                session.destroy();
+                        });
+                    }
+                    return;
+                }
+                stream.respond({ ':status': 200, 'content-type': 'application/json' });
+                stream.end(JSON.stringify({ path: path }));
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var jobs = [];
+            for (var i = 0; i < burstTotal; i++) {
+                jobs.push((async function (idx) {
+                    var resp = await fetch(baseUrl + '/burst/' + idx, { agent: agent });
+                    assert.strictEqual(resp.status, 200);
+                    return await resp.json();
+                })(i));
+            }
+            var results = await Promise.all(jobs);
+            results.forEach((payload, idx) => {
+                assert.strictEqual(payload.path, '/burst/' + idx);
+            });
+
+            assert.strictEqual(burstSeen, burstTotal);
+            for (var j = 0; j < burstTotal; j++)
+                assert.strictEqual(count('/burst/' + j), 2, '/burst/' + j + ' was not retried once');
+            assert.strictEqual(sessions.length, 2, 'concurrent retries did not coalesce into one session');
+            agent.destroy();
+        });
+
+        it('retries a safe GET at most once when the replacement session also closes before the body', async () => {
+            resetState();
+            route('/always-abort', (stream, session) => {
+                abortAfterHeaders(stream, session, 25);
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var resp = await fetch(baseUrl + '/always-abort', { agent: agent });
+            assert.strictEqual(resp.status, 200);
+            var payload = null;
+            var err = null;
+            try {
+                payload = await resp.json();
+            } catch (e) {
+                err = e;
+            }
+            assert.ok(err || payload === null,
+                'second session loss must not surface a fabricated body');
+
+            assert.strictEqual(count('/always-abort'), 2,
+                'safe GET must retry at most once, not loop');
+            assert.strictEqual(sessions.length, 2,
+                'bounded retry opened an unexpected extra session');
+            agent.destroy();
+        });
+
+        it('does not retry an unsafe POST whose reused session closes after headers', async () => {
+            resetState();
+            route('/post-abort', (stream, session) => {
+                abortAfterHeaders(stream, session, 25);
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var resp = await fetch(baseUrl + '/post-abort', {
+                method: 'POST',
+                body: 'payload',
+                agent: agent
+            });
+            assert.strictEqual(resp.status, 200);
+            var payload = null;
+            var err = null;
+            try {
+                payload = await resp.json();
+            } catch (e) {
+                err = e;
+            }
+            assert.ok(err || payload === null);
+
+            assert.strictEqual(count('/post-abort'), 1, 'POST must not be retried');
+            assert.strictEqual(sessions.length, 1, 'POST abort must not open a new H2 session');
+            agent.destroy();
+        });
+
+        it('does not retry once a body chunk was already delivered', async () => {
+            resetState();
+            var partial = '{"path":"/partial"';
+            route('/partial', (stream, session) => {
+                stream.respond({ ':status': 200, 'content-type': 'application/json' });
+                stream.write(partial);
+                coroutine.start(() => {
+                    coroutine.sleep(50);
+                    if (session.socket && typeof session.socket.abort === 'function')
+                        session.socket.abort();
+                    else
+                        session.destroy();
+                });
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var resp = await fetch(baseUrl + '/partial', { agent: agent });
+            assert.strictEqual(resp.status, 200);
+            var text = null;
+            var err = null;
+            try {
+                text = await resp.text();
+            } catch (e) {
+                err = e;
+            }
+            if (!err)
+                assert.strictEqual(text, partial, 'truncated body must not be completed or replaced');
+
+            assert.strictEqual(count('/partial'), 1,
+                'request must not be retried after body data was delivered');
+            assert.strictEqual(sessions.length, 1);
+            agent.destroy();
+        });
+
+        it('does not retry when the caller aborts while waiting for the first body chunk', async () => {
+            resetState();
+            var held = null;
+            route('/held', (stream) => {
+                held = stream;
+                stream.respond({ ':status': 200, 'content-type': 'application/json' });
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var controller = new AbortController();
+            var resp = await fetch(baseUrl + '/held', {
+                agent: agent,
+                signal: controller.signal
+            });
+            assert.strictEqual(resp.status, 200);
+
+            coroutine.start(() => {
+                coroutine.sleep(30);
+                controller.abort();
+            });
+            await assert.rejects(() => resp.json());
+
+            assert.strictEqual(count('/held'), 1, 'aborted request must not be retried');
+            assert.strictEqual(sessions.length, 1);
+            assert.ok(waitUntil(() => held && (held.destroyed || held.closed), 500),
+                'server stream remained open after client abort');
+            agent.destroy();
+        });
+
+        it('does not retry when the request times out waiting for the first body chunk', async () => {
+            resetState();
+            route('/timeout-held', (stream) => {
+                stream.respond({ ':status': 200, 'content-type': 'application/json' });
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var start = Date.now();
+            var resp = await fetch(baseUrl + '/timeout-held', {
+                agent: agent,
+                timeout: 120
+            });
+            assert.strictEqual(resp.status, 200);
+            var err = null;
+            try {
+                await resp.json();
+            } catch (e) {
+                err = e;
+            }
+            assert.ok(err, 'timed-out body read must reject');
+            assert.strictEqual(err.name, 'TimeoutError');
+            assert.strictEqual(err.code, 'TIMEOUT_ERR');
+            assert.ok(Date.now() - start < 1000, 'timeout was not enforced on the body wait');
+
+            assert.strictEqual(count('/timeout-held'), 1, 'timed-out request must not be retried');
+            assert.strictEqual(sessions.length, 1);
+            agent.destroy();
+        });
+
+        it('retries a gzip-encoded safe GET whose reused session closes before the body', async () => {
+            resetState();
+            var first = true;
+            var encoded = zlib.gzip(Buffer.from(JSON.stringify({ path: '/gzip-retry', gz: true })));
+            route('/gzip-retry', (stream, session) => {
+                if (first) {
+                    first = false;
+                    abortAfterHeaders(stream, session, 25, { 'content-encoding': 'gzip' });
+                    return;
+                }
+                stream.respond({
+                    ':status': 200,
+                    'content-type': 'application/json',
+                    'content-encoding': 'gzip',
+                    'content-length': String(encoded.length)
+                });
+                stream.write(encoded);
+                stream.end();
+            });
+
+            var agent = new http.Client(connectOpts);
+            await warm(agent);
+
+            var resp = await fetch(baseUrl + '/gzip-retry', { agent: agent });
+            assert.strictEqual(resp.status, 200);
+            assert.strictEqual(resp.headers.has('content-encoding'), false);
+            var payload = await resp.json();
+            assert.deepStrictEqual(payload, { path: '/gzip-retry', gz: true });
+
+            assert.strictEqual(count('/gzip-retry'), 2, 'gzip GET was not retried exactly once');
+            assert.strictEqual(sessions.length, 2);
+            agent.destroy();
+        });
+    });
+
     describe('HttpClient session sharing and isolation', () => {
         var http = require('http');
 

@@ -184,6 +184,26 @@ static inline bool http_conn_looks_alive(Stream_base* conn)
     return alive;
 }
 
+static bool is_gzip_encoding(const exlib::string& encoding)
+{
+    return !qstricmp(encoding.c_str(), "gzip") || !qstricmp(encoding.c_str(), "x-gzip");
+}
+
+static bool is_deflate_encoding(const exlib::string& encoding)
+{
+    return !qstricmp(encoding.c_str(), "deflate") || !qstricmp(encoding.c_str(), "x-deflate");
+}
+
+static void register_h2_stream_abort(AbortSignal_base* signal, Http2Stream_base* h2s)
+{
+    obj_ptr<Http2Stream_base> h2ref(h2s);
+    static_cast<AbortSignal*>(signal)->addAbortCallback([h2ref]() {
+        Http2Stream* stream = (Http2Stream*)h2ref.get();
+        if (!stream->m_closed.load() && !stream->m_destroyed.load())
+            stream->abortStream(NGHTTP2_CANCEL);
+    });
+}
+
 class H2PrefetchedBodyStream : public AsyncStream<Stream_base> {
     FIBER_FREE();
 
@@ -254,6 +274,276 @@ private:
     obj_ptr<Stream_base> m_rest;
     size_t m_first_offset = 0;
 };
+
+static Http2Stream_base* find_h2_body_stream(Stream_base* body);
+
+// Body stream for an HTTP/2 response whose headers arrived while the first
+// body chunk was still in flight. The request has already completed, so a
+// reused session teardown before any body byte would otherwise surface as a
+// silent EOF (empty body). Reissue the safe request once when the stream or
+// its session is lost before delivering data.
+class H2RetryBodyStream : public AsyncStream<Stream_base> {
+    FIBER_FREE();
+
+public:
+    H2RetryBodyStream(HttpClient* hc, HttpRequest::Options* o,
+        Stream_base* inner, Http2Stream* stream, Http2Session* session,
+        const exlib::string& poolKey)
+        : m_hc(hc)
+        , m_o(o)
+        , m_inner(inner)
+        , m_stream(stream)
+        , m_session(session)
+        , m_poolKey(poolKey)
+    {
+    }
+
+    Stream_base* getInnerStream()
+    {
+        return m_inner;
+    }
+
+    virtual result_t get_fd(int32_t& retVal)
+    {
+        return m_inner->get_fd(retVal);
+    }
+
+    virtual result_t readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+    {
+        if (ac.isSync())
+            return result_t::nosync();
+
+        if (bytes == 0)
+            return result_t::return_null();
+
+        if (m_passthrough.load(std::memory_order_acquire)
+            || m_no_retry.load(std::memory_order_acquire))
+            return m_inner->readBuffer(bytes, retVal, std::move(ac));
+
+        (new asyncRead(this, bytes, retVal, std::move(ac)))->apost(result_t());
+        return result_t::pending();
+    }
+
+    virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac)
+    {
+        return m_inner->writeBuffer(data, std::move(ac));
+    }
+
+    virtual result_t flush(AsyncHandle ac)
+    {
+        return m_inner->flush(std::move(ac));
+    }
+
+    virtual result_t close(AsyncHandle ac)
+    {
+        m_no_retry.store(true, std::memory_order_release);
+        return m_inner->close(std::move(ac));
+    }
+
+private:
+    bool can_retry_now(result_t v)
+    {
+        if (m_retried.load(std::memory_order_acquire)
+            || m_passthrough.load(std::memory_order_acquire)
+            || m_no_retry.load(std::memory_order_acquire))
+            return false;
+
+        if (v.failed() && (v.is(CALL_E_TIMEOUT) || v.is(CALL_E_ABORT)))
+            return false;
+
+        if (m_o->signal) {
+            bool aborted = false;
+            if (m_o->signal->get_aborted(aborted).ok() && aborted)
+                return false;
+        }
+        return true;
+    }
+
+    bool stream_lost()
+    {
+        obj_ptr<Http2Stream> stream = m_stream;
+        if (!stream)
+            return true;
+        if (stream->m_recv_end.load(std::memory_order_acquire))
+            return false;
+        if (stream->m_closed.load(std::memory_order_acquire)
+            || stream->m_destroyed.load(std::memory_order_acquire))
+            return true;
+        obj_ptr<Http2Session> session = m_session;
+        return session && (session->m_closed.load() || session->m_destroyed.load());
+    }
+
+    void cleanup_failed_session()
+    {
+        obj_ptr<Http2Session> session = m_session;
+        if (!session || !m_hc)
+            return;
+        if (!session->m_closed.load() && !session->m_destroyed.load())
+            return;
+        if (!m_poolKey.empty())
+            m_hc->remove_h2session(m_poolKey, session);
+        m_hc->untrack_h2session(session);
+        session->destroy();
+    }
+
+    obj_ptr<HttpRequest::Options> build_retry_options()
+    {
+        if (!m_o || !m_o->u)
+            return nullptr;
+
+        obj_ptr<HttpRequest::Options> ro = new HttpRequest::Options();
+        ro->method = m_o->method;
+        obj_ptr<Url> u = new Url();
+        if (u->parse(m_o->u->href()).failed())
+            return nullptr;
+        ro->u = u;
+        ro->headers = m_o->headers;
+        ro->body = m_o->body;
+        ro->keepAlive = m_o->keepAlive;
+        ro->has_keepAlive = m_o->has_keepAlive;
+        ro->timeout = m_o->timeout;
+        ro->has_timeout = m_o->has_timeout;
+        ro->redirect = m_o->redirect;
+        ro->redirected = m_o->redirected;
+        ro->streaming = m_o->streaming;
+        ro->signal = m_o->signal;
+        ro->agent = m_o->agent;
+        ro->req = new HttpRequest();
+        ro->h2_retries = m_o->h2_retries + 1;
+        return ro;
+    }
+
+    static void attach_abort(AbortSignal_base* signal, Stream_base* body)
+    {
+        if (!signal)
+            return;
+        Http2Stream_base* h2s = find_h2_body_stream(body);
+        if (h2s)
+            register_h2_stream_abort(signal, h2s);
+    }
+
+    void set_retried_inner(Stream_base* body)
+    {
+        m_inner = body;
+        m_stream = nullptr;
+        m_session = nullptr;
+
+        // Keep abort-during-body-read working on the retried stream.
+        if (m_o && m_o->signal)
+            attach_abort(m_o->signal.get(), body);
+    }
+
+    class asyncRead : public AsyncState {
+    public:
+        asyncRead(H2RetryBodyStream* self, int32_t bytes,
+            obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+            : AsyncState(ac)
+            , m_self(self)
+            , m_bytes(bytes)
+            , m_retVal(retVal)
+        {
+            init(read);
+        }
+
+        ON_STATE(asyncRead, read)
+        {
+            obj_ptr<Stream_base> inner = m_self->m_inner;
+            m_chunk.Release();
+            return inner->readBuffer(m_bytes, m_chunk, next(read_done));
+        }
+
+        ON_STATE(asyncRead, read_done)
+        {
+            if (n.is_return_null()) {
+                if (m_self->can_retry_now(n) && m_self->stream_lost()) {
+                    m_self->m_retried.store(true, std::memory_order_release);
+                    m_self->cleanup_failed_session();
+                    return next(retry_start);
+                }
+                return next(result_t::return_null());
+            }
+
+            if (m_chunk) {
+                m_self->m_passthrough.store(true, std::memory_order_release);
+                m_retVal = m_chunk;
+                return next();
+            }
+
+            return next(result_t::return_null());
+        }
+
+        virtual result_t error(result_t v) override
+        {
+            if (at(read) && m_self->can_retry_now(v) && m_self->stream_lost()) {
+                m_self->m_retried.store(true, std::memory_order_release);
+                m_self->cleanup_failed_session();
+                return next(retry_start);
+            }
+            return v;
+        }
+
+        ON_STATE(asyncRead, retry_start)
+        {
+            obj_ptr<HttpRequest::Options> ro = m_self->build_retry_options();
+            if (!ro)
+                return next(result_t::return_null());
+            m_newResp.Release();
+            return m_self->m_hc->requestSync(ro.get(), m_newResp, next(retry_done));
+        }
+
+        ON_STATE(asyncRead, retry_done)
+        {
+            obj_ptr<Stream_base> body;
+            result_t hr = m_newResp->get_body(body);
+            m_newResp.Release();
+            if (hr.failed())
+                return hr;
+            if (hr.is_return_null() || !body)
+                return next(result_t::return_null());
+
+            m_self->set_retried_inner(body.get());
+            return next(read);
+        }
+
+    private:
+        obj_ptr<H2RetryBodyStream> m_self;
+        int32_t m_bytes;
+        obj_ptr<Buffer_base>& m_retVal;
+        obj_ptr<Buffer_base> m_chunk;
+        obj_ptr<HttpResponse_base> m_newResp;
+    };
+
+private:
+    obj_ptr<HttpClient> m_hc;
+    obj_ptr<HttpRequest::Options> m_o;
+    obj_ptr<Stream_base> m_inner;
+    obj_ptr<Http2Stream> m_stream;
+    obj_ptr<Http2Session> m_session;
+    exlib::string m_poolKey;
+    std::atomic<bool> m_passthrough { false };
+    std::atomic<bool> m_retried { false };
+    std::atomic<bool> m_no_retry { false };
+};
+
+static Http2Stream_base* find_h2_body_stream(Stream_base* body)
+{
+    if (!body)
+        return nullptr;
+
+    Http2Stream_base* h2s = Http2Stream_base::getInstance(body);
+    if (h2s)
+        return h2s;
+
+    H2PrefetchedBodyStream* prefetched = dynamic_cast<H2PrefetchedBodyStream*>(body);
+    if (prefetched && prefetched->getInnerStream())
+        return Http2Stream_base::getInstance(prefetched->getInnerStream());
+
+    H2RetryBodyStream* retry = dynamic_cast<H2RetryBodyStream*>(body);
+    if (retry && retry->getInnerStream())
+        return Http2Stream_base::getInstance(retry->getInnerStream());
+
+    return nullptr;
+}
 
 LruCache<obj_ptr<Http2Session>> HttpClient::s_h2sessions;
 std::unordered_map<Http2Session*, int32_t> HttpClient::s_h2_refs;
@@ -1653,6 +1943,7 @@ public:
     {
         m_cancel->setWaiter(m_h2_waiter);
         m_o->u->toString(m_url);
+        m_h2_retry_count = m_o->h2_retries;
 
         if (m_o->signal) {
             // D.3: abort callback cancels the request via the shared state;
@@ -2555,11 +2846,34 @@ public:
 
         // Set body stream to H2 stream for subsequent reads
         resp->set_keepAlive(true);
-        resp->m_message->set_body_stream(stream);
-
         m_retVal = resp;
-        if (should_probe_h2_body(resp_status) && stream->hasReadableOrClosed())
-            return next(h2_probe_body);
+
+        if (should_probe_h2_body(resp_status)) {
+            if (stream->hasReadableOrClosed()) {
+                resp->m_message->set_body_stream(stream);
+                return next(h2_probe_body);
+            }
+            // Headers arrived before the first body chunk: return them now
+            // (streaming contract) but keep the ability to retry the safe
+            // request if the reused session dies before any body byte. A
+            // compressed body is decoded inside this state machine instead
+            // (its failure hits error() at decode and retries there).
+            bool will_decode = false;
+            if (m_hc->m_enableEncoding) {
+                exlib::string encoding;
+                result_t hr = firstHeaderValue(resp, "Content-Encoding", encoding);
+                if (hr.ok() && !hr.is_return_null())
+                    will_decode = is_gzip_encoding(encoding) || is_deflate_encoding(encoding);
+            }
+            if (will_decode)
+                resp->m_message->set_body_stream(stream);
+            else
+                resp->m_message->set_body_stream(new H2RetryBodyStream(
+                    m_hc.get(), m_o.get(), stream, stream, m_h2session.load(), m_h2PoolKey));
+            return next(requested);
+        }
+
+        resp->m_message->set_body_stream(stream);
         return next(requested);
     }
 
@@ -2673,9 +2987,9 @@ public:
         obj_ptr<MemoryStream> decodeStream = new MemoryStream();
         m_decodeStream = decodeStream;
 
-        if (!qstricmp(encoding.c_str(), "gzip") || !qstricmp(encoding.c_str(), "x-gzip"))
+        if (is_gzip_encoding(encoding))
             return zlib_base::gunzipTo(bodyStream, decodeStream, -1, next(decode_done));
-        else if (!qstricmp(encoding.c_str(), "deflate") || !qstricmp(encoding.c_str(), "x-deflate"))
+        if (is_deflate_encoding(encoding))
             return zlib_base::inflateTo(bodyStream, decodeStream, -1, next(decode_done));
 
         m_decodeStream = nullptr;
@@ -2808,6 +3122,7 @@ public:
                 && (session->m_closed.load() || session->m_destroyed.load());
             clear_h2stream();
             m_h2buf = obj_ptr<Buffer_base>();
+            m_decodeStream = nullptr;
             if (session_dead)
                 cleanup_failed_h2_session();
             clear_h2session();
@@ -2926,7 +3241,7 @@ public:
             return false;
 
         if (!(at(h2_wait_settings) || at(h2_submit_no_body) || at(h2_submit_with_body)
-                || at(h2_request_sent) || at(h2_wait_headers)))
+                || at(h2_request_sent) || at(h2_wait_headers) || at(decode)))
             return false;
 
         obj_ptr<HttpRequest> request = m_req.load();
@@ -3979,20 +4294,10 @@ public:
             obj_ptr<Stream_base> bodyStream;
             result_t body_hr = resp->get_body(bodyStream);
             if (body_hr.has_value()) {
-                Http2Stream_base* h2s = Http2Stream_base::getInstance(bodyStream);
-                if (!h2s) {
-                    H2PrefetchedBodyStream* prefetched = dynamic_cast<H2PrefetchedBodyStream*>(bodyStream.get());
-                    if (prefetched && prefetched->getInnerStream())
-                        h2s = Http2Stream_base::getInstance(prefetched->getInnerStream());
-                }
+                Http2Stream_base* h2s = find_h2_body_stream(bodyStream.get());
                 if (h2s) {
                     // HTTP/2: register abort callback to reset the stream
-                    obj_ptr<Http2Stream_base> h2ref(h2s);
-                    m_o->abort_signal()->addAbortCallback([h2ref]() {
-                        Http2Stream* stream = (Http2Stream*)h2ref.get();
-                        if (!stream->m_closed.load() && !stream->m_destroyed.load())
-                            stream->abortStream(NGHTTP2_CANCEL);
-                    });
+                    register_h2_stream_abort(m_o->signal.get(), h2s);
                 } else {
                     // HTTP/1.1: register abort callback on BodyStream.
                     // After Content-Encoding decompression, body may be a

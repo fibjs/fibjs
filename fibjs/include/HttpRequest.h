@@ -181,6 +181,9 @@ public:
         bool is_async = false;
         bool auto_send = false; // D-005: get/head convenience methods send automatically, no manual end()
         obj_ptr<HttpClient_base> agent;
+        // Transparent H2 retry attempts already spent on this request; the
+        // retried request starts with the budget consumed so it cannot loop.
+        int32_t h2_retries = 0;
 
         // Cast to concrete AbortSignal for internal C++ use (addAbortCallback / clearAbort).
         // Safe because AbortSignal is the only concrete implementation.
