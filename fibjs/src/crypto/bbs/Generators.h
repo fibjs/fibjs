@@ -66,9 +66,9 @@ static void scalar_sub_mul(blst_scalar& r, const blst_scalar& a, const blst_scal
 }
 
 static void bbs_expand_message(unsigned char* bytes, size_t len_in_bytes, const unsigned char* msg, size_t msg_len,
-    const unsigned char* DST, size_t DST_len, int32_t suite);
+    const unsigned char* DST, size_t DST_len);
 static void bbs_hash_to_g1(blst_p1* out, const byte* msg, size_t msg_len,
-    const byte* DST, size_t DST_len, int32_t suite);
+    const byte* DST, size_t DST_len);
 
 class Generators {
 public:
@@ -80,8 +80,8 @@ public:
     {
     }
 
-    Generators(size_t sz, int32_t suite)
-        : h_ptr(suite == 0 ? get<Bls12381Sha256>(sz) : get<Bls12381Shake256>(sz))
+    Generators(size_t sz)
+        : h_ptr(get(sz))
         , q1(h_ptr.get()[0])
         , h(h_ptr.get() + 1)
         , size(sz)
@@ -89,11 +89,11 @@ public:
     }
 
 public:
-    blst_p1 compute_b(const blst_scalar* msgs, const blst_scalar& domain, int32_t suite)
+    blst_p1 compute_b(const blst_scalar* msgs, const blst_scalar& domain)
     {
         blst_p1 b;
 
-        blst_p1_from_affine(&b, suite == 0 ? &BLS12_381_G1_P1 : &BLS12_381_G1_P1_XOF);
+        blst_p1_from_affine(&b, &BLS12_381_G1_P1);
 
         add_mul(b, q1, domain);
         for (size_t i = 0; i < size; i++)
@@ -111,7 +111,6 @@ public:
     size_t size;
 
 private:
-    template <int32_t suite = 0>
     static std::shared_ptr<blst_p1> get(size_t sz)
     {
         static int64_t num = 0;
@@ -124,7 +123,7 @@ private:
         s_lock.lock();
 
         if (num == 0) {
-            bbs_expand_message(v, G1_COMPRESSED_SIZE, DST(MSG_SEED, suite), DST(SIG_SEED, suite), suite);
+            bbs_expand_message(v, G1_COMPRESSED_SIZE, DST(MSG_SEED), DST(SIG_SEED));
             num++;
         }
 
@@ -146,8 +145,8 @@ private:
                 v[G1_COMPRESSED_SIZE + 7] = num & 0xff;
                 num++;
 
-                bbs_expand_message(v, G1_COMPRESSED_SIZE, v, sizeof(v), DST(SIG_SEED, suite), suite);
-                bbs_hash_to_g1(&h_ptr.get()[pos++], v, G1_COMPRESSED_SIZE, DST(SIG, suite), suite);
+                bbs_expand_message(v, G1_COMPRESSED_SIZE, v, sizeof(v), DST(SIG_SEED));
+                bbs_hash_to_g1(&h_ptr.get()[pos++], v, G1_COMPRESSED_SIZE, DST(SIG));
             }
         }
 

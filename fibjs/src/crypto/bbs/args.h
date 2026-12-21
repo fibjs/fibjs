@@ -18,7 +18,6 @@ namespace fibjs {
 
 struct bbs_args {
     obj_ptr<KeyObject_base> key;
-    int32_t suite = Bls12381Sha256;
     Buffer_base* header = nullptr;
     Buffer_base* proof_header = nullptr;
 };
@@ -37,15 +36,10 @@ static result_t bbs_get_args(const KeyObjectOptions& opts, exlib::string suite,
     if (!EVP_PKEY_is_a(key_.As<KeyObject>()->pkey(), BLS12_381_G2_NAME))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("crypto: key must be a BLS12-381 G2 key");
 
+    if (suite != "Bls12381Sha256")
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("crypto: suite must be 'Bls12381Sha256'");
+
     args.key = key_;
-
-    if (suite == "Bls12381Sha256")
-        args.suite = Bls12381Sha256;
-    else if (suite == "Bls12381Shake256")
-        args.suite = Bls12381Shake256;
-    else
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("crypto: suite must be 'Bls12381Sha256' or 'Bls12381Shake256'");
-
     args.header = header;
     args.proof_header = proof_header;
 

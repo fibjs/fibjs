@@ -233,7 +233,8 @@ declare namespace FIBJS {
      * @description Structured key and BBS options for the bbsSign family.
      *
      *      `key` is required. The key-import fields are the same as in KeyOptions.
-     *      `suite` selects 'Bls12381Sha256' (default) or 'Bls12381Shake256'; `header`
+     *      `suite` selects the BBS ciphersuite; 'Bls12381Sha256' is the only suite
+     *      defined by the BBS signature draft. `header`
      *      is bound into the signature and `proof_header` is used when deriving or
      *      verifying a proof.
      *
@@ -274,7 +275,7 @@ declare namespace FIBJS {
          */
         toX25519?: boolean;
         /**
-         * @description BBS ciphersuite, 'Bls12381Sha256' or 'Bls12381Shake256'
+         * @description BBS ciphersuite, 'Bls12381Sha256'
          * @default "Bls12381Sha256"
          */
         suite?: string;

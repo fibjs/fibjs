@@ -8,6 +8,8 @@
 #pragma once
 
 #include "defs.h"
+#include "validate.h"
+#include "encode.h"
 #include <blst/include/blst.h>
 #include <vector>
 
@@ -18,26 +20,63 @@ public:
     bool parse(Buffer_base* sig)
     {
         Buffer* buf = Buffer::Cast(sig);
+        std::span<const uint8_t> data(buf->data(), buf->length());
+        size_t floor_len = 3 * G1_COMPRESSED_SIZE + 4 * FR_BYTE_SIZE;
 
-        decoder dec(buf->data(), buf->length());
-        intptr_t sz = dec.decode(&abar, &bbar, &d, &ehat, &r1hat, &r3hat);
-        if (sz < FR_BYTE_SIZE)
+        if (data.size() < floor_len)
             return false;
 
-        size_t mlen = (sz - FR_BYTE_SIZE) / FR_BYTE_SIZE;
+        if ((data.size() - floor_len) % FR_BYTE_SIZE != 0)
+            return false;
+
+        size_t pos = 0;
+
+        if (!g1_from_octets_checked(abar, data.subspan(pos, G1_COMPRESSED_SIZE)))
+            return false;
+        pos += G1_COMPRESSED_SIZE;
+
+        if (!g1_from_octets_checked(bbar, data.subspan(pos, G1_COMPRESSED_SIZE)))
+            return false;
+        pos += G1_COMPRESSED_SIZE;
+
+        if (!g1_from_octets_checked(d, data.subspan(pos, G1_COMPRESSED_SIZE)))
+            return false;
+        pos += G1_COMPRESSED_SIZE;
+
+        if (!scalar_from_bendian_checked(ehat, data.subspan(pos, FR_BYTE_SIZE)))
+            return false;
+        pos += FR_BYTE_SIZE;
+
+        if (!scalar_from_bendian_checked(r1hat, data.subspan(pos, FR_BYTE_SIZE)))
+            return false;
+        pos += FR_BYTE_SIZE;
+
+        if (!scalar_from_bendian_checked(r3hat, data.subspan(pos, FR_BYTE_SIZE)))
+            return false;
+        pos += FR_BYTE_SIZE;
+
+        size_t mlen = (data.size() - floor_len) / FR_BYTE_SIZE;
         mhat.resize(mlen);
-        for (size_t i = 0; i < mlen; i++)
-            dec.decode(&mhat[i]);
+        for (size_t i = 0; i < mlen; i++) {
+            if (!scalar_from_bendian_checked(mhat[i], data.subspan(pos, FR_BYTE_SIZE)))
+                return false;
+            pos += FR_BYTE_SIZE;
+        }
 
-        dec.decode(&c);
+        if (!scalar_from_bendian_checked(c, data.subspan(pos, FR_BYTE_SIZE)))
+            return false;
+        pos += FR_BYTE_SIZE;
 
-        return true;
+        return pos == data.size();
     }
 
     void serialize(obj_ptr<Buffer_base>& retVal)
     {
-        std::vector<uint8_t> data = encode(abar, bbar, d, ehat, r1hat, r3hat, mhat, c);
-        retVal = new Buffer(data.data(), data.size());
+        size_t len = encode_length(abar, bbar, d, ehat, r1hat, r3hat, mhat, c);
+        Buffer* buf = new Buffer(NULL, len);
+
+        encode_to(std::span<uint8_t>(buf->data(), len), abar, bbar, d, ehat, r1hat, r3hat, mhat, c);
+        retVal = buf;
     }
 
     bool verify(const blst_p2& pk)

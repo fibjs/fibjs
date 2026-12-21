@@ -54,6 +54,13 @@ describe('bbs signature', () => {
                         key: keys.publicKey,
                         suite: suite
                     }, sig));
+
+                    // CoreSign is deterministic
+                    var sig2 = crypto.bbsSign(messages, {
+                        key: keys.privateKey,
+                        suite: suite
+                    });
+                    assert.equal(sig.hex(), sig2.hex());
                 });
 
                 it("with header", () => {
@@ -136,6 +143,10 @@ describe('bbs signature', () => {
                                 suite: suite,
                                 header: hex.decode(_case.header)
                             });
+
+                            if (_case.result.valid)
+                                assert.equal(sig.hex(), _case.signature);
+
                             assert.isTrue(crypto.bbsVerify(_case.messages.map(m => hex.decode(m)), {
                                 key: sk,
                                 suite: suite,
@@ -261,9 +272,105 @@ describe('bbs signature', () => {
                     });
                 });
             });
+
+            describe('validation', () => {
+                it('rejects malformed signatures', () => {
+                    var keys = crypto.generateKeyPair("Bls12381G2");
+                    var messages = ["message1"];
+                    var opts = {
+                        key: keys.publicKey,
+                        suite: suite
+                    };
+                    var sig = crypto.bbsSign(messages, {
+                        key: keys.privateKey,
+                        suite: suite
+                    });
+
+                    assert.isTrue(crypto.bbsVerify(messages, opts, sig));
+
+                    // exact length: no trailing byte and no truncation
+                    assert.isFalse(crypto.bbsVerify(messages, opts, Buffer.concat([sig, Buffer.from([0])])));
+                    assert.isFalse(crypto.bbsVerify(messages, opts, sig.slice(0, sig.length - 1)));
+
+                    // e must be in [1, r - 1]
+                    var zeroScalar = Buffer.from(sig);
+                    zeroScalar.fill(0, 48, 80);
+                    assert.isFalse(crypto.bbsVerify(messages, opts, zeroScalar));
+
+                    // A must not be the identity point
+                    var identity = Buffer.alloc(80);
+                    identity[0] = 0xc0;
+                    sig.copy(identity, 48, 48, 80);
+                    assert.isFalse(crypto.bbsVerify(messages, opts, identity));
+                });
+
+                it('rejects malformed proofs', () => {
+                    var keys = crypto.generateKeyPair("Bls12381G2");
+                    var messages = ["message1", "message2", "message3"];
+                    var opts = {
+                        key: keys.publicKey,
+                        suite: suite
+                    };
+                    var sig = crypto.bbsSign(messages, {
+                        key: keys.privateKey,
+                        suite: suite
+                    });
+                    var proof = crypto.proofGen(sig, messages, [0, 2], opts);
+
+                    assert.isTrue(crypto.proofVerify(["message1", "message3"], [0, 2], opts, proof));
+
+                    // proof length must be a multiple of the scalar size
+                    assert.isFalse(crypto.proofVerify(["message1", "message3"], [0, 2], opts, Buffer.concat([proof, Buffer.from([0])])));
+
+                    // zero scalars are rejected
+                    var zeroScalar = Buffer.from(proof);
+                    zeroScalar.fill(0, 144, 176);
+                    assert.isFalse(crypto.proofVerify(["message1", "message3"], [0, 2], opts, zeroScalar));
+
+                    // invalid point encoding
+                    var badPoint = Buffer.from(proof);
+                    badPoint[0] = 0x00;
+                    assert.isFalse(crypto.proofVerify(["message1", "message3"], [0, 2], opts, badPoint));
+                });
+
+                it('requires a valid signature before proof generation', () => {
+                    var keys = crypto.generateKeyPair("Bls12381G2");
+                    var messages = ["message1", "message2", "message3"];
+                    var sig = crypto.bbsSign(messages, {
+                        key: keys.privateKey,
+                        suite: suite
+                    });
+
+                    assert.throws(() => crypto.proofGen(sig, ["message1", "message2"], [0], {
+                        key: keys.publicKey,
+                        suite: suite
+                    }), { code: 'ERR_CRYPTO_INVALID_SIGNATURE' });
+                });
+
+                it('rejects the removed SHAKE-256 suite', () => {
+                    var keys = crypto.generateKeyPair("Bls12381G2");
+
+                    assert.throws(() => crypto.bbsSign(["message1"], {
+                        key: keys.privateKey,
+                        suite: "Bls12381Shake256"
+                    }), { code: 'ERR_INVALID_ARG_VALUE' });
+                });
+
+                it('rejects an invalid private key scalar', () => {
+                    var zeroKey = crypto.createPrivateKey({
+                        key: Buffer.alloc(32),
+                        format: "raw",
+                        namedCurve: "Bls12381G2"
+                    });
+
+                    assert.throws(() => crypto.bbsSign(["message1"], {
+                        key: zeroKey,
+                        suite: suite
+                    }), { code: 'ERR_CRYPTO_INVALID_KEY' });
+                });
+            });
         });
     }
 
     add_suite("Bls12381Sha256");
-    add_suite("Bls12381Shake256");
 });

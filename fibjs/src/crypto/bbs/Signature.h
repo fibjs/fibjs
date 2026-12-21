@@ -8,6 +8,7 @@
 #pragma once
 
 #include "defs.h"
+#include "validate.h"
 #include "bls_func.h"
 #include "Buffer.h"
 #include <blst/include/blst.h>
@@ -19,9 +20,18 @@ public:
     bool parse(Buffer_base* sig)
     {
         Buffer* buf = Buffer::Cast(sig);
+        std::span<const uint8_t> data(buf->data(), buf->length());
 
-        decoder dec(buf->data(), buf->length());
-        return dec.decode(&a, &e) == 0;
+        if (data.size() != G1_COMPRESSED_SIZE + FR_BYTE_SIZE)
+            return false;
+
+        if (!g1_from_octets_checked(a, data.first(G1_COMPRESSED_SIZE)))
+            return false;
+
+        if (!scalar_from_bendian_checked(e, data.subspan(G1_COMPRESSED_SIZE)))
+            return false;
+
+        return true;
     }
 
     void serialize(obj_ptr<Buffer_base>& retVal)
@@ -66,36 +76,31 @@ public:
         return blst_pairing_finalverify(pairing);
     }
 
-    void sign(const blst_scalar& sk, const blst_p1& b)
+    bool sign(const blst_scalar& sk, const blst_scalar& e_scalar, const blst_p1& b)
     {
-        byte bin[32];
-        RAND_bytes_ex(nullptr, bin, sizeof(bin), 0);
-        blst_scalar_from_le_bytes(&e, bin, sizeof(bin));
+        if (!blst_sk_check(&e_scalar))
+            return false;
 
         blst_fr e1;
-        blst_fr_from_scalar(&e1, &e);
+        blst_fr_from_scalar(&e1, &e_scalar);
 
         blst_fr exp;
         blst_fr_from_scalar(&exp, &sk);
         blst_fr_add(&exp, &exp, &e1);
 
-        blst_fr_eucl_inverse(&exp, &exp);
+        blst_fr inv;
+        blst_fr_eucl_inverse(&inv, &exp);
 
         blst_scalar s;
-        blst_scalar_from_fr(&s, &exp);
+        blst_scalar_from_fr(&s, &inv);
+
+        if (!blst_sk_check(&s))
+            return false;
+
         blst_sign_pk_in_g2(&a, &b, &s);
-    }
+        e = e_scalar;
 
-public:
-    static blst_scalar random_scalar()
-    {
-        byte bin[32];
-        blst_scalar s;
-
-        RAND_bytes_ex(nullptr, bin, sizeof(bin), 0);
-        blst_scalar_from_le_bytes(&s, bin, sizeof(bin));
-
-        return s;
+        return !blst_p1_is_inf(&a);
     }
 
 public:

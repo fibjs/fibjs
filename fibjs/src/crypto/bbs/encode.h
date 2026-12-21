@@ -10,269 +10,171 @@
 #include "defs.h"
 #include <stdint.h>
 #include <string.h>
+#include <span>
+#include <utility>
 #include <vector>
 #include <blst/include/blst.h>
 
 namespace fibjs {
 
 namespace codec_impl {
-    template <typename T>
-    class span {
-    public:
-        span(const T* data, size_t size)
-            : m_data(data)
-            , m_size(size)
-        {
-        }
-
-    public:
-        const T* data() const
-        {
-            return m_data;
-        }
-
-        size_t size() const
-        {
-            return m_size;
-        }
-
-    private:
-        const T* m_data;
-        size_t m_size;
-    };
-
     // uint64_t
-    namespace {
-        void encode_one(std::vector<uint8_t>& result, uint64_t v)
-        {
-            const size_t pos = result.size();
-            result.resize(pos + sizeof(uint64_t));
+    inline size_t codec_length(uint64_t v)
+    {
+        return sizeof(uint64_t);
+    }
 
-            uint8_t* p = result.data() + pos;
-            p[0] = (uint8_t)(v >> 56);
-            p[1] = (uint8_t)(v >> 48);
-            p[2] = (uint8_t)(v >> 40);
-            p[3] = (uint8_t)(v >> 32);
-            p[4] = (uint8_t)(v >> 24);
-            p[5] = (uint8_t)(v >> 16);
-            p[6] = (uint8_t)(v >> 8);
-            p[7] = (uint8_t)(v);
-        }
-
-        void decode_one(const uint8_t*& m_data, uint64_t* v)
-        {
-            *v = ((uint64_t)m_data[0] << 56)
-                | ((uint64_t)m_data[1] << 48)
-                | ((uint64_t)m_data[2] << 40)
-                | ((uint64_t)m_data[3] << 32)
-                | ((uint64_t)m_data[4] << 24)
-                | ((uint64_t)m_data[5] << 16)
-                | ((uint64_t)m_data[6] << 8)
-                | ((uint64_t)m_data[7]);
-            m_data += sizeof(uint64_t);
-        }
-
-        size_t codec_length(uint64_t v)
-        {
-            return sizeof(uint64_t);
-        }
+    inline void encode_one(uint8_t*& out, uint64_t v)
+    {
+        out[0] = (uint8_t)(v >> 56);
+        out[1] = (uint8_t)(v >> 48);
+        out[2] = (uint8_t)(v >> 40);
+        out[3] = (uint8_t)(v >> 32);
+        out[4] = (uint8_t)(v >> 24);
+        out[5] = (uint8_t)(v >> 16);
+        out[6] = (uint8_t)(v >> 8);
+        out[7] = (uint8_t)(v);
+        out += sizeof(uint64_t);
     }
 
     // blst_scalar
-    namespace {
-        void encode_one(std::vector<uint8_t>& result, const blst_scalar& v)
-        {
-            const size_t pos = result.size();
-            result.resize(pos + FR_BYTE_SIZE);
+    inline size_t codec_length(const blst_scalar& v)
+    {
+        return FR_BYTE_SIZE;
+    }
 
-            blst_bendian_from_scalar(result.data() + pos, &v);
-        }
-
-        void decode_one(const uint8_t*& m_data, blst_scalar* v)
-        {
-            blst_scalar_from_bendian(v, m_data);
-            m_data += FR_BYTE_SIZE;
-        }
-
-        size_t codec_length(const blst_scalar& v)
-        {
-            return FR_BYTE_SIZE;
-        }
+    inline void encode_one(uint8_t*& out, const blst_scalar& v)
+    {
+        blst_bendian_from_scalar(out, &v);
+        out += FR_BYTE_SIZE;
     }
 
     // blst_p1
-    namespace {
-        void encode_one(std::vector<uint8_t>& result, const blst_p1& v)
-        {
-            const size_t pos = result.size();
-            result.resize(pos + G1_COMPRESSED_SIZE);
+    inline size_t codec_length(const blst_p1& v)
+    {
+        return G1_COMPRESSED_SIZE;
+    }
 
-            blst_p1_affine a;
+    inline void encode_one(uint8_t*& out, const blst_p1& v)
+    {
+        blst_p1_affine a;
 
-            blst_p1_to_affine(&a, &v);
-            blst_p1_affine_compress(result.data() + pos, &a);
-        }
-
-        void decode_one(const uint8_t*& m_data, blst_p1* v)
-        {
-            blst_p1_affine a;
-
-            blst_p1_uncompress(&a, m_data);
-            blst_p1_from_affine(v, &a);
-
-            m_data += G1_COMPRESSED_SIZE;
-        }
-
-        size_t codec_length(const blst_p1& v)
-        {
-            return G1_COMPRESSED_SIZE;
-        }
+        blst_p1_to_affine(&a, &v);
+        blst_p1_affine_compress(out, &a);
+        out += G1_COMPRESSED_SIZE;
     }
 
     // blst_p2
-    namespace {
-        void encode_one(std::vector<uint8_t>& result, const blst_p2& v)
-        {
-            const size_t pos = result.size();
-            result.resize(pos + G2_COMPRESSED_SIZE);
+    inline size_t codec_length(const blst_p2& v)
+    {
+        return G2_COMPRESSED_SIZE;
+    }
 
-            blst_p2_affine a;
+    inline void encode_one(uint8_t*& out, const blst_p2& v)
+    {
+        blst_p2_affine a;
 
-            blst_p2_to_affine(&a, &v);
-            blst_p2_affine_compress(result.data() + pos, &a);
-        }
-
-        void decode_one(const uint8_t*& m_data, blst_p2* v)
-        {
-            blst_p2_affine a;
-
-            blst_p2_uncompress(&a, m_data);
-            blst_p2_from_affine(v, &a);
-
-            m_data += G2_COMPRESSED_SIZE;
-        }
-
-        size_t codec_length(const blst_p2& v)
-        {
-            return G2_COMPRESSED_SIZE;
-        }
+        blst_p2_to_affine(&a, &v);
+        blst_p2_affine_compress(out, &a);
+        out += G2_COMPRESSED_SIZE;
     }
 
     // std::pair
-    namespace {
-        template <typename T1, typename T2>
-        void encode_one(std::vector<uint8_t>& result, const std::pair<T1, T2>& v)
-        {
-            encode_one(result, v.first);
-            encode_one(result, v.second);
-        }
+    template <typename T1, typename T2>
+    size_t codec_length(const std::pair<T1, T2>& v)
+    {
+        return codec_length(v.first) + codec_length(v.second);
+    }
 
-        template <typename T1, typename T2>
-        size_t codec_length(const std::pair<T1, T2>& v)
-        {
-            return codec_length(v.first) + codec_length(v.second);
-        }
+    template <typename T1, typename T2>
+    void encode_one(uint8_t*& out, const std::pair<T1, T2>& v)
+    {
+        encode_one(out, v.first);
+        encode_one(out, v.second);
     }
 
     // std::vector
-    namespace {
-        template <typename T>
-        void encode_one(std::vector<uint8_t>& result, const std::vector<T>& v)
-        {
-            for (const auto& i : v)
-                encode_one(result, i);
-        }
+    template <typename T>
+    size_t codec_length(const std::vector<T>& v)
+    {
+        if (v.empty())
+            return 0;
+        return codec_length(v.front()) * v.size();
+    }
 
-        template <typename T>
-        size_t codec_length(const std::vector<T>& v)
-        {
-            if (v.size() == 0)
-                return 0;
-            return codec_length(*v.data()) * v.size();
-        }
+    inline size_t codec_length(const std::vector<uint8_t>& v)
+    {
+        return v.size();
+    }
 
-        void encode_one(std::vector<uint8_t>& result, const std::vector<uint8_t>& v)
-        {
-            const size_t pos = result.size();
-            result.resize(pos + v.size());
+    template <typename T>
+    void encode_one(uint8_t*& out, const std::vector<T>& v)
+    {
+        for (const auto& i : v)
+            encode_one(out, i);
+    }
 
-            memcpy(result.data() + pos, v.data(), v.size());
-        }
-
-        size_t codec_length(const std::vector<uint8_t>& v)
-        {
-            return v.size();
+    inline void encode_one(uint8_t*& out, const std::vector<uint8_t>& v)
+    {
+        if (!v.empty()) {
+            memcpy(out, v.data(), v.size());
+            out += v.size();
         }
     }
 
-    // span
-    namespace {
-        template <typename T>
-        void encode_one(std::vector<uint8_t>& result, const span<T>& v)
-        {
-            for (size_t i = 0; i < v.size(); ++i)
-                encode_one(result, v.data()[i]);
-        }
+    // std::span
+    template <typename T>
+    size_t codec_length(std::span<const T> v)
+    {
+        if (v.empty())
+            return 0;
+        return codec_length(v.front()) * v.size();
+    }
 
-        template <typename T>
-        size_t codec_length(const span<T>& v)
-        {
-            if (v.size() == 0)
-                return 0;
-            return codec_length(*v.data()) * v.size();
-        }
+    inline size_t codec_length(std::span<const uint8_t> v)
+    {
+        return v.size();
+    }
 
-        void encode_one(std::vector<uint8_t>& result, const span<uint8_t>& v)
-        {
-            const size_t pos = result.size();
-            result.resize(pos + v.size());
+    template <typename T>
+    void encode_one(uint8_t*& out, std::span<const T> v)
+    {
+        for (const auto& i : v)
+            encode_one(out, i);
+    }
 
-            memcpy(result.data() + pos, v.data(), v.size());
-        }
-
-        size_t codec_length(const span<uint8_t>& v)
-        {
-            return v.size();
+    inline void encode_one(uint8_t*& out, std::span<const uint8_t> v)
+    {
+        if (!v.empty()) {
+            memcpy(out, v.data(), v.size());
+            out += v.size();
         }
     }
 }
 
 template <typename... Ts>
-std::vector<uint8_t> encode(Ts&&... ts)
+size_t encode_length(const Ts&... ts)
 {
-    std::vector<uint8_t> result;
+    return (codec_impl::codec_length(ts) + ...);
+}
 
-    result.reserve((codec_impl::codec_length(ts) + ...));
-    (codec_impl::encode_one(result, ts), ...);
+template <typename... Ts>
+void encode_to(std::span<uint8_t> out, const Ts&... ts)
+{
+    uint8_t* p = out.data();
+
+    (codec_impl::encode_one(p, ts), ...);
+}
+
+template <typename... Ts>
+std::vector<uint8_t> encode(const Ts&... ts)
+{
+    size_t len = encode_length(ts...);
+    std::vector<uint8_t> result(len);
+
+    encode_to(std::span<uint8_t>(result.data(), len), ts...);
 
     return result;
 }
-
-class decoder {
-public:
-    decoder(const uint8_t* data, size_t size)
-        : m_data(data)
-        , m_size(size)
-    {
-    }
-
-public:
-    template <typename... Ts>
-    intptr_t decode(Ts&&... ts)
-    {
-        size_t sz = (codec_impl::codec_length(*ts) + ...);
-        if (sz > m_size)
-            return (intptr_t)m_size - (intptr_t)sz;
-
-        (codec_impl::decode_one(m_data, ts), ...);
-        m_size -= sz;
-
-        return (intptr_t)m_size;
-    }
-
-private:
-    const uint8_t* m_data;
-    size_t m_size;
-};
 
 }

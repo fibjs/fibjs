@@ -14,6 +14,7 @@
 #include "defs.h"
 #include "args.h"
 #include "encode.h"
+#include "validate.h"
 #include "Generators.h"
 #include "Signature.h"
 #include "Proof.h"
@@ -57,33 +58,27 @@ result_t get_index(std::vector<int32_t>& index, size_t msg_len, std::vector<int3
 }
 
 static void bbs_hash_to_g1(blst_p1* out, const byte* msg, size_t msg_len,
-    const byte* DST, size_t DST_len, int32_t suite)
+    const byte* DST, size_t DST_len)
 {
-    if (suite == Bls12381Sha256)
-        blst_hash_to_g1(out, msg, msg_len, DST, DST_len);
-    else
-        blst_hash_to_g1_xof(out, msg, msg_len, DST, DST_len);
+    blst_hash_to_g1(out, msg, msg_len, DST, DST_len);
 }
 
 static void bbs_expand_message(unsigned char* bytes, size_t len_in_bytes, const unsigned char* msg, size_t msg_len,
-    const unsigned char* DST, size_t DST_len, int32_t suite)
+    const unsigned char* DST, size_t DST_len)
 {
-    if (suite == Bls12381Sha256)
-        blst_expand_message_xmd(bytes, len_in_bytes, msg, msg_len, DST, DST_len);
-    else
-        blst_expand_message_xof(bytes, len_in_bytes, msg, msg_len, DST, DST_len);
+    blst_expand_message_xmd(bytes, len_in_bytes, msg, msg_len, DST, DST_len);
 }
 
 static void blst_hash_to_scalar(blst_scalar* out, const byte* msg, size_t msg_len,
-    const byte* DST, size_t DST_len, int32_t suite)
+    const byte* DST, size_t DST_len)
 {
     byte buf[G1_COMPRESSED_SIZE];
 
-    bbs_expand_message(buf, G1_COMPRESSED_SIZE, msg, msg_len, DST, DST_len, suite);
+    bbs_expand_message(buf, G1_COMPRESSED_SIZE, msg, msg_len, DST, DST_len);
     blst_scalar_from_be_bytes(out, buf, G1_COMPRESSED_SIZE);
 }
 
-static std::vector<blst_scalar> messagesToFr(std::vector<obj_ptr<Buffer_base>>& messages, int32_t suite)
+static std::vector<blst_scalar> messagesToFr(std::vector<obj_ptr<Buffer_base>>& messages)
 {
     size_t sz = messages.size();
     std::vector<blst_scalar> fr_messages;
@@ -92,74 +87,86 @@ static std::vector<blst_scalar> messagesToFr(std::vector<obj_ptr<Buffer_base>>& 
 
     for (size_t i = 0; i < sz; i++) {
         Buffer* buf = messages[i].As<Buffer>();
-        blst_hash_to_scalar(&fr_messages[i], buf->data(), buf->length(), DST(MSG_TO_SCALAR, suite), suite);
+        blst_hash_to_scalar(&fr_messages[i], buf->data(), buf->length(), DST(MSG_TO_SCALAR));
     }
 
     return fr_messages;
 }
 
-static blst_scalar calculate_domain(const blst_p2& pk, const Generators& gens, Buffer_base* header, int32_t suite)
+static std::span<const uint8_t> buffer_span(Buffer_base* b)
+{
+    Buffer* buf = Buffer::Cast(b);
+
+    if (!buf)
+        return {};
+
+    return std::span<const uint8_t>(buf->data(), buf->length());
+}
+
+static blst_scalar calculate_domain(const blst_p2& pk, const Generators& gens, Buffer_base* header)
 {
     blst_scalar s;
-    Buffer* buf = Buffer::Cast(header);
+    std::span<const uint8_t> header_span = buffer_span(header);
 
     std::vector<uint8_t> data = encode(pk,
-        gens.size, gens.q1, codec_impl::span(gens.h, gens.size),
-        codec_impl::span(DST(SUITE, suite)),
-        buf ? buf->length() : 0,
-        buf ? codec_impl::span(buf->data(), buf->length()) : codec_impl::span((uint8_t*)NULL, 0));
-    blst_hash_to_scalar(&s, data.data(), data.size(), DST(H2S, suite), suite);
+        gens.size, gens.q1, std::span<const blst_p1>(gens.h, gens.size),
+        std::span<const uint8_t>(DST(SUITE)),
+        header_span.size(), header_span);
+    blst_hash_to_scalar(&s, data.data(), data.size(), DST(H2S));
 
     return s;
 }
 
-blst_p2 get_pk(object_base* key)
+static result_t invalid_key(const char* msg)
+{
+    return result_t::make(CALL_E_INVALID_DATA)
+        .with_code("ERR_CRYPTO_INVALID_KEY")
+        .with_message(msg);
+}
+
+static bool get_pk(object_base* key, blst_p2& pk)
 {
     unsigned char buf[G2_COMPRESSED_SIZE];
     size_t len = G2_COMPRESSED_SIZE;
 
     EVP_PKEY* pkey = static_cast<KeyObject*>(key)->pkey();
-    EVP_PKEY_get_raw_public_key(pkey, buf, &len);
+    if (EVP_PKEY_get_raw_public_key(pkey, buf, &len) <= 0 || len != G2_COMPRESSED_SIZE)
+        return false;
 
-    blst_p2 pk;
-    blst_p2_affine pka;
-
-    blst_p2_uncompress(&pka, buf);
-    blst_p2_from_affine(&pk, &pka);
-
-    return pk;
+    return g2_from_octets_checked(pk, std::span<const uint8_t>(buf, len));
 }
 
-blst_scalar get_sk(object_base* key)
+static result_t get_sk(object_base* key, blst_scalar& sk)
 {
     unsigned char buf[FR_BYTE_SIZE];
     size_t len = FR_BYTE_SIZE;
 
     EVP_PKEY* pkey = static_cast<KeyObject*>(key)->pkey();
-    EVP_PKEY_get_raw_private_key(pkey, buf, &len);
+    if (EVP_PKEY_get_raw_private_key(pkey, buf, &len) <= 0 || len != FR_BYTE_SIZE)
+        return invalid_key("crypto: invalid private key");
 
-    blst_scalar sk;
-    blst_scalar_from_bendian(&sk, buf);
-    return sk;
+    if (!scalar_from_bendian_checked(sk, std::span<const uint8_t>(buf, len)))
+        return invalid_key("crypto: invalid private key");
+
+    return result_t();
 }
 
 static blst_scalar calculate_challenge(const blst_p1& abar, const blst_p1& bbar,
     const blst_p1& d, const blst_p1& T1, const blst_p1& T2,
     const std::vector<int32_t>& idx_i, const std::vector<blst_scalar>& fr_messages,
-    const blst_scalar& domain, Buffer_base* ph, int32_t suite)
+    const blst_scalar& domain, Buffer_base* ph)
 {
     blst_scalar s;
-    Buffer* buf = Buffer::Cast(ph);
+    std::span<const uint8_t> ph_span = buffer_span(ph);
     std::vector<std::pair<int32_t, blst_scalar>> idx_i_fr;
 
     idx_i_fr.reserve(idx_i.size());
     for (size_t i = 0; i < idx_i.size(); i++)
-        idx_i_fr.push_back(std::make_pair(idx_i[i], fr_messages[i]));
+        idx_i_fr.emplace_back(idx_i[i], fr_messages[i]);
 
     std::vector<uint8_t> data = encode(idx_i.size(), idx_i_fr, abar, bbar, d, T1, T2, domain,
-        buf ? buf->length() : 0,
-        buf ? codec_impl::span(buf->data(), buf->length()) : codec_impl::span((uint8_t*)NULL, 0));
-    blst_hash_to_scalar(&s, data.data(), data.size(), DST(H2S, suite), suite);
+        ph_span.size(), ph_span);
+    blst_hash_to_scalar(&s, data.data(), data.size(), DST(H2S));
 
     return s;
 }
@@ -176,16 +183,30 @@ static blst_scalar generate_random_scalar()
 
 static result_t bbsSign_(std::vector<obj_ptr<Buffer_base>>& messages, obj_ptr<Buffer_base>& retVal, const bbs_args& args)
 {
-    int suite = args.suite;
-    std::vector<blst_scalar> fr_messages = messagesToFr(messages, suite);
-    Generators gens(fr_messages.size(), suite);
+    blst_p2 pk;
+    if (!get_pk(args.key.get(), pk))
+        return invalid_key("crypto: invalid public key");
 
-    blst_scalar domain = calculate_domain(get_pk(args.key.get()), gens, args.header, suite);
-    blst_p1 b = gens.compute_b(fr_messages.data(), domain, suite);
+    blst_scalar sk;
+    result_t hr = get_sk(args.key.get(), sk);
+    if (hr.failed())
+        return hr;
+
+    std::vector<blst_scalar> fr_messages = messagesToFr(messages);
+    Generators gens(fr_messages.size());
+
+    blst_scalar domain = calculate_domain(pk, gens, args.header);
+    blst_p1 b = gens.compute_b(fr_messages.data(), domain);
+
+    // e = hash_to_scalar(serialize((SK, ...messages, domain)), hash_to_scalar_dst)
+    std::vector<uint8_t> data = encode(sk,
+        std::span<const blst_scalar>(fr_messages.data(), fr_messages.size()), domain);
+    blst_scalar e;
+    blst_hash_to_scalar(&e, data.data(), data.size(), DST(H2S));
 
     Signature s;
-
-    s.sign(get_sk(args.key.get()), b);
+    if (!s.sign(sk, e, b))
+        return invalid_key("crypto: failed to generate signature");
     s.serialize(retVal);
 
     return result_t();
@@ -194,9 +215,13 @@ static result_t bbsSign_(std::vector<obj_ptr<Buffer_base>>& messages, obj_ptr<Bu
 
 static result_t bbsVerify_(std::vector<obj_ptr<Buffer_base>>& messages, Buffer_base* signature, bool& retVal, const bbs_args& args)
 {
-    blst_p2 pk = get_pk(args.key.get());
-    int suite = args.suite;
-    std::vector<blst_scalar> fr_messages = messagesToFr(messages, suite);
+    blst_p2 pk;
+    if (!get_pk(args.key.get(), pk)) {
+        retVal = false;
+        return result_t();
+    }
+
+    std::vector<blst_scalar> fr_messages = messagesToFr(messages);
 
     Signature s;
     if (!s.parse(signature)) {
@@ -204,9 +229,9 @@ static result_t bbsVerify_(std::vector<obj_ptr<Buffer_base>>& messages, Buffer_b
         return result_t();
     }
 
-    Generators gens(fr_messages.size(), suite);
-    blst_scalar domain = calculate_domain(pk, gens, args.header, suite);
-    blst_p1 b = gens.compute_b(fr_messages.data(), domain, suite);
+    Generators gens(fr_messages.size());
+    blst_scalar domain = calculate_domain(pk, gens, args.header);
+    blst_p1 b = gens.compute_b(fr_messages.data(), domain);
 
     retVal = s.verify(pk, b);
 
@@ -216,15 +241,17 @@ static result_t bbsVerify_(std::vector<obj_ptr<Buffer_base>>& messages, Buffer_b
 
 static result_t proofGen_(Buffer_base* signature, std::vector<obj_ptr<Buffer_base>>& messages, std::vector<int32_t>& index, obj_ptr<Buffer_base>& retVal, const bbs_args& args)
 {
+    blst_p2 pk;
+    if (!get_pk(args.key.get(), pk))
+        return invalid_key("crypto: invalid public key");
+
     Signature s;
     if (!s.parse(signature))
         return result_t::make(CALL_E_INVALID_DATA)
             .with_code("ERR_CRYPTO_INVALID_SIGNATURE")
             .with_message("crypto: invalid signature");
 
-    blst_p2 pk = get_pk(args.key.get());
-    int suite = args.suite;
-    std::vector<blst_scalar> fr_messages = messagesToFr(messages, suite);
+    std::vector<blst_scalar> fr_messages = messagesToFr(messages);
     size_t msg_len = fr_messages.size();
 
     std::vector<int32_t> idx_i;
@@ -234,8 +261,15 @@ static result_t proofGen_(Buffer_base* signature, std::vector<obj_ptr<Buffer_bas
     if (hr.failed())
         return hr;
 
-    Generators gens(msg_len, suite);
-    blst_scalar domain = calculate_domain(pk, gens, args.header, suite);
+    Generators gens(msg_len);
+    blst_scalar domain = calculate_domain(pk, gens, args.header);
+    blst_p1 b = gens.compute_b(fr_messages.data(), domain);
+
+    // CoreProofGen requires a valid signature of the issuer
+    if (!s.verify(pk, b))
+        return result_t::make(CALL_E_INVALID_DATA)
+            .with_code("ERR_CRYPTO_INVALID_SIGNATURE")
+            .with_message("crypto: invalid signature");
 
     blst_scalar r1 = generate_random_scalar();
     blst_scalar r2 = generate_random_scalar();
@@ -247,9 +281,6 @@ static result_t proofGen_(Buffer_base* signature, std::vector<obj_ptr<Buffer_bas
     mTilda.reserve(idx_j.size());
     for (size_t i = 0; i < idx_j.size(); i++)
         mTilda.push_back(generate_random_scalar());
-
-    blst_p1 b = gens.compute_b(fr_messages.data(), domain, suite);
-    blst_p1 c;
 
     Proof p;
 
@@ -287,7 +318,7 @@ static result_t proofGen_(Buffer_base* signature, std::vector<obj_ptr<Buffer_bas
         fr_messages_i.push_back(fr_messages[idx_i[i]]);
 
     p.c = calculate_challenge(p.abar, p.bbar, p.d, T1, T2,
-        idx_i, fr_messages_i, domain, args.proof_header, suite);
+        idx_i, fr_messages_i, domain, args.proof_header);
 
     // r3 = r2^-1 (mod r)
     blst_fr_inverse(&fr3, &fr2);
@@ -324,8 +355,11 @@ static result_t proofGen_(Buffer_base* signature, std::vector<obj_ptr<Buffer_bas
 
 static result_t proofVerify_(std::vector<obj_ptr<Buffer_base>>& messages, std::vector<int32_t>& index, Buffer_base* proof, bool& retVal, const bbs_args& args)
 {
-    blst_p2 pk = get_pk(args.key.get());
-    int suite = args.suite;
+    blst_p2 pk;
+    if (!get_pk(args.key.get(), pk)) {
+        retVal = false;
+        return result_t();
+    }
 
     Proof p;
     if (!p.parse(proof)) {
@@ -333,25 +367,25 @@ static result_t proofVerify_(std::vector<obj_ptr<Buffer_base>>& messages, std::v
         return result_t();
     }
 
-    std::vector<blst_scalar> fr_messages = messagesToFr(messages, suite);
-    size_t msg_len = fr_messages.size() + p.mhat.size();
+    if (messages.size() != index.size()) {
+        retVal = false;
+        return result_t();
+    }
+
+    std::vector<blst_scalar> fr_messages = messagesToFr(messages);
+    size_t msg_len = index.size() + p.mhat.size();
 
     std::vector<int32_t> idx_i;
     std::vector<int32_t> idx_j;
 
     result_t hr = get_index(index, msg_len, idx_i, idx_j);
-    if (hr.failed()) {
+    if (hr.failed() || fr_messages.size() != idx_i.size()) {
         retVal = false;
         return result_t();
     }
 
-    if (fr_messages.size() != idx_i.size()) {
-        retVal = false;
-        return result_t();
-    }
-
-    Generators gens(msg_len, suite);
-    blst_scalar domain = calculate_domain(pk, gens, args.header, suite);
+    Generators gens(msg_len);
+    blst_scalar domain = calculate_domain(pk, gens, args.header);
 
     // T1 = Bbar * c + Abar * e^ + D * r1^
     blst_p1 T1;
@@ -361,7 +395,7 @@ static result_t proofVerify_(std::vector<obj_ptr<Buffer_base>>& messages, std::v
 
     // Bv = P1 + Q_1 * domain + H_i1 * msg_i1 + ... + H_iR * msg_iR
     blst_p1 Bv;
-    blst_p1_from_affine(&Bv, suite == 0 ? &BLS12_381_G1_P1 : &BLS12_381_G1_P1_XOF);
+    blst_p1_from_affine(&Bv, &BLS12_381_G1_P1);
     add_mul(Bv, gens.q1, domain);
     for (size_t i = 0; i < idx_i.size(); i++)
         add_mul(Bv, gens.h[idx_i[i]], fr_messages[i]);
@@ -374,7 +408,7 @@ static result_t proofVerify_(std::vector<obj_ptr<Buffer_base>>& messages, std::v
         add_mul(T2, gens.h[idx_j[i]], p.mhat[i]);
 
     blst_scalar cv = calculate_challenge(p.abar, p.bbar, p.d, T1, T2,
-        idx_i, fr_messages, domain, args.proof_header, suite);
+        idx_i, fr_messages, domain, args.proof_header);
 
     if (memcmp(&cv, &p.c, sizeof(blst_scalar))) {
         retVal = false;

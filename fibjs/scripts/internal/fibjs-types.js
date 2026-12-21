@@ -257,7 +257,8 @@ declare namespace FIBJS {
      * @description Structured key and BBS options for the bbsSign family.
      *
      *      \`key\` is required. The key-import fields are the same as in KeyOptions.
-     *      \`suite\` selects 'Bls12381Sha256' (default) or 'Bls12381Shake256'; \`header\`
+     *      \`suite\` selects the BBS ciphersuite; 'Bls12381Sha256' is the only suite
+     *      defined by the BBS signature draft. \`header\`
      *      is bound into the signature and \`proof_header\` is used when deriving or
      *      verifying a proof.
      *
@@ -298,7 +299,7 @@ declare namespace FIBJS {
          */
         toX25519?: boolean;
         /**
-         * @description BBS ciphersuite, 'Bls12381Sha256' or 'Bls12381Shake256'
+         * @description BBS ciphersuite, 'Bls12381Sha256'
          * @default "Bls12381Sha256"
          */
         suite?: string;
@@ -107185,8 +107186,9 @@ declare module 'crypto' {
      *      BBS signatures support selective disclosure: one signature over a set of
      *      messages can later be turned into a proof that reveals only chosen messages
      *      (see proofGen). \`messages\` is an array of Buffers or strings (utf8). The private
-     *      key must be a Bls12381G2 private key; the options object carries \`suite\`, either
-     *      'Bls12381Sha256' (default) or 'Bls12381Shake256', and an optional \`header\` bound
+     *      key must be a Bls12381G2 private key; the options object carries \`suite\`
+     *      ('Bls12381Sha256', the only suite defined by the BBS signature draft) and an
+     *      optional \`header\` bound
      *      into the signature. The signer and the verifier must use the same suite and
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
@@ -107228,8 +107230,9 @@ declare module 'crypto' {
      *      BBS signatures support selective disclosure: one signature over a set of
      *      messages can later be turned into a proof that reveals only chosen messages
      *      (see proofGen). \`messages\` is an array of Buffers or strings (utf8). The private
-     *      key must be a Bls12381G2 private key; the options object carries \`suite\`, either
-     *      'Bls12381Sha256' (default) or 'Bls12381Shake256', and an optional \`header\` bound
+     *      key must be a Bls12381G2 private key; the options object carries \`suite\`
+     *      ('Bls12381Sha256', the only suite defined by the BBS signature draft) and an
+     *      optional \`header\` bound
      *      into the signature. The signer and the verifier must use the same suite and
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
@@ -107257,8 +107260,9 @@ declare module 'crypto' {
      *      BBS signatures support selective disclosure: one signature over a set of
      *      messages can later be turned into a proof that reveals only chosen messages
      *      (see proofGen). \`messages\` is an array of Buffers or strings (utf8). The private
-     *      key must be a Bls12381G2 private key; the options object carries \`suite\`, either
-     *      'Bls12381Sha256' (default) or 'Bls12381Shake256', and an optional \`header\` bound
+     *      key must be a Bls12381G2 private key; the options object carries \`suite\`
+     *      ('Bls12381Sha256', the only suite defined by the BBS signature draft) and an
+     *      optional \`header\` bound
      *      into the signature. The signer and the verifier must use the same suite and
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
@@ -110136,8 +110140,9 @@ declare module 'crypto/promises' {
      *      BBS signatures support selective disclosure: one signature over a set of
      *      messages can later be turned into a proof that reveals only chosen messages
      *      (see proofGen). \`messages\` is an array of Buffers or strings (utf8). The private
-     *      key must be a Bls12381G2 private key; the options object carries \`suite\`, either
-     *      'Bls12381Sha256' (default) or 'Bls12381Shake256', and an optional \`header\` bound
+     *      key must be a Bls12381G2 private key; the options object carries \`suite\`
+     *      ('Bls12381Sha256', the only suite defined by the BBS signature draft) and an
+     *      optional \`header\` bound
      *      into the signature. The signer and the verifier must use the same suite and
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
@@ -110165,8 +110170,9 @@ declare module 'crypto/promises' {
      *      BBS signatures support selective disclosure: one signature over a set of
      *      messages can later be turned into a proof that reveals only chosen messages
      *      (see proofGen). \`messages\` is an array of Buffers or strings (utf8). The private
-     *      key must be a Bls12381G2 private key; the options object carries \`suite\`, either
-     *      'Bls12381Sha256' (default) or 'Bls12381Shake256', and an optional \`header\` bound
+     *      key must be a Bls12381G2 private key; the options object carries \`suite\`
+     *      ('Bls12381Sha256', the only suite defined by the BBS signature draft) and an
+     *      optional \`header\` bound
      *      into the signature. The signer and the verifier must use the same suite and
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
@@ -110194,8 +110200,9 @@ declare module 'crypto/promises' {
      *      BBS signatures support selective disclosure: one signature over a set of
      *      messages can later be turned into a proof that reveals only chosen messages
      *      (see proofGen). \`messages\` is an array of Buffers or strings (utf8). The private
-     *      key must be a Bls12381G2 private key; the options object carries \`suite\`, either
-     *      'Bls12381Sha256' (default) or 'Bls12381Shake256', and an optional \`header\` bound
+     *      key must be a Bls12381G2 private key; the options object carries \`suite\`
+     *      ('Bls12381Sha256', the only suite defined by the BBS signature draft) and an
+     *      optional \`header\` bound
      *      into the signature. The signer and the verifier must use the same suite and
      *      header. Follows the async call forms; this member is an extension of the module.
      *      @param messages the messages to sign
