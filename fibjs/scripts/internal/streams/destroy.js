@@ -96,18 +96,19 @@ function emitErrorNT(self, err) {
 }
 
 function emitCloseNT(self) {
-  if (self._writableState && !self._writableState.emitClose)
-    return;
-  if (self._readableState && !self._readableState.emitClose)
-    return;
-
-  // `closed` reports that 'close' was emitted, which is the promise a consumer
-  // relies on when it treats the event as "nothing more will arrive".
+  // `closed` reports that the stream has finished closing, whether or not the
+  // close event itself is emitted (`emitClose: false`).
   if (self._readableState)
     self._readableState.closed = true;
   if (self._writableState)
     self._writableState.closed = true;
 
+  if (self._writableState && !self._writableState.emitClose)
+    return;
+  if (self._readableState && !self._readableState.emitClose)
+    return;
+
+  // Consumers waiting for 'close' get it here; state.closed is already true.
   self.emit('close');
 }
 
