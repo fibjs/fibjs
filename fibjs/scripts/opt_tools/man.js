@@ -309,6 +309,25 @@ function parse(rel) {
         doc = null;
     }
 
+    // A class can add its base through a merged interface declaration
+    // (`declare class Class_X { ... }` plus
+    // `interface Class_X extends Base {}`): `declare class X extends
+    // Uint8Array` cannot satisfy Uint8Array's static side while the separate
+    // interface merge can. The manual still shows the base class, so read it
+    // from the merge when the class head does not carry one.
+    if (result.kind === 'class' && !result.base) {
+        const merged = /^interface\s+(Class_\w+)(?:<[^>]*>)?\s+extends\s+([A-Za-z_$][\w.$]*)(?:<[^>]*>)?\s*\{/;
+
+        for (const line of lines) {
+            const m = merged.exec(line);
+
+            if (m && m[1] === result.name) {
+                result.base = m[2];
+                break;
+            }
+        }
+    }
+
     result.file = rel;
     if (result.kind === 'module')
         result.exports = members;
