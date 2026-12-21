@@ -103,7 +103,7 @@ public:
     }
 
 private:
-    std::shared_ptr<blst_p1> h_ptr;
+    std::shared_ptr<blst_p1[]> h_ptr;
 
 public:
     blst_p1& q1;
@@ -111,14 +111,14 @@ public:
     size_t size;
 
 private:
-    static std::shared_ptr<blst_p1> get(size_t sz)
+    static std::shared_ptr<blst_p1[]> get(size_t sz)
     {
         static int64_t num = 0;
         static unsigned char v[G1_COMPRESSED_SIZE + sizeof(num)];
         static exlib::spinlock s_lock;
 
         static size_t pos = 0;
-        static std::shared_ptr<blst_p1> h_ptr;
+        static std::shared_ptr<blst_p1[]> h_ptr;
 
         s_lock.lock();
 
@@ -150,7 +150,7 @@ private:
             }
         }
 
-        std::shared_ptr<blst_p1> gens = h_ptr;
+        std::shared_ptr<blst_p1[]> gens = h_ptr;
 
         s_lock.unlock();
 

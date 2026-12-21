@@ -274,6 +274,58 @@ describe('bbs signature', () => {
             });
 
             describe('validation', () => {
+                it('supports an empty message list', () => {
+                    var keys = crypto.generateKeyPair("Bls12381G2");
+                    var opts = {
+                        key: keys.publicKey,
+                        suite: suite
+                    };
+
+                    var sig = crypto.bbsSign([], {
+                        key: keys.privateKey,
+                        suite: suite
+                    });
+                    assert.equal(sig.length, 80);
+                    assert.isTrue(crypto.bbsVerify([], opts, sig));
+
+                    var proof = crypto.proofGen(sig, [], [], opts);
+                    assert.equal(proof.length, 272);
+                    assert.isTrue(crypto.proofVerify([], [], opts, proof));
+                });
+
+                it('rejects invalid public key points', () => {
+                    var keys = crypto.generateKeyPair("Bls12381G2");
+                    var messages = ["message1"];
+                    var sig = crypto.bbsSign(messages, {
+                        key: keys.privateKey,
+                        suite: suite
+                    });
+                    var proof = crypto.proofGen(sig, messages, [0], {
+                        key: keys.publicKey,
+                        suite: suite
+                    });
+
+                    var identity = Buffer.alloc(96);
+                    identity[0] = 0xc0;
+
+                    for (var point of [identity, Buffer.alloc(96), Buffer.alloc(96, 0xff)]) {
+                        var badKey = crypto.createPublicKey({
+                            key: point,
+                            format: "raw",
+                            namedCurve: "Bls12381G2"
+                        });
+
+                        assert.isFalse(crypto.bbsVerify(messages, {
+                            key: badKey,
+                            suite: suite
+                        }, sig));
+                        assert.isFalse(crypto.proofVerify(messages, [0], {
+                            key: badKey,
+                            suite: suite
+                        }, proof));
+                    }
+                });
+
                 it('rejects malformed signatures', () => {
                     var keys = crypto.generateKeyPair("Bls12381G2");
                     var messages = ["message1"];
@@ -331,6 +383,32 @@ describe('bbs signature', () => {
                     var badPoint = Buffer.from(proof);
                     badPoint[0] = 0x00;
                     assert.isFalse(crypto.proofVerify(["message1", "message3"], [0, 2], opts, badPoint));
+                });
+
+                it('rejects invalid disclosed indexes', () => {
+                    var keys = crypto.generateKeyPair("Bls12381G2");
+                    var messages = ["message1", "message2", "message3"];
+                    var opts = {
+                        key: keys.publicKey,
+                        suite: suite
+                    };
+                    var sig = crypto.bbsSign(messages, {
+                        key: keys.privateKey,
+                        suite: suite
+                    });
+                    var proof = crypto.proofGen(sig, messages, [0, 2], opts);
+
+                    for (var index of [[0, 0], [2, 0], [-1], [3]]) {
+                        assert.throws(() => crypto.proofGen(sig, messages, index, opts), {
+                            code: 'ERR_INVALID_ARG_VALUE'
+                        });
+                        assert.isFalse(crypto.proofVerify(index.map(() => "message1"), index, opts, proof));
+                    }
+
+                    // more disclosed indexes than messages
+                    assert.throws(() => crypto.proofGen(sig, messages, [0, 1, 2, 3], opts), {
+                        code: 'ERR_INVALID_ARG_VALUE'
+                    });
                 });
 
                 it('requires a valid signature before proof generation', () => {

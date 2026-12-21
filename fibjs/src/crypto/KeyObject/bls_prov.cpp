@@ -257,6 +257,26 @@ static int bls_import(void* keydata, int selection, const OSSL_PARAM params[])
     if (key->has_priv && !key->has_pub)
         return bls_derive_public(key);
 
+    if (key->has_priv && key->has_pub) {
+        unsigned char pub[BLS_G2_PUB_LEN];
+        blst_scalar sk;
+
+        blst_scalar_from_bendian(&sk, key->priv);
+        if (key->group == 1) {
+            blst_p1 pk;
+            blst_sk_to_pk_in_g1(&pk, &sk);
+            blst_p1_compress(pub, &pk);
+        } else {
+            blst_p2 pk;
+            blst_sk_to_pk_in_g2(&pk, &sk);
+            blst_p2_compress(pub, &pk);
+        }
+
+        if (key->pub_len != (size_t)bls_pub_len(key->group)
+            || CRYPTO_memcmp(key->pub, pub, key->pub_len) != 0)
+            return 0;
+    }
+
     return key->has_priv || key->has_pub;
 }
 

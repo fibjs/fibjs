@@ -35,17 +35,17 @@ result_t get_index(std::vector<int32_t>& index, size_t msg_len, std::vector<int3
 
     for (size_t i = 0; i < index.size(); i++) {
         int32_t n = index[i];
-        if (n < pos_j)
+        if (n < 0 || (size_t)n < pos_j)
             return result_t::make(CALL_E_INVALID_DATA)
                 .with_code("ERR_INVALID_ARG_VALUE")
                 .with_message("crypto: index array must be sorted");
-        if (n >= msg_len)
+        if ((size_t)n >= msg_len)
             return result_t::make(CALL_E_INVALID_DATA)
                 .with_code("ERR_INVALID_ARG_VALUE")
                 .with_message("crypto: index array must be less than messages length");
 
-        while (pos_j < n)
-            idx_j.push_back(pos_j++);
+        while (pos_j < (size_t)n)
+            idx_j.push_back((int32_t)pos_j++);
         pos_j++;
 
         idx_i.push_back(n);
@@ -171,14 +171,17 @@ static blst_scalar calculate_challenge(const blst_p1& abar, const blst_p1& bbar,
     return s;
 }
 
-static blst_scalar generate_random_scalar()
+static result_t generate_random_scalar(blst_scalar& s)
 {
     byte buf[48];
-    blst_scalar s;
 
-    RAND_bytes_ex(nullptr, buf, sizeof(buf), 0);
-    blst_scalar_from_be_bytes(&s, buf, sizeof(buf));
-    return s;
+    do {
+        result_t hr = randomBytes(buf, (int32_t)sizeof(buf));
+        if (hr.failed())
+            return hr;
+    } while (!blst_scalar_from_be_bytes(&s, buf, sizeof(buf)));
+
+    return result_t();
 }
 
 static result_t bbsSign_(std::vector<obj_ptr<Buffer_base>>& messages, obj_ptr<Buffer_base>& retVal, const bbs_args& args)
@@ -271,16 +274,32 @@ static result_t proofGen_(Buffer_base* signature, std::vector<obj_ptr<Buffer_bas
             .with_code("ERR_CRYPTO_INVALID_SIGNATURE")
             .with_message("crypto: invalid signature");
 
-    blst_scalar r1 = generate_random_scalar();
-    blst_scalar r2 = generate_random_scalar();
-    blst_scalar eTilda = generate_random_scalar();
-    blst_scalar r1Tilda = generate_random_scalar();
-    blst_scalar r3Tilda = generate_random_scalar();
+    blst_scalar r1, r2, eTilda, r1Tilda, r3Tilda;
+    hr = generate_random_scalar(r1);
+    if (hr.failed())
+        return hr;
+    hr = generate_random_scalar(r2);
+    if (hr.failed())
+        return hr;
+    hr = generate_random_scalar(eTilda);
+    if (hr.failed())
+        return hr;
+    hr = generate_random_scalar(r1Tilda);
+    if (hr.failed())
+        return hr;
+    hr = generate_random_scalar(r3Tilda);
+    if (hr.failed())
+        return hr;
 
     std::vector<blst_scalar> mTilda;
     mTilda.reserve(idx_j.size());
-    for (size_t i = 0; i < idx_j.size(); i++)
-        mTilda.push_back(generate_random_scalar());
+    for (size_t i = 0; i < idx_j.size(); i++) {
+        blst_scalar s;
+        hr = generate_random_scalar(s);
+        if (hr.failed())
+            return hr;
+        mTilda.push_back(s);
+    }
 
     Proof p;
 
