@@ -461,6 +461,8 @@ result_t encoding_base::jsstr(exlib::string str, bool json, exlib::string& retVa
         if (ch == '\\' || ch == '\r' || ch == '\n' || ch == '\t' || ch == '\"'
             || (!json && ch == '\''))
             len++;
+        else if (json && (unsigned char)ch < 0x20)
+            len += 5; // \u00XX
     }
 
     s.resize(len);
@@ -495,7 +497,17 @@ result_t encoding_base::jsstr(exlib::string str, bool json, exlib::string& retVa
                 break;
             }
         default:
-            *p1++ = ch;
+            if (json && (unsigned char)ch < 0x20) {
+                static const char hex[] = "0123456789abcdef";
+                *p1++ = '\\';
+                *p1++ = 'u';
+                *p1++ = '0';
+                *p1++ = '0';
+                *p1++ = hex[((unsigned char)ch >> 4) & 0xF];
+                *p1++ = hex[(unsigned char)ch & 0xF];
+            } else {
+                *p1++ = ch;
+            }
             break;
         }
     }
