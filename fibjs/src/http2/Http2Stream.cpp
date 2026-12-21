@@ -988,6 +988,10 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                 m_stream->m_recv_lock.unlock();
                 m_stream->m_read_lock.unlock(this);
                 m_locked = false;
+                // Trailers may have become pending after the entry check
+                // above (onTrailers + onEnd racing with this read); deliver
+                // them before the reader reports EOF/close.
+                m_stream->emitPendingTrailers();
                 m_stream->tryEmitCloseAfterRead(false);
                 return next(result_t::return_null());
             }
@@ -1000,6 +1004,9 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                 m_stream->m_recv_lock.unlock();
                 m_stream->m_read_lock.unlock(this);
                 m_locked = false;
+                // Same race as the EOF branch: pending trailers must precede
+                // the terminal close/error.
+                m_stream->emitPendingTrailers();
                 bool had_error = code != 0 || has_term_error;
                 m_stream->tryEmitCloseAfterRead(had_error);
                 // Node's destroy() ends the readable side with null even when
