@@ -135,7 +135,9 @@ public:
     // m_ended is also written by the reader thread (EOF/close) while the JS
     // fiber reads it through writable/readable, so it is an atomic as well.
     bool m_readable = false;
-    bool m_paused = false;
+    // pause()/resume() write this on the JS thread while the reader's wait
+    // state reads it on its pool thread.
+    exlib::atomic m_paused = 0;
     exlib::atomic m_ended = 0;
     bool m_finished = false;
     exlib::atomic m_openEmitted = 0;
@@ -278,10 +280,45 @@ public:
         return true;
     }
     // Created on the JS thread, read on the ev/uv/pool threads (on_connected)
-    // and cleared by the reader's own destructor: an atomic pointer, so a
-    // reader created concurrently with the connect completion is either fully
-    // visible or not seen at all.
+    // and cleared by the reader once its state machine finishes: an atomic
+    // pointer, so a reader created concurrently with the connect completion is
+    // either fully visible or not seen at all.
+    //
+    // The reader frees itself on the pool fiber that runs its final state, so
+    // every dereference from another thread has to happen under m_readerLock:
+    // AsyncStreamReader detaches itself under this lock before the state
+    // machine is deleted, and a caller that observes a non-null reader under
+    // the lock therefore knows the object is still alive for the call.
     exlib::atomic_ptr<AsyncStreamReader> reader = nullptr;
+    exlib::spinlock m_readerLock;
+
+    template <typename Fn>
+    void withReader(Fn&& fn)
+    {
+        std::lock_guard<exlib::spinlock> lock(m_readerLock);
+        AsyncStreamReader* r = reader;
+        if (r)
+            fn(r);
+    }
+
+    bool hasReader()
+    {
+        std::lock_guard<exlib::spinlock> lock(m_readerLock);
+        return reader.value() != nullptr;
+    }
+
+    void attachReader(AsyncStreamReader* r)
+    {
+        std::lock_guard<exlib::spinlock> lock(m_readerLock);
+        reader = r;
+    }
+
+    void detachReader(AsyncStreamReader* r)
+    {
+        std::lock_guard<exlib::spinlock> lock(m_readerLock);
+        if (reader.value() == r)
+            reader = nullptr;
+    }
 
     // ValueHolder and isolate for async reader, managed by AsyncStream on JS thread
     Isolate* m_streamIsolate = nullptr;
@@ -385,9 +422,17 @@ public:
 
     ~AsyncStreamReader()
     {
-        m_base->reader = nullptr;
+        m_base->detachReader(this);
         m_base->m_streamHolder.Release();
         m_this->isolate_unref();
+    }
+
+    // Remove the stream's reader pointer before the state machine completes
+    // and post_() deletes it. Every terminal state calls this; detachReader()
+    // serializes with the external callers that enter through withReader().
+    void detach()
+    {
+        m_base->detachReader(this);
     }
 
     void start()
@@ -463,6 +508,7 @@ public:
     ON_STATE(AsyncStreamReader, auto_destroy_done)
     {
         m_base->emitClose(m_this);
+        detach();
         return next();
     }
 
@@ -497,6 +543,7 @@ public:
                 return m_this->close(next(auto_destroy_done));
             if (m_base->shouldEmitCloseAfterReadEnd())
                 m_base->emitClose(m_this);
+            detach();
             return next();
         }
 
@@ -521,8 +568,13 @@ public:
         }
 
         m_wait = kWaitDelivery;
+
+        // The delivery ticket belongs to this data event: take it directly
+        // instead of parking it in m_ticket, where a concurrent pause()/
+        // resume() wake would steal it from the pending delivery.
+        AsyncHandle ticket;
         m_ticket_lock.lock();
-        m_ticket = next(wait);
+        ticket = next(wait);
         m_ticket_lock.unlock();
 
         Variant data;
@@ -533,11 +585,6 @@ public:
             data = m_buf;
 
         obj_ptr<Stream_base> stream = m_this;
-        // 数据投递期间票面交给 resume，由 commit 在同一线程内消费
-        AsyncHandle ticket;
-        m_ticket_lock.lock();
-        ticket = std::move(m_ticket);
-        m_ticket_lock.unlock();
         std::shared_ptr<AsyncStreamResume> resume = std::make_shared<AsyncStreamResume>(ticket);
         m_isolate->sync([stream, data, resume]() mutable {
             JSFiber::EnterJsScope s;
@@ -559,6 +606,7 @@ public:
             m_base->m_ended = true;
             if (m_base->claimDestroyed())
                 m_base->emitClose(m_this);
+            detach();
             return v;
         }
 
@@ -579,6 +627,7 @@ public:
             m_base->m_ended = true;
             if (m_base->claimDestroyed())
                 m_base->emitClose(m_this, true);
+            detach();
             return v;
         }
 
@@ -591,6 +640,7 @@ public:
 
             if (m_base->claimDestroyed())
                 m_base->emitClose(m_this);
+            detach();
             return v;
         }
 
@@ -617,6 +667,7 @@ public:
         if (m_base->claimDestroyed())
             m_base->emitClose(m_this, true);
 
+        detach();
         return v;
     }
 
@@ -855,8 +906,10 @@ public:
                 retVal = buf;
 
             // if buffer was at/above highWaterMark, wake reader to continue
-            if (wasFull && reader) {
-                reader->request_drain();
+            if (wasFull) {
+                withReader([](AsyncStreamReader* r) {
+                    r->request_drain();
+                });
             }
 
             return result_t();
@@ -1146,11 +1199,11 @@ public:
         enterEventMode();
 
         if (m_paused) {
-            m_paused = false;
-            if (reader) {
+            m_paused = 0;
+            withReader([this](AsyncStreamReader* r) {
                 object_base::isolate_ref();
-                reader->request_resume();
-            }
+                r->request_resume();
+            });
         } else {
             startRecvStream();
         }
@@ -1160,10 +1213,16 @@ public:
 
     virtual result_t pause(obj_ptr<Stream_base>& retVal)
     {
-        if (!m_paused && reader) {
-            m_paused = true;
-            object_base::isolate_unref();
+        bool unref = false;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_readerLock);
+            if (!m_paused && reader) {
+                m_paused = 1;
+                unref = true;
+            }
         }
+        if (unref)
+            object_base::isolate_unref();
         retVal = this;
         return result_t();
     }
@@ -1437,7 +1496,7 @@ public:
 
         // One reader per stream lifetime: a finished reader means the stream is
         // at EOF or closed, so a later listener must not spawn a second one.
-        if (!reader && m_readerStarted.value() == 0 && canCreateReader())
+        if (!hasReader() && m_readerStarted.value() == 0 && canCreateReader())
             createReader();
 
         tryStartReader();
@@ -1449,7 +1508,7 @@ public:
     {
         markConnectStarted();
         ensureConnectEventScope();
-        if (!reader && m_readerStarted.value() == 0 && m_recvRequested.value())
+        if (!hasReader() && m_readerStarted.value() == 0 && m_recvRequested.value())
             createReader();
         tryStartReader();
     }
@@ -1480,14 +1539,19 @@ public:
             m_connectDone = 1;
             flushConnectEvent(); // event mode only, and only once
             tryStartReader();
-        } else if (reader)
-            reader->apost(err);
-        else if (m_needsConnect && claimDestroyed())
-            // No reader took the failure, so nobody else can finish the stream.
-            // The net/TLS layer already delivered it ('error' in the event mode,
-            // the API return value or an exception otherwise); the stream is
-            // destroyed all the same, so 'close' follows with hadError.
-            emitClose(static_cast<T*>(this), true);
+        } else {
+            bool had_reader = false;
+            withReader([&](AsyncStreamReader* r) {
+                had_reader = true;
+                r->apost(err);
+            });
+            if (!had_reader && m_needsConnect && claimDestroyed())
+                // No reader took the failure, so nobody else can finish the stream.
+                // The net/TLS layer already delivered it ('error' in the event mode,
+                // the API return value or an exception otherwise); the stream is
+                // destroyed all the same, so 'close' follows with hadError.
+                emitClose(static_cast<T*>(this), true);
+        }
     }
 
 protected:
@@ -1544,12 +1608,16 @@ private:
     {
         m_streamIsolate = this->holder();
         m_streamHolder = new ValueHolder(this->wrap());
-        reader = new AsyncStreamReader(this, this);
+        attachReader(new AsyncStreamReader(this, this));
     }
 
     void tryStartReader()
     {
-        if (!reader || !canStartReader())
+        if (!canStartReader())
+            return;
+
+        std::lock_guard<exlib::spinlock> lock(m_readerLock);
+        if (!reader)
             return;
 
         if (m_readerStarted.CompareAndSwap(0, 1) == 0)
