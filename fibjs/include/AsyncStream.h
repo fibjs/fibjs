@@ -679,9 +679,13 @@ public:
 
         if (hr.ok()) {
             if (m_eventMode.value() && m_openEmitted.CompareAndSwap(0, 1) == 0) {
+                // Publish availability before posting the event: completeOpen
+                // runs on a pool worker and the JS listener runs as soon as
+                // the event is queued, so marking afterwards left a window
+                // where fd/read/write reported "file is not open".
+                onOpenEventPosted();
                 Variant fdArg = fd;
                 postStreamEvent(static_cast<T*>(this), "open", &fdArg, 1);
-                onOpenEventPosted();
             }
             on_connected(result_t());
         } else {
@@ -715,9 +719,9 @@ public:
             if (!opened)
                 opened = this->get_fd(fd).ok() && fd >= 0;
             if (opened && m_openEmitted.CompareAndSwap(0, 1) == 0) {
+                onOpenEventPosted();
                 Variant fdArg = fd;
                 postStreamEvent(static_cast<T*>(this), "open", &fdArg, 1);
-                onOpenEventPosted();
             }
         }
 
