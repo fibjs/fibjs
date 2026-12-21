@@ -17,6 +17,8 @@
 
 namespace fibjs {
 
+class obj_base;
+
 #define KEEPALIVE_TIMEOUT 120
 #define SOCKET_BUFF_SIZE 2048
 
@@ -95,15 +97,18 @@ public:
     result_t read(int32_t bytes, obj_ptr<Buffer_base>& retVal,
         AsyncHandle ac, bool bRead, int32_t timeout = 0);
     
-    // Abort all pending operations
-    void abort();
+    // Abort all pending operations. The optional owner keeps the AsyncIO (and
+    // the acceptor of the event task) alive until the event thread has run the
+    // cancellation, since callers may drop the last reference immediately.
+    void abort(obj_base* keep = nullptr);
     intptr_t get_abort_version() const { return m_abort_version.value(); }
 
 #ifndef _WIN32
-    result_t close(AsyncHandle ac);
+    result_t close(AsyncHandle ac, obj_base* keep = nullptr);
 #else
-    result_t close(AsyncHandle ac)
+    result_t close(AsyncHandle ac, obj_base* keep = nullptr)
     {
+        (void)keep;
         // Invalidate before closing, like the POSIX path: a concurrent
         // Socket::shutdownWrite()/isAlive() on another thread must not see the
         // descriptor as usable once it is closed (the number can be reused by

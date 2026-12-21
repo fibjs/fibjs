@@ -346,12 +346,13 @@ void InitializeAsyncIOThread()
     s_acIO.m_lock.lock();
 }
 
-result_t AsyncIO::close(AsyncHandle ac)
+result_t AsyncIO::close(AsyncHandle ac, obj_base* keep)
 {
     class asyncClose : public evAsyncEvent {
     public:
-        asyncClose(intptr_t& sockfd, void*& recvProc, void*& sendProc, AsyncHandle ac)
-            : m_ac(std::move(ac))
+        asyncClose(intptr_t& sockfd, void*& recvProc, void*& sendProc, AsyncHandle ac, obj_base* keep)
+            : m_keep(keep)
+            , m_ac(std::move(ac))
             , m_sockfd(sockfd)
             , m_pRecvProc(recvProc)
             , m_pSendProc(sendProc)
@@ -384,13 +385,14 @@ result_t AsyncIO::close(AsyncHandle ac)
         }
 
     public:
+        obj_ptr<obj_base> m_keep;
         AsyncHandle m_ac;
         intptr_t& m_sockfd;
         void*& m_pRecvProc;
         void*& m_pSendProc;
     };
 
-    (new asyncClose(m_fd, m_RecvOpt, m_SendOpt, std::move(ac)))->post();
+    (new asyncClose(m_fd, m_RecvOpt, m_SendOpt, std::move(ac), keep))->post();
     return result_t::pending();
 }
 
@@ -728,12 +730,13 @@ void AsyncIO::run(void (*watchProc)(void*))
     (new asyncRun(watchProc))->post();
 }
 
-void AsyncIO::abort()
+void AsyncIO::abort(obj_base* keep)
 {
     class asyncAbort : public evAsyncEvent {
     public:
-        asyncAbort(void*& recvProc, void*& sendProc)
-            : m_pRecvProc(recvProc)
+        asyncAbort(void*& recvProc, void*& sendProc, obj_base* keep)
+            : m_keep(keep)
+            , m_pRecvProc(recvProc)
             , m_pSendProc(sendProc)
         {
         }
@@ -756,13 +759,14 @@ void AsyncIO::abort()
         }
 
     public:
+        obj_ptr<obj_base> m_keep;
         void*& m_pRecvProc;
         void*& m_pSendProc;
     };
 
     // Increment abort version to invalidate all pending operations
     m_abort_version.inc();
-    (new asyncAbort(m_RecvOpt, m_SendOpt))->post();
+    (new asyncAbort(m_RecvOpt, m_SendOpt, keep))->post();
 }
 }
 

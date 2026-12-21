@@ -1649,6 +1649,8 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
             // it, and report the upload error only when no response can be read,
             // so a real transport failure still surfaces with the send leg's code.
             if (v.failed() && at(send)) {
+                if (v.is(CALL_E_ABORT))
+                    return v;
                 m_send_hr = v;
                 next(recv);
                 return result_t();
@@ -2310,8 +2312,27 @@ public:
     {
         if (requestCancelled())
             return result_t::make(CALL_E_ABORT);
+
         m_connSlot = nullptr;
-        return net_base::connect(m_connectUrl, timeout(), m_connSlot, next(connect_complete));
+        result_t hr = net_base::connect(m_connectUrl, timeout(), m_connSlot,
+            next(connect_complete));
+
+        // connect() publishes the socket into m_connSlot before the handshake
+        // completes.  Publish it to the abort state as well so an AbortSignal
+        // firing during a pending connect can cancel the connect itself, not
+        // just wait for the handshake to finish and then discard the socket.
+        if (hr.is_pending() && m_connSlot) {
+            shared_ptr<Stream_base> conn(m_connSlot.get());
+            m_cancel->publishConn(conn);
+            if (requestCancelled()) {
+                HttpRequest::abort_socket(m_connSlot.get());
+                // The aborted connect callback drives this machine through
+                // error(); keep the machine parked until it arrives.
+                return result_t::pending();
+            }
+        }
+
+        return hr;
     }
 
     ON_STATE(asyncRequest, connect_complete)

@@ -233,7 +233,7 @@ result_t Socket::close(AsyncHandle ac)
     if (m_aio.m_fd == INVALID_SOCKET)
         return result_t();
 
-    return m_aio.close(std::move(ac));
+    return m_aio.close(std::move(ac), this);
 }
 
 result_t Socket::shutdownWrite(AsyncHandle)
@@ -385,7 +385,7 @@ result_t Socket::setTimeout(int32_t timeout, v8::Local<v8::Function> callback, o
 
 result_t Socket::abort()
 {
-    m_aio.abort();
+    m_aio.abort(this);
     return result_t();
 }
 

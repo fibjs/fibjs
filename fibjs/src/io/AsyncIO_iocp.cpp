@@ -586,8 +586,10 @@ result_t AsyncIO::write(Buffer_base* data, AsyncHandle ac, int32_t timeout)
     return result_t::pending();
 }
 
-void AsyncIO::abort()
+void AsyncIO::abort(obj_base* keep)
 {
+    (void)keep;
+
     // Increment abort version to invalidate all pending operations
     m_abort_version.inc();
     
