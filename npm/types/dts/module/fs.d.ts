@@ -47,9 +47,9 @@
  *    times.
  *  - **zip VFS**: setZipFS maps zip data onto a path; entries are then read through the mapping
  *    path with a `$` suffix, for example `/archive.zip$/dir/file.txt`.
- *  - **Streams**: createReadStream/createWriteStream open a file as a SeekableStream, and
- *    createReadStream accepts an inclusive `[start, end]` range; see the io module for stream
- *    positioning and back pressure.
+ *  - **Streams**: createReadStream/createWriteStream return Readable/Writable stream wrappers
+ *    backed by a native asynchronous file stream; createReadStream accepts an inclusive
+ *    `[start, end]` range, and legacy positioning helpers are delegated once the file is open.
  *
  *  Import:
  *  ```JavaScript
@@ -86,9 +86,12 @@
  *      fs.readFile(file, 'utf8', (err, text) => {
  *          if (err) throw err;
  *          console.log(text);
- *          // a read stream exposes the whole file through readAll()
- *          console.log(fs.createReadStream(file).readAll().toString());
- *          fs.rmSync(dir, { recursive: true, force: true });
+ *          const stm = fs.createReadStream(file);
+ *          stm.on('open', () => {
+ *              console.log(stm.readAll().toString());
+ *              stm.close();
+ *              fs.rmSync(dir, { recursive: true, force: true });
+ *          });
  *      });
  *  });
  *  ```
@@ -224,16 +227,21 @@ declare module 'fs' {
     type StatWatcher = Class_StatsWatcher;
 
     /**
-     * @description The file stream class behind createReadStream and createWriteStream
+     * @description The readable file stream class returned by createReadStream
      *
-     *      `new fs.ReadStream(path[, options])` opens the file for reading and builds the same
-     *      stream `createReadStream` returns. A `start` option is supported; `end` is not, and
-     *      passing one throws ERR_INVALID_ARG_VALUE - use `createReadStream(path, {start, end})`
-     *      when a range is needed, since that form returns a RangeStream view. The class exists
-     *      because packages
-     *      import it by name (`import { ReadStream } from 'node:fs'`) and test instances with
-     *      `instanceof`; the fibjs way to open a file stream is still `openFile`,
-     *      `createReadStream` or `createWriteStream`.
+     *      `new fs.ReadStream(path[, options])` builds the same stream that
+     *      `createReadStream` returns: a `stream.Readable` wrapper backed by a native
+     *      asynchronous file stream. The file opens in the background; the `open`
+     *      event carries the descriptor, `ready` follows it, and an open failure is
+     *      reported through `error`. Options include `flags`, `start`, `end`,
+     *      `highWaterMark`, `encoding`, `signal` and `emitClose`;
+     *      `fd`, `autoClose: false` and a custom `mode` are rejected with
+     *      ERR_INVALID_ARG_VALUE. Legacy fibjs helpers such as `readAll`, `seek`,
+     *      `tell`, `size`, `stat`, `eof` and `rewind` are delegated to the native
+     *      stream once it is open; `close` waits for the native close. Passing the wrapper to
+     *      a native stream API (io.copyStream, BufferedStream, zlib sources, HTTP
+     *      message bodies) unwraps the backing stream and reads it directly; do not
+     *      mix that consumption with stream events on the same wrapper.
      *
      *      Example — build a read stream directly:
      *      ```JavaScript
@@ -250,20 +258,16 @@ declare module 'fs' {
     type ReadStream = Class_FileStream;
 
     /**
-     * @description The alias of the FileStream class used by createWriteStream
+     * @description The writable file stream class returned by createWriteStream
      *
-     *      `new fs.WriteStream(path[, options])` opens the file for writing; it is the same
-     *     /*! @description The class behind createWriteStream
-     *
-     *      `new fs.WriteStream(path[, options])` opens the file for writing and defaults to
-     *      `flags: 'w'`, so the file is created when it does not exist. Pass
-     *      `{ flags: 'a' }` to append instead.
-     *
-     *      `fs.WriteStream` is a subclass of `fs.ReadStream`, not a separate native class: fibjs
-     *      opens a file descriptor whose direction comes from `flags`, so one implementation
-     *      serves both. The subclass exists to supply the write default, which the native
-     *      constructor cannot know; `new fs.WriteStream(p) instanceof fs.ReadStream` is therefore
-     *      true, while `fs.WriteStream !== fs.ReadStream`.
+     *      `new fs.WriteStream(path[, options])` builds the same stream that
+     *      `createWriteStream` returns: a `stream.Writable` wrapper backed by a native
+     *      asynchronous file stream. The file opens in the background and defaults to
+     *      `flags: 'w'`, so it is created when missing; pass `{ flags: 'a' }` to
+     *      append. Writes issued before `open` are buffered and flushed in order, and
+     *      the stream emits `open`, `ready`, `finish` and `close` like a writable
+     *      stream. Legacy fibjs helpers (`writeBuffer`, `flush`, `truncate`, `chmod`,
+     *      `stat`, `size`, `close`) are delegated once the file is open.
      *
      *      Example — open a file for writing:
      *      ```JavaScript
@@ -271,7 +275,8 @@ declare module 'fs' {
      *
      *      const out = new fs.WriteStream('/tmp/fibjs-write-stream.txt');
      *      out.write(Buffer.from('hello'));
-     *      out.close();
+     *      out.end();
+     *      console.log(out instanceof fs.WriteStream); // true
      *      ```
      *
      */
@@ -2866,22 +2871,32 @@ declare module 'fs' {
     /**
      * @description Creates a readable file stream
      *
-     *      options supports the following options:
+     *      Returns a `stream.Readable` wrapper whose reads are served by a native
+     *      asynchronous file stream. options supports the following options:
      *      ```JavaScript
      *      // fragment: options
      *      ({
-     *          "flags": "r",      // the open mode, "r" (read only) by default
-     *          "start": 0,        // the start position of the read
-     *          "end": undefined    // end position of the read (inclusive). Default: end of file
+     *          "flags": "r",           // the open mode, "r" (read only) by default
+     *          "start": undefined,     // start position of the read
+     *          "end": undefined,       // end position (inclusive); default end of file
+     *          "encoding": undefined,  // string decoding for emitted chunks
+     *          "highWaterMark": 65536, // read buffer size
+     *          "signal": undefined,    // AbortSignal that destroys the stream
+     *          "emitClose": true      // emit close after the descriptor is released
      *      })
      *      ```
      *
-     *      When start or end is given, the returned stream only covers the [start, end] range (boundaries included); the same stream can be used for reading at explicit positions.
-     *
-     *      The stream is returned immediately; the file is opened in the background and the result is reported through the 'open' event, or through the 'error' event when opening fails.
+     *      When start or end is given the wrapper reads only the inclusive
+     *      [start, end] range through a native RangeStream. The stream is returned
+     *      immediately; the file opens in the background, `open` carries the
+     *      descriptor and `ready` follows it, while an open failure is emitted as
+     *      `error` (with code and path). `fd`, `autoClose: false` and a custom `mode`
+     *      are rejected with ERR_INVALID_ARG_VALUE. Legacy fibjs positioning helpers
+     *      such as readAll, seek, tell and size delegate to the native stream once it
+     *      is open.
      *      @param fname the file name
      *      @param options the read options
-     *      @return the file stream object
+     *      @return the readable file stream wrapper
      *
      */
     function createReadStream(fname: string | Class_UrlObject, options?: {
@@ -2893,21 +2908,32 @@ declare module 'fs' {
     /**
      * @description Opens a file and creates a writable stream
      *
-     *      The stream writes from the beginning of the file and truncates existing content by default;
-     *      use an 'r+' flag to write into an existing file instead. See SeekableStream for the
-     *      positioning and write methods.
+     *      Returns a `stream.Writable` wrapper backed by a native asynchronous file
+     *      stream. The stream writes from the beginning of the file and truncates
+     *      existing content by default; use an 'r+' flag to write into an existing
+     *      file instead. Writes queued before the file opens are buffered in order.
      *
      *      options supports:
      *      ```JavaScript
      *      // fragment: options
      *      ({
-     *          "flags": "w" // the open mode, "w" (create or truncate) by default
+     *          "flags": "w",           // "w" (create or truncate) by default
+     *          "start": undefined,     // initial write position
+     *          "highWaterMark": 65536, // write buffer size
+     *          "signal": undefined,    // AbortSignal that destroys the stream
+     *          "emitClose": true      // emit close after the descriptor is released
      *      })
      *      ```
-     *      The stream is returned immediately; the file is opened in the background and the result is reported through the 'open' event, or through the 'error' event when opening fails.
+     *      The stream is returned immediately and the file opens in the background;
+     *      `open` carries the descriptor, `ready` follows it, `finish` marks the end
+     *      of writes and `close` follows descriptor release. An open failure is
+     *      emitted as `error` (with code and path). `fd`, `autoClose: false` and a
+     *      custom `mode` are rejected with ERR_INVALID_ARG_VALUE. Legacy fibjs
+     *      helpers such as writeBuffer, flush, truncate, chmod and size delegate once
+     *      the file is open.
      *      @param fname the file name
      *      @param options the write options, supporting flags ('w' by default)
-     *      @return the file stream object
+     *      @return the writable file stream wrapper
      *
      */
     function createWriteStream(fname: string | Class_UrlObject, options?: {
@@ -3719,6 +3745,9 @@ declare module 'fs' {
      *      beginning and truncates the file first.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
+     *      In the fs.promises namespace, data may also be a Readable stream or an
+     *      async iterable/iterable of Buffer, Uint8Array or string chunks; the chunks
+     *      are written in order with the same flags and mode.
      *      @param fname the file to write
      *      @param data the data to write
      *      @param opt the encoding of text data or the write options
@@ -3772,6 +3801,9 @@ declare module 'fs' {
      *      beginning and truncates the file first.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
+     *      In the fs.promises namespace, data may also be a Readable stream or an
+     *      async iterable/iterable of Buffer, Uint8Array or string chunks; the chunks
+     *      are written in order with the same flags and mode.
      *      @param fname the file to write
      *      @param data the data to write
      *      @param opt the encoding of text data or the write options
@@ -3817,6 +3849,9 @@ declare module 'fs' {
      *      beginning and truncates the file first.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
+     *      In the fs.promises namespace, data may also be a Readable stream or an
+     *      async iterable/iterable of Buffer, Uint8Array or string chunks; the chunks
+     *      are written in order with the same flags and mode.
      *      @param fname the file to write
      *      @param data the data to write
      *      @param opt the encoding of text data or the write options
@@ -3887,6 +3922,9 @@ declare module 'fs' {
      *      `flag` defaults to 'a' (append) and may be 'w'/'wx'/'ax' and so on. The encoding of an options object only validates the label, the data is appended as it is; a file descriptor ignores the options object and appends string data as utf8, at the current position of the descriptor rather than necessarily at the end of the file.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
+     *      In the fs.promises namespace, data may also be a Readable stream or an
+     *      async iterable/iterable of Buffer, Uint8Array or string chunks; the chunks
+     *      are appended in order with the same options.
      *      @param fname the file to append to
      *      @param data the data to write
      *      @param options the encoding or the write options
@@ -3922,6 +3960,9 @@ declare module 'fs' {
      *      `flag` defaults to 'a' (append) and may be 'w'/'wx'/'ax' and so on. The encoding of an options object only validates the label, the data is appended as it is; a file descriptor ignores the options object and appends string data as utf8, at the current position of the descriptor rather than necessarily at the end of the file.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
+     *      In the fs.promises namespace, data may also be a Readable stream or an
+     *      async iterable/iterable of Buffer, Uint8Array or string chunks; the chunks
+     *      are appended in order with the same options.
      *      @param fname the file to append to
      *      @param data the data to write
      *      @param options the encoding or the write options
@@ -3949,6 +3990,9 @@ declare module 'fs' {
      *      `flag` defaults to 'a' (append) and may be 'w'/'wx'/'ax' and so on. The encoding of an options object only validates the label, the data is appended as it is; a file descriptor ignores the options object and appends string data as utf8, at the current position of the descriptor rather than necessarily at the end of the file.
      *
      *      fname may be the file name, an integer file descriptor, or a FileHandle object.
+     *      In the fs.promises namespace, data may also be a Readable stream or an
+     *      async iterable/iterable of Buffer, Uint8Array or string chunks; the chunks
+     *      are appended in order with the same options.
      *      @param fname the file to append to
      *      @param data the data to write
      *      @param options the encoding or the write options

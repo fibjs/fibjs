@@ -39,10 +39,21 @@ describe('state and events', () => {
         });
 
         it("recognises a native stream", async () => {
-            const fr = fs.createReadStream(__filename);
+            const fr = fs.openFile(__filename, 'r');
 
             assert.strictEqual(stream.isReadable(fr), true);
             assert.strictEqual(stream.isWritable(fr), true);
+            assert.strictEqual(stream.isDestroyed(fr), false);
+
+            fr.destroy();
+            assert.strictEqual(stream.isReadable(fr), false);
+        });
+
+        it("recognises wrapped fs streams", async () => {
+            const fr = fs.createReadStream(__filename);
+
+            assert.strictEqual(stream.isReadable(fr), true);
+            assert.strictEqual(stream.isWritable(fr), null);
             assert.strictEqual(stream.isDestroyed(fr), false);
 
             await new Promise(function (resolve, reject) {

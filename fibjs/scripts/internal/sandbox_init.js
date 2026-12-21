@@ -295,17 +295,11 @@ if (typeof process !== 'undefined' && typeof process.hrtime === 'function' && ty
     });
 })();
 
-// `fs.WriteStream` and `fs.ReadStream` are the same native class, because a
-// fibjs file stream is one descriptor whose direction comes from `flags`. That
-// leaves one thing to fix in JS: the native constructor defaults to `flags: 'r'`,
-// which is right for a read stream and wrong for a write stream - Node's
-// WriteStream creates the file with `'w'`, and a package that calls
-// `new fs.WriteStream(path)` expects the file to exist afterwards.
-//
-// A subclass supplies the default. It is a subclass rather than a second native
-// class so the stream type stays the one the rest of the runtime knows, and
-// `instanceof fs.ReadStream` keeps working for it.
-function installWriteStream() {
+// `fs.ReadStream` / `fs.WriteStream` and the create* factories are replaced by
+// Node.js-compatible JS wrappers over the native asynchronous file streams.
+// The native factories are captured before installation so the wrapper keeps
+// using the asynchronous background-open path (including RangeStream / zip_fs).
+(function installFsStreams() {
     var fs;
     try {
         fs = require('fs');
@@ -313,35 +307,18 @@ function installWriteStream() {
         return;
     }
 
-    var Base = fs.ReadStream;
-    if (typeof Base !== 'function' || fs.WriteStream !== Base)
+    if (!fs || fs[Symbol.for('fibjs.internal.fsStreamsInstalled')])
         return;
 
-    class WriteStream extends Base {
-        constructor(path, options) {
-            // A flags string is the shorthand `new fs.WriteStream(path, 'w')`,
-            // and it is the caller's decision, so it is passed straight through.
-            if (typeof options === 'string') {
-                super(path, options);
-                return;
-            }
+    var nativeCreateReadStream = fs.createReadStream;
+    var nativeCreateWriteStream = fs.createWriteStream;
+    if (typeof nativeCreateReadStream !== 'function'
+        || typeof nativeCreateWriteStream !== 'function')
+        return;
 
-            // Otherwise fill in the default the native constructor gets wrong
-            // for a write stream. An explicit flags - including '' - is kept.
-            var opts = Object.assign({}, options);
-            if (opts.flags === undefined)
-                opts.flags = 'w';
-
-            super(path, opts);
-        }
-    }
-
-    Object.defineProperty(WriteStream, 'name', { value: 'WriteStream', configurable: true });
-
-    fs.WriteStream = WriteStream;
-}
-
-installWriteStream();
+    require('./fs_stream').install(fs, nativeCreateReadStream,
+        nativeCreateWriteStream);
+})();
 
 // Web Response body compatibility: a Response body is the runtime Stream, so
 // expose the two web ReadableStream members ecosystem code relies on - cancel()

@@ -109,11 +109,17 @@ describe('error payload', () => {
         await stream.close();
 
         closedError = null;
-        try {
-            await stream.write(Buffer.alloc(16, 0x42));
-        } catch (err) {
+        await new Promise(function (resolve) {
+            // Writable reports write-after-end through both the callback and
+            // the 'error' event; keep a listener attached and capture the
+            // callback error for the assertion below.
+            stream.on('error', function () {});
+            stream.write(Buffer.alloc(16, 0x42), function (err) {
+                resolve(err);
+            });
+        }).then(function (err) {
             closedError = err;
-        }
+        });
 
         assert.ok(closedError, 'writing to a closed stream must fail');
         assert.isUndefined(closedError.args);

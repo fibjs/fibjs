@@ -1,11 +1,17 @@
 /*! @brief Binary file stream: reads, writes and positions one open file
 
- FileStream is the stream behind fs.openFile, fs.createReadStream and
- fs.createWriteStream. It owns an open file descriptor, so the operating system
- keeps the position: each read/write advances it, seek/tell/rewind move it, and
- size/truncate/eof inspect the file. The class is not exposed as a global in
- fibjs; for descriptor calls without stream behavior use the FileHandle that
- fs.open returns instead.
+ FileStream is the native stream behind fs.openFile and the backing store of
+ the fs.createReadStream and fs.createWriteStream wrappers. It owns an open
+ file descriptor, so the operating system keeps the position: each read/write
+ advances it, seek/tell/rewind move it, and size/truncate/eof inspect the
+ file. The class is not exposed as a global in fibjs; for descriptor calls
+ without stream behavior use the FileHandle that fs.open returns instead.
+
+ createReadStream and createWriteStream return JavaScript Readable/Writable
+ wrappers over a native FileStream (or RangeStream) rather than this class
+ directly; the positioning helpers below are delegated to that backing stream
+ once its background open finishes. Call fs.openFile when the native stream
+ is needed immediately.
 
  Concepts:
 
@@ -21,16 +27,16 @@
  - **name vs stat().name**: `name` is the path the file was opened with
    (normalized, still relative when a relative path was given), while
    stat().name is only the base name (see Stat).
- - **Notes**: `fs.open` returns a FileHandle rather than a stream, and
-   createReadStream takes an inclusive
-   start/end range and returns a positioned stream with
-   seek/tell/size/truncate.
+ - **Notes**: `fs.open` returns a FileHandle rather than a stream, and the
+   ReadStream returned by createReadStream accepts an inclusive start/end range
+   and delegates positioning helpers to its native backing stream after open.
 
  Obtained from:
  - `fs.openFile(path[, flags])` — the binary file stream, positioned at 0;
- - `fs.createReadStream(path[, options])` — a FileStream, or a RangeStream over
-   one when start/end are given;
- - `fs.createWriteStream(path[, options])` — a FileStream opened for writing.
+ - `fs.createReadStream(path[, options])` — the native backing stream of the
+   Readable wrapper, or a RangeStream over one when start/end are given;
+ - `fs.createWriteStream(path[, options])` — the native backing stream of the
+   Writable wrapper opened for writing.
 
  Example 1 — write, seek and read the same file:
  ```JavaScript
@@ -51,7 +57,7 @@
  fs.rmSync(dir, { recursive: true, force: true });
  ```
 
- Example 2 — read an inclusive slice through createReadStream:
+ Example 2 — read an inclusive slice from an opened file stream:
  ```JavaScript
  const fs = require('fs');
  const os = require('os');
@@ -61,8 +67,9 @@
  const file = path.join(dir, 'data.txt');
  fs.writeFile(file, '0123456789');
 
- const stm = fs.createReadStream(file, { start: 2, end: 5 });
- console.log(stm.readAll().toString()); // 2345
+ const stm = fs.openFile(file, 'r');
+ stm.seek(2, fs.SEEK_SET);
+ console.log(stm.read(4).toString()); // 2345
 
  stm.close();
  fs.rmSync(dir, { recursive: true, force: true });
@@ -72,28 +79,30 @@ interface FileStream : SeekableStream
 {
     /*! @brief Opens a file and builds a positioned stream for it
 
-     `new fs.ReadStream(path[, options])` and `new fs.WriteStream(path[, options])` are the
-     class forms of `createReadStream` and `createWriteStream`; both reach this
-     constructor, which opens the file with the `flags` option (default 'r') and positions
-     the stream at 0. The recognized options are `flags` and `start`; `end` is not
-     supported by this constructor and throws ERR_INVALID_ARG_VALUE - the inclusive range
-     form of `createReadStream`, which returns a RangeStream view over this file stream,
-     is the way to read a range.
+     Opens the file with the `flags` option (default 'r') and positions the
+     stream at 0. The recognized options are `flags`, `start` and `end`. This
+     is the native class used by fs.openFile; fs.createReadStream and
+     fs.createWriteStream return JavaScript stream wrappers that keep a
+     FileStream as their backing store and open it in the background.
 
-     A failure to open is thrown as an Error with the usual `code` (ENOENT and friends);
-     the factory functions `createReadStream`/`createWriteStream` report the same failure
-     through an 'error' event instead.
+     A failure to open is thrown as an Error with the usual `code` (ENOENT and
+     friends); the stream wrappers report open failures through an 'error'
+     event instead.
 
-     Example — the class form and the factory form give the same stream:
+     Example — open a file stream directly:
      ```JavaScript
      const fs = require('fs');
+     const os = require('os');
+     const path = require('path');
 
-     const a = new fs.ReadStream(__filename);
-     const b = fs.createReadStream(__filename);
-     console.log(a instanceof fs.ReadStream, a.constructor === b.constructor); // true true
+     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-file-'));
+     const file = path.join(dir, 'data.txt');
+     fs.writeFile(file, 'hello');
 
-     a.close();
-     b.close();
+     const stm = fs.openFile(file, 'r');
+     console.log(stm.readAll().toString()); // hello
+     stm.close();
+     fs.rmSync(dir, { recursive: true, force: true });
      ```
 
      @param path the file to open

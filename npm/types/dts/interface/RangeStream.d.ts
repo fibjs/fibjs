@@ -10,7 +10,7 @@
  *  - **Over a SeekableStream** — the range [begin, end) of the underlying stream;
  *    the underlying stream is repositioned on demand, so several RangeStreams can
  *    share one file as long as they are read one at a time. This is the mode
- *    behind `fs.createReadStream(path, { start, end })` (whose end is inclusive).
+ *    backing `fs.createReadStream(path, { start, end })` (whose end is inclusive).
  *  - **Over a plain Stream** — a length-limited reader: begin is fixed to 0 and
  *    the range is the maximum number of bytes read from the stream. The result is
  *    readable forward only.
@@ -41,8 +41,8 @@
  *  - `new io.RangeStream(stm, range)` — the string range form;
  *  - `new io.RangeStream(stm, begin, end)` — the numeric range form;
  *  - `new io.RangeStream(stm, end)` — the length-limited form;
- *  - `fs.createReadStream(path, { start, end })` — a RangeStream over a file
- *    stream when start or end is given.
+ *  - `fs.createReadStream(path, { start, end })` — the backing RangeStream of a
+ *    file read wrapper over the inclusive range;
  *
  *  Example 1 — cut a range out of a file with the HTTP-style string:
  *  ```JavaScript

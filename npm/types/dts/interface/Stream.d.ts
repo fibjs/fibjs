@@ -14,8 +14,9 @@
  *
  * The concrete stream classes:
  *  - `MemoryStream`, `RangeStream` and `BufferedStream` from the `io` module;
- *  - `FileStream` behind `fs.openFile`, `fs.createReadStream` and
- *    `fs.createWriteStream`, plus the `RangeStream` window of a read stream;
+ *  - `FileStream` behind `fs.openFile`, and the native backing stream of the
+ *    Readable/Writable wrappers returned by `fs.createReadStream` and
+ *    `fs.createWriteStream`, plus the `RangeStream` window of a read range;
  *  - `Socket`/`TLSSocket` from `net`/`tls`, `Http2Stream`, and the TTY streams
  *    of the `tty` module;
  *  - HTTP bodies, child process stdio and the process standard streams;
@@ -24,8 +25,9 @@
  * Obtained from:
  *  - `new io.MemoryStream()` — an in-memory duplex stream;
  *  - `new io.BufferedStream(stm)`, `new io.RangeStream(stm, ...)` — wrappers;
+ *  - `fs.openFile(path[, flags])` — a file-backed seekable stream;
  *  - `fs.createReadStream(path[, options])` / `fs.createWriteStream(...)` —
- *    file-backed streams (`fs.openFile` returns a seekable one);
+ *    Readable/Writable wrappers backed by a native file stream;
  *  - `new net.Socket(net.AF_INET)` after `connect` or `accept` — a TCP stream;
  *  - `new zlib.Gzip()` / `new zlib.Inflate()` — compression streams;
  *  - `process.stdin`/`stdout`/`stderr`, child process stdio and HTTP message
@@ -90,9 +92,10 @@
  * const dst = path.join(dir, 'dst.txt');
  * fs.writeFile(src, 'streamed file content');
  *
- * const reader = fs.createReadStream(src);
- * const writer = fs.createWriteStream(dst);
+ * const reader = fs.openFile(src, 'r');
+ * const writer = fs.openFile(dst, 'w');
  * console.log(reader.copyTo(writer)); // 21
+ * reader.close();
  * writer.close();
  *
  * console.log(fs.readFile(dst, 'utf8')); // streamed file content
@@ -833,7 +836,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-end-'));
      *      const file = path.join(dir, 'out.txt');
      *
-     *      const stm = fs.createWriteStream(file);
+     *      const stm = fs.openFile(file, 'w');
      *      const events = [];
      *      stm.on('finish', () => events.push('finish'));
      *      stm.on('close', () => events.push('close'));
@@ -872,7 +875,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-end-'));
      *      const file = path.join(dir, 'out.txt');
      *
-     *      const stm = fs.createWriteStream(file);
+     *      const stm = fs.openFile(file, 'w');
      *      const events = [];
      *      stm.on('finish', () => events.push('finish'));
      *      stm.on('close', () => events.push('close'));
@@ -909,7 +912,7 @@ declare class Class_Stream extends Class_EventEmitter {
      *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-end-'));
      *      const file = path.join(dir, 'out.txt');
      *
-     *      const stm = fs.createWriteStream(file);
+     *      const stm = fs.openFile(file, 'w');
      *      const events = [];
      *      stm.on('finish', () => events.push('finish'));
      *      stm.on('close', () => events.push('close'));
@@ -2233,7 +2236,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-end-'));
      *      const file = path.join(dir, 'out.txt');
      *
-     *      const stm = fs.createWriteStream(file);
+     *      const stm = fs.openFile(file, 'w');
      *      const events = [];
      *      stm.on('finish', () => events.push('finish'));
      *      stm.on('close', () => events.push('close'));
@@ -2270,7 +2273,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-end-'));
      *      const file = path.join(dir, 'out.txt');
      *
-     *      const stm = fs.createWriteStream(file);
+     *      const stm = fs.openFile(file, 'w');
      *      const events = [];
      *      stm.on('finish', () => events.push('finish'));
      *      stm.on('close', () => events.push('close'));
@@ -2307,7 +2310,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
      *      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fibjs-end-'));
      *      const file = path.join(dir, 'out.txt');
      *
-     *      const stm = fs.createWriteStream(file);
+     *      const stm = fs.openFile(file, 'w');
      *      const events = [];
      *      stm.on('finish', () => events.push('finish'));
      *      stm.on('close', () => events.push('close'));

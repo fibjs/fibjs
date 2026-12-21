@@ -877,6 +877,10 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
+     *      data may also be a Readable stream or an async iterable/iterable of
+     *      Buffer, Uint8Array or string chunks; the chunks are written in order, then
+     *      the file is truncated at the end of the written content.
+     *
      *      options supports the following options:
      *      ```JavaScript
      *      // fragment: options
@@ -930,6 +934,10 @@ declare class Class_FileHandle extends Class_object {
      *
      *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
+     *      data may also be a Readable stream or an async iterable/iterable of
+     *      Buffer, Uint8Array or string chunks; the chunks are written in order, then
+     *      the file is truncated at the end of the written content.
+     *
      *      options supports the following options:
      *      ```JavaScript
      *      // fragment: options
@@ -976,6 +984,10 @@ declare class Class_FileHandle extends Class_object {
      *      are written as they are.
      *
      *      The descriptor form of fs.writeFile does the same truncating rewrite.
+     *
+     *      data may also be a Readable stream or an async iterable/iterable of
+     *      Buffer, Uint8Array or string chunks; the chunks are written in order, then
+     *      the file is truncated at the end of the written content.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -1221,7 +1233,8 @@ declare class Class_FileHandle extends Class_object {
      *      The bytes are written where the descriptor currently points; open the handle with the
      *      'a' or 'a+' flag to make the operating system append at the end of the file regardless
      *      of the position. A string is encoded as utf8 and the number of bytes written is
-     *      returned; the handle stays open.
+     *      returned; the handle stays open. data may also be a Readable stream or an async
+     *      iterable/iterable of Buffer, Uint8Array or string chunks, written in order.
      *
      *      Example — append through a handle opened with the append flag:
      *      ```JavaScript
@@ -1255,7 +1268,8 @@ declare class Class_FileHandle extends Class_object {
      *      The bytes are written where the descriptor currently points; open the handle with the
      *      'a' or 'a+' flag to make the operating system append at the end of the file regardless
      *      of the position. A string is encoded as utf8 and the number of bytes written is
-     *      returned; the handle stays open.
+     *      returned; the handle stays open. data may also be a Readable stream or an async
+     *      iterable/iterable of Buffer, Uint8Array or string chunks, written in order.
      *
      *      Example — append through a handle opened with the append flag:
      *      ```JavaScript
@@ -1287,7 +1301,8 @@ declare class Class_FileHandle extends Class_object {
      *      The bytes are written where the descriptor currently points; open the handle with the
      *      'a' or 'a+' flag to make the operating system append at the end of the file regardless
      *      of the position. A string is encoded as utf8 and the number of bytes written is
-     *      returned; the handle stays open.
+     *      returned; the handle stays open. data may also be a Readable stream or an async
+     *      iterable/iterable of Buffer, Uint8Array or string chunks, written in order.
      *
      *      Example — append through a handle opened with the append flag:
      *      ```JavaScript
@@ -2085,6 +2100,10 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
+     *      data may also be a Readable stream or an async iterable/iterable of
+     *      Buffer, Uint8Array or string chunks; the chunks are written in order, then
+     *      the file is truncated at the end of the written content.
+     *
      *      options supports the following options:
      *      ```JavaScript
      *      // fragment: options
@@ -2132,6 +2151,10 @@ declare class Class_FileHandlePromise extends Class_object {
      *
      *      The descriptor form of fs.writeFile does the same truncating rewrite.
      *
+     *      data may also be a Readable stream or an async iterable/iterable of
+     *      Buffer, Uint8Array or string chunks; the chunks are written in order, then
+     *      the file is truncated at the end of the written content.
+     *
      *      options supports the following options:
      *      ```JavaScript
      *      // fragment: options
@@ -2178,6 +2201,10 @@ declare class Class_FileHandlePromise extends Class_object {
      *      are written as they are.
      *
      *      The descriptor form of fs.writeFile does the same truncating rewrite.
+     *
+     *      data may also be a Readable stream or an async iterable/iterable of
+     *      Buffer, Uint8Array or string chunks; the chunks are written in order, then
+     *      the file is truncated at the end of the written content.
      *
      *      options supports the following options:
      *      ```JavaScript
@@ -2407,7 +2434,8 @@ declare class Class_FileHandlePromise extends Class_object {
      *      The bytes are written where the descriptor currently points; open the handle with the
      *      'a' or 'a+' flag to make the operating system append at the end of the file regardless
      *      of the position. A string is encoded as utf8 and the number of bytes written is
-     *      returned; the handle stays open.
+     *      returned; the handle stays open. data may also be a Readable stream or an async
+     *      iterable/iterable of Buffer, Uint8Array or string chunks, written in order.
      *
      *      Example — append through a handle opened with the append flag:
      *      ```JavaScript
@@ -2439,7 +2467,8 @@ declare class Class_FileHandlePromise extends Class_object {
      *      The bytes are written where the descriptor currently points; open the handle with the
      *      'a' or 'a+' flag to make the operating system append at the end of the file regardless
      *      of the position. A string is encoded as utf8 and the number of bytes written is
-     *      returned; the handle stays open.
+     *      returned; the handle stays open. data may also be a Readable stream or an async
+     *      iterable/iterable of Buffer, Uint8Array or string chunks, written in order.
      *
      *      Example — append through a handle opened with the append flag:
      *      ```JavaScript
@@ -2471,7 +2500,8 @@ declare class Class_FileHandlePromise extends Class_object {
      *      The bytes are written where the descriptor currently points; open the handle with the
      *      'a' or 'a+' flag to make the operating system append at the end of the file regardless
      *      of the position. A string is encoded as utf8 and the number of bytes written is
-     *      returned; the handle stays open.
+     *      returned; the handle stays open. data may also be a Readable stream or an async
+     *      iterable/iterable of Buffer, Uint8Array or string chunks, written in order.
      *
      *      Example — append through a handle opened with the append flag:
      *      ```JavaScript

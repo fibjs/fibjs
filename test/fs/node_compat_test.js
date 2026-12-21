@@ -357,14 +357,19 @@ describe('node compat', () => {
                 assert.isFunction(fs.WriteStream);
             });
 
-            it("builds a readable stream that an instanceof check accepts", () => {
+            it("builds a readable stream that an instanceof check accepts", async () => {
                 var stm = new fs.ReadStream(rsFile);
 
                 try {
                     assert.ok(stm instanceof fs.ReadStream);
+                    assert.ok(stm instanceof require('stream').Readable);
+                    await new Promise((resolve, reject) => {
+                        stm.on('open', resolve);
+                        stm.on('error', reject);
+                    });
                     assert.equal(stm.readAll().toString(), 'hello world');
                 } finally {
-                    stm.close();
+                    await stm.close();
                 }
             });
 
@@ -376,30 +381,39 @@ describe('node compat', () => {
                     assert.equal(a.constructor, b.constructor);
                     assert.ok(b instanceof fs.ReadStream);
                     await new Promise((resolve, reject) => {
-                        b.on('open', () => { b.close(); resolve(); });
+                        b.on('open', resolve);
                         b.on('error', reject);
                     });
                 } finally {
-                    a.close();
+                    await b.close();
+                    await a.close();
                 }
             });
 
-            it("starts reading at the given offset", () => {
+            it("starts reading at the given offset", async () => {
                 var stm = new fs.ReadStream(rsFile, { start: 6 });
 
                 try {
+                    await new Promise((resolve, reject) => {
+                        stm.on('open', resolve);
+                        stm.on('error', reject);
+                    });
                     assert.equal(stm.readAll().toString(), 'world');
                 } finally {
-                    stm.close();
+                    await stm.close();
                 }
             });
 
-            it("honours the flags option", () => {
+            it("honours the flags option", async () => {
                 var out = path.join(rsBase, 'written.txt');
 
                 var w = new fs.WriteStream(out, { flags: 'w' });
                 w.write(Buffer.from('via write stream'));
-                w.close();
+                await new Promise((resolve, reject) => {
+                    w.on('error', reject);
+                    w.on('close', resolve);
+                    w.end();
+                });
 
                 try {
                     assert.equal(fs.readFileSync(out).toString(), 'via write stream');
@@ -409,30 +423,47 @@ describe('node compat', () => {
                 }
             });
 
-            it("defaults to reading, so writing on it fails", () => {
+            it("defaults to reading, so writing on it fails", async () => {
                 var stm = new fs.ReadStream(rsFile);
 
                 try {
                     assert.throws(() => stm.write(Buffer.from('x')));
                 } finally {
-                    stm.close();
+                    await stm.close();
                 }
             });
 
-            it("throws for a missing file instead of emitting an error", () => {
-                // createReadStream delivers the failure through an 'error'
-                // event; a constructor has nowhere to report it yet, so it
-                // throws with the same code.
-                assert.throws(() => new fs.ReadStream(path.join(rsBase, 'no-such-file')),
-                    (e) => e.code === 'ENOENT');
+            it("emits ENOENT asynchronously for a missing file", async () => {
+                var stm;
+                assert.doesNotThrow(() => {
+                    stm = new fs.ReadStream(path.join(rsBase, 'no-such-file'));
+                });
+
+                var err = await new Promise((resolve) => {
+                    stm.on('error', resolve);
+                });
+                assert.equal(err.code, 'ENOENT');
+                await new Promise((resolve) => {
+                    if (stm.closed)
+                        resolve();
+                    else
+                        stm.on('close', resolve);
+                });
             });
 
-            it("rejects the end option, which the class cannot honour", async () => {
-                // A bounded range needs the RangeStream that createReadStream
-                // builds; silently reading past it would hand back more data
-                // than the caller asked for.
-                assert.throws(() => new fs.ReadStream(rsFile, { end: 4 }),
-                    (e) => e.code === 'ERR_INVALID_ARG_VALUE');
+            it("supports the end option like createReadStream", async () => {
+                var fromClass = new fs.ReadStream(rsFile, { start: 0, end: 4 });
+                try {
+                    await new Promise((resolve, reject) => {
+                        fromClass.on('open', resolve);
+                        fromClass.on('error', reject);
+                    });
+                    assert.equal(fromClass.start, 0);
+                    assert.equal(fromClass.end, 4);
+                    assert.equal(fromClass.readAll().toString(), 'hello');
+                } finally {
+                    await fromClass.close();
+                }
 
                 // readAll() stops at the end of the range but leaves the
                 // descriptor open, and Windows then refuses to remove the
@@ -445,7 +476,7 @@ describe('node compat', () => {
                     });
                     assert.equal(bounded.readAll().toString(), 'hello');
                 } finally {
-                    bounded.close();
+                    await bounded.close();
                 }
             });
         });
@@ -459,7 +490,7 @@ describe('node compat', () => {
                 } catch (e) {}
             });
 
-            it("creates the file it writes to", () => {
+            it("creates the file it writes to", async () => {
                 // Node's WriteStream defaults to flags 'w'; the native
                 // constructor defaults to 'r', which cannot create a file.
                 try {
@@ -468,32 +499,39 @@ describe('node compat', () => {
 
                 var out = new fs.WriteStream(wsFile);
                 out.write(Buffer.from('hello'));
-                out.close();
+                await new Promise((resolve, reject) => {
+                    out.on('error', reject);
+                    out.on('close', resolve);
+                    out.end();
+                });
 
                 assert.equal(fs.readTextFile(wsFile), 'hello');
             });
 
-            it("keeps an explicit flags value", () => {
+            it("keeps an explicit flags value", async () => {
                 fs.writeTextFile(wsFile, 'abc');
 
                 var out = new fs.WriteStream(wsFile, { flags: 'a' });
                 out.write(Buffer.from('!'));
-                out.close();
+                await new Promise((resolve, reject) => {
+                    out.on('error', reject);
+                    out.on('close', resolve);
+                    out.end();
+                });
 
                 assert.equal(fs.readTextFile(wsFile), 'abc!');
             });
 
-            it("is a distinct name but the same stream family", () => {
-                // fibjs opens one descriptor whose direction comes from flags,
-                // so the two names share an implementation; the subclass only
-                // supplies the write default. Both relationships are pinned
-                // here so neither drifts unnoticed.
+            it("is a distinct name but the same stream family", async () => {
+                // ReadStream and WriteStream are separate Node.js stream
+                // subclasses over the same native file stream implementation.
                 assert.notStrictEqual(fs.WriteStream, fs.ReadStream);
 
                 var out = new fs.WriteStream(wsFile, { flags: 'a' });
                 assert.ok(out instanceof fs.WriteStream);
-                assert.ok(out instanceof fs.ReadStream);
-                out.close();
+                assert.ok(out instanceof require('stream').Writable);
+                assert.ok(!(out instanceof fs.ReadStream));
+                await out.close();
             });
         });
 

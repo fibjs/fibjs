@@ -9,8 +9,11 @@
  *  length, `truncate` resizes the storage and `eof` tests the end. It is an
  *  abstract base class and cannot be constructed: use a concrete stream that
  *  supports positioning — MemoryStream, RangeStream, or the FileStream returned
- *  by fs.openFile/createReadStream/createWriteStream. Socket-like streams
- *  (net.Socket, http bodies, pipe ends) are readable/writable, not seekable.
+ *  by fs.openFile. fs.createReadStream and fs.createWriteStream return
+ *  Readable/Writable wrappers whose backing stream is a FileStream (or a
+ *  RangeStream) and delegate the positioning members below once it is open.
+ *  Socket-like streams (net.Socket, http bodies, pipe ends) are
+ *  readable/writable, not seekable.
  *
  *  Concepts:
  *
@@ -40,9 +43,10 @@
  *  Obtained from (the class itself is not exposed):
  *  - `new io.MemoryStream()` — an in-memory stream;
  *  - `new io.RangeStream(stm, ...)` — a window over another seekable stream;
- *  - `fs.openFile(path[, flags])`, `fs.createReadStream(path[, options])`,
- *    `fs.createWriteStream(path[, options])` — file streams; createReadStream
- *    with start/end returns a RangeStream over the file.
+ *  - `fs.openFile(path[, flags])` — a FileStream, positioned at 0;
+ *  - `fs.createReadStream(path[, options])`, `fs.createWriteStream(path[, options])`
+ *    — Readable/Writable wrappers over a FileStream (or RangeStream when
+ *    createReadStream gets start/end); positioning methods delegate after open.
  *
  *  Example 1 — position an in-memory stream:
  *  ```JavaScript
@@ -74,7 +78,7 @@
  *  fs.rmSync(dir, { recursive: true, force: true });
  *  ```
  *
- *  Example 3 — a read stream is seekable:
+ *  Example 3 — a file stream is seekable:
  *  ```JavaScript
  *  const fs = require('fs');
  *  const os = require('os');
@@ -84,7 +88,7 @@
  *  const file = path.join(dir, 'data.txt');
  *  fs.writeFile(file, 'hello');
  *
- *  const stm = fs.createReadStream(file);
+ *  const stm = fs.openFile(file, 'r');
  *  stm.seek(1, fs.SEEK_SET);
  *  console.log(stm.read(3).toString(), stm.tell()); // ell 4
  *
@@ -286,7 +290,7 @@ declare class Class_SeekableStream extends Class_Stream {
      *      const file = path.join(dir, 'data.txt');
      *      fs.writeFile(file, 'ab');
      *
-     *      const stm = fs.createReadStream(file);
+     *      const stm = fs.openFile(file, 'r');
      *      console.log(stm.eof()); // false
      *      stm.readAll();
      *      console.log(stm.eof()); // true
@@ -567,7 +571,7 @@ declare class Class_SeekableStreamPromise extends Class_StreamPromise {
      *      const file = path.join(dir, 'data.txt');
      *      fs.writeFile(file, 'ab');
      *
-     *      const stm = fs.createReadStream(file);
+     *      const stm = fs.openFile(file, 'r');
      *      console.log(stm.eof()); // false
      *      stm.readAll();
      *      console.log(stm.eof()); // true

@@ -10,5 +10,6 @@ describe('fs', () => {
     run(__dirname + "/descriptor_unions_test.js");
     run(__dirname + "/fs_glob_test.js");
     run(__dirname + "/fs_stream_test.js");
+    run(__dirname + "/fs_stream_wrapper_test.js");
     run(__dirname + "/fswatch_test.js");
 });
