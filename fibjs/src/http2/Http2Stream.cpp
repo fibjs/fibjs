@@ -263,6 +263,14 @@ bool Http2Stream::shouldEmitCloseAfterEnd()
         && (m_recv_end.load(std::memory_order_acquire) || m_closed.load(std::memory_order_acquire));
 }
 
+void Http2Stream::emitCloseAfterEnd(Stream_base* stream, bool hadError)
+{
+    // A queued headers/trailers event may still be pending on the session
+    // event queue; route close through the ordered path so it cannot finish
+    // the EventScope ahead of those events.
+    emitCloseOrdered(hadError);
+}
+
 bool Http2Stream::shouldEmitCloseAfterEndHadError()
 {
     return m_has_close_error.load(std::memory_order_acquire)
@@ -322,7 +330,7 @@ void Http2Stream::emitStreamError(const result_t& err)
     if (!err.failed())
         return;
 
-    post_error(err, true);
+    postErrorEvent(err, true);
 }
 
 bool Http2Stream::getCloseError(result_t& err)
@@ -1548,7 +1556,7 @@ bool Http2Stream::emitPendingTrailersLocked()
     if (!trailers)
         return false;
     Variant v = trailers;
-    post("trailers", &v, 1);
+    postEvent("trailers", &v, 1);
     return true;
 }
 

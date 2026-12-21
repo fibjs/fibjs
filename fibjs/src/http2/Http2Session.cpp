@@ -730,9 +730,11 @@ void Http2Session::flushPendingEvents()
 
     for (auto& ev : events) {
         switch (ev.type) {
-        case PendingEvent::kHeaders:
-            ev.stream->post("headers", Variant(ev.headers));
+        case PendingEvent::kHeaders: {
+            Variant v = ev.headers;
+            ev.stream->postEvent("headers", &v, 1);
             break;
+        }
         case PendingEvent::kStream: {
             Variant args[2];
             args[0] = ev.stream;
@@ -742,7 +744,7 @@ void Http2Session::flushPendingEvents()
         }
         case PendingEvent::kTrailers: {
             Variant v = ev.headers;
-            ev.stream->post("trailers", &v, 1);
+            ev.stream->postEvent("trailers", &v, 1);
             ev.stream->m_trailers_queued.store(false, std::memory_order_release);
             break;
         }

@@ -35,6 +35,7 @@ public:
     // AsyncStreamBase hook: emit close after end() has delivered 'finish' when
     // both directions have ended.
     virtual bool shouldEmitCloseAfterEnd() override;
+    virtual void emitCloseAfterEnd(Stream_base* stream, bool hadError) override;
     virtual bool shouldEmitCloseAfterEndHadError() override;
     virtual void onCloseEmitted() override;
 
@@ -97,6 +98,16 @@ public:
     // Called by Http2Session when trailers are received; defers delivery to
     // the read path so trailers precede EOF/close when a consumer is active.
     void onTrailers(obj_ptr<NObject> headers);
+    // Route stream events through the EventScope FIFO when active so
+    // headers/trailers/error cannot be reordered against finish/close.
+    void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0)
+    {
+        postStreamEvent(static_cast<Stream_base*>(this), std::move(ev), args, argCount);
+    }
+    void postErrorEvent(result_t err, bool only_if_listened = false)
+    {
+        postStreamError(static_cast<Stream_base*>(this), std::move(err), only_if_listened);
+    }
     // Abort/cancel a stream from the application side: send RST_STREAM and
     // tear down local state/accounting immediately.
     void abortStream(int32_t code);

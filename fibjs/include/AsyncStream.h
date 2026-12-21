@@ -106,8 +106,14 @@ public:
         Variant* args = nullptr, int32_t argCount = 0)
     {
         obj_ptr<EventScope> scope = m_streamScope.load();
-        if (scope && !scope->closed())
-            return scope->post(std::move(ev), args, argCount);
+        if (scope && !scope->closed()) {
+            result_t hr = scope->post(ev, args, argCount);
+            if (hr.ok() || scope->cancelled())
+                return hr;
+            // The scope may have finished between the closed() check and
+            // enqueue_event(); fall back to direct delivery instead of
+            // dropping the event.
+        }
         return stream->post(std::move(ev), args, argCount);
     }
 
@@ -115,8 +121,11 @@ public:
         bool only_if_listened = false)
     {
         obj_ptr<EventScope> scope = m_streamScope.load();
-        if (scope && !scope->closed())
-            return scope->post_error(std::move(err), only_if_listened);
+        if (scope && !scope->closed()) {
+            result_t hr = scope->post_error(err, only_if_listened);
+            if (hr.ok() || scope->cancelled())
+                return hr;
+        }
         return stream->post_error(std::move(err), only_if_listened);
     }
 
@@ -240,6 +249,14 @@ public:
     virtual bool shouldEmitCloseAfterEnd()
     {
         return false;
+    }
+
+    // Close emission for the end() completion path. Streams that defer close
+    // behind queued events (for example HTTP/2 headers/trailers) override this
+    // instead of calling emitClose() directly.
+    virtual void emitCloseAfterEnd(Stream_base* stream, bool hadError)
+    {
+        emitClose(stream, hadError);
     }
 
     // Whether the one-shot close emitted after end() should report hadError.
@@ -1384,7 +1401,7 @@ public:
             m_pThis->emitFinish(m_pThis);
 
             if (m_pThis->shouldEmitCloseAfterEnd())
-                m_pThis->emitClose(m_pThis, m_pThis->shouldEmitCloseAfterEndHadError());
+                m_pThis->emitCloseAfterEnd(m_pThis, m_pThis->shouldEmitCloseAfterEndHadError());
 
             // autoDestroy: if read side also ended (or no reader exists), close and emit close
             if (m_pThis->m_autoDestroy && (m_pThis->m_readEnded || !m_pThis->reader)
