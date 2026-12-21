@@ -350,7 +350,11 @@ namespace {
 
         void finish(int status)
         {
-            if (m_timedout && status == UV_ECANCELED)
+            // Once the timer has fired, the timeout owns the failure even if
+            // libuv reports another status for the closed socket (normally
+            // UV_ECANCELED, but a pending connect result can race with the
+            // close).
+            if (m_timedout)
                 status = CALL_E_TIMEOUT;
 
             result_t err = status < 0 ? error_value(result_t(status)) : result_t();

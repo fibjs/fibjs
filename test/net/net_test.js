@@ -1373,12 +1373,13 @@ function test_net(eng, use_uv) {
                 var c2 = new net.Socket();
                 var t1 = new Date();
                 assert.throws(() => {
-                    c2.connect(8086 + base_port, '192.166.166.166', 300);
+                    // 192.0.2.1 is TEST-NET-1, guaranteed to be non-routable
+                    c2.connect(80, '192.0.2.1', 300);
                 }, (err) => {
                     // connect timeout; the uv backend implements it by closing
                     // the socket, which cancels the pending request inside
-                    // libuv (UV_ECANCELED). The cancellation is normalized to
-                    // CALL_E_TIMEOUT so both backends report the timeout.
+                    // libuv. The timeout path normalizes the resulting status
+                    // to CALL_E_TIMEOUT so both backends report the timeout.
                     assert.equal(err.number, 20021);
                     return true;
                 });
