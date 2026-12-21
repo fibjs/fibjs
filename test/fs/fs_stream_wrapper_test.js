@@ -581,8 +581,12 @@ describe('fs stream wrappers', function () {
         it('lets http.Response accept a wrapper stream as its body', async function () {
             var r = fs.createReadStream(file('source.txt'));
             await waitOpen(r);
-            var res = new http.Response(r);
-            assert.strictEqual(res.body.readAll().toString(), content);
+            try {
+                var res = new http.Response(r);
+                assert.strictEqual(res.body.readAll().toString(), content);
+            } finally {
+                await r.close();
+            }
         });
 
         it('accepts wrappers as zlib targets, http.requestSync bodies and fetch bodies', async function () {
@@ -617,19 +621,27 @@ describe('fs stream wrappers', function () {
                 var port = srv.address().port;
                 var r = fs.createReadStream(file('source.txt'));
                 await waitOpen(r);
-                var resp = await http.requestSync('POST', 'http://127.0.0.1:' + port + '/', { body: r });
-                assert.strictEqual(resp.statusCode, 200);
-                assert.strictEqual(resp.text(), 'echo:' + content);
+                try {
+                    var resp = await http.requestSync('POST', 'http://127.0.0.1:' + port + '/', { body: r });
+                    assert.strictEqual(resp.statusCode, 200);
+                    assert.strictEqual(resp.text(), 'echo:' + content);
+                } finally {
+                    await r.close();
+                }
 
                 var r2 = fs.createReadStream(file('source.txt'));
                 await waitOpen(r2);
-                var fres = await fetch('http://127.0.0.1:' + port + '/', {
-                    method: 'POST',
-                    body: r2,
-                    duplex: 'half',
-                });
-                assert.strictEqual(fres.status, 200);
-                assert.strictEqual(await fres.text(), 'echo:' + content);
+                try {
+                    var fres = await fetch('http://127.0.0.1:' + port + '/', {
+                        method: 'POST',
+                        body: r2,
+                        duplex: 'half',
+                    });
+                    assert.strictEqual(fres.status, 200);
+                    assert.strictEqual(await fres.text(), 'echo:' + content);
+                } finally {
+                    await r2.close();
+                }
             } finally {
                 srv.stop();
             }
@@ -665,8 +677,11 @@ describe('fs stream wrappers', function () {
             var out = file('spawn-stdout.txt');
             var w = fs.createWriteStream(out);
             await waitOpen(w);
+            // Write through the inherited descriptor directly: on Windows the
+            // child's process.stdout cannot wrap a file-backed stdio handle in
+            // a libuv pipe, while fs.writeSync exercises the inherited fd.
             var child = child_process.spawn(process.execPath, [
-                '-e', 'process.stdout.write("spawn-wrapper-data")'
+                '-e', 'require("fs").writeSync(1, "spawn-wrapper-data")'
             ], { stdio: ['ignore', w, 'pipe'] });
             await new Promise(function (resolve, reject) {
                 child.once('close', resolve);
@@ -707,6 +722,12 @@ describe('fs stream wrappers', function () {
                 "    r.once('error', rej);",
                 "    w.once('error', rej);",
                 '  });',
+                // Close both streams before the parent terminates the worker:
+                // on Windows an unclosed file handle blocks temp cleanup.
+                '  await Promise.all([',
+                "    new Promise((res) => r.closed ? res() : r.once('close', res)),",
+                "    new Promise((res) => w.closed ? res() : w.once('close', res)),",
+                '  ]);',
                 "  parentPort.postMessage({ ok: true, content: fs.readFileSync(dst, 'utf8') });",
                 "})().catch((e) => parentPort.postMessage({ error: e.message }));",
             ].join('\n');
