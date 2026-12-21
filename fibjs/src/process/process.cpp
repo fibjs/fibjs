@@ -34,6 +34,7 @@
 #else
 
 #include <unistd.h>
+#include <pthread.h>
 #include "editline/include/editline.h"
 #include "errhelp.h"
 
@@ -1073,6 +1074,22 @@ static result_t kill_numeric(int32_t pid, int32_t signal)
     // as a clean exit(0) most of the time).
     if ((pid == 0 || pid == uv_os_getpid()) && (signal == SIGINT || signal == SIGTERM))
         process_signal_note(signal);
+
+#ifndef _WIN32
+#ifdef SIGKILL
+    // SIGKILL cannot be caught or blocked, but a process-directed kill() may
+    // still select another thread for delivery: the JS thread then runs on to
+    // the end of the script and exits(0) before the signal lands (observed on
+    // the iOS simulator). Direct it at the calling thread and wait for the
+    // kernel to act on it, so a self kill always ends by signal death.
+    if (pid == uv_os_getpid() && signal == SIGKILL) {
+        if (pthread_kill(pthread_self(), SIGKILL) == 0) {
+            for (;;)
+                pause();
+        }
+    }
+#endif
+#endif
 
     int err = uv_kill(pid, signal);
     if (err)
