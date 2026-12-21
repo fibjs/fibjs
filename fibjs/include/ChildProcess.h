@@ -131,6 +131,7 @@ public:
         , m_spawnFailed(false)
         , m_stdoutClosed(false)
         , m_collected(false)
+        , m_closeEmitted(0)
         , m_livenessDone(0)
         , m_killTimer(nullptr)
     {
@@ -284,6 +285,9 @@ public:
     bool m_spawnFailed;
     bool m_stdoutClosed;
     bool m_collected;
+    // Guards the close event: OnExit, on_uv_close and the stdout pipe close
+    // callback all funnel through try_emit_close().
+    exlib::atomic m_closeEmitted;
     // Set once the child's liveness has been surrendered (exit or handle
     // close): a later ref() has nothing left to keep alive.
     exlib::atomic m_livenessDone;

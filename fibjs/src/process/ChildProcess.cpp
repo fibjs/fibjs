@@ -153,7 +153,7 @@ void ChildProcess::on_uv_close(uv_handle_t* handle)
 void ChildProcess::try_emit_close()
 {
     // Only emit close when both process has exited AND stdout is closed
-    if (m_exited && m_stdoutClosed)
+    if (m_exited && m_stdoutClosed && m_closeEmitted.CompareAndSwap(0, 1) == 0)
         emit_close();
 }
 
@@ -1216,15 +1216,26 @@ result_t ChildProcess::stop()
 
     // 2) 结束子进程事务（D1：终止 worker 时一并终止其子进程）
     //    杀死子进程 → OnExit → uv_close(..., on_uv_close) → 释放 isolate hold
-    if (!uv_is_closing((uv_handle_t*)&m_process)) {
-        if (!m_exited) {
-            m_killed = true;
-            if (uv_process_kill(&m_process, SIGKILL) != 0)
-                // 杀不掉（如权限不足）时退化为仅关闭句柄，保证 hold 一定被释放
-                uv_close((uv_handle_t*)&m_process, on_uv_close);
-        } else
-            uv_close((uv_handle_t*)&m_process, on_uv_close);
-    }
+    //
+    // The uv handle can only be touched on the uv loop thread: stop() may run
+    // on the worker JS thread or during isolate teardown while OnExit() and
+    // on_uv_close() run on the uv thread. Calling uv_close() concurrently (and
+    // from a non-loop thread) races with libuv's closing_handles list and can
+    // invoke on_uv_close twice; the first callback releases the isolate
+    // activity, allowing the isolate to be torn down while the second callback
+    // still runs against the freed ChildProcess/EventScope.
+    obj_ptr<ChildProcess> keep = this;
+    uv_post([keep]() {
+        if (!uv_is_closing((uv_handle_t*)&keep->m_process)) {
+            if (!keep->m_exited) {
+                keep->m_killed = true;
+                if (uv_process_kill(&keep->m_process, SIGKILL) != 0)
+                    // 杀不掉（如权限不足）时退化为仅关闭句柄，保证 hold 一定被释放
+                    uv_close((uv_handle_t*)&keep->m_process, on_uv_close);
+            } else
+                uv_close((uv_handle_t*)&keep->m_process, on_uv_close);
+        }
+    });
 
     return result_t();
 }
