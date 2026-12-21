@@ -106,7 +106,10 @@ describe('worker_threads.getWorkers()', () => {
 
         waitFor(() => {
             const info = findWorker(worker.threadId);
-            return info && info.waiters >= 1 ? info : null;
+            // The script's own module loads park on transient waits before the
+            // port is started, so wait for a snapshot where both the started
+            // port (a resource) and the parked fiber (a wait) are visible.
+            return info && info.waiters >= 1 && info.resources >= 1 ? info : null;
         }, (err, info) => {
             if (err) {
                 stopWorker(worker);
