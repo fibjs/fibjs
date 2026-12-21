@@ -611,7 +611,13 @@ result_t RTCListener::listen(int32_t port, exlib::string addr, obj_ptr<RTCListen
     }
 
     wrap();
-    obj_ptr<EventScope> scope = EventScope::start(this);
+    // Emit mode dispatches each event synchronously on the owning JS thread,
+    // in queue order. The connection handler attaches the peer connection
+    // listeners (ondatachannel, onsecure, ...) before any event queued by the
+    // libdatachannel callbacks is dispatched; the Post mode pump added a
+    // second async hop that let those events overtake the connection event
+    // and get dropped with no listener installed yet.
+    obj_ptr<EventScope> scope = EventScope::start(this, EventScope::DeliveryMode::Emit);
     if (!scope) {
         m_mux.reset();
         return result_t::invalid_call();

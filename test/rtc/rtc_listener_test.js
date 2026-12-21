@@ -281,6 +281,44 @@ describe('rtc listener', function () {
         listener.close();
     });
 
+    it('delivers the connection event before the accepted connection events', function () {
+        const { listener, events } = makeListener();
+        listener.listen(4382, '127.0.0.1');
+
+        try {
+            for (let attempt = 0; attempt < 3; attempt++) {
+                if (attempt > 0) {
+                    listener.close();
+                    listener.listen(4382, '127.0.0.1');
+                }
+
+                // Occupy the JS job queue so the handshake can complete while
+                // the listener connection event is still queued: the peer
+                // connection's own events (secure, datachannel) must not be
+                // delivered before the connection handler installed them.
+                let pending = 60;
+                for (let i = 0; i < pending; i++)
+                    setTimeout(() => {
+                        const t = Date.now();
+                        while (Date.now() - t < 2) { }
+                        pending--;
+                    }, 0);
+
+                const client = connectV1(4382, staticFingerprint);
+                assert.equal(waitFor(() => client.reply !== null), true);
+                assert.equal(client.reply, 'hello');
+
+                client.pc.close();
+                assert.equal(waitFor(() => pending === 0, 2000), true);
+            }
+
+            assert.equal(events.accepted, 3);
+            assert.equal(waitFor(() => events.secure === 3, 2000), true);
+        } finally {
+            listener.close();
+        }
+    });
+
     it('rejects invalid options and bind addresses', function () {
         assert.throws(() => new rtc.RTCListener({ authorize: 1 }));
         assert.throws(() => new rtc.RTCListener({ certPem: cert_pem }));
