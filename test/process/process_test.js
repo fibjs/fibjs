@@ -564,6 +564,28 @@ describe('process', () => {
         delete process.env.test_key;
     });
 
+    it('process.env reads empty and long values', () => {
+        var longKey = 'FIBJS_TEST_ENV_LONG';
+        var emptyKey = 'FIBJS_TEST_ENV_EMPTY';
+        var longValue = 'x'.repeat(5000);
+
+        process.env[longKey] = longValue;
+
+        try {
+            assert.isTrue(longKey in process.env);
+            assert.strictEqual(process.env[longKey], longValue);
+
+            if (process.platform !== 'win32') {
+                process.env[emptyKey] = '';
+                assert.isTrue(emptyKey in process.env);
+                assert.strictEqual(process.env[emptyKey], '');
+            }
+        } finally {
+            delete process.env[longKey];
+            delete process.env[emptyKey];
+        }
+    });
+
     it('loadEnvFile', () => {
         var oldCwd = process.cwd();
         var tempDir = tmp.dir('process-load-env-');
@@ -599,6 +621,33 @@ describe('process', () => {
             delete process.env.EXPORTED;
             delete process.env.SPACED;
             delete process.env.EXISTING;
+
+            tmp.remove(tempDir);
+        }
+    });
+
+    it('loadEnvFile keeps existing empty variables and loads long values', () => {
+        var tempDir = tmp.dir('process-load-env-');
+        var envFile = path.join(tempDir, '.env');
+        var longValue = 'x'.repeat(5000);
+
+        fs.writeTextFile(envFile, [
+            'EMPTY_EXISTING=from-file',
+            'LONG=' + longValue
+        ].join('\n'));
+
+        delete process.env.LONG;
+        process.env.EMPTY_EXISTING = '';
+
+        try {
+            process.loadEnvFile(envFile);
+
+            if (process.platform !== 'win32')
+                assert.equal(process.env.EMPTY_EXISTING, '');
+            assert.equal(process.env.LONG, longValue);
+        } finally {
+            delete process.env.EMPTY_EXISTING;
+            delete process.env.LONG;
 
             tmp.remove(tempDir);
         }
@@ -640,6 +689,28 @@ describe('process', () => {
                 OVERRIDE: 'override',
                 EXISTING: 'existing'
             });
+        } finally {
+            tmp.remove(tempDir);
+        }
+    });
+
+    it('cli --env-file keeps existing empty variables', { skip: process.platform === 'win32' }, () => {
+        var tempDir = tmp.dir('process-cli-env-');
+        var envFile = path.join(tempDir, 'base.env');
+
+        fs.writeTextFile(envFile, 'EMPTY_EXISTING=from-file\n');
+
+        try {
+            var result = child_process.spawnSync(cmd, [
+                '--env-file=' + envFile,
+                '-e',
+                'console.log(process.env.EMPTY_EXISTING === "" ? "empty" : String(process.env.EMPTY_EXISTING));'
+            ], {
+                env: Object.assign({}, process.env, { EMPTY_EXISTING: '' })
+            });
+
+            assert.equal(result.status, 0, result.stderr && result.stderr.toString());
+            assert.equal(result.stdout.toString().trim(), 'empty');
         } finally {
             tmp.remove(tempDir);
         }

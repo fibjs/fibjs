@@ -52,18 +52,16 @@ public:
         hasColors = false;
         tty_base::isatty(_fileno(stdout), hasColors);
 
-        char buf[4096];
-        size_t sz = sizeof(buf);
-        if (uv_os_getenv("NO_COLOR", buf, &sz) == 0) {
-            if (buf[0] != '\0')
+        exlib::string value;
+        if (get_env("NO_COLOR", value)) {
+            if (!value.empty())
                 hasColors = false;
 
             uv_os_unsetenv("NO_COLOR");
         }
 
-        sz = sizeof(buf);
-        if (uv_os_getenv("FORCE_COLOR", buf, &sz) == 0) {
-            if (buf[0] != '\0')
+        if (get_env("FORCE_COLOR", value)) {
+            if (!value.empty())
                 hasColors = true;
 
             uv_os_unsetenv("FORCE_COLOR");

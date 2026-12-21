@@ -204,39 +204,18 @@ result_t http_base::setGlobalProxyFromEnv(StringMap& proxyEnv, v8::Local<v8::Fun
     exlib::string http_proxy, https_proxy, no_proxy;
 
     if (useEnv) {
-        // Read directly from system environment variables using uv_os_getenv
-        char buf[4096];
-        size_t sz;
-
+        // Read directly from system environment variables
         // http_proxy (lowercase first, then uppercase)
-        sz = sizeof(buf);
-        if (uv_os_getenv("http_proxy", buf, &sz) == 0)
-            http_proxy = buf;
-        else {
-            sz = sizeof(buf);
-            if (uv_os_getenv("HTTP_PROXY", buf, &sz) == 0)
-                http_proxy = buf;
-        }
+        if (!get_env("http_proxy", http_proxy))
+            get_env("HTTP_PROXY", http_proxy);
 
         // https_proxy (lowercase first, then uppercase)
-        sz = sizeof(buf);
-        if (uv_os_getenv("https_proxy", buf, &sz) == 0)
-            https_proxy = buf;
-        else {
-            sz = sizeof(buf);
-            if (uv_os_getenv("HTTPS_PROXY", buf, &sz) == 0)
-                https_proxy = buf;
-        }
+        if (!get_env("https_proxy", https_proxy))
+            get_env("HTTPS_PROXY", https_proxy);
 
         // no_proxy (lowercase first, then uppercase)
-        sz = sizeof(buf);
-        if (uv_os_getenv("no_proxy", buf, &sz) == 0)
-            no_proxy = buf;
-        else {
-            sz = sizeof(buf);
-            if (uv_os_getenv("NO_PROXY", buf, &sz) == 0)
-                no_proxy = buf;
-        }
+        if (!get_env("no_proxy", no_proxy))
+            get_env("NO_PROXY", no_proxy);
     } else {
         // Reuse the client setter so the lowercase-wins and missing-key rules
         // stay in one place; read the applied values back for the restore

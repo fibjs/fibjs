@@ -1025,12 +1025,11 @@ result_t child_process_base::execFile(exlib::string command, ChildProcessOptions
 // &&, ||) sees it.
 static exlib::string wrap_shell_command(exlib::string command)
 {
-    char root[4096];
-    size_t sz = sizeof(root);
+    exlib::string root;
 
     // Treat a missing SIMULATOR_ROOT as "not running inside a simulator" and
     // leave the command untouched.
-    if (uv_os_getenv("SIMULATOR_ROOT", root, &sz) != 0)
+    if (!get_env("SIMULATOR_ROOT", root))
         return command;
 
     exlib::string cmd("export DYLD_ROOT_PATH=\"");

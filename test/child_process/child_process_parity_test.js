@@ -615,6 +615,28 @@ describe('child_process Node parity', () => {
         p.join();
     });
 
+    it('fork ignores inherited NODE_CHANNEL_FD and FIBJS_IPC_SERIALIZATION', () => {
+        var p = child_process.fork(childScript, {
+            silent: true,
+            serialization: 'advanced',
+            env: Object.assign({}, process.env, {
+                NODE_CHANNEL_FD: '99',
+                FIBJS_IPC_SERIALIZATION: 'x'.repeat(100)
+            })
+        });
+        var received = null;
+        p.on('message', (msg) => received = msg);
+
+        var value = new Map([['k', 1]]);
+        assert.equal(p.send({ cmd: 'echo', value: value }), true);
+        assert.ok(waitFor(() => !!received));
+        assert.ok(received.value instanceof Map);
+        assert.equal(received.value.get('k'), 1);
+
+        p.kill();
+        p.join();
+    });
+
     it('kill returns a boolean and rejects unknown signal names', () => {
         var p = child_process.spawn(process.execPath,
             ['-e', 'setTimeout(() => {}, 500)'],

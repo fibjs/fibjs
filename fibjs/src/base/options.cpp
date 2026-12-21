@@ -79,15 +79,6 @@ static bool readEnvFile(const exlib::string& path, exlib::string& retVal)
     return ok;
 }
 
-static bool hasEnvVar(const std::string& key)
-{
-    char buf[1];
-    size_t sz = sizeof(buf);
-    int32_t ret = uv_os_getenv(key.c_str(), buf, &sz);
-
-    return ret == 0 || ret == UV_ENOBUFS;
-}
-
 static void applyEnvFileOptions(const std::vector<EnvFileOption>& env_files)
 {
     dotenv_parser::store_t store;
@@ -109,7 +100,7 @@ static void applyEnvFileOptions(const std::vector<EnvFileOption>& env_files)
     }
 
     for (const auto& entry : store) {
-        if (hasEnvVar(entry.first))
+        if (has_env(entry.first.c_str()))
             continue;
 
         uv_os_setenv(entry.first.c_str(), entry.second.c_str());
@@ -245,20 +236,12 @@ static void addCovExclude(const char* patterns)
 // applyCovEnv() below returns before it would look at the environment.
 static void applyCovExcludeEnv()
 {
-    char value[4096];
-    size_t size = sizeof(value);
+    exlib::string value;
 
-    int32_t ret = uv_os_getenv("FIBJS_COV_EXCLUDE", value, &size);
-    if (ret == UV_ENOENT)
+    if (!get_env("FIBJS_COV_EXCLUDE", value))
         return;
 
-    if (ret != 0) {
-        fprintf(stderr, "FIBJS_COV_EXCLUDE is too long\n");
-        fflush(stderr);
-        _exit(1);
-    }
-
-    addCovExclude(value);
+    addCovExclude(value.c_str());
 }
 
 // FIBJS_COV turns on code coverage from the environment, so that one global
@@ -269,29 +252,23 @@ static void applyCovExcludeEnv()
 // child processes like any other.
 static void applyCovEnv()
 {
-    char value[4096];
-    size_t size = sizeof(value);
+    exlib::string value;
 
     if (g_cov != nullptr)
         return;
 
-    int32_t ret = uv_os_getenv("FIBJS_COV", value, &size);
-    if (ret == UV_ENOENT)
+    if (!get_env("FIBJS_COV", value))
         return;
 
-    if (ret != 0) {
-        fprintf(stderr, "FIBJS_COV is too long\n");
-        fflush(stderr);
-        _exit(1);
-    }
+    const char* s = value.c_str();
 
-    if (value[0] == 0
-        || envValueIs(value, "0") || envValueIs(value, "false")
-        || envValueIs(value, "no") || envValueIs(value, "off"))
+    if (value.empty()
+        || envValueIs(s, "0") || envValueIs(s, "false")
+        || envValueIs(s, "no") || envValueIs(s, "off"))
         return;
 
-    if (envValueIs(value, "1") || envValueIs(value, "true")
-        || envValueIs(value, "yes") || envValueIs(value, "on")) {
+    if (envValueIs(s, "1") || envValueIs(s, "true")
+        || envValueIs(s, "yes") || envValueIs(s, "on")) {
         char name[64];
 
         defaultCovFilename(name, sizeof(name));
@@ -300,7 +277,7 @@ static void applyCovEnv()
         return;
     }
 
-    openCovFile(value);
+    openCovFile(s);
 }
 
 #ifdef DEBUG

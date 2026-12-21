@@ -56,9 +56,7 @@ RootModule_process::RootModule_process()
 {
     ClassData& cd = process_base::class_info().data();
 
-    char buffer[16];
-    size_t sz = sizeof(buffer);
-    if (uv_os_getenv("NODE_CHANNEL_FD", buffer, &sz)) {
+    if (!has_env("NODE_CHANNEL_FD")) {
         cd.mc -= 2;
         cd.pc--;
     }

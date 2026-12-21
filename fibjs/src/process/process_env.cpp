@@ -87,10 +87,9 @@ static v8::Intercepted GetEnv(v8::Local<v8::Name> property, const v8::PropertyCa
     Isolate* isolate = Isolate::current(info);
     exlib::string key = isolate->toString(property);
 
-    char buf[4096];
-    size_t sz = sizeof(buf);
-    if (uv_os_getenv(key.c_str(), buf, &sz) == 0) {
-        info.GetReturnValue().Set(isolate->NewString(buf, sz));
+    exlib::string value;
+    if (get_env(key.c_str(), value)) {
+        info.GetReturnValue().Set(isolate->NewString(value));
         return v8::Intercepted::kYes;
     }
 
@@ -102,9 +101,7 @@ v8::Intercepted QueryEnv(v8::Local<v8::Name> property, const v8::PropertyCallbac
     Isolate* isolate = Isolate::current(info);
     exlib::string key = isolate->toString(property);
 
-    char buf[4096];
-    size_t sz = sizeof(buf);
-    if (uv_os_getenv(key.c_str(), buf, &sz) == 0)
+    if (has_env(key.c_str()))
         return v8::Intercepted::kYes;
 
     return v8::Intercepted::kNo;
@@ -151,10 +148,7 @@ result_t process_base::loadEnvFile(exlib::string path)
 
     Isolate* isolate = Isolate::current();
     for (const auto& entry : store) {
-        char exists_buf[1];
-        size_t exists_sz = sizeof(exists_buf);
-        int32_t uv_ret = uv_os_getenv(entry.first.c_str(), exists_buf, &exists_sz);
-        if (uv_ret == 0 || uv_ret == UV_ENOBUFS)
+        if (has_env(entry.first.c_str()))
             continue;
 
         uv_os_setenv(entry.first.c_str(), entry.second.c_str());

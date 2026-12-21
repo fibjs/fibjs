@@ -9,6 +9,7 @@ var fs = require('fs');
 var crypto = require('crypto');
 var mq = require('mq');
 var coroutine = require('coroutine');
+var child_process = require('child_process');
 
 
 describe('async', () => {
@@ -364,6 +365,37 @@ describe('async', () => {
         }
     });
 
+    describe("colors environment", () => {
+        function runColors(extraEnv) {
+            var env = Object.assign({}, process.env);
+            delete env.NO_COLOR;
+            delete env.FORCE_COLOR;
+            Object.assign(env, extraEnv);
+
+            var r = child_process.spawnSync(process.execPath, ['-e',
+                'const util = require("util");' +
+                'console.log(JSON.stringify({ hasColors: util.colors.hasColors, red: util.colors.red, force: process.env.FORCE_COLOR, noColor: process.env.NO_COLOR }))'
+            ], { env: env, encoding: 'utf8' });
+
+            assert.equal(r.status, 0, r.stderr);
+            return JSON.parse(r.stdout.trim());
+        }
+
+        it("FORCE_COLOR long value enables colors and is consumed", () => {
+            var r = runColors({ FORCE_COLOR: 'x'.repeat(4200) });
+            assert.isTrue(r.hasColors);
+            assert.equal(r.red, "\u001b[0;31m");
+            assert.isUndefined(r.force);
+            assert.isUndefined(r.noColor);
+        });
+
+        it("empty FORCE_COLOR keeps colors disabled", () => {
+            var r = runColors({ FORCE_COLOR: '' });
+            assert.isFalse(r.hasColors);
+            assert.equal(r.red, '');
+        });
+    });
+
     describe("async wrap cache", () => {
         it("multi sync", () => {
             function cb_test(cb) { }
@@ -517,6 +549,20 @@ describe('async', () => {
                 process.env.NODE_DEBUG = 'test1, test';
                 const debuglog = util.debuglog('test');
                 assert.isFalse(debuglog.enabled);
+            });
+
+            it("long value", () => {
+                var oldValue = process.env.NODE_DEBUG;
+                process.env.NODE_DEBUG = 'x,'.repeat(2100) + 'test';
+                try {
+                    const debuglog = util.debuglog('test');
+                    assert.isTrue(debuglog.enabled);
+                } finally {
+                    if (oldValue === undefined)
+                        delete process.env.NODE_DEBUG;
+                    else
+                        process.env.NODE_DEBUG = oldValue;
+                }
             });
         });
 

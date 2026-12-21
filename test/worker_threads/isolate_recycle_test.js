@@ -313,4 +313,32 @@ describe('worker isolate recycling (D1)', () => {
             assert.match(out, /EXIT:0/);
         });
     });
+
+    it('parses single-character boolean flags', () => {
+        const run = (extraEnv) => child_process.spawnSync(process.execPath, ['-e', [
+            "const { Worker } = require('worker_threads');",
+            "const w = new Worker('1 + 1', { eval: true });",
+            "w.once('exit', (code) => console.log('EXIT:' + code));"
+        ].join('\n')], {
+            env: Object.assign({}, process.env, extraEnv),
+            encoding: 'utf8',
+            timeout: 30000
+        });
+
+        const traced = run({ FIBJS_ISOLATE_TRACE: '1' });
+        assert.equal(traced.status, 0, traced.stderr);
+        assert.match(traced.stdout, /EXIT:0/);
+        assert.match(traced.stderr, /\[isolate\] begin_stop/,
+            'FIBJS_ISOLATE_TRACE=1 must enable tracing');
+        assert.match(traced.stderr, /dispose v8/);
+
+        const kept = run({
+            FIBJS_ISOLATE_TRACE: 'true',
+            FIBJS_DISPOSE_WORKER_ISOLATE: '0'
+        });
+        assert.equal(kept.status, 0, kept.stderr);
+        assert.match(kept.stdout, /EXIT:0/);
+        assert.doesNotMatch(kept.stderr, /dispose v8/,
+            'FIBJS_DISPOSE_WORKER_ISOLATE=0 must disable worker isolate disposal');
+    });
 });

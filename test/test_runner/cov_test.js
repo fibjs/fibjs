@@ -284,6 +284,26 @@ describe('coverage CLI', { skip: !isFibjs || !canCollectCoverage }, () => {
             'a file outside the working directory keeps an absolute name:\n' + lcov);
     });
 
+    it('FIBJS_COV_EXCLUDE accepts values longer than 4096 characters', () => {
+        var cwd = dir();
+
+        fs.writeFileSync(path.join(cwd, 'excluded.js'),
+            "module.exports = function () { return 1; };\n");
+        fs.writeFileSync(path.join(cwd, 'app.js'),
+            "console.log(require('./excluded.js')());\n");
+
+        var env = {
+            FIBJS_COV_EXCLUDE: '**/padding/**;'.repeat(400) + '**/excluded.js'
+        };
+        var r = run(cwd, ['--cov=out.lcov', 'app.js'], undefined, env);
+
+        assert.equal(r.code, 0, r.stderr);
+
+        var lcov = fs.readFileSync(path.join(cwd, 'out.lcov'), 'utf8');
+        assert.ok(lcov.indexOf('SF:app.js\n') >= 0, lcov);
+        assert.equal(lcov.indexOf('excluded.js'), -1, lcov);
+    });
+
     it('--cov-exclude matches a file outside the working directory by its absolute path', () => {
         var cwd = dir();
 

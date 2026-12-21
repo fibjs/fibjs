@@ -15,6 +15,47 @@
 
 namespace fibjs {
 
+bool get_env(const char* name, exlib::string& retVal)
+{
+    char stack_buf[256];
+    size_t size = sizeof(stack_buf);
+
+    int ret = uv_os_getenv(name, stack_buf, &size);
+    if (ret == 0) {
+        retVal.assign(stack_buf, size);
+        return true;
+    }
+
+    if (ret != UV_ENOBUFS)
+        return false;
+
+    // size is the required capacity including the NUL terminator. Retry on
+    // the heap and keep growing if the value changes between the two calls.
+    for (;;) {
+        std::vector<char> buf(size);
+        size_t sz = size;
+
+        ret = uv_os_getenv(name, buf.data(), &sz);
+        if (ret == 0) {
+            retVal.assign(buf.data(), sz);
+            return true;
+        }
+        if (ret != UV_ENOBUFS)
+            return false;
+
+        size = sz;
+    }
+}
+
+bool has_env(const char* name)
+{
+    char buf[1];
+    size_t size = sizeof(buf);
+    int ret = uv_os_getenv(name, buf, &size);
+
+    return ret == 0 || ret == UV_ENOBUFS;
+}
+
 static exlib::string fmtString(int32_t code, const char* str, int32_t len = -1)
 {
     exlib::string s;

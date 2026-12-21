@@ -60,27 +60,26 @@ static bool flag_is(const char* value, const char* word)
 
 bool env_flag(const char* name, bool default_value)
 {
-    char value[16];
-    size_t size = sizeof(value);
+    exlib::string value;
 
-    if (uv_os_getenv(name, value, &size) != 0 || size <= 1)
+    if (!get_env(name, value) || value.empty())
         return default_value;
 
-    value[sizeof(value) - 1] = 0;
+    const char* s = value.c_str();
 
-    if (flag_is(value, "1") || flag_is(value, "true")
-        || flag_is(value, "yes") || flag_is(value, "on"))
+    if (flag_is(s, "1") || flag_is(s, "true")
+        || flag_is(s, "yes") || flag_is(s, "on"))
         return true;
 
-    if (flag_is(value, "0") || flag_is(value, "false")
-        || flag_is(value, "off") || flag_is(value, "no"))
+    if (flag_is(s, "0") || flag_is(s, "false")
+        || flag_is(s, "off") || flag_is(s, "no"))
         return false;
 
     // A configuration warning, not trace output: isolate_trace_enabled() calls
     // this function, so warning through isolate_trace() would re-enter the
     // static it is initializing.
-    fprintf(stderr, "[isolate] ignoring %s=%s: expected 1/true/yes/on or 0/false/off/no\n",
-        name, value);
+    fprintf(stderr, "[isolate] ignoring %s=%.64s: expected 1/true/yes/on or 0/false/off/no\n",
+        name, s);
     fflush(stderr);
 
     return default_value;

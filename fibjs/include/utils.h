@@ -2083,6 +2083,17 @@ inline bool is_big_endian()
     return bint.c[0] == 1;
 }
 
+// Read an environment variable into retVal. Returns true when the variable is
+// set (retVal is empty for an empty value). uv_os_getenv reports the value
+// length without the NUL terminator on success and the required capacity
+// (including the NUL) on UV_ENOBUFS; long values are read on the heap so no
+// caller has to pick an arbitrary fixed buffer size.
+bool get_env(const char* name, exlib::string& retVal);
+
+// True when the variable is set, even when its value is empty or longer than
+// any fixed probe buffer.
+bool has_env(const char* name);
+
 // Returns true if the named property exists on obj and is not undefined/null.
 // Prefer this over Has() so that {key: undefined} is treated as absent.
 inline bool js_obj_has_value(v8::Local<v8::Object> obj, v8::Local<v8::Context> context,

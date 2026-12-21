@@ -4,6 +4,7 @@ var {
     tls, crypto, generateFakeMp4, base_port, gzip_body, pk, pk1, ca, crt,
     Step, cookie_data, set_header_for_head_req
 } = require('./_helpers');
+var child_process = require('child_process');
 
 describe("client", () => {
     after(() => {
@@ -464,6 +465,46 @@ describe("client", () => {
             assert.equal(test_proxy(hc, 'http://fibjs.org/share_2'), 'share_2');
             assert.equal(test_proxy(hc, 'http://fibjs1.org/test1.html'), 'http: share_2: http://fibjs1.org/test1.html');
             assert.equal(test_proxy(hc, `http://localhost:${8886 + base_port}/test3.html`), 'http: /test3.html');
+        });
+
+        it('setGlobalProxyFromEnv reads uppercase and long values', () => {
+            var keys = ['http_proxy', 'HTTP_PROXY', 'https_proxy', 'HTTPS_PROXY', 'no_proxy', 'NO_PROXY'];
+            var saved = {};
+            var restore;
+
+            keys.forEach((k) => {
+                if (k in process.env)
+                    saved[k] = process.env[k];
+                delete process.env[k];
+            });
+
+            try {
+                process.env.HTTP_PROXY = 'http://127.0.0.1:' + (8886 + base_port) + '/' + 'a'.repeat(4200);
+                restore = http.setGlobalProxyFromEnv();
+                assert.equal(http.getSync('http://fibjs.org/share_1').text(), 'share_1');
+            } finally {
+                if (restore)
+                    restore();
+
+                keys.forEach((k) => {
+                    if (k in saved)
+                        process.env[k] = saved[k];
+                    else
+                        delete process.env[k];
+                });
+            }
+        });
+
+        it('--use-env-proxy reads uppercase and long values', () => {
+            var env = test_util.pickEnv(process.env, []);
+            env.HTTP_PROXY = 'http://127.0.0.1:' + (8886 + base_port) + '/' + 'a'.repeat(4200);
+
+            var r = child_process.spawnSync(process.execPath, ['--use-env-proxy', '-e',
+                'const http = require("http"); console.log(http.getSync("http://fibjs.org/share_1").text());'
+            ], { env: env, encoding: 'utf8', timeout: 30000 });
+
+            assert.equal(r.status, 0, r.stderr);
+            assert.equal(r.stdout.trim(), 'share_1');
         });
 
     });

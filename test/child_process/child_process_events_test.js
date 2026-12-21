@@ -277,6 +277,17 @@ describe("events", () => {
         assert.strictEqual(String(r).trim(), "500|true|[object Object]");
     });
 
+    it("environment long value", () => {
+        var longValue = "x".repeat(5000);
+        var r = execFileStdout(cmd, ["-e", 'console.log(process.env.M13_LONG_ENV.length)'], {
+            env: Object.assign(test_util.pickEnv(process.env, []), {
+                M13_LONG_ENV: longValue
+            })
+        });
+
+        assert.strictEqual(String(r).trim(), "5000");
+    });
+
     it("spawnSync", () => {
         var result = child_process.spawnSync(cmd, [
             path.join(__dirname, "..", "_helpers", "process", "exec2.js"),

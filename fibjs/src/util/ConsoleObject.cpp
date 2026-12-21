@@ -102,11 +102,9 @@ bool ConsoleObject::check_env()
     if (m_section.empty())
         return true;
 
-    char buf[4096];
-
-    size_t sz = sizeof(buf);
-    if (uv_os_getenv("NODE_DEBUG", buf, &sz) == 0) {
-        const char* start = buf;
+    exlib::string value;
+    if (get_env("NODE_DEBUG", value)) {
+        const char* start = value.c_str();
         while (true) {
             if (!qstricmp(start, m_section.c_str(), m_section.length())) {
                 char ch = start[m_section.length()];

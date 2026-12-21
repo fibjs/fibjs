@@ -314,26 +314,22 @@ static void on_removeListener(const v8::FunctionCallbackInfo<v8::Value>& args)
 
 void init_process_ipc(Isolate* isolate)
 {
-    char buffer[16];
-    size_t sz = sizeof(buffer);
+    exlib::string buffer;
 
-    if (isolate->m_id == 1 && !uv_os_getenv("NODE_CHANNEL_FD", buffer, &sz)) {
+    if (isolate->m_id == 1 && get_env("NODE_CHANNEL_FD", buffer)) {
         JSTrigger t(isolate->m_isolate, process_base::class_info().getModule(isolate));
         v8::Local<v8::Object> r;
 
-        int fd = atoi(buffer);
+        int fd = atoi(buffer.c_str());
         if (fd >= 0) {
             isolate->m_channel = new UVStream(fd, 1);
             if (fd < 3)
                 isolate->set_stdio(fd, isolate->m_channel);
         }
 
-        char ser[32];
-        size_t ser_sz = sizeof(ser);
-        if (!uv_os_getenv("FIBJS_IPC_SERIALIZATION", ser, &ser_sz)) {
-            if (!qstrcmp(ser, "advanced"))
-                isolate->m_ipc_serialization = 1;
-        }
+        exlib::string ser;
+        if (get_env("FIBJS_IPC_SERIALIZATION", ser) && !qstrcmp(ser.c_str(), "advanced"))
+            isolate->m_ipc_serialization = 1;
 
         t.on("removeListener", isolate->NewFunction("on_removeListener", on_removeListener), r);
         t.on("newListener", isolate->NewFunction("on_newListener", on_newListener), r);
