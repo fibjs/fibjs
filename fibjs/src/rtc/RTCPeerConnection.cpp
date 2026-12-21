@@ -1001,7 +1001,12 @@ void RTCPeerConnection::ensureEventScope()
         return;
 
     wrap();
-    obj_ptr<EventScope> scope = EventScope::start(this);
+    // Emit mode dispatches queued connection events synchronously on the
+    // owning JS thread in FIFO order. The Post mode pump added a second hop,
+    // so a scope event (for example iceconnectionstatechange completed) could
+    // be overtaken by a later direct event (datachannel) or a terminal state
+    // event emitted from its dispatch job.
+    obj_ptr<EventScope> scope = EventScope::start(this, EventScope::DeliveryMode::Emit);
     if (scope)
         m_scope = scope;
 }

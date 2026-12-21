@@ -32,7 +32,12 @@ void RTCDataChannel::ensureEventScope()
     if (m_closed.load() && m_closeDispatched.load())
         return;
 
-    obj_ptr<EventScope> scope = EventScope::start(this);
+    wrap();
+    // Emit mode dispatches queued channel events synchronously on the owning
+    // JS thread in FIFO order, so a listener started mid-stream still sees
+    // open before message and message before close; the Post mode pump added
+    // a second hop that could reorder events queued around it.
+    obj_ptr<EventScope> scope = EventScope::start(this, EventScope::DeliveryMode::Emit);
     if (scope)
         m_scope = scope;
 }
