@@ -596,8 +596,18 @@ result_t body_to_stream(Isolate* isolate, v8::Local<v8::Value> body,
     if (body.IsEmpty() || body->IsNullOrUndefined())
         return result_t::return_null();
 
-    // Already a SeekableStream - use directly
+    // Already a SeekableStream - use directly. A JS fs stream wrapper carries
+    // its native backing stream under a hidden symbol; unwrap it before the
+    // generic object/FormData conversion below.
     obj_ptr<SeekableStream_base> stm = SeekableStream_base::getInstance(body);
+    if (!stm) {
+        v8::Local<v8::Value> native;
+        hr = getNativeStreamValue(isolate, body, native);
+        if (hr.failed())
+            return hr;
+        if (!native.IsEmpty())
+            stm = SeekableStream_base::getInstance(native);
+    }
     if (stm) {
         retVal = stm;
         return result_t();

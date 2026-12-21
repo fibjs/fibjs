@@ -7,6 +7,8 @@
 
 #include "object.h"
 #include "Buffer.h"
+#include "ifs/Stream.h"
+#include "ifs/SeekableStream.h"
 
 namespace fibjs {
 
@@ -81,6 +83,66 @@ result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<NObj
     obj->add(v.As<v8::Object>());
     vr = obj;
     return result_t();
+}
+
+result_t getNativeStreamValue(Isolate* isolate, v8::Local<v8::Value> v,
+    v8::Local<v8::Value>& native)
+{
+    native = v8::Local<v8::Value>();
+    if (v.IsEmpty() || !v->IsObject())
+        return result_t();
+
+    v8::Local<v8::Context> context = isolate->context();
+    v8::Local<v8::Symbol> key = v8::Symbol::For(isolate->m_isolate,
+        isolate->NewString("fibjs.internal.nativeStream"));
+    v8::Local<v8::Value> value;
+    if (!v.As<v8::Object>()->Get(context, key).ToLocal(&value))
+        return result_t(CALL_E_JAVASCRIPT);
+    if (value.IsEmpty() || value->IsNull() || value->IsUndefined())
+        return result_t();
+
+    native = value;
+    return result_t();
+}
+
+namespace {
+
+template <class T>
+result_t getStreamArgument(Isolate* isolate, v8::Local<v8::Value> v,
+    obj_ptr<T>& vr, bool bStrict)
+{
+    vr = T::getInstance(v);
+    if (vr)
+        return result_t();
+
+    v8::Local<v8::Value> native;
+    result_t hr = getNativeStreamValue(isolate, v, native);
+    if (hr.failed())
+        return hr;
+
+    if (!native.IsEmpty()) {
+        vr = T::getInstance(native);
+        if (vr)
+            return result_t();
+    }
+
+    if (bStrict)
+        return result_t::type_mismatch();
+    return T::load(v, vr);
+}
+
+}
+
+result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v,
+    obj_ptr<Stream_base>& vr, bool bStrict)
+{
+    return getStreamArgument(isolate, v, vr, bStrict);
+}
+
+result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v,
+    obj_ptr<SeekableStream_base>& vr, bool bStrict)
+{
+    return getStreamArgument(isolate, v, vr, bStrict);
 }
 
 }

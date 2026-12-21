@@ -1146,9 +1146,19 @@ result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<T>& 
 
 class Buffer_base;
 class NObject;
+class Stream_base;
+class SeekableStream_base;
 result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Buffer_base>& vr, bool bStrict = false);
 result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<NObject>& vr, bool bStrict = false);
 result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<object_base>& vr, bool bStrict = false);
+result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Stream_base>& vr, bool bStrict = false);
+result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<SeekableStream_base>& vr, bool bStrict = false);
+
+// Resolves the native stream carried by a JS fs stream wrapper's hidden symbol.
+// Returns an empty local when v is not such a wrapper, and CALL_E_JAVASCRIPT
+// when reading the property throws.
+result_t getNativeStreamValue(Isolate* isolate, v8::Local<v8::Value> v,
+    v8::Local<v8::Value>& native);
 
 // a native object is one that wraps an object_base: the class identity is
 // asked for through getInstance, never guessed from the internal field layout
