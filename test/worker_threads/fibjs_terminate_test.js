@@ -94,9 +94,25 @@ function removeFixtureRootSync(targetPath) {
 }
 
 function terminateWhenReady(worker, options, done) {
-    const finish = doneOnce(done);
+    let guard;
+    const finish = doneOnce((err) => {
+        clearTimeout(guard);
+        done(err);
+    });
     const postTerminateMessages = [];
     let terminated = false;
+
+    if (options.timeoutMs) {
+        guard = setTimeout(() => {
+            try {
+                const p = worker.terminate();
+                if (p && typeof p.catch === 'function')
+                    p.catch(function () {});
+            } catch (_) {
+            }
+            finish(new Error(options.timeoutMessage || 'terminate() did not settle'));
+        }, options.timeoutMs);
+    }
 
     worker.once('error', finish);
     worker.on('message', (message) => {
@@ -128,6 +144,8 @@ function terminateWhenReady(worker, options, done) {
                 });
 
                 worker.terminate();
+                if (options.afterTerminate)
+                    options.afterTerminate();
                 return;
             }
 
@@ -310,8 +328,12 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run events.once() continuations after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-events-once-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            // Hold the response until terminate() has been issued: the worker
+            // cannot finish on its own before the parent gets a scheduling
+            // turn (emulated CI can delay the parent past a fixed sleep).
+            release.wait();
             req.response.end('ok');
         });
 
@@ -347,6 +369,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'events.once() continuation should not run after terminate');
@@ -357,8 +382,9 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run events.on() iterator continuations after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-events-on-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            release.wait();
             req.response.end('ok');
         });
 
@@ -397,6 +423,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'events.on() iterator continuation should not run after terminate');
@@ -407,8 +436,9 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run util.callbackify continuations after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-callbackify-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            release.wait();
             req.response.end('ok');
         });
 
@@ -446,6 +476,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'callbackify callback should not run after terminate');
@@ -456,8 +489,9 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run util.promisify continuations after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-promisify-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            release.wait();
             req.response.end('ok');
         });
 
@@ -497,6 +531,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'promisify continuation should not run after terminate');
@@ -507,8 +544,9 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run AsyncLocalStorage.bind continuations after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-als-bind-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            release.wait();
             req.response.end('ok');
         });
 
@@ -545,6 +583,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'AsyncLocalStorage.bind continuation should not run after terminate');
@@ -555,8 +596,9 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run AsyncLocalStorage.snapshot continuations after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-als-snapshot-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            release.wait();
             req.response.end('ok');
         });
 
@@ -593,6 +635,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'AsyncLocalStorage.snapshot continuation should not run after terminate');
@@ -603,8 +648,9 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run util.sync callbacks after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-util-sync-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            release.wait();
             req.response.end('ok');
         });
 
@@ -643,6 +689,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'util.sync callback should not run after terminate');
@@ -653,8 +702,9 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run AsyncResource.bind continuations after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-async-resource-bind-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            release.wait();
             req.response.end('ok');
         });
 
@@ -689,6 +739,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'AsyncResource.bind continuation should not run after terminate');
@@ -699,8 +752,9 @@ describe('worker_threads fibjs target behavior', () => {
 
     it('does not run AsyncResource.runInAsyncScope continuations after terminate', (ctx, done) => {
         const markerFile = path.join(fixtureRoot, 'terminate-async-resource-scope-marker.txt');
+        const release = new coroutine.Event();
         const server = http.createServer((req) => {
-            coroutine.sleep(250);
+            release.wait();
             req.response.end('ok');
         });
 
@@ -734,6 +788,9 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'ready';
             },
+            afterTerminate() {
+                release.set();
+            },
             afterExit() {
                 server.stop();
                 assert.strictEqual(fs.existsSync(markerFile), false, 'AsyncResource.runInAsyncScope continuation should not run after terminate');
@@ -758,8 +815,10 @@ describe('worker_threads fibjs target behavior', () => {
             '  coroutine.parallel([1, 2], (value) => {',
             '    if (value === 1) {',
             '      parentPort.postMessage("go");',
-            '      const end = Date.now() + 150;',
-            '      while (Date.now() < end) {}',
+            '      // Park in a native wait until terminate() interrupts this item:',
+            '      // a fixed busy window races the parent event loop, which can be',
+            '      // delayed past it on emulated CI and let the worker exit 0 first.',
+            '      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000);',
             '      return 1;',
             '    }',
             '    fs.writeFileSync(workerData.marker, "parallel-ran");',
@@ -778,6 +837,7 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'go';
             },
+            timeoutMs: settleBudgetMs,
             afterExit() {
                 assert.strictEqual(fs.existsSync(markerFile), false, 'coroutine.parallel should not start later items after terminate');
             },
@@ -801,8 +861,7 @@ describe('worker_threads fibjs target behavior', () => {
             '  util.map([1, 2], (value) => {',
             '    if (value === 1) {',
             '      parentPort.postMessage("go");',
-            '      const end = Date.now() + 150;',
-            '      while (Date.now() < end) {}',
+            '      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000);',
             '      return 1;',
             '    }',
             '    fs.writeFileSync(workerData.marker, "util-map-ran");',
@@ -821,6 +880,7 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'go';
             },
+            timeoutMs: settleBudgetMs,
             afterExit() {
                 assert.strictEqual(fs.existsSync(markerFile), false, 'util.map should not start later items after terminate');
             },
@@ -844,8 +904,7 @@ describe('worker_threads fibjs target behavior', () => {
             '  util.reduce([1, 2], (memo, value) => {',
             '    if (value === 1) {',
             '      parentPort.postMessage("go");',
-            '      const end = Date.now() + 150;',
-            '      while (Date.now() < end) {}',
+            '      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30000);',
             '      return memo + value;',
             '    }',
             '    fs.writeFileSync(workerData.marker, "util-reduce-ran");',
@@ -864,6 +923,7 @@ describe('worker_threads fibjs target behavior', () => {
             onReady(message) {
                 return message === 'go';
             },
+            timeoutMs: settleBudgetMs,
             afterExit() {
                 assert.strictEqual(fs.existsSync(markerFile), false, 'util.reduce should not start later items after terminate');
             },
@@ -1198,7 +1258,9 @@ describe('worker_threads fibjs target behavior', () => {
             () => finish(new Error('terminate() did not settle: worker parked in module loading')), settleBudgetMs);
         const moduleFile = path.join(fixtureRoot, 'slow-module.mjs');
         fs.writeFileSync(moduleFile, [
-            'await new Promise((resolve) => setTimeout(resolve, 400));',
+            // Long enough that a slow/emulated parent always terminates while
+            // the module evaluation is still parked; terminate() wakes it.
+            'await new Promise((resolve) => setTimeout(resolve, 30000));',
             "export const value = 'slow-module-done';"
         ].join('\n'), 'utf8');
 
