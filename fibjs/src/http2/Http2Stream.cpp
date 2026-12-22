@@ -325,6 +325,11 @@ static result_t http2_reset_error()
     return http2_stream_error("ERR_HTTP2_STREAM_ERROR", "Http2Stream: stream reset");
 }
 
+static result_t http2_stream_aborted_error()
+{
+    return http2_stream_error("ERR_HTTP2_STREAM_ABORTED", "Http2Stream: stream aborted");
+}
+
 bool Http2Stream::isClosed() const
 {
     std::lock_guard<exlib::spinlock> slock(m_state_lock);
@@ -728,10 +733,18 @@ void Http2Stream::terminate(TermCause cause, result_t err,
         afterCloseQueued();
 }
 
+void Http2Stream::onPeerReset()
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    m_state.peer_reset = true;
+}
+
 void Http2Stream::onPeerClose(uint32_t error_code)
 {
     bool cleanup_only = false;
     bool wait_cleanup = false;
+    bool peer_reset = false;
+    bool readable_ended = false;
     {
         std::lock_guard<exlib::spinlock> slock(m_state_lock);
         m_state.nghttp2_closed = true;
@@ -747,7 +760,10 @@ void Http2Stream::onPeerClose(uint32_t error_code)
         else {
             if (m_state.close == CloseState::Open)
                 m_state.close = CloseState::PeerClosed;
-            if (error_code == 0 && m_state.read == ReadState::Open)
+            peer_reset = m_state.peer_reset;
+            readable_ended = m_state.read != ReadState::Open;
+            // A peer RST_STREAM(NO_ERROR) is not a clean END_STREAM.
+            if (!peer_reset && error_code == 0 && m_state.read == ReadState::Open)
                 m_state.read = ReadState::RemoteEnded;
         }
     }
@@ -756,6 +772,13 @@ void Http2Stream::onPeerClose(uint32_t error_code)
         return;
     if (cleanup_only) {
         afterCloseQueued();
+        return;
+    }
+
+    if (peer_reset && !readable_ended) {
+        bool clean_code = (error_code == NGHTTP2_NO_ERROR || error_code == NGHTTP2_CANCEL);
+        terminate(TermCause::PeerReset,
+            clean_code ? http2_stream_aborted_error() : http2_reset_error());
         return;
     }
 

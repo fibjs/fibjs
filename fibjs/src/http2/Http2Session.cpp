@@ -529,6 +529,10 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
             hdrs->add(p.first, p.second);
 
         self->onSessionHeaders(stream, frame->headers.cat, frame->hd.flags, hdrs);
+    } else if (frame->hd.type == NGHTTP2_RST_STREAM) {
+        obj_ptr<Http2Stream> stream = self->getStream(frame->hd.stream_id);
+        if (stream)
+            stream->onPeerReset();
     } else if (frame->hd.type == NGHTTP2_SETTINGS) {
         // Signal that the remote SETTINGS have been received so that
         // nghttp2 now knows the peer's MAX_CONCURRENT_STREAMS limit.

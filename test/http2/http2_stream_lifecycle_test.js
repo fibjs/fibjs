@@ -54,6 +54,14 @@ describe('http2 stream lifecycle', () => {
                         stream.respond({ ':status': 200 });
                         stream.write('part');
                         stream.rstStream(http2.constants.NGHTTP2_CANCEL);
+                    } else if (path === '/rst-internal') {
+                        stream.respond({ ':status': 200 });
+                        stream.write('part');
+                        stream.rstStream(http2.constants.NGHTTP2_INTERNAL_ERROR);
+                    } else if (path === '/rst-noerror') {
+                        stream.respond({ ':status': 200 });
+                        stream.write('part');
+                        stream.rstStream(http2.constants.NGHTTP2_NO_ERROR);
                     } else if (path === '/hold-body') {
                         holdBodyStream = stream;
                         stream.respond({ ':status': 200 });
@@ -401,7 +409,7 @@ describe('http2 stream lifecycle', () => {
         session.close();
     });
 
-    it('reports peer reset as a stream error on read', () => {
+    it('reports clean peer reset as stream aborted on read', () => {
         var session = http2.connect(baseUrl, connectOpts);
         var st = session.request({ ':method': 'GET', ':path': '/rst-error' });
         var rstErr = null;
@@ -412,7 +420,28 @@ describe('http2 stream lifecycle', () => {
             rstErr = e;
         }
         assert.ok(rstErr, 'reset read did not throw');
-        assert.strictEqual(rstErr.code, 'ERR_HTTP2_STREAM_ERROR');
+        assert.strictEqual(rstErr.code, 'ERR_HTTP2_STREAM_ABORTED');
+        session.close();
+    });
+
+    it('distinguishes RST_STREAM clean codes from non-clean codes', () => {
+        var session = http2.connect(baseUrl, connectOpts);
+        var cases = [
+            ['/rst-noerror', 'ERR_HTTP2_STREAM_ABORTED'],
+            ['/rst-internal', 'ERR_HTTP2_STREAM_ERROR']
+        ];
+        for (var i = 0; i < cases.length; i++) {
+            var st = session.request({ ':method': 'GET', ':path': cases[i][0] });
+            var err = null;
+            st.on('error', function () { });
+            try {
+                st.readAll();
+            } catch (e) {
+                err = e;
+            }
+            assert.ok(err, cases[i][0] + ' read did not throw');
+            assert.strictEqual(err.code, cases[i][1], cases[i][0]);
+        }
         session.close();
     });
 

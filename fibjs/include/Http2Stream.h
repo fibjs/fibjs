@@ -48,6 +48,7 @@ public:
         ReadMode mode = ReadMode::Unread;
         TrailersState trailers = TrailersState::None;
         obj_ptr<NObject> trailer_block;
+        bool peer_reset = false;
         result_t close_error;
         bool delivering_data = false;
         bool nghttp2_closed = false;
@@ -124,6 +125,8 @@ public:
     void onEnd();
     // Protocol callback: nghttp2 on_stream_close(error_code).
     void onPeerClose(uint32_t error_code);
+    // Frame callback: the peer sent RST_STREAM.
+    void onPeerReset();
     // Session teardown: failed error => SessionFail, empty => TransportEof.
     void onSessionTerminate(const result_t& err);
     // Client request HEADERS were submitted with endStream.
