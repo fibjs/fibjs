@@ -11,9 +11,12 @@
 #include "ifs/TlsConnectOptions.h"
 #include "ifs/HttpClientOptions.h"
 #include "SecureContext.h"
+#include "TLSSocket.h"
 #include "X509Certificate.h"
 #include "crypto_util.h"
 #include "Fiber.h"
+#include <ctime>
+#include <memory>
 
 namespace fibjs {
 
@@ -135,6 +138,39 @@ result_t SecureContext_base::_new(TlsOptions* options, bool isServer,
     return tls_base::createSecureContext(options, isServer, retVal);
 }
 
+static bool tls_options_has_tls_fields(const TlsOptions* options)
+{
+    if (!options)
+        return false;
+
+    return options->secureContext.has_value()
+        || options->ca.has_value()
+        || options->cert.has_value()
+        || options->key.has_value()
+        || options->format.has_value()
+        || options->type.has_value()
+        || options->passphrase.has_value()
+        || options->encoding.has_value()
+        || options->namedCurve.has_value()
+        || options->asymmetricKeyType.has_value()
+        || options->toX25519.has_value()
+        || options->requestCert.has_value()
+        || options->rejectUnverified.has_value()
+        || options->rejectUnauthorized.has_value()
+        || options->allowUnexpectedEOF.has_value()
+        || options->minVersion.has_value()
+        || options->maxVersion.has_value()
+        || options->secureProtocol.has_value()
+        || options->ecdhCurve.has_value()
+        || options->sessionTimeout.has_value()
+        || options->handshakeTimeout.has_value()
+        || options->alpnProtocols.has_value()
+        || options->SNIResolver.has_value()
+        || options->SNICacheSize.has_value()
+        || options->SNICacheTimeout.has_value()
+        || options->SNICacheIdleTimeout.has_value();
+}
+
 static void copy_tls_fields(const TlsConnectOptions* src, TlsOptions* dst)
 {
     dst->secureContext = src->secureContext;
@@ -151,6 +187,7 @@ static void copy_tls_fields(const TlsConnectOptions* src, TlsOptions* dst)
     dst->requestCert = src->requestCert;
     dst->rejectUnverified = src->rejectUnverified;
     dst->rejectUnauthorized = src->rejectUnauthorized;
+    dst->allowUnexpectedEOF = src->allowUnexpectedEOF;
     dst->minVersion = src->minVersion;
     dst->maxVersion = src->maxVersion;
     dst->secureProtocol = src->secureProtocol;
@@ -162,6 +199,14 @@ result_t tls_context_from_connect_options(TlsConnectOptions* options, obj_ptr<Se
 {
     obj_ptr<TlsOptions> tls_options = new TlsOptions();
     copy_tls_fields(options, tls_options);
+
+    if (!tls_options_has_tls_fields(tls_options)) {
+        Isolate* isolate = Isolate::current();
+        if (isolate && isolate->m_ctx) {
+            retVal = isolate->m_ctx;
+            return result_t();
+        }
+    }
 
     return tls_base::createSecureContext(tls_options, false, retVal);
 }
@@ -182,6 +227,7 @@ static void copy_tls_fields(const HttpClientOptions* src, TlsOptions* dst)
     dst->requestCert = src->requestCert;
     dst->rejectUnverified = src->rejectUnverified;
     dst->rejectUnauthorized = src->rejectUnauthorized;
+    dst->allowUnexpectedEOF = src->allowUnexpectedEOF;
     dst->minVersion = src->minVersion;
     dst->maxVersion = src->maxVersion;
     dst->secureProtocol = src->secureProtocol;
@@ -194,10 +240,129 @@ static void copy_tls_fields(const HttpClientOptions* src, TlsOptions* dst)
     dst->SNICacheIdleTimeout = src->SNICacheIdleTimeout;
 }
 
+static void append_session_key_part(std::string& key, const char* tag, const exlib::string& value)
+{
+    key.push_back('|');
+    key.append(tag);
+    key.push_back(':');
+    key.append(std::to_string(value.length()));
+    key.push_back(':');
+    key.append(value.c_str(), value.length());
+}
+
+SecureContext::~SecureContext()
+{
+    for (auto& item : m_clientSessions)
+        if (item.second.session)
+            SSL_SESSION_free(item.second.session);
+    m_clientSessions.clear();
+}
+
+std::string SecureContext::make_client_session_key(const exlib::string& host, int32_t port, const exlib::string& server_name, const exlib::string& alpn_extra) const
+{
+    std::string key = "v2";
+    key.append("|vm=");
+    key.append(std::to_string(m_verifyMode));
+    key.append("|ai=");
+    key.append(m_acceptInvalid ? "1" : "0");
+    key.append("|vd=");
+    key.append(std::to_string(SSL_CTX_get_verify_depth(m_ctx)));
+    key.append("|op=");
+    key.append(std::to_string(static_cast<uint64_t>(SSL_CTX_get_options(m_ctx))));
+    append_session_key_part(key, "h", host);
+    append_session_key_part(key, "sn", server_name);
+    if (!alpn_extra.empty())
+        append_session_key_part(key, "alpn", alpn_extra);
+    key.append("|p=");
+    key.append(std::to_string(port));
+    return key;
+}
+
+bool SecureContext::get_client_session(const std::string& key, SSL_SESSION** session)
+{
+    *session = nullptr;
+    std::lock_guard<std::mutex> lock(m_sessionLock);
+    auto it = m_clientSessions.find(key);
+    if (it == m_clientSessions.end())
+        return false;
+
+    SSL_SESSION* cached = it->second.session;
+    if (!cached) {
+        m_clientSessions.erase(it);
+        return false;
+    }
+    time_t now = time(nullptr);
+    long timeout = SSL_SESSION_get_timeout(cached);
+    time_t created = SSL_SESSION_get_time(cached);
+    if (!SSL_SESSION_is_resumable(cached) || timeout <= 0 || created <= 0 || now >= created + timeout) {
+        SSL_SESSION_free(cached);
+        m_clientSessions.erase(it);
+        return false;
+    }
+
+    if (!SSL_SESSION_up_ref(cached)) {
+        SSL_SESSION_free(cached);
+        m_clientSessions.erase(it);
+        return false;
+    }
+
+    it->second.stamp = ++m_sessionStamp;
+    *session = cached;
+    return true;
+}
+
+void SecureContext::put_client_session(const std::string& key, SSL_SESSION* session)
+{
+    if (!session || !SSL_SESSION_is_resumable(session))
+        return;
+
+    time_t now = time(nullptr);
+    long timeout = SSL_SESSION_get_timeout(session);
+    time_t created = SSL_SESSION_get_time(session);
+    if (timeout <= 0 || created <= 0 || now >= created + timeout)
+        return;
+
+    if (!SSL_SESSION_up_ref(session))
+        return;
+
+    std::lock_guard<std::mutex> lock(m_sessionLock);
+    auto it = m_clientSessions.find(key);
+    if (it != m_clientSessions.end()) {
+        if (it->second.session)
+            SSL_SESSION_free(it->second.session);
+        it->second.session = session;
+        it->second.stamp = ++m_sessionStamp;
+        return;
+    }
+
+    if (m_clientSessions.size() >= kMaxClientSessions) {
+        auto oldest = m_clientSessions.begin();
+        for (auto i = m_clientSessions.begin(); i != m_clientSessions.end(); ++i)
+            if (i->second.stamp < oldest->second.stamp)
+                oldest = i;
+        if (oldest->second.session)
+            SSL_SESSION_free(oldest->second.session);
+        m_clientSessions.erase(oldest);
+    }
+
+    ClientSessionEntry entry;
+    entry.session = session;
+    entry.stamp = ++m_sessionStamp;
+    m_clientSessions.emplace(key, entry);
+}
+
 result_t tls_context_from_client_options(HttpClientOptions* options, obj_ptr<SecureContext_base>& retVal)
 {
     obj_ptr<TlsOptions> tls_options = new TlsOptions();
     copy_tls_fields(options, tls_options);
+
+    if (!tls_options_has_tls_fields(tls_options)) {
+        Isolate* isolate = Isolate::current();
+        if (isolate && isolate->m_ctx) {
+            retVal = isolate->m_ctx;
+            return result_t();
+        }
+    }
 
     return tls_base::createSecureContext(tls_options, false, retVal);
 }
@@ -232,6 +397,16 @@ result_t SecureContext::init(TlsOptions* options, bool isServer)
     if (hr.failed())
         return hr;
 
+    if (options && options->allowUnexpectedEOF.value_or(false))
+        SSL_CTX_set_options(m_ctx, SSL_OP_IGNORE_UNEXPECTED_EOF);
+
+    if (options && options->handshakeTimeout.has_value()) {
+        int32_t handshakeTimeout = options->handshakeTimeout.value();
+        if (handshakeTimeout < 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kRangeError).with_code("ERR_INVALID_ARG_VALUE").with_message("SecureContext: handshakeTimeout must be non-negative.");
+        m_handshakeTimeout = handshakeTimeout;
+    }
+
     hr = set_sessionTimeout(options);
     if (hr.failed())
         return hr;
@@ -244,6 +419,12 @@ result_t SecureContext::init(TlsOptions* options, bool isServer)
     if (hr.failed())
         return hr;
 
+    if (m_sm2Enabled) {
+        int32_t maxVer = SSL_CTX_get_max_proto_version(m_ctx);
+        if (maxVer != 0 && maxVer < TLS1_3_VERSION)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_TLS_INVALID_PROTOCOL").with_message("SecureContext: SM2 requires TLSv1.3 or later; maxVersion must be TLSv1.3.");
+    }
+
     if (isServer) {
         hr = set_sn_callback(options);
         if (hr.failed())
@@ -254,26 +435,45 @@ result_t SecureContext::init(TlsOptions* options, bool isServer)
     return result_t();
 }
 
-void SecureContext::init_ctx(const SSL_METHOD* method)
+result_t SecureContext::init_ctx(const SSL_METHOD* method, bool isServer)
 {
     m_ctx = SSL_CTX_new(method);
+    if (!m_ctx)
+        return openssl_error();
 
     SSL_CTX_set_options(m_ctx, SSL_OP_NO_SSLv2);
     SSL_CTX_set_options(m_ctx, SSL_OP_NO_SSLv3);
-    SSL_CTX_set_options(m_ctx, SSL_OP_ALLOW_CLIENT_RENEGOTIATION);
     SSL_CTX_clear_mode(m_ctx, SSL_MODE_NO_AUTO_CHAIN);
+    SSL_CTX_set_mode(m_ctx, SSL_CTX_get_mode(m_ctx) | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
+
+    // Safety baseline: TLS >= 1.2 by default; client-initiated renegotiation
+    // stays disabled. Legacy explicit secureProtocol/minVersion can still
+    // override the version range.
+    if (SSL_CTX_set_min_proto_version(m_ctx, TLS1_2_VERSION) != 1)
+        return openssl_error();
 
     static std::atomic<uint32_t> s_sid_ctx = 1;
     uint32_t sid_ctx = s_sid_ctx++;
+    m_sidCtx = sid_ctx;
 
     SSL_CTX_set_session_id_context(m_ctx, (const unsigned char*)&sid_ctx, sizeof(sid_ctx));
 
-    SSL_CTX_set_session_cache_mode(m_ctx,
-        SSL_SESS_CACHE_CLIENT | SSL_SESS_CACHE_SERVER | SSL_SESS_CACHE_NO_INTERNAL | SSL_SESS_CACHE_NO_AUTO_CLEAR);
+    if (isServer) {
+        SSL_CTX_set_session_cache_mode(m_ctx, SSL_SESS_CACHE_SERVER);
+        SSL_CTX_sess_set_cache_size(m_ctx, 2048);
+    } else {
+        // Client sessions are cached by fibjs in a bounded per-context map so
+        // the key can include the verified hostname and verification policy.
+        SSL_CTX_set_session_cache_mode(m_ctx, SSL_SESS_CACHE_CLIENT | SSL_SESS_CACHE_NO_INTERNAL_STORE);
+        SSL_CTX_sess_set_new_cb(m_ctx, tls_socket_session_new_cb);
+    }
 
     // RFC 8998 suites are compiled in but not enabled by default.
-    SSL_CTX_set_ciphersuites(m_ctx,
-        TLS_DEFAULT_CIPHERSUITES ":TLS_SM4_GCM_SM3:TLS_SM4_CCM_SM3");
+    m_tls13Ciphersuites = TLS_DEFAULT_CIPHERSUITES ":TLS_SM4_GCM_SM3:TLS_SM4_CCM_SM3";
+    if (SSL_CTX_set_ciphersuites(m_ctx, m_tls13Ciphersuites.c_str()) != 1)
+        return openssl_error();
+
+    return result_t();
 }
 
 static bool is_sm2_cert(X509* cert)
@@ -288,7 +488,6 @@ void SecureContext::enable_sm2()
 
     m_sm2Enabled = true;
     SSL_CTX_set_min_proto_version(m_ctx, TLS1_3_VERSION);
-    SSL_CTX_set1_groups_list(m_ctx, "curveSM2");
 }
 
 result_t SecureContext::set_ca(TlsOptions* options, bool isServer)
@@ -296,10 +495,27 @@ result_t SecureContext::set_ca(TlsOptions* options, bool isServer)
     Isolate* isolate = holder();
 
     if (!options || !options->ca.has_value()) {
-        if (!isServer)
-            return set_ca(isolate->m_ctx.As<SecureContext>()->m_ca);
+        if (isServer)
+            return result_t();
 
-        return result_t();
+        // Client contexts without a custom CA share the immutable root store
+        // of the isolate default context instead of copying all Mozilla roots
+        // into every new SSL_CTX.
+        SecureContext* defaultCtx = isolate ? dynamic_cast<SecureContext*>(isolate->m_ctx.get()) : nullptr;
+        if (defaultCtx && defaultCtx->ctx() && defaultCtx != this) {
+            X509_STORE* cert_store = SSL_CTX_get_cert_store(defaultCtx->ctx());
+            if (!cert_store)
+                return openssl_error();
+            if (X509_STORE_up_ref(cert_store) != 1)
+                return openssl_error();
+            SSL_CTX_set_cert_store(m_ctx, cert_store);
+            m_ca = defaultCtx->m_ca;
+            return result_t();
+        }
+
+        obj_ptr<X509Certificate> root = new X509Certificate();
+        root->LoadRootCerts();
+        return set_ca(root, false);
     }
 
     obj_ptr<X509Certificate_base> ca;
@@ -307,19 +523,26 @@ result_t SecureContext::set_ca(TlsOptions* options, bool isServer)
     if (hr.failed())
         return tls_invalid_cert("ca");
 
-    return set_ca(ca);
+    return set_ca(ca, isServer);
 }
 
-result_t SecureContext::set_ca(X509Certificate_base* cas)
+result_t SecureContext::set_ca(X509Certificate_base* cas, bool addClientCA)
 {
     X509_STORE* cert_store = SSL_CTX_get_cert_store(m_ctx);
     X509Certificate* now = (X509Certificate*)cas;
     while (now) {
-        X509_STORE_add_cert(cert_store, now->cert());
-        SSL_CTX_add_client_CA(m_ctx, now->cert());
-
-        if (is_sm2_cert(now->cert()))
-            enable_sm2();
+        if (X509_STORE_add_cert(cert_store, now->cert()) != 1) {
+            unsigned long err = ERR_peek_last_error();
+            if (ERR_GET_REASON(err) != X509_R_CERT_ALREADY_IN_HASH_TABLE) {
+                ERR_clear_error();
+                return openssl_error();
+            }
+            ERR_clear_error();
+        }
+        if (addClientCA && SSL_CTX_add_client_CA(m_ctx, now->cert()) == 0) {
+            ERR_clear_error();
+            return openssl_error();
+        }
 
         now = now->next();
     }
@@ -331,14 +554,20 @@ result_t SecureContext::set_ca(X509Certificate_base* cas)
 
 result_t SecureContext::SetRootCerts()
 {
-    init_ctx(TLS_client_method());
+    result_t hr = init_ctx(TLS_client_method(), false);
+    if (hr.failed())
+        return hr;
 
     obj_ptr<X509Certificate> root = new X509Certificate();
 
     root->LoadRootCerts();
-    set_ca(root);
+    hr = set_ca(root, false);
+    if (hr.failed())
+        return hr;
 
-    SSL_CTX_set_verify(m_ctx, SSL_VERIFY_PEER | SSL_VERIFY_CLIENT_ONCE | SSL_VERIFY_FAIL_IF_NO_PEER_CERT, nullptr);
+    m_verifyMode = SSL_VERIFY_PEER | SSL_VERIFY_CLIENT_ONCE | SSL_VERIFY_FAIL_IF_NO_PEER_CERT;
+    m_acceptInvalid = false;
+    SSL_CTX_set_verify(m_ctx, m_verifyMode, nullptr);
 
     return result_t();
 }
@@ -393,7 +622,10 @@ result_t SecureContext::set_key(TlsOptions* options)
         if (!matched)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_TLS_CERT_KEY_MISMATCH").with_message("SecureContext: key and cert do not match.");
 
-        SSL_CTX_use_PrivateKey(m_ctx, key.As<KeyObject>()->pkey());
+        if (SSL_CTX_use_PrivateKey(m_ctx, key.As<KeyObject>()->pkey()) != 1) {
+            ERR_clear_error();
+            return openssl_error();
+        }
 
         if (pkey_is_sm2(key.As<KeyObject>()->pkey()))
             enable_sm2();
@@ -427,13 +659,19 @@ result_t SecureContext::set_cert(TlsOptions* options)
 
     X509Certificate* now = certs.As<X509Certificate>();
 
-    SSL_CTX_use_certificate(m_ctx, now->cert());
+    if (SSL_CTX_use_certificate(m_ctx, now->cert()) != 1) {
+        ERR_clear_error();
+        return openssl_error();
+    }
     if (is_sm2_cert(now->cert()))
         enable_sm2();
     now = now->next();
 
     while (now) {
-        SSL_CTX_add1_chain_cert(m_ctx, now->cert());
+        if (SSL_CTX_add1_chain_cert(m_ctx, now->cert()) != 1) {
+            ERR_clear_error();
+            return openssl_error();
+        }
         if (is_sm2_cert(now->cert()))
             enable_sm2();
         now = now->next();
@@ -532,8 +770,10 @@ result_t SecureContext::set_secureProtocol(TlsOptions* options, bool isServer)
     } else if (secureProtocol == "TLS_server_method") {
         method = TLS_server_method();
     } else {
-        if (minVersion != 0 || maxVersion != 0)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_TLS_INVALID_PROTOCOL").with_message("SecureContext: secureProtocol \" + secureProtocol + \" does not support minVersion or maxVersion.");
+        if (minVersion != 0 || maxVersion != 0) {
+            ERR_clear_error();
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_TLS_INVALID_PROTOCOL").with_format("SecureContext: secureProtocol '%s' does not support minVersion or maxVersion.", secureProtocol.c_str());
+        }
 
         if (secureProtocol == "SSLv23_method") {
             maxVersion = TLS1_2_VERSION;
@@ -587,12 +827,23 @@ result_t SecureContext::set_secureProtocol(TlsOptions* options, bool isServer)
     if (isServer && method == TLS_client_method())
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_TLS_INVALID_PROTOCOL").with_message("SecureContext: secureProtocol \"" + secureProtocol + "\" is not supported for server.");
 
-    init_ctx(method);
+    if (minVersion != 0 && maxVersion != 0 && minVersion > maxVersion)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_TLS_INVALID_PROTOCOL").with_message("SecureContext: minVersion must not exceed maxVersion.");
 
-    if (minVersion)
-        SSL_CTX_set_min_proto_version(m_ctx, minVersion);
-    if (maxVersion)
-        SSL_CTX_set_max_proto_version(m_ctx, maxVersion);
+    hr = init_ctx(method, isServer);
+    if (hr.failed())
+        return hr;
+
+    if (minVersion != 0) {
+        if (SSL_CTX_set_min_proto_version(m_ctx, minVersion) != 1)
+            return openssl_error();
+    } else if (maxVersion != 0 && maxVersion < TLS1_2_VERSION) {
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_TLS_INVALID_PROTOCOL").with_message("SecureContext: maxVersion is lower than the default minVersion (TLSv1.2); set minVersion explicitly.");
+    }
+    if (maxVersion != 0) {
+        if (SSL_CTX_set_max_proto_version(m_ctx, maxVersion) != 1)
+            return openssl_error();
+    }
 
     return result_t();
 }
@@ -635,10 +886,14 @@ result_t SecureContext::get_secureProtocol(exlib::string& retVal)
     return result_t();
 }
 
+static int tls_accept_all_verify(int ok, X509_STORE_CTX* ctx)
+{
+    return 1;
+}
+
 result_t SecureContext::set_verify(TlsOptions* options, bool isServer)
 {
-    int32_t verify_mode;
-    bool requestCert = true;
+    bool requestCert = !isServer;
     bool rejectUnverified = true;
     bool rejectUnauthorized = !isServer;
 
@@ -651,38 +906,214 @@ result_t SecureContext::set_verify(TlsOptions* options, bool isServer)
             rejectUnauthorized = options->rejectUnauthorized.value();
     }
 
-    if (!requestCert)
+    int32_t verify_mode;
+    bool acceptInvalid = false;
+    if (!requestCert) {
         verify_mode = SSL_VERIFY_NONE;
-    else {
+    } else {
         verify_mode = SSL_VERIFY_PEER | SSL_VERIFY_CLIENT_ONCE;
         if (rejectUnauthorized)
             verify_mode |= SSL_VERIFY_FAIL_IF_NO_PEER_CERT;
+        if (!rejectUnauthorized || !rejectUnverified)
+            acceptInvalid = true;
     }
 
-    if (rejectUnverified)
-        SSL_CTX_set_verify(m_ctx, verify_mode, nullptr);
-    else
-        SSL_CTX_set_verify(m_ctx, verify_mode, [](int ok, X509_STORE_CTX* ctx) -> int {
-            return 1;
-        });
+    m_verifyMode = verify_mode;
+    m_acceptInvalid = acceptInvalid;
+    SSL_CTX_set_verify(m_ctx, verify_mode, acceptInvalid ? tls_accept_all_verify : nullptr);
 
     return result_t();
 }
 
+result_t SecureContext::apply_sni_policy(SSL* ssl, uint64_t main_options) const
+{
+    // SSL_new() copies the main context's verify parameters, options, protocol
+    // bounds, TLS 1.3 ciphersuites and groups into the connection. Re-apply the
+    // selected SNI context's effective policy explicitly; SSL_set_SSL_CTX()
+    // only swaps the certificate/SSL_CTX reference.
+    // Keep the SNI context's session id context on the connection before
+    // session lookup: SSL_new copied the main context's sid_ctx, and OpenSSL
+    // looks up/resumes sessions before the final SNI callback swaps SSL_CTX.
+    if (SSL_set_session_id_context(ssl, (const unsigned char*)&m_sidCtx, sizeof(m_sidCtx)) != 1)
+        return openssl_error();
+
+    X509_VERIFY_PARAM* param = SSL_CTX_get0_param(m_ctx);
+    if (param && SSL_set1_param(ssl, param) != 1)
+        return openssl_error();
+
+    SSL_set_verify(ssl, m_verifyMode, m_acceptInvalid ? tls_accept_all_verify : nullptr);
+    SSL_set_verify_depth(ssl, SSL_CTX_get_verify_depth(m_ctx));
+
+    uint64_t selected_options = SSL_CTX_get_options(m_ctx);
+    uint64_t stale_options = main_options & ~selected_options;
+    if (stale_options != 0)
+        SSL_clear_options(ssl, stale_options);
+    SSL_set_options(ssl, selected_options);
+
+    int32_t min_version = (int32_t)SSL_CTX_get_min_proto_version(m_ctx);
+    int32_t max_version = (int32_t)SSL_CTX_get_max_proto_version(m_ctx);
+    if (SSL_set_min_proto_version(ssl, min_version) != 1
+        || SSL_set_max_proto_version(ssl, max_version) != 1)
+        return openssl_error();
+
+    if (!m_tls13Ciphersuites.empty()
+        && SSL_set_ciphersuites(ssl, m_tls13Ciphersuites.c_str()) != 1)
+        return openssl_error();
+
+    const char* groups = m_groups.empty() ? "DEFAULT" : m_groups.c_str();
+    if (SSL_set1_groups_list(ssl, groups) != 1)
+        return openssl_error();
+
+    return result_t();
+}
+
+struct SniConnectionState {
+    obj_ptr<SecureContext> context;
+    bool resolved = false;
+};
+
+static int sni_ctx_ex_index()
+{
+    static int index = SSL_get_ex_new_index(0, (void*)"fibjs_sni_ctx", nullptr, nullptr,
+        [](void* parent, void* ptr, CRYPTO_EX_DATA* ad, int idx, long argl, void* argp) {
+            delete static_cast<SniConnectionState*>(ptr);
+        });
+    return index;
+}
+
+static SniConnectionState* get_sni_state(SSL* ssl)
+{
+    int index = sni_ctx_ex_index();
+    if (index < 0)
+        return nullptr;
+    return static_cast<SniConnectionState*>(SSL_get_ex_data(ssl, index));
+}
+
+static SniConnectionState* get_or_create_sni_state(SSL* ssl)
+{
+    int index = sni_ctx_ex_index();
+    if (index < 0)
+        return nullptr;
+
+    SniConnectionState* state = static_cast<SniConnectionState*>(SSL_get_ex_data(ssl, index));
+    if (state)
+        return state;
+
+    state = new SniConnectionState();
+    if (SSL_set_ex_data(ssl, index, state) != 1) {
+        delete state;
+        return nullptr;
+    }
+    return state;
+}
+
+int SecureContext::client_hello_callback(SSL* ssl, int* al)
+{
+    // Protocol version selection happens before OpenSSL's final SNI callback
+    // runs. Parse the SNI extension here and apply the selected context's
+    // policy early so min/maxVersion and version-affecting options are in force
+    // before ssl_choose_server_version(). The final SNI callback still swaps
+    // the SSL_CTX and re-applies the policy idempotently.
+    const unsigned char* ext = nullptr;
+    size_t ext_len = 0;
+    if (!SSL_client_hello_get0_ext(ssl, TLSEXT_TYPE_server_name, &ext, &ext_len)
+        || ext == nullptr || ext_len < 2)
+        return SSL_CLIENT_HELLO_SUCCESS;
+
+    size_t list_len = ((size_t)ext[0] << 8) | ext[1];
+    if (list_len == 0 || list_len + 2 != ext_len)
+        return SSL_CLIENT_HELLO_SUCCESS;
+
+    size_t pos = 2;
+    size_t end = list_len + 2;
+    exlib::string servername;
+    while (pos + 3 <= end) {
+        unsigned int type = ext[pos];
+        size_t name_len = ((size_t)ext[pos + 1] << 8) | ext[pos + 2];
+        pos += 3;
+        if (pos + name_len > end)
+            return SSL_CLIENT_HELLO_SUCCESS;
+        if (type == TLSEXT_NAMETYPE_host_name) {
+            if (name_len == 0 || name_len > 255
+                || memchr(ext + pos, 0, name_len) != nullptr)
+                return SSL_CLIENT_HELLO_SUCCESS;
+            servername.assign((const char*)ext + pos, name_len);
+            break;
+        }
+        pos += name_len;
+    }
+
+    if (servername.empty())
+        return SSL_CLIENT_HELLO_SUCCESS;
+
+    obj_ptr<SecureContext> ctx;
+    bool found = m_sniContexts.lookup(servername, ctx);
+
+    SniConnectionState* state = get_or_create_sni_state(ssl);
+    if (!state) {
+        *al = SSL_AD_INTERNAL_ERROR;
+        return SSL_CLIENT_HELLO_ERROR;
+    }
+    state->resolved = true;
+    state->context = found ? ctx : nullptr;
+
+    if (found) {
+        result_t hr = ctx->apply_sni_policy(ssl, SSL_CTX_get_options(m_ctx));
+        if (hr.failed()) {
+            ERR_clear_error();
+            *al = SSL_AD_INTERNAL_ERROR;
+            return SSL_CLIENT_HELLO_ERROR;
+        }
+    }
+
+    return SSL_CLIENT_HELLO_SUCCESS;
+}
+
+int SecureContext::s_client_hello_callback(SSL* ssl, int* al, void* arg)
+{
+    return ((SecureContext*)arg)->client_hello_callback(ssl, al);
+}
+
 int SecureContext::sn_callback(SSL* ssl, int* ad)
 {
-    const char* servername = SSL_get_servername(ssl, TLSEXT_NAMETYPE_host_name);
-    if (servername) {
-        obj_ptr<SecureContext> ctx;
+    obj_ptr<SecureContext> ctx;
+    SniConnectionState* state = get_sni_state(ssl);
+
+    if (state && state->resolved) {
+        ctx = state->context;
+        if (!ctx)
+            return SSL_TLSEXT_ERR_NOACK;
+    } else {
+        const char* servername = SSL_get_servername(ssl, TLSEXT_NAMETYPE_host_name);
+        if (!servername)
+            return SSL_TLSEXT_ERR_NOACK;
 
         if (!m_sniContexts.lookup(servername, ctx))
             return SSL_TLSEXT_ERR_NOACK;
-
-        SSL_set_SSL_CTX(ssl, ctx->m_ctx);
-        return SSL_TLSEXT_ERR_OK;
     }
 
-    return SSL_TLSEXT_ERR_NOACK;
+    if (!state) {
+        state = get_or_create_sni_state(ssl);
+        if (!state)
+            return SSL_TLSEXT_ERR_ALERT_FATAL;
+        state->resolved = true;
+        state->context = ctx;
+    }
+
+    if (SSL_set_SSL_CTX(ssl, ctx->m_ctx) == nullptr)
+        return SSL_TLSEXT_ERR_ALERT_FATAL;
+
+    // SSL_new copied the initial context's verify settings into the SSL
+    // connection; SSL_set_SSL_CTX does not update them. Re-apply the
+    // selected context's full policy (verify, options, protocol range,
+    // TLS 1.3 ciphersuites and groups).
+    result_t apply_hr = ctx->apply_sni_policy(ssl, SSL_CTX_get_options(m_ctx));
+    if (apply_hr.failed()) {
+        ERR_clear_error();
+        return SSL_TLSEXT_ERR_ALERT_FATAL;
+    }
+
+    return SSL_TLSEXT_ERR_OK;
 }
 
 int SecureContext::s_sn_callback(SSL* ssl, int* ad, void* arg)
@@ -712,38 +1143,68 @@ result_t SecureContext::set_sn_callback(TlsOptions* options)
         m_sn_callback.Reset(isolate->m_isolate, options->SNIResolver.value());
         m_sniContexts.set_resolver([this](exlib::string key, obj_ptr<SecureContext>& ctx) -> bool {
             struct Param {
-                SecureContext* self;
+                obj_ptr<SecureContext> self;
                 exlib::string key;
                 obj_ptr<SecureContext_base> retVal;
-                exlib::Event ready;
-            } param = { this, key };
+                exlib::Semaphore ready;
+            };
 
-            holder()->sync([&param]() {
+            std::shared_ptr<Param> param = std::make_shared<Param>();
+            param->self = this;
+            param->key = key;
+
+            Isolate* isolate = holder();
+            bool posted = isolate && isolate->sync([param]() {
                 JSFiber::EnterJsScope s;
-                Isolate* isolate = param.self->holder();
+                Isolate* isolate = param->self->holder();
+                if (!isolate || !isolate->m_isolate || isolate->is_stopping()) {
+                    param->ready.post();
+                    return;
+                }
+
                 v8::Local<v8::Context> context = isolate->context();
-                v8::Local<v8::Function> js_sn_resolver = param.self->m_sn_callback.Get(isolate->m_isolate);
-                v8::Local<v8::Value> argv[] = { isolate->NewString(param.key) };
+                v8::Local<v8::Function> js_sn_resolver = param->self->m_sn_callback.Get(isolate->m_isolate);
+                if (js_sn_resolver.IsEmpty()) {
+                    param->ready.post();
+                    return;
+                }
 
-                v8::Local<v8::Value> retVal = js_sn_resolver->Call(context, param.self->wrap(), 1, argv).FromMaybe(v8::Local<v8::Value>());
-                param.retVal = SecureContext_base::getInstance(retVal);
+                v8::Local<v8::Value> argv[] = { isolate->NewString(param->key) };
+                v8::Local<v8::Object> receiver = param->self->wrap();
+                if (receiver.IsEmpty())
+                    receiver = context->Global();
 
-                param.ready.set();
+                v8::TryCatch tc(isolate->m_isolate);
+                v8::Local<v8::Value> retVal;
+                v8::MaybeLocal<v8::Value> maybe = js_sn_resolver->Call(context, receiver, 1, argv);
+                if (!tc.HasCaught() && maybe.ToLocal(&retVal)) {
+                    obj_ptr<SecureContext_base> base = SecureContext_base::getInstance(retVal);
+                    if (base && dynamic_cast<SecureContext*>(base.get()))
+                        param->retVal = base;
+                }
 
+                param->ready.post();
             });
 
-            param.ready.wait();
-
-            if (!param.retVal)
+            if (!posted)
                 return false;
 
-            ctx = param.retVal.As<SecureContext>();
+            while (!param->ready.wait(50)) {
+                if (!isolate || isolate->is_stopping())
+                    return false;
+            }
+
+            if (!param->retVal)
+                return false;
+
+            ctx = param->retVal.As<SecureContext>();
             return true;
         });
     }
 
     SSL_CTX_set_tlsext_servername_arg(m_ctx, this);
     SSL_CTX_set_tlsext_servername_callback(m_ctx, s_sn_callback);
+    SSL_CTX_set_client_hello_cb(m_ctx, s_client_hello_callback, this);
 
     return result_t();
 }
@@ -768,9 +1229,14 @@ result_t SecureContext::get_rejectUnauthorized(bool& retVal)
 
 result_t SecureContext::set_sessionTimeout(TlsOptions* options)
 {
-    if (options && options->sessionTimeout.has_value())
-        if (SSL_CTX_set_timeout(m_ctx, options->sessionTimeout.value()) <= 0)
-            return openssl_error();
+    if (options && options->sessionTimeout.has_value()) {
+        int32_t timeout = options->sessionTimeout.value();
+        if (timeout < 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kRangeError).with_code("ERR_INVALID_ARG_VALUE").with_message("SecureContext: sessionTimeout must be non-negative.");
+
+        // Returns the previous timeout, not an error code.
+        SSL_CTX_set_timeout(m_ctx, timeout);
+    }
 
     return result_t();
 }
@@ -783,7 +1249,11 @@ result_t SecureContext::get_sessionTimeout(int32_t& retVal)
 
 result_t SecureContext::setSNIContext(exlib::string servername, SecureContext_base* context)
 {
-    m_sniContexts.set(servername, (SecureContext*)context);
+    SecureContext* ctx = dynamic_cast<SecureContext*>(context);
+    if (!ctx)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("SecureContext: SNI context must be a SecureContext.");
+
+    m_sniContexts.set(servername, ctx);
     return result_t();
 }
 
@@ -837,19 +1307,29 @@ int SecureContext::alpn_select_callback(SSL* ssl, const unsigned char** out, uns
     if (SSL_select_next_proto(const_cast<unsigned char**>(out), outlen,
             alpn.data(), alpn.size(), in, inlen)
         != OPENSSL_NPN_NEGOTIATED)
-        return SSL_TLSEXT_ERR_NOACK;
+        return SSL_TLSEXT_ERR_ALERT_FATAL;
 
     return SSL_TLSEXT_ERR_OK;
 }
 
 result_t SecureContext::set_ecdhCurve(TlsOptions* options)
 {
-    if (!options || !options->ecdhCurve.has_value())
-        return result_t();
+    exlib::string value;
+    if (options && options->ecdhCurve.has_value()) {
+        value = options->ecdhCurve.value();
+        if (value == "auto")
+            value.clear();
+    }
 
-    const exlib::string& value = options->ecdhCurve.value();
-    if (value.empty() || value == "auto")
+    if (!value.empty()) {
+        if (m_sm2Enabled && value.find("curveSM2") == size_t(-1))
+            value += ":curveSM2";
+    } else if (m_sm2Enabled)
+        value = "curveSM2";
+    else {
+        m_groups.clear();
         return result_t();
+    }
 
     if (SSL_CTX_set1_groups_list(m_ctx, value.c_str()) != 1) {
         ERR_clear_error();
@@ -858,6 +1338,8 @@ result_t SecureContext::set_ecdhCurve(TlsOptions* options)
             .with_code("ERR_INVALID_ARG_VALUE")
             .with_format("Invalid ecdhCurve: '%s'.", value.c_str());
     }
+
+    m_groups = value;
 
     return result_t();
 }
@@ -873,10 +1355,14 @@ result_t SecureContext::set_alpnProtocols(TlsOptions* options, bool isServer)
 
     // Build wire-format ALPN protocol list: each protocol prefixed by its length byte
     m_alpnProtos.clear();
+    size_t total = 0;
     for (auto& proto : protocols) {
         size_t proto_len = proto.length();
         if (proto_len == 0 || proto_len > 255)
             return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("SecureContext: ALPN protocol length must be 1-255.");
+        if (total + 1 + proto_len > 65535)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("SecureContext: ALPN protocol list is too long.");
+        total += 1 + proto_len;
 
         m_alpnProtos.push_back(static_cast<unsigned char>(proto_len));
         m_alpnProtos.insert(m_alpnProtos.end(), proto.begin(), proto.end());

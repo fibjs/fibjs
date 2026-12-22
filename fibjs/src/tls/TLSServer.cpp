@@ -119,28 +119,29 @@ result_t TLSServer::create(SecureContext_base* context, exlib::string addr, int3
 result_t TLSServer::start(obj_ptr<TcpServer_base>& retVal)
 {
     result_t hr = m_server->start(retVal);
-    retVal = this;
+    if (!hr.failed())
+        retVal = this;
     return hr;
 }
 
 result_t TLSServer::stop(obj_ptr<TcpServer_base>& retVal, AsyncHandle ac)
 {
     result_t hr = m_server->stop(retVal, std::move(ac));
-    retVal = this;
+    if (!hr.failed())
+        retVal = this;
     return hr;
 }
 
 result_t TLSServer::close(obj_ptr<TcpServer_base>& retVal, AsyncHandle ac)
 {
-    result_t hr = stop(retVal, std::move(ac));
-    retVal = this;
-    return hr;
+    return stop(retVal, std::move(ac));
 }
 
 result_t TLSServer::listen(int32_t port, exlib::string addr, int32_t backlog, obj_ptr<TcpServer_base>& retVal, AsyncHandle ac)
 {
     result_t hr = static_cast<TcpServer*>(m_server.get())->listen(port, addr, backlog, retVal, std::move(ac));
-    retVal = this;
+    if (!hr.failed())
+        retVal = this;
     return hr;
 }
 

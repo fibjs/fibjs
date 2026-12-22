@@ -17,6 +17,9 @@ namespace fibjs {
 
 result_t TLSHandler_base::_new(SecureContext_base* context, Union_TLSHandler_handler handler, obj_ptr<TLSHandler_base>& retVal, v8::Local<v8::Object> This)
 {
+    if (!context)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("TLSHandler: a SecureContext is required.");
+
     obj_ptr<Handler_base> _handler;
     result_t hr = handler_from_union(handler, _handler);
     if (hr.failed())
@@ -24,7 +27,9 @@ result_t TLSHandler_base::_new(SecureContext_base* context, Union_TLSHandler_han
 
     retVal = new TLSHandler(context);
     retVal->wrap(This);
-    retVal->set_handler(_handler);
+    hr = retVal->set_handler(_handler);
+    if (hr.failed())
+        return hr;
 
     return result_t();
 }
@@ -58,9 +63,12 @@ result_t TLSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             , m_handler(pThis->m_handler.load())
         {
             m_socket = new TLSSocket();
-            m_socket->init(m_ctx);
-
-            init(accept);
+            result_t hr = m_socket->init(m_ctx);
+            if (hr.failed()) {
+                m_error = hr;
+                init(error_exit);
+            } else
+                init(accept);
         }
 
         ON_STATE(asyncInvoke, accept)
@@ -83,12 +91,32 @@ result_t TLSHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             return next(result_t::return_null());
         }
 
+        ON_STATE(asyncInvoke, error_close)
+        {
+            return m_socket->close(next(error_exit));
+        }
+
+        ON_STATE(asyncInvoke, error_exit)
+        {
+            return m_error;
+        }
+
+        virtual result_t error(result_t v) override
+        {
+            if (m_error.failed())
+                return m_error;
+
+            m_error = v;
+            return next(error_close);
+        }
+
     private:
         obj_ptr<TLSHandler> m_pThis;
         obj_ptr<Stream_base> m_stm;
         obj_ptr<SecureContext_base> m_ctx;
         obj_ptr<Handler_base> m_handler;
         obj_ptr<TLSSocket> m_socket;
+        result_t m_error;
     };
 
     if (ac.isSync())
@@ -109,6 +137,9 @@ result_t TLSHandler::get_secureContext(obj_ptr<SecureContext_base>& retVal)
 
 result_t TLSHandler::setSecureContext(SecureContext_base* context)
 {
+    if (!context)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("TLSHandler: a SecureContext is required.");
+
     m_ctx = context;
     return result_t();
 }
@@ -132,6 +163,9 @@ result_t TLSHandler::get_handler(obj_ptr<Handler_base>& retVal)
 
 result_t TLSHandler::set_handler(Handler_base* newVal)
 {
+    if (!newVal)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("TLSHandler: handler is required.");
+
     SetPrivate("handler", newVal->wrap());
     m_handler = newVal;
 
