@@ -102,18 +102,37 @@ public:
             scope->finish();
     }
 
+    // Hooks for stream implementations whose native events are queued on the
+    // EventScope FIFO while readable-side events may be posted outside it.
+    // beforeQueueStreamEvent runs before 'data'/'readable'/'end' are queued so
+    // earlier native events (HTTP/2 headers/trailers) can be pushed first.
+    virtual void beforeQueueStreamEvent(Stream_base* stream)
+    {
+    }
+    // Queue a flowing 'data' event on the stream's ordered event scope.
+    // Returns true when queued; on_done runs after the listeners finish.
+    virtual bool postDataEvent(Stream_base* stream, Variant& data,
+        std::function<void()> on_done)
+    {
+        return false;
+    }
+
     result_t postStreamEvent(Stream_base* stream, exlib::string ev,
-        Variant* args = nullptr, int32_t argCount = 0)
+        Variant* args = nullptr, int32_t argCount = 0,
+        std::function<void()> on_done = nullptr)
     {
         obj_ptr<EventScope> scope = m_streamScope.load();
         if (scope && !scope->closed()) {
-            result_t hr = scope->post(ev, args, argCount);
+            result_t hr = scope->post(ev, args, argCount, on_done);
             if (hr.ok() || scope->cancelled())
                 return hr;
             // The scope may have finished between the closed() check and
             // enqueue_event(); fall back to direct delivery instead of
             // dropping the event.
         }
+        if (on_done)
+            return stream->post(std::move(ev), args, argCount,
+                std::move(on_done), nullptr);
         return stream->post(std::move(ev), args, argCount);
     }
 
@@ -203,9 +222,14 @@ public:
         // is closed because of an error). The Variant overload marshals the
         // argument across threads on its own.
         Variant arg = hadError;
-        postStreamEvent(stream, "close", &arg, 1);
+        AsyncStreamBase* self = this;
+        obj_ptr<Stream_base> keep(stream);
+        result_t hr = postStreamEvent(stream, "close", &arg, 1, [self, keep]() {
+            self->onCloseEmitted();
+        });
         finishStreamScope();
-        onCloseEmitted();
+        if (hr.failed())
+            onCloseEmitted();
     }
 
     // Hook for stream implementations that defer a container/session close
@@ -541,6 +565,7 @@ public:
         if (n.is_return_null()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
+            m_base->beforeQueueStreamEvent(m_this);
             m_base->postStreamEvent(m_this, "end");
 
             // allowHalfOpen == false means the peer's EOF finishes the write
@@ -575,6 +600,7 @@ public:
             isFull = m_base->m_totalBytes >= m_base->m_highWaterMark;
             m_base->m_lock.unlock();
 
+            m_base->beforeQueueStreamEvent(m_this);
             m_base->postStreamEvent(m_this, "readable");
 
             if (isFull) {
@@ -602,7 +628,15 @@ public:
             data = m_buf;
 
         obj_ptr<Stream_base> stream = m_this;
+        AsyncStreamBase* base = m_base;
         std::shared_ptr<AsyncStreamResume> resume = std::make_shared<AsyncStreamResume>(ticket);
+
+        base->beforeQueueStreamEvent(stream);
+        if (base->postDataEvent(stream, data, [resume]() {
+                resume->commit(AsyncStreamReader::wake_token(AsyncStreamReader::kWakeDeliveryDone));
+            }))
+            return result_t::pending();
+
         m_isolate->sync([stream, data, resume]() mutable {
             JSFiber::EnterJsScope s;
 
