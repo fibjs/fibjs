@@ -1933,6 +1933,10 @@ public:
 
     void init()
     {
+        m_js_isolate = Isolate::safe_current();
+        if (!m_js_isolate && m_hc)
+            m_js_isolate = m_hc->get_holder();
+
         m_cancel->setWaiter(m_h2_waiter);
         m_o->u->toString(m_url);
         m_h2_retry_count = m_o->h2_retries;
@@ -2569,8 +2573,11 @@ public:
         // Only the leader fiber reaches here (guarded by h2_acquire in prepare).
         obj_ptr<Stream_base> conn = m_conn.load();
 
-        // Create new H2 session (internal mode: no V8 access)
+        // Create new H2 session (internal policy: no read-loop isolate pin;
+        // the event queue pumps through the JS isolate attached below).
         obj_ptr<Http2Session> session = new Http2Session(false, true);
+        if (m_js_isolate)
+            session->holder(m_js_isolate);
         session->m_scheme = "https";
         session->m_authority = m_sslhost;
         set_h2session(session.get());
@@ -2953,6 +2960,11 @@ public:
 
             if (n.failed())
                 return n;
+            // Empty prefetched body: the probe read already consumed the inner
+            // stream's EOF. Expose a wrapper stream so JS listeners still get
+            // the normal end/finish/close lifecycle when the body is accessed.
+            HttpResponse* resp = static_cast<HttpResponse*>(static_cast<HttpResponse_base*>(m_retVal.get()));
+            resp->m_message->set_body_stream(new H2PrefetchedBodyStream(nullptr, stream));
             return next(requested);
         }
 
@@ -3475,6 +3487,12 @@ private:
     // the failing operation is visible to error()).
     exlib::string m_connectUrl;
     result_t (*m_afterConnect)(AsyncState*, result_t) = nullptr;
+
+    // Owning JS isolate captured when the request starts on the JS thread.
+    // Internal H2 sessions are created/resumed on pool fibers; attaching this
+    // isolate lets their event queue pump stream lifecycle events on the
+    // owning JS thread without any off-thread V8 access.
+    Isolate* m_js_isolate = nullptr;
 };
 
 // AsyncEvent is the internal binding execution context. It is still used

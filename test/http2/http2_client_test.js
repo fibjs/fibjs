@@ -28,6 +28,8 @@ describe('http2 client', () => {
     var slowBodyRelease = null;
     var lateBodyGate = null;
     var sseGate = null;
+    var eventBodyGate = null;
+    var eventResetGate = null;
     var serverEvents = [];
     var serverPaths = [];
     var rawConns = [];
@@ -104,6 +106,35 @@ describe('http2 client', () => {
                         });
                     } else if (path === '/hold') {
                         holdStream = stream;
+                    } else if (path === '/event-body') {
+                        stream.respond({ ':status': 200 });
+                        stream.write('first');
+                        coroutine.start(function () {
+                            try {
+                                if (eventBodyGate)
+                                    eventBodyGate.wait();
+                                if (!stream.closed && !stream.destroyed) {
+                                    stream.write('second');
+                                    stream.end();
+                                }
+                            } catch (_) { }
+                        });
+                    } else if (path === '/event-small') {
+                        stream.respond({ ':status': 200 });
+                        stream.end('hello');
+                    } else if (path === '/event-empty') {
+                        stream.respond({ ':status': 200 });
+                        stream.end();
+                    } else if (path === '/event-reset') {
+                        stream.respond({ ':status': 200 });
+                        coroutine.start(function () {
+                            try {
+                                if (eventResetGate)
+                                    eventResetGate.wait();
+                                if (!stream.closed && !stream.destroyed)
+                                    stream.rstStream(http2.constants.NGHTTP2_INTERNAL_ERROR);
+                            } catch (_) { }
+                        });
                     } else if (path === '/redir') {
                         redirStream = stream;
                         stream.respond({ ':status': 302, 'location': '/target' });
@@ -690,6 +721,119 @@ describe('http2 client', () => {
             try { sock.close(); } catch (_) { }
             try { tcpSvr.stop(); } catch (_) { }
             hcBody.destroy();
+        }
+    });
+
+    it('internal H2 response body delivers full event lifecycle for streaming body', async () => {
+        var hc = new http.Client(connectOpts);
+        eventBodyGate = new coroutine.Event();
+        var events = [];
+        var body = '';
+        try {
+            var resp = await fetch(baseUrl + '/event-body', { agent: hc });
+            var st = resp.body;
+            st.on('data', function (d) {
+                body += d.toString();
+                events.push('D');
+            });
+            st.on('end', function () { events.push('E'); });
+            st.on('finish', function () { events.push('F'); });
+            st.on('error', function (e) { events.push('X:' + (e.code || e.message)); });
+            st.on('close', function (he) { events.push('C:' + (!!he)); });
+            eventBodyGate.set();
+            assert.ok(waitUntil(function () {
+                return events.indexOf('C:true') >= 0 || events.indexOf('C:false') >= 0;
+            }, 5000), 'internal body stream did not close: ' + events.join(','));
+            assert.strictEqual(body, 'firstsecond');
+            assert.strictEqual(events.filter(function (e) { return e === 'E'; }).length, 1,
+                'end count: ' + events.join(','));
+            assert.strictEqual(events.filter(function (e) { return e === 'F'; }).length, 1,
+                'finish count: ' + events.join(','));
+            assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 1,
+                'close count: ' + events.join(','));
+            assert.strictEqual(events[events.length - 1], 'C:false',
+                'close must be last and clean: ' + events.join(','));
+            assert.ok(events.indexOf('E') < events.indexOf('C:false'),
+                'end must precede close: ' + events.join(','));
+            assert.ok(events.indexOf('F') < events.indexOf('C:false'),
+                'finish must precede close: ' + events.join(','));
+            assert.strictEqual(events.filter(function (e) { return e[0] === 'X'; }).length, 0,
+                'unexpected error: ' + events.join(','));
+        } finally {
+            if (eventBodyGate)
+                eventBodyGate.set();
+            hc.destroy();
+        }
+    });
+
+    it('internal H2 response body delivers end/close for small and empty bodies', async () => {
+        for (var ci = 0; ci < 2; ci++) {
+            var path = ci === 0 ? '/event-small' : '/event-empty';
+            var hc = new http.Client(connectOpts);
+            var events = [];
+            var body = '';
+            try {
+                var resp = await fetch(baseUrl + path, { agent: hc });
+                var st = resp.body;
+                st.on('data', function (d) {
+                    body += d.toString();
+                    events.push('D');
+                });
+                st.on('end', function () { events.push('E'); });
+                st.on('finish', function () { events.push('F'); });
+                st.on('error', function (e) { events.push('X:' + (e.code || e.message)); });
+                st.on('close', function (he) { events.push('C:' + (!!he)); });
+                assert.ok(waitUntil(function () {
+                    return events.indexOf('C:true') >= 0 || events.indexOf('C:false') >= 0;
+                }, 5000), path + ' did not close: ' + events.join(','));
+                assert.strictEqual(body, ci === 0 ? 'hello' : '', path + ' data mismatch');
+                assert.strictEqual(events.filter(function (e) { return e === 'E'; }).length, 1,
+                    path + ' end count: ' + events.join(','));
+                assert.strictEqual(events.filter(function (e) { return e === 'F'; }).length, 1,
+                    path + ' finish count: ' + events.join(','));
+                assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 1,
+                    path + ' close count: ' + events.join(','));
+                assert.strictEqual(events[events.length - 1], 'C:false',
+                    path + ' close must be last and clean: ' + events.join(','));
+                assert.ok(events.indexOf('E') < events.indexOf('C:false'),
+                    path + ' end before close: ' + events.join(','));
+                assert.ok(events.indexOf('F') < events.indexOf('C:false'),
+                    path + ' finish before close: ' + events.join(','));
+                assert.strictEqual(events.filter(function (e) { return e[0] === 'X'; }).length, 0,
+                    path + ' unexpected error: ' + events.join(','));
+            } finally {
+                hc.destroy();
+            }
+        }
+    });
+
+    it('internal H2 response body emits error then close on reset in event mode', async () => {
+        var hc = new http.Client(connectOpts);
+        eventResetGate = new coroutine.Event();
+        var events = [];
+        try {
+            var resp = await fetch(baseUrl + '/event-reset', { agent: hc });
+            var st = resp.body;
+            st.on('data', function () { events.push('D'); });
+            st.on('end', function () { events.push('E'); });
+            st.on('error', function (e) { events.push('X:' + (e.code || e.message)); });
+            st.on('close', function (he) { events.push('C:' + (!!he)); });
+            eventResetGate.set();
+            assert.ok(waitUntil(function () {
+                return events.indexOf('C:true') >= 0 || events.indexOf('C:false') >= 0;
+            }, 5000), 'reset stream did not close: ' + events.join(','));
+            assert.strictEqual(events.filter(function (e) { return e[0] === 'X'; }).length, 1,
+                'error count: ' + events.join(','));
+            assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 1,
+                'close count: ' + events.join(','));
+            assert.strictEqual(events[events.length - 1], 'C:true',
+                'close must be last and hadError: ' + events.join(','));
+            assert.ok(events.indexOf('X:' + 'ERR_HTTP2_STREAM_ERROR') >= 0,
+                'reset error code missing: ' + events.join(','));
+        } finally {
+            if (eventResetGate)
+                eventResetGate.set();
+            hc.destroy();
         }
     });
 });

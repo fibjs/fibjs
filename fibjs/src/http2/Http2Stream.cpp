@@ -251,14 +251,28 @@ Http2Stream::~Http2Stream()
 result_t Http2Stream::onEventChange(exlib::string type, exlib::string ev,
     v8::Local<v8::Function> func)
 {
+    bool queue_finish = false;
     if (type == "newListener") {
         if (m_session)
             m_session->ensureEventTargetRoot(this);
-        if (ev == "data" || ev == "readable") {
-            std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        m_state.has_event_listener = true;
+        if (ev == "data" || ev == "readable")
             m_state.mode = ReadMode::Stream;
+        if (m_state.finish_pending) {
+            m_state.finish_pending = false;
+            if (m_state.cause == TermCause::None
+                && m_state.close != CloseState::Queued
+                && m_state.close != CloseState::Deferred
+                && m_session && m_session->hasEventQueue())
+                queue_finish = true;
         }
     }
+
+    if (queue_finish)
+        m_session->queueEvent(this, "finish");
+    if (type == "newListener" && m_session)
+        progressLifecycle();
 
     return AsyncStream<Http2Stream_base>::onEventChange(std::move(type), ev, func);
 }
@@ -512,7 +526,12 @@ void Http2Stream::progressLifecycle()
             } else if (m_session && !m_session->m_is_server
                 && m_state.mode == ReadMode::Unread) {
                 // Passive client with an empty body: nothing to consume.
-                if (m_recv_queue.empty())
+                // Internal HttpClient response bodies have no JS wrapper yet
+                // when headers/END_STREAM arrive; settle once a JS listener
+                // is registered or the stream is read, so end/close are not
+                // delivered before anyone can observe them.
+                if (m_recv_queue.empty()
+                    && (!m_session->isInternal() || m_state.has_event_listener))
                     close_queued = completeReadLocked();
             } else if (m_state.mode == ReadMode::Pull && m_recv_queue.empty()) {
                 // Pull reader consumed the last buffered chunk (or is between
@@ -554,13 +573,22 @@ void Http2Stream::finishWrite()
 
 void Http2Stream::onRequestSubmitted(bool endStream)
 {
-    std::lock_guard<exlib::spinlock> slock(m_state_lock);
-    m_state.headers_sent = true;
-    if (endStream && m_state.cause == TermCause::None && m_state.write == WriteState::Open) {
-        m_state.write = WriteState::Finished;
-        if (m_session && m_session->hasEventQueue())
-            m_session->queueEvent(this, "finish");
+    bool queue_finish = false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        m_state.headers_sent = true;
+        if (endStream && m_state.cause == TermCause::None && m_state.write == WriteState::Open) {
+            m_state.write = WriteState::Finished;
+            if (m_session && m_session->hasEventQueue()) {
+                if (hasJSHandle())
+                    queue_finish = true;
+                else
+                    m_state.finish_pending = true;
+            }
+        }
     }
+    if (queue_finish)
+        m_session->queueEvent(this, "finish");
 }
 
 void Http2Stream::terminate(TermCause cause, result_t err,

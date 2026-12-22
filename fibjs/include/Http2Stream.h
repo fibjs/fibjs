@@ -49,6 +49,13 @@ public:
         TrailersState trailers = TrailersState::None;
         obj_ptr<NObject> trailer_block;
         bool peer_reset = false;
+        // Write side finished before the stream had a JS wrapper (internal
+        // HttpClient response streams). Emit the one-shot 'finish' when the
+        // first JS listener is registered while close is still pending.
+        bool finish_pending = false;
+        // Any JS listener was registered on the stream. Used to defer passive
+        // empty-body settlement for internal streams until a consumer exists.
+        bool has_event_listener = false;
         result_t close_error;
         bool delivering_data = false;
         bool nghttp2_closed = false;

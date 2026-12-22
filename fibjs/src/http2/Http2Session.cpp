@@ -248,7 +248,7 @@ result_t Http2Session::onEventChange(exlib::string type, exlib::string ev, v8::L
 
 void Http2Session::ensureEventQueue()
 {
-    if (!m_events_enabled || m_eventQueue)
+    if (m_eventQueue)
         return;
 
     Isolate* isolate = get_holder();

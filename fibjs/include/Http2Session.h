@@ -389,7 +389,6 @@ public:
 
     Http2Session(bool is_server, bool internal = false)
         : m_is_server(is_server)
-        , m_events_enabled(!internal)
         , m_ref_isolate(!internal)
     {
     }
@@ -513,6 +512,10 @@ public:
     {
         return m_state.life.load(std::memory_order_acquire) == Http2SessionState::Lifecycle::Closing;
     }
+    // Internal sessions (HttpClient auto-upgrade) share the event queue for
+    // JS-visible response streams but do not pin the isolate for their read
+    // loop and may expose a stream only after the response is returned.
+    bool isInternal() const { return !m_ref_isolate; }
     int32_t peerGoawayCode();
     bool acceptsNewRequests();
 
@@ -636,9 +639,9 @@ public:
 
 public:
     bool m_is_server;
-    // Endpoint policy fixed at construction: event delivery and read-loop
-    // isolate pinning are disabled for HttpClient's internal sessions.
-    bool m_events_enabled;
+    // Internal sessions (HttpClient auto-upgrade) do not pin the isolate for
+    // the lifetime of the read loop; stream events still use the session's
+    // ordered event queue once the owning isolate is attached.
     bool m_ref_isolate;
     std::atomic<bool> m_ref_active { false };
 
