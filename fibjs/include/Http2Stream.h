@@ -26,7 +26,6 @@ class Http2Stream : public AsyncStream<Http2Stream_base> {
     FIBER_FREE();
 
 public:
-    enum class HeaderState { None, Info, Final };
     enum class ReadState { Open, RemoteEnded, Ended };
     enum class WriteState { Open, LocalEnded, Finished, Failed };
     enum class CloseState { Open, PeerClosed, Deferred, Queued };
@@ -41,7 +40,6 @@ public:
     // Lock order: m_recv_lock -> m_state_lock (never take m_recv_lock while
     // holding m_state_lock).
     struct StreamState {
-        HeaderState headers = HeaderState::None;
         bool headers_sent = false;
         ReadState read = ReadState::Open;
         WriteState write = WriteState::Open;
@@ -50,7 +48,6 @@ public:
         ReadMode mode = ReadMode::Unread;
         TrailersState trailers = TrailersState::None;
         obj_ptr<NObject> trailer_block;
-        uint32_t rst_code = 0;
         result_t close_error;
         bool delivering_data = false;
         bool nghttp2_closed = false;
@@ -123,7 +120,6 @@ public:
     size_t onDataBuffer(obj_ptr<Buffer_base> buf);
     // Called by Http2Session's single header decision point.
     void onHeaders(obj_ptr<NObject> headers);
-    void onInformational();
     void onTrailers(obj_ptr<NObject> headers);
     void onEnd();
     // Protocol callback: nghttp2 on_stream_close(error_code).
@@ -208,7 +204,7 @@ private:
     void markLocalEnded();
     void finishWrite();
     void failTimeout(bool headers);
-    void terminate(TermCause cause, uint32_t rst_code, result_t err,
+    void terminate(TermCause cause, result_t err,
         bool has_js_error = false, v8::Local<v8::Value> js_err = v8::Local<v8::Value>());
     void progressLifecycle();
     void flushTrailersIfReady();

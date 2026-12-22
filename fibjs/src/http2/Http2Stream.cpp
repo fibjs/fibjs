@@ -307,20 +307,22 @@ result_t Http2Stream::resume(obj_ptr<Stream_base>& retVal)
     return AsyncStream<Http2Stream_base>::resume(retVal);
 }
 
-static result_t http2_closed_error()
+static result_t http2_stream_error(const char* code, const char* message)
 {
     return result_t::make(CALL_E_CLOSED)
         .with_type_name(errtype::kError)
-        .with_code("ERR_HTTP2_INVALID_STREAM")
-        .with_message("Http2Stream: stream is closed.");
+        .with_code(code)
+        .with_message(message);
+}
+
+static result_t http2_closed_error()
+{
+    return http2_stream_error("ERR_HTTP2_INVALID_STREAM", "Http2Stream: stream is closed.");
 }
 
 static result_t http2_reset_error()
 {
-    return result_t::make(CALL_E_CLOSED)
-        .with_type_name(errtype::kError)
-        .with_code("ERR_HTTP2_STREAM_ERROR")
-        .with_message("Http2Stream: stream reset");
+    return http2_stream_error("ERR_HTTP2_STREAM_ERROR", "Http2Stream: stream reset");
 }
 
 bool Http2Stream::isClosed() const
@@ -556,7 +558,7 @@ void Http2Stream::onRequestSubmitted(bool endStream)
     }
 }
 
-void Http2Stream::terminate(TermCause cause, uint32_t rst_code, result_t err,
+void Http2Stream::terminate(TermCause cause, result_t err,
     bool has_js_error, v8::Local<v8::Value> js_err)
 {
     if (cause == TermCause::None)
@@ -581,8 +583,6 @@ void Http2Stream::terminate(TermCause cause, uint32_t rst_code, result_t err,
             skip = true;
         } else {
             m_state.cause = cause;
-            if (rst_code != 0 || cause == TermCause::PeerReset || cause == TermCause::LocalReset)
-                m_state.rst_code = rst_code;
             if (err.failed())
                 m_state.close_error = err;
 
@@ -764,7 +764,7 @@ void Http2Stream::onPeerClose(uint32_t error_code)
         return;
     }
 
-    terminate(TermCause::PeerReset, error_code, http2_reset_error());
+    terminate(TermCause::PeerReset, http2_reset_error());
 }
 
 void Http2Stream::onSessionTerminate(const result_t& err)
@@ -782,17 +782,17 @@ void Http2Stream::onSessionTerminate(const result_t& err)
         return;
     }
     if (err.failed())
-        terminate(TermCause::SessionFail, 0, err);
+        terminate(TermCause::SessionFail, err);
     else
-        terminate(TermCause::TransportEof, 0, result_t());
+        terminate(TermCause::TransportEof, result_t());
 }
 
 void Http2Stream::terminateLocalReset(int32_t code, result_t err)
 {
     if (code == 0 && !err.failed())
-        terminate(TermCause::LocalReset, 0, result_t());
+        terminate(TermCause::LocalReset, result_t());
     else
-        terminate(TermCause::LocalReset, (uint32_t)code,
+        terminate(TermCause::LocalReset,
             err.failed() ? err : http2_reset_error());
 }
 
@@ -816,23 +816,10 @@ void Http2Stream::onHeaders(obj_ptr<NObject> headers)
     obj_ptr<Http2WaitTimer> timer = std::move(m_headers_timer);
     m_headers_lock.unlock();
 
-    {
-        std::lock_guard<exlib::spinlock> slock(m_state_lock);
-        if (m_state.headers != HeaderState::Final)
-            m_state.headers = HeaderState::Final;
-    }
-
     if (timer)
         timer->cancel();
     if (ac)
         ac.apost(result_t());
-}
-
-void Http2Stream::onInformational()
-{
-    std::lock_guard<exlib::spinlock> slock(m_state_lock);
-    if (m_state.headers == HeaderState::None)
-        m_state.headers = HeaderState::Info;
 }
 
 void Http2Stream::onEnd()
@@ -1094,7 +1081,7 @@ result_t Http2Stream::respond(HeaderMap& headers)
     // 205 and 304. Sending HEADERS without a data provider produces
     // END_STREAM and makes subsequent write() fail with
     // ERR_STREAM_WRITE_AFTER_END. Emit finish once before draining so a
-    // close event triggered by END_STREAM cannot overtake it (R5-01/R5-02).
+    // close event triggered by END_STREAM cannot overtake it.
     bool no_body = (status == 204 || status == 205 || status == 304 || m_request_method == "HEAD");
 
     nghttp2_data_provider data_prd;
@@ -1630,7 +1617,7 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
 
         // Decide backpressure AFTER draining: data_source_read_callback may
         // have consumed the whole appended chunk during drainOutputLocked().
-        // Parking the continuation before that check used to lose the wakeup.
+        // Parking the continuation before that check would lose the wakeup.
         m_send_lock.lock();
         size_t queued = m_send_data.length() - m_send_offset;
         if (queued > 1024 * 1024 && !isLocalEnded()) {
@@ -1663,8 +1650,8 @@ result_t Http2Stream::shutdownWrite(AsyncHandle ac)
         if (isLocalEnded())
             return result_t();
 
-        // Old close/onClose marked the send side ended; keep end()/shutdownWrite
-        // idempotent once a local close has settled the stream.
+        // A local close already settled the send side; keep end()/shutdownWrite
+        // idempotent in that case.
         if (isClosed())
             return result_t();
 
@@ -1715,7 +1702,7 @@ result_t Http2Stream::close(AsyncHandle ac)
 
     result_t drain_hr;
     if (!m_session) {
-        terminate(TermCause::LocalCloseCancel, 0, result_t());
+        terminate(TermCause::LocalCloseCancel, result_t());
         return result_t();
     }
 
@@ -1723,7 +1710,7 @@ result_t Http2Stream::close(AsyncHandle ac)
         // Client-initiated close() before the response finished cancels the
         // stream. Decide the terminal cause first so an on_stream_close
         // callback from drainOutputLocked() cannot settle a different path.
-        terminate(TermCause::LocalCloseCancel, 0, result_t());
+        terminate(TermCause::LocalCloseCancel, result_t());
         if (!m_session->isDestroyed() && m_session->m_nghttp2) {
             std::lock_guard<std::mutex> lock(m_session->m_io_lock);
             if (!m_session->isDestroyed() && m_session->m_nghttp2) {
@@ -1751,7 +1738,7 @@ result_t Http2Stream::close(AsyncHandle ac)
             }
         }
     }
-    terminate(TermCause::LocalCloseGraceful, 0, drain_hr);
+    terminate(TermCause::LocalCloseGraceful, drain_hr);
     if (!m_session->isDestroyed())
         return m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
     return drain_hr;
@@ -1786,7 +1773,7 @@ result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& re
 
         // queueJsError only_if_listened=true: destroy(err) never throws when no
         // 'error' listener is registered.
-        terminate(TermCause::LocalDestroy, rst_code, marker, has_err, err);
+        terminate(TermCause::LocalDestroy, marker, has_err, err);
 
         if (m_session) {
             std::lock_guard<std::mutex> lock(m_session->m_io_lock);

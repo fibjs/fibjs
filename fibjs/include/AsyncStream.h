@@ -127,25 +127,22 @@ public:
     }
 
     result_t postStreamEvent(Stream_base* stream, exlib::string ev,
-        Variant* args = nullptr, int32_t argCount = 0,
-        std::function<void()> on_done = nullptr)
+        Variant* args = nullptr, int32_t argCount = 0)
     {
         result_t hr;
-        if (deliverEvent(stream, ev, args, argCount, on_done, hr))
+        std::function<void()> no_on_done;
+        if (deliverEvent(stream, ev, args, argCount, no_on_done, hr))
             return hr;
 
         obj_ptr<EventScope> scope = m_streamScope.load();
         if (scope && !scope->closed()) {
-            hr = scope->post(ev, args, argCount, on_done);
+            hr = scope->post(ev, args, argCount);
             if (hr.ok() || scope->cancelled())
                 return hr;
             // The scope may have finished between the closed() check and
             // enqueue_event(); fall back to direct delivery instead of
             // dropping the event.
         }
-        if (on_done)
-            return stream->post(std::move(ev), args, argCount,
-                std::move(on_done), nullptr);
         return stream->post(std::move(ev), args, argCount);
     }
 
@@ -550,10 +547,10 @@ public:
             // allowHalfOpen == false means the peer's EOF finishes the write
             // side too.  Do not gate this on !m_writeFinished: the end()
             // machine sets that flag before its shutdownWrite() completes, so
-            // an EOF arriving inside that window used to skip 'finish' here,
-            // let this path close() first, and deliver 'finish' from the
-            // shutdown callback afterwards (close before finish).  emitFinish()
-            // is a one-shot CAS, so the later callback becomes a no-op.
+            // an EOF arriving inside that window must not be skipped here,
+            // which would let this path close() first and deliver 'finish'
+            // from the shutdown callback afterwards (close before finish).
+            // emitFinish() is a one-shot CAS, so the later callback becomes a no-op.
             if (!m_base->m_allowHalfOpen) {
                 m_base->m_writeFinished = true;
                 m_base->m_finished = true;
@@ -1667,7 +1664,7 @@ protected:
     // Stream state. A stream that has to establish a transport (Socket, UVSocket,
     // TLSSocket) sets m_needsConnect at construction; its reader then starts
     // only after both the read request and the connection exist. A plain stream
-    // leaves it false and behaves exactly like the old m_state == 1.
+    // leaves it false and starts its reader as soon as reading is requested.
     // m_needsConnect / m_connected live in AsyncStreamBase (the reader reads
     // them to classify a failed read).
     exlib::atomic m_connectStarted = 0; // connect()/accept() entered

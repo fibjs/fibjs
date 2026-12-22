@@ -1938,8 +1938,8 @@ public:
         m_h2_retry_count = m_o->h2_retries;
 
         if (m_o->signal) {
-            // D.3: abort callback cancels the request via the shared state;
-            // it must not capture this asyncRequest pointer (the machine can
+            // Abort callback cancels the request via the shared state; it
+            // must not capture this asyncRequest pointer (the machine can
             // complete and delete itself while the callback is still running).
             bool aborted;
             m_o->signal->get_aborted(aborted);
@@ -2570,8 +2570,7 @@ public:
         obj_ptr<Stream_base> conn = m_conn.load();
 
         // Create new H2 session (internal mode: no V8 access)
-        obj_ptr<Http2Session> session = new Http2Session(false);
-        session->m_internal = true;
+        obj_ptr<Http2Session> session = new Http2Session(false, true);
         session->m_scheme = "https";
         session->m_authority = m_sslhost;
         set_h2session(session.get());
@@ -2721,7 +2720,7 @@ public:
         // Read body BEFORE submitting request to avoid out-of-order frames:
         // pull the whole body in chunked reads, then submit HEADERS + DATA
         // atomically under the session io lock. Chunked reads also let an
-        // AbortSignal stop a large/slow upload between chunks (R6-03).
+        // AbortSignal stop a large/slow upload between chunks.
         if (!m_h2_endStream) {
             obj_ptr<Stream_base> bodyStream;
             request->get_body(bodyStream);
@@ -3101,7 +3100,7 @@ public:
 
         // The redirect response body will never be consumed by the caller.
         // Cancel the previous HTTP/2 stream so it does not stay open and
-        // block the server's send side for large bodies (R3-09).
+        // block the server's send side for large bodies.
         obj_ptr<Http2Stream> stream = m_h2stream.load();
         if (stream) {
             if (!stream->isClosed() && !stream->isDestroyed())
@@ -3194,7 +3193,7 @@ public:
                     .with_message("The operation timed out.");
         }
 
-        // D.3: if abort was requested, convert the connection error to
+        // If abort was requested, convert the connection error to
         // AbortError; the request context is built into it where it is created
         // (setAbortError).
         if (m_o->signal) {
@@ -4314,7 +4313,7 @@ public:
 
     ON_STATE(asyncFetch, do_request)
     {
-        // D.2: reject immediately if signal is already aborted
+        // Reject immediately if the signal is already aborted.
         if (m_o->signal) {
             bool aborted;
             m_o->signal->get_aborted(aborted);

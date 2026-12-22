@@ -240,9 +240,6 @@ result_t Http2Session::onEventChange(exlib::string type, exlib::string ev, v8::L
     (void)ev;
     (void)func;
 
-    if (m_internal)
-        return result_t();
-
     if (type == "newListener")
         ensureEventTargetRoot(this);
 
@@ -251,7 +248,7 @@ result_t Http2Session::onEventChange(exlib::string type, exlib::string ev, v8::L
 
 void Http2Session::ensureEventQueue()
 {
-    if (m_eventQueue)
+    if (!m_events_enabled || m_eventQueue)
         return;
 
     Isolate* isolate = get_holder();
@@ -554,7 +551,14 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
         obj_ptr<Buffer_base> opaque;
         if (frame->goaway.opaque_data_len > 0)
             opaque = new Buffer((const char*)frame->goaway.opaque_data, frame->goaway.opaque_data_len);
-        self->enqueueGoawayEvent(error_code, last_stream_id, opaque);
+        {
+            Variant args[3];
+            args[0] = error_code;
+            args[1] = last_stream_id;
+            if (opaque)
+                args[2] = opaque;
+            self->queueEvent(self, "goaway", args, 3);
+        }
 
         result_t goaway_err = result_t::make(CALL_E_CLOSED)
             .with_type_name(errtype::kError)
@@ -615,7 +619,8 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
             }
         } else {
             obj_ptr<Buffer_base> payload = new Buffer((const char*)frame->ping.opaque_data, 8);
-            self->enqueuePingEvent(payload);
+            Variant arg = payload;
+            self->queueEvent(self, "ping", &arg, 1);
         }
     }
 
@@ -671,12 +676,16 @@ void Http2Session::onSessionHeaders(Http2Stream* stream, nghttp2_headers_categor
         stream->onHeaders(hdrs);
         // For server requests, emit 'stream' first so a listener
         // registered there can also observe the headers event.
-        enqueueStreamEvent(stream, hdrs);
+        {
+            Variant args[2];
+            args[0] = stream;
+            args[1] = hdrs;
+            queueEvent(this, "stream", args, 2);
+        }
         enqueueHeaderEvent(stream, hdrs);
     } else if (trailers) {
         stream->onTrailers(hdrs);
     } else if (informational) {
-        stream->onInformational();
         enqueueHeaderEvent(stream, hdrs);
     } else if (final_response || cat == NGHTTP2_HCAT_RESPONSE) {
         stream->onHeaders(hdrs);
@@ -694,35 +703,6 @@ void Http2Session::enqueueHeaderEvent(Http2Stream* stream, NObject* headers)
 {
     Variant v = headers;
     queueEvent(stream, "headers", &v, 1);
-}
-
-void Http2Session::enqueueStreamEvent(Http2Stream* stream, NObject* headers)
-{
-    Variant args[2];
-    args[0] = stream;
-    args[1] = headers;
-    queueEvent(this, "stream", args, 2);
-}
-
-void Http2Session::enqueueGoawayEvent(int32_t code, int32_t last_stream_id, obj_ptr<Buffer_base> opaque)
-{
-    Variant args[3];
-    args[0] = code;
-    args[1] = last_stream_id;
-    if (opaque)
-        args[2] = opaque;
-    queueEvent(this, "goaway", args, 3);
-}
-
-void Http2Session::enqueueErrorEvent(result_t err)
-{
-    queueError(this, std::move(err), true);
-}
-
-void Http2Session::enqueuePingEvent(obj_ptr<Buffer_base> payload)
-{
-    Variant arg = payload;
-    queueEvent(this, "ping", &arg, 1);
 }
 
 void Http2Session::finishSessionClose()
@@ -811,7 +791,7 @@ int Http2Session::on_data_chunk_recv_callback(nghttp2_session* session,
             // budget, reset an unread stream whose queue has grown beyond a
             // small residual instead of allowing unbounded buffering. Active
             // readers and small streams are left alone so unrelated streams
-            // (R-01) keep making progress.
+            // keep making progress.
             if (!stream->isReadStarted()
                 && self->overMemoryBudget()
                 && stream->queuedBytes() > 16 * 1024) {
@@ -1240,7 +1220,7 @@ void Http2Session::destroySession(const result_t& err)
     }
 
     if (err.failed())
-        enqueueErrorEvent(err);
+        queueError(this, err, true);
 
     // Delete nghttp2 before notifying streams so no further callbacks can be
     // generated; the lifecycle snapshot already reports destroyed to all
@@ -1940,6 +1920,22 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
         (new asyncWriter(this))->apost(result_t());
 }
 
+void Http2Session::acquireLoopRef()
+{
+    if (!m_ref_isolate || m_ref_active)
+        return;
+    isolate_ref();
+    m_ref_active = true;
+}
+
+void Http2Session::releaseLoopRef()
+{
+    if (!m_ref_active)
+        return;
+    m_ref_active = false;
+    isolate_unref();
+}
+
 void Http2Session::startLoops()
 {
     // Flush any pending data (e.g. server initial SETTINGS) before reading
@@ -1952,24 +1948,13 @@ void Http2Session::startLoops()
             : AsyncState(NULL)
             , m_session(session)
         {
-            if (!m_session->m_internal) {
-                m_session->isolate_ref();
-                m_session->m_ref_active = true;
-            }
+            m_session->acquireLoopRef();
             init(read);
-        }
-
-        void releaseRef()
-        {
-            if (m_session->m_ref_active) {
-                m_session->m_ref_active = false;
-                m_session->isolate_unref();
-            }
         }
 
         void cleanupAndDone()
         {
-            releaseRef();
+            m_session->releaseLoopRef();
             m_session->signalDone();
         }
 
@@ -2313,7 +2298,7 @@ result_t Http2Session::request(HeaderMap& headers,
             pseudo_values.push_back(m_scheme);
         }
         // Node treats a regular host header as the :authority fallback and
-        // does not add the session default authority alongside it (R5-05).
+        // does not add the session default authority alongside it.
         if (!has_authority && !has_host) {
             pseudo_names.push_back(":authority");
             pseudo_values.push_back(m_authority);
@@ -2467,8 +2452,7 @@ result_t Http2Session::goaway(int32_t code, int32_t lastStreamId, Buffer_base* o
     int32_t last_proc = m_nghttp2.get_last_proc_stream_id();
     // GOAWAY last-stream-id must use the peer's stream-id parity; nghttp2
     // rejects a my-stream id with NGHTTP2_ERR_INVALID_ARGUMENT. Clamp wrong
-    // side / out-of-range values to the last processed stream as documented
-    // (R5-08).
+    // side / out-of-range values to the last processed stream.
     bool wrong_side = lastStreamId > 0
         && (((lastStreamId & 1) == 0) == m_is_server);
     if (lastStreamId <= 0 || lastStreamId > last_proc || wrong_side)
@@ -2541,7 +2525,7 @@ result_t Http2Session::ping(int32_t& retVal, AsyncHandle ac)
 result_t Http2Session::settings(Http2Settings* settings)
 {
     // Node throws ERR_HTTP2_INVALID_SESSION when settings() is called after
-    // the session has been destroyed (R5-07).
+    // the session has been destroyed.
     if (isDestroyed() || !m_nghttp2)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
 

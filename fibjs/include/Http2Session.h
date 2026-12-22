@@ -387,8 +387,10 @@ public:
         obj_ptr<Http2WriteDrainTimer> timer;
     };
 
-    Http2Session(bool is_server)
+    Http2Session(bool is_server, bool internal = false)
         : m_is_server(is_server)
+        , m_events_enabled(!internal)
+        , m_ref_isolate(!internal)
     {
     }
 
@@ -429,7 +431,7 @@ private:
         obj_ptr<Http2Stream>& retVal);
 
     // 中断：abort 底层传输 socket，使 readLoop 的 pending read 立刻返回。
-    // 只中断，不做 isolate_unref()；释放点：asyncReadLoop 的终态 releaseRef()。
+    // 只中断，不做 isolate_unref()；释放点：asyncReadLoop 的终态 releaseLoopRef()。
     void abortTransport();
     void abortRawTransport();
 
@@ -439,6 +441,11 @@ public:
 
     // Start read/write loops
     void startLoops();
+
+    // Isolate liveness for the read loop; internal sessions are owned by the
+    // HttpClient operation and do not pin the isolate.
+    void acquireLoopRef();
+    void releaseLoopRef();
 
     // Signal that session readLoop has finished
     void signalDone()
@@ -552,10 +559,6 @@ public:
     // Queue JS event emissions from nghttp2 callbacks and local state
     // transitions into the session's ordered event queue.
     void enqueueHeaderEvent(Http2Stream* stream, NObject* headers);
-    void enqueueStreamEvent(Http2Stream* stream, NObject* headers);
-    void enqueueGoawayEvent(int32_t code, int32_t last_stream_id, obj_ptr<Buffer_base> opaque);
-    void enqueueErrorEvent(result_t err);
-    void enqueuePingEvent(obj_ptr<Buffer_base> payload);
     void onSessionHeaders(Http2Stream* stream, nghttp2_headers_category cat,
         uint8_t flags, obj_ptr<NObject> hdrs);
 
@@ -633,7 +636,10 @@ public:
 
 public:
     bool m_is_server;
-    bool m_internal = false; // true when used by HttpClient auto-upgrade (no V8 access)
+    // Endpoint policy fixed at construction: event delivery and read-loop
+    // isolate pinning are disabled for HttpClient's internal sessions.
+    bool m_events_enabled;
+    bool m_ref_isolate;
     std::atomic<bool> m_ref_active { false };
 
     // Single source of truth for session lifecycle/protocol/waiter state.

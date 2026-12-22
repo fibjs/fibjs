@@ -61,8 +61,8 @@ public:
 
     // Only callable on the owning isolate's JS thread, when the async operation
     // starts. Captures the target native ref and its existing JS wrapper root.
-    // Emit mode requires the wrapper to already exist; Post mode keeps the
-    // historical best-effort root capture when the handle is already present.
+    // Emit mode requires the wrapper to already exist; Post mode captures the
+    // root on a best-effort basis when the handle is already present.
     static obj_ptr<EventScope> start(object_base* target,
         DeliveryMode delivery = DeliveryMode::Post);
 
@@ -77,10 +77,6 @@ public:
     // finish()/cancel() or when the owning isolate is stopping.
     result_t post(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
     result_t post(exlib::string ev, Variant arg);
-    // Variant of post() whose on_done callback runs on the owning JS thread
-    // after the event listeners have finished dispatching.
-    result_t post(exlib::string ev, Variant* args, int32_t argCount,
-        std::function<void()> on_done);
 
     // Any thread: build a JS Error with FillError(err) on the owning JS thread
     // and emit "error" on the scope target. `before`, when provided, runs on
@@ -134,7 +130,6 @@ private:
         std::vector<Variant> args;
         result_t error;
         std::function<void(object_base*)> before;
-        std::function<void()> on_done;
         bool only_if_listened = false;
     };
 

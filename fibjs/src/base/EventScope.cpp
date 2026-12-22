@@ -175,12 +175,6 @@ bool EventScope::is_owning_js_thread() const
 
 result_t EventScope::post(exlib::string ev, Variant* args, int32_t argCount)
 {
-    return post(std::move(ev), args, argCount, std::function<void()>());
-}
-
-result_t EventScope::post(exlib::string ev, Variant* args, int32_t argCount,
-    std::function<void()> on_done)
-{
     if (!validate_native_event_args(args, argCount))
         return result_t::invalid_arg();
 
@@ -189,7 +183,6 @@ result_t EventScope::post(exlib::string ev, Variant* args, int32_t argCount,
     queued.args.resize(argCount);
     for (int32_t i = 0; i < argCount; i++)
         queued.args[i] = args[i];
-    queued.on_done = std::move(on_done);
 
     return enqueue_event(std::move(queued));
 }
@@ -502,11 +495,8 @@ void EventScope::drain_queue_on_js()
             break;
 
         if (m_delivery == DeliveryMode::Emit) {
-            std::function<void()> done = std::move(ev.on_done);
             result_t hr = deliver_emit_queued(ev, target);
             on_event_done();
-            if (done)
-                done();
             if (hr.failed()) {
                 // A listener threw or an unhandled error event set a V8
                 // exception. Stop using V8 in this task and let EnterJsScope
@@ -531,11 +521,8 @@ void EventScope::drain_queue_on_js()
 void EventScope::deliver_queued(QueuedEvent& ev, obj_ptr<object_base>& target)
 {
     obj_ptr<EventScope> self = this;
-    std::function<void()> on_done = std::move(ev.on_done);
-    std::function<void()> done = [self, on_done]() {
+    std::function<void()> done = [self]() {
         self->on_event_done();
-        if (on_done)
-            on_done();
     };
     std::function<bool()> is_cancelled = [self]() {
         return self->cancelled();
@@ -552,11 +539,8 @@ void EventScope::deliver_queued(QueuedEvent& ev, obj_ptr<object_base>& target)
             (int32_t)ev.args.size(), std::move(done), std::move(is_cancelled));
     }
 
-    if (hr.failed()) {
+    if (hr.failed())
         on_event_done();
-        if (on_done)
-            on_done();
-    }
 }
 
 result_t EventScope::deliver_emit_queued(QueuedEvent& ev, obj_ptr<object_base>& target)
