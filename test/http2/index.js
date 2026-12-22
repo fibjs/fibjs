@@ -7,5 +7,6 @@ run(__dirname + "/http2_headers_test.js");
 run(__dirname + "/http2_trailers_test.js");
 run(__dirname + "/http2_stream_lifecycle_test.js");
 run(__dirname + "/http2_session_lifecycle_test.js");
+run(__dirname + "/http2_session_phase3_test.js");
 run(__dirname + "/http2_client_test.js");
 run(__dirname + "/http2_asyncstate_stress_test.js");
