@@ -49,6 +49,11 @@ public:
         TrailersState trailers = TrailersState::None;
         obj_ptr<NObject> trailer_block;
         bool peer_reset = false;
+        // Peer sent a clean RST_STREAM(NO_ERROR) after END_STREAM: the write
+        // side is discarded/settled without an error, matching Node's
+        // STREAM_FLAGS_CLEAN_REQUEST_RESET. Kept separate from WriteState so
+        // no 'finish' event is fabricated when the user never called end().
+        bool clean_request_reset = false;
         // Write side finished before the stream had a JS wrapper (internal
         // HttpClient response streams). Emit the one-shot 'finish' when the
         // first JS listener is registered while close is still pending.
@@ -228,6 +233,11 @@ private:
     void cancelHeadersTimer();
     bool settleCloseLocked();
     bool completeReadLocked();
+    bool isWriteSettledLocked() const
+    {
+        return m_state.write == WriteState::Finished
+            || m_state.clean_request_reset;
+    }
 
 public:
     // Ensure a server response HEADERS block exists before writing/ending.

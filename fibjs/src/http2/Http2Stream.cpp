@@ -448,7 +448,7 @@ bool Http2Stream::settleCloseLocked()
         return false;
     if (m_state.close != CloseState::Open && m_state.close != CloseState::PeerClosed)
         return false;
-    if (m_state.read != ReadState::Ended || m_state.write != WriteState::Finished)
+    if (m_state.read != ReadState::Ended || !isWriteSettledLocked())
         return false;
 
     m_state.close = CloseState::Queued;
@@ -503,13 +503,13 @@ void Http2Stream::progressLifecycle()
         std::lock_guard<exlib::spinlock> slock(m_state_lock);
         if (m_state.cause == TermCause::None
             && m_state.close != CloseState::Queued
-            && m_state.write == WriteState::Finished
+            && isWriteSettledLocked()
             && m_state.read == ReadState::Ended) {
             close_queued = settleCloseLocked();
         } else if (m_state.cause == TermCause::None
             && m_state.close != CloseState::Queued
             && m_state.read == ReadState::RemoteEnded
-            && m_state.write == WriteState::Finished
+            && isWriteSettledLocked()
             && m_state.mode != ReadMode::Stream) {
             if (m_session && m_session->m_is_server && m_state.mode == ReadMode::Unread) {
                 // Server never read the request body: discard it and settle
@@ -773,6 +773,7 @@ void Http2Stream::onPeerClose(uint32_t error_code)
     bool wait_cleanup = false;
     bool peer_reset = false;
     bool readable_ended = false;
+    bool set_clean_reset = false;
     {
         std::lock_guard<exlib::spinlock> slock(m_state_lock);
         m_state.nghttp2_closed = true;
@@ -793,6 +794,14 @@ void Http2Stream::onPeerClose(uint32_t error_code)
             // A peer RST_STREAM(NO_ERROR) is not a clean END_STREAM.
             if (!peer_reset && error_code == 0 && m_state.read == ReadState::Open)
                 m_state.read = ReadState::RemoteEnded;
+            // Clean peer reset after the response END_STREAM: keep the
+            // buffered response readable, discard the request write side and
+            // let the normal read->end->close path settle without an error.
+            if (peer_reset && readable_ended
+                && error_code == NGHTTP2_NO_ERROR) {
+                m_state.clean_request_reset = true;
+                set_clean_reset = true;
+            }
         }
     }
 
@@ -800,6 +809,27 @@ void Http2Stream::onPeerClose(uint32_t error_code)
         return;
     if (cleanup_only) {
         afterCloseQueued();
+        return;
+    }
+
+    if (set_clean_reset) {
+        // Drop pending outgoing payload/trailers and wake backpressure
+        // waiters successfully (Node settleWrite semantics). Keep any already
+        // queued response data untouched for readers to consume.
+        std::list<AsyncHandle> send_waiters;
+        {
+            std::lock_guard<exlib::spinlock> slock(m_send_lock);
+            send_waiters.swap(m_send_waiters);
+            m_send_data.clear();
+            m_send_offset = 0;
+            m_send_trailers.reset();
+            m_trailers_set = false;
+            m_trailers_ready = false;
+            m_trailers_submitted = false;
+        }
+        for (auto& w : send_waiters)
+            w.apost(result_t());
+        progressLifecycle();
         return;
     }
 
@@ -1629,6 +1659,12 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.clean_request_reset)
+            return result_t();
+    }
+
     if (isLocalEnded())
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
 
@@ -1644,6 +1680,11 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
 
     {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
+        {
+            std::lock_guard<exlib::spinlock> slock(m_state_lock);
+            if (m_state.clean_request_reset)
+                return result_t();
+        }
         if (isLocalEnded())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
         if (isDestroyed() || isClosed() || m_session->isDestroyed() || !m_session->m_nghttp2)
@@ -1690,6 +1731,24 @@ result_t Http2Stream::shutdownWrite(AsyncHandle ac)
 
     if (!m_session)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
+
+    {
+        bool clean_reset = false;
+        bool close_queued = false;
+        {
+            std::lock_guard<exlib::spinlock> slock(m_state_lock);
+            clean_reset = m_state.clean_request_reset;
+            close_queued = m_state.close == CloseState::Queued;
+        }
+        if (clean_reset) {
+            // Node _final completes immediately after CLEAN_REQUEST_RESET; the
+            // stream is already closed at the protocol layer. Preserve the
+            // one-shot finish ordering only when close has not been queued yet.
+            if (!close_queued)
+                finishWrite();
+            return result_t();
+        }
+    }
 
     result_t hr;
     bool finish_after_drain = false;
@@ -1750,6 +1809,20 @@ result_t Http2Stream::close(AsyncHandle ac)
     }
     if (already_settled)
         return result_t();
+
+    {
+        bool clean_reset = false;
+        {
+            std::lock_guard<exlib::spinlock> slock(m_state_lock);
+            clean_reset = m_state.clean_request_reset;
+        }
+        if (clean_reset) {
+            // The peer already reset the request side cleanly; do not send
+            // another RST_STREAM or drop buffered response data.
+            progressLifecycle();
+            return result_t();
+        }
+    }
 
     result_t drain_hr;
     if (!m_session) {

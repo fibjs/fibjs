@@ -69,6 +69,10 @@ describe('http2 stream lifecycle', () => {
                         stream.rstStream(path === '/end-then-rst-clean'
                             ? http2.constants.NGHTTP2_CANCEL
                             : http2.constants.NGHTTP2_INTERNAL_ERROR);
+                    } else if (path === '/end-then-rst-noerror') {
+                        stream.respond({ ':status': 200 });
+                        stream.end('ok');
+                        stream.rstStream(http2.constants.NGHTTP2_NO_ERROR);
                     } else if (path === '/hold-body') {
                         holdBodyStream = stream;
                         stream.respond({ ':status': 200 });
@@ -754,6 +758,122 @@ describe('http2 stream lifecycle', () => {
                     mode + ' session close not last: ' + events.join(','));
             }
         }
+    });
+
+    it('settles clean RST_STREAM(NO_ERROR) after END_STREAM across read modes', () => {
+        function runEvent(method, endStream, lateWrite) {
+            var session = http2.connect(baseUrl, connectOpts);
+            var st = session.request({ ':method': method, ':path': '/end-then-rst-noerror' },
+                { endStream: endStream });
+            var events = [];
+            var body = '';
+            var apiErr = null;
+            st.on('data', function (d) {
+                body += d.toString();
+                events.push('D');
+            });
+            st.on('end', function () {
+                events.push('E');
+                if (lateWrite) {
+                    try {
+                        st.write('late');
+                        events.push('W');
+                    } catch (e) {
+                        apiErr = 'write:' + (e.code || e.message);
+                    }
+                    try {
+                        st.end();
+                        events.push('EN');
+                    } catch (e) {
+                        apiErr = 'end:' + (e.code || e.message);
+                    }
+                }
+            });
+            st.on('finish', function () { events.push('F'); });
+            st.on('error', function (e) { events.push('X:' + (e.code || e.message)); });
+            st.on('close', function (he) { events.push('C:' + (!!he)); });
+            assert.ok(waitUntil(function () {
+                return events.indexOf('C:true') >= 0 || events.indexOf('C:false') >= 0;
+            }, 2000), method + '/' + (endStream ? 'end' : 'open') + ' did not close: ' + events.join(','));
+            assert.strictEqual(body, 'ok');
+            assert.strictEqual(events.filter(function (e) { return e === 'E'; }).length, 1,
+                'end count: ' + events.join(','));
+            assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 1,
+                'close count: ' + events.join(','));
+            assert.strictEqual(events[events.length - 1], 'C:false',
+                'close must be last and clean: ' + events.join(','));
+            assert.ok(events.indexOf('E') < events.indexOf('C:false'),
+                'end before close: ' + events.join(','));
+            assert.strictEqual(events.filter(function (e) { return e[0] === 'X'; }).length, 0,
+                'unexpected error: ' + events.join(','));
+            if (lateWrite) {
+                assert.strictEqual(apiErr, null, 'late write/end failed: ' + apiErr);
+                assert.ok(events.indexOf('W') >= 0 && events.indexOf('EN') >= 0,
+                    'late write/end events missing: ' + events.join(','));
+            }
+            session.close();
+        }
+
+        function runPull(method, endStream) {
+            var session = http2.connect(baseUrl, connectOpts);
+            var st = session.request({ ':method': method, ':path': '/end-then-rst-noerror' },
+                { endStream: endStream });
+            var events = [];
+            var readErr = null;
+            var body = null;
+            st.on('error', function (e) { events.push('X:' + (e.code || e.message)); });
+            st.on('close', function (he) { events.push('C:' + (!!he)); });
+            try {
+                body = st.readAll();
+            } catch (e) {
+                readErr = e;
+            }
+            assert.ok(waitUntil(function () {
+                return events.indexOf('C:true') >= 0 || events.indexOf('C:false') >= 0;
+            }, 2000), method + '/' + (endStream ? 'end' : 'open') + ' pull did not close: ' + events.join(','));
+            assert.strictEqual(readErr, null, 'pull read failed: ' + (readErr && readErr.code));
+            assert.strictEqual(body ? body.toString() : null, 'ok');
+            assert.strictEqual(events.filter(function (e) { return e[0] === 'X'; }).length, 0,
+                'unexpected error: ' + events.join(','));
+            assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 1,
+                'close count: ' + events.join(','));
+            assert.strictEqual(events[events.length - 1], 'C:false',
+                'close must be last and clean: ' + events.join(','));
+            session.close();
+        }
+
+        runEvent('GET', true, false);
+        runEvent('POST', false, true);
+        runPull('GET', true);
+        runPull('POST', false);
+
+        // Passive consumer: buffered response stays readable until consumed,
+        // then closes cleanly once.
+        var session = http2.connect(baseUrl, connectOpts);
+        var st = session.request({ ':method': 'POST', ':path': '/end-then-rst-noerror' },
+            { endStream: false });
+        var events = [];
+        var consumed = false;
+        st.on('error', function (e) { events.push('X:' + (e.code || e.message)); });
+        st.on('close', function (he) {
+            events.push('C:' + (!!he));
+            assert.ok(consumed, 'passive stream closed before consuming buffered data: ' + events.join(','));
+        });
+        assert.ok(waitUntil(function () { return st.closed; }, 2000),
+            'clean reset did not close stream state');
+        assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 0,
+            'passive stream closed early: ' + events.join(','));
+        consumed = true;
+        var body = st.readAll();
+        assert.ok(waitUntil(function () {
+            return events.indexOf('C:false') >= 0 || events.indexOf('C:true') >= 0;
+        }, 2000), 'passive stream did not close after consume: ' + events.join(','));
+        assert.strictEqual(body.toString(), 'ok');
+        assert.strictEqual(events.filter(function (e) { return e[0] === 'X'; }).length, 0,
+            'unexpected error: ' + events.join(','));
+        assert.strictEqual(events[events.length - 1], 'C:false',
+            'passive close must be clean: ' + events.join(','));
+        session.close();
     });
 
     it('blocked read returns null after local destroy(err)', () => {
