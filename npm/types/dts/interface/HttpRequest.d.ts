@@ -176,6 +176,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
@@ -221,6 +223,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
@@ -536,6 +540,8 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
@@ -581,6 +587,8 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**

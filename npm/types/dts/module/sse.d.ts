@@ -27,14 +27,14 @@
  *    `data:` lines carry the payload and several data lines join with "\n", `event:` names the
  *    event type ("message" when absent), `id:` carries an event id and `retry:` a suggested
  *    reconnect delay in milliseconds.
- *  - **Field rules**: field names are matched case-insensitively, the spaces after the field
- *    colon are not part of the value, ":" starts a comment line and unknown fields are ignored.
- *    `send` writes the id, event and retry lines only when the corresponding option is
- *    provided, followed by one data line per line of the payload.
+ *  - **Field rules**: field names are matched case-sensitively, only one leading space after the
+ *    field colon is removed, ":" starts a comment line and unknown fields are ignored. Comment-only
+ *    groups and groups without a `data:` field are ignored. `send` writes the id, event and retry
+ *    lines only when the corresponding option is provided, followed by one data line per line of
+ *    the payload; `id` and `event` reject CR, LF and NUL, and data line breaks are normalized to LF.
  *  - **Stream termination**: the server ends the stream with `close`, which writes the
- *    terminating chunk; the client then raises `close`. In this implementation a lone empty
- *    line with no field before it also ends the stream, so do not use bare empty lines as
- *    heartbeats, and a comment-only group is delivered as a message event with empty data.
+ *    terminating chunk; the client then raises `close`. Empty lines are event separators only:
+ *    leading or repeated empty lines are ignored, while actual EOF ends the stream.
  *  - **Reconnection**: the client does not reconnect and never sends the Last-Event-ID
  *    header. A resumable feed must replay missed events on the server side and let the client
  *    create a new EventSource; see the EventSource definition for the error and close
@@ -96,8 +96,13 @@
  *  - `retry` is parsed and reported on event objects but never acted upon: this
  *    implementation does not reconnect, while MDN EventSource reconnects and sends
  *    Last-Event-ID.
- *  - The server accepts any HTTP request routed to `upgrade`, regardless of its Accept
- *    header, and answers with status 200 and the handshake headers.
+ *  - The server accepts any HTTP/1.1 request routed to `upgrade`, regardless of its Accept
+ *    header, and answers with status 200, Content-Type text/event-stream,
+ *    Transfer-Encoding: chunked and Cache-Control: no-cache. HTTP/1.0 requests are rejected
+ *    with 505 HTTP Version Not Supported.
+ *  - EventSource requests identity encoding by default so the stream is not buffered for
+ *    decompression. Forcing gzip or another compressed content encoding may make the HTTP
+ *    client wait for EOF before yielding events; keep identity for live event streams.
  *
  */
 declare module 'sse' {
@@ -105,9 +110,9 @@ declare module 'sse' {
      * @description Event source state value 0: connecting, the request is being made
      *
      *      The initial state of a client EventSource. It moves to OPEN after a text/event-stream
-     *      response is accepted, and stays here after a connection failure because the request is
-     *      not retried. Server-side senders start in SENDER instead; see the EventSource
-     *      definition for the full state transitions.
+     *      response is accepted, and moves to CLOSED on EOF, any fatal error or close().
+     *      Server-side senders start in SENDER instead; see the EventSource definition for the
+     *      full state transitions.
      *
      */
     export const CONNECTING: 0;
@@ -183,10 +188,11 @@ declare module 'sse' {
      * @description Creates a handler that upgrades an HTTP request into an SSE sender
      *
      *      The returned Handler can be mounted directly on an HttpServer route or used with Chain
-     *      and Routing. For every request the handler answers with status 200, Content-Type
-     *      "text/event-stream" and Transfer-Encoding: chunked, then creates a server-side
-     *      EventSource in SENDER state and calls accept(sender, req) with the sender and the
-     *      handshake HttpRequest. Events are written with the sender's `send` and the response is
+     *      and Routing. For every HTTP/1.1 request the handler answers with status 200,
+     *      Content-Type "text/event-stream", Transfer-Encoding: chunked and Cache-Control:
+     *      no-cache, then creates a server-side EventSource in SENDER state and calls
+     *      accept(sender, req) with the sender and the handshake HttpRequest. HTTP/1.0 requests
+     *      receive status 505. Events are written with the sender's `send` and the response is
      *      finished with `close`; without close the chunked response stays open and the client
      *      keeps waiting. The callback runs once per request, so keep the sender references if
      *      the server has to broadcast to several connections. See the EventSource definition

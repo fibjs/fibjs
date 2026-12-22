@@ -1083,6 +1083,8 @@ declare module 'global' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -1179,6 +1181,8 @@ declare module 'global' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -1275,6 +1279,8 @@ declare module 'global' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**

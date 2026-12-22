@@ -3063,6 +3063,14 @@ declare namespace FIBJS {
          * @description EventSource client that opens the stream; the request builders use agent
          */
         httpClient?: Class_HttpClient;
+        /**
+         * @description maximum SSE line size in bytes for EventSource; 0 disables the limit
+         */
+        maxLineSize?: number;
+        /**
+         * @description maximum SSE event data size in bytes for EventSource; 0 disables the limit
+         */
+        maxEventSize?: number;
     };
 
     /**
@@ -23642,18 +23650,22 @@ declare class Class_EventEmitter<T = any> extends Class_object {
  *  global variable; the same module provides \`sse.upgrade\` for the server side.
  *
  *  Concepts:
- *  - Stream format: the server sends UTF-8 text and one event is a group of
- *    lines terminated by an empty line. \`data:\` lines are joined with "\\n",
- *    \`event:\` names the event type, \`id:\` carries the event id, \`retry:\`
- *    suggests a reconnection delay, and lines starting with ":" are comments
- *    and are ignored.
- *  - Dispatching: a group without an \`event:\` field is delivered to \`onmessage\`
- *    listeners; a group with \`event: <name>\` is delivered to listeners of
- *    <name> registered with addEventListener. The event object carries \`data\`,
- *    \`id\` when a non-empty id was set, and \`retry\` ("" when absent).
+ *  - Stream format: the server sends UTF-8 text; lines may end with LF, CRLF or CR,
+ *    and one event is a group of lines terminated by an empty line. Comment lines
+ *    start with ":" and are ignored. Field names are case-sensitive and a single
+ *    leading space after the colon is not part of the value. \`data:\` lines are
+ *    joined with "\\n" (empty data lines are preserved), an empty \`event:\` value
+ *    means "message", \`id:\` sets the persistent last event id, and \`retry:\`
+ *    accepts only ASCII digits.
+ *  - Dispatching: a group without any \`data:\` field is not dispatched (comment-only
+ *    heartbeats produce no event). A group with \`event: <name>\` is delivered to
+ *    listeners of <name> registered with addEventListener, otherwise to onmessage.
+ *    The event object carries \`data\`, the standard \`lastEventId\`, the fibjs
+ *    extension \`id\` only when the group carried a non-empty \`id:\` field, and
+ *    \`retry\` as a string ("" when absent or invalid).
  *  - readyState: CONNECTING (0) while the request is being made, OPEN (1) once
  *    a response with Content-Type "text/event-stream" has been accepted, and
- *    CLOSED (2) after the stream ended or an HTTP error occurred. The server
+ *    CLOSED (2) after the stream ended or any fatal error occurred. The server
  *    side of \`sse.upgrade\` starts in SENDER (3). The constants live in the sse
  *    module, so they are read as \`sse.OPEN\` and so on.
  *  - Reconnection: this implementation does not reconnect and never sends the
@@ -23665,9 +23677,12 @@ declare class Class_EventEmitter<T = any> extends Class_object {
  *  - Errors: a non-200 response reports the status as \`code\` and
  *    "Invalid status: ..." as \`reason\`; a response with a different
  *    Content-Type reports no code and "Invalid Content-Type: ..." as \`reason\`;
- *    a connection failure also reports no code and "Connection error" as
- *    \`reason\`. After an HTTP error readyState is CLOSED, but after a connection
- *    failure it stays CONNECTING because nothing is retried.
+ *    transport, parse-limit and other failures report the underlying failure
+ *    description in \`reason\`. Every fatal error leaves readyState as CLOSED.
+ *  - Line and event limits: \`maxLineSize\` (default 1 MiB) and \`maxEventSize\`
+ *    (default 64 MiB) bound a single line and a single event's data; 0 disables
+ *    the corresponding limit. Exceeding a limit reports an ErrorEvent and closes
+ *    the source.
  *  - Server side: \`sse.upgrade(accept)\` upgrades an HTTP request and hands the
  *    callback an EventSource in SENDER state whose \`send(data, opts)\` writes
  *    \`event:\`, \`id:\`, \`retry:\` and \`data:\` fields; \`close()\` terminates the
@@ -23759,8 +23774,16 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      The constructor returns with readyState CONNECTING and the request runs
      *      in the background; \`open\` fires after a response with Content-Type
      *      "text/event-stream" is received. \`error\` fires on an HTTP error, a wrong
-     *      content type or a connection failure, and \`close\` fires when the server
-     *      ends the stream.
+     *      content type, a parse-limit failure or a connection failure, and \`close\`
+     *      fires when the server ends the stream. By default the request adds
+     *      \`Accept: text/event-stream\`, \`Cache-Control: no-cache\` and
+     *      \`Accept-Encoding: identity\` unless the caller sets those headers. The
+     *      identity request lets the HTTP client pass the event stream through
+     *      without a decompressor, so events arrive as they are written; if the
+     *      caller explicitly asks for gzip or another compressed encoding, the
+     *      client may buffer the response until EOF instead of delivering events
+     *      incrementally, so live SSE clients should keep the default identity
+     *      encoding.
      *
      *      options contains additional options for the request, the supported contents are as follows:
      *      \`\`\`JavaScript
@@ -23772,9 +23795,11 @@ declare class Class_EventSource extends Class_EventEmitter {
      *          "json": null, // JSON body, implies POST and sets Content-Type
      *          "pack": null, // msgpack body, implies POST and sets Content-Type
      *          "query": {}, // query string parameters
-     *          "keepAlive": true, // the connection is kept alive until close()
+     *          "keepAlive": true, // connection keep-alive setting
      *          "timeout": 0, // request timeout in milliseconds
-     *          "httpClient": null // HttpClient used for the request, the global one by default
+     *          "httpClient": null, // HttpClient used for the request, the global one by default
+     *          "maxLineSize": 1048576, // maximum SSE line size in bytes, 0 disables the limit
+     *          "maxEventSize": 67108864 // maximum SSE event data size in bytes, 0 disables the limit
      *      })
      *      \`\`\`
      *      The URL and the remaining options are resolved the same way \`http.request\`
@@ -23813,16 +23838,20 @@ declare class Class_EventSource extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its \`close\` event. Closing an already closed
-     *      object is harmless, and close() never raises \`error\`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its \`close\` event. Closing
+     *      an already closed object is harmless, and close() never raises \`error\`.
      *
      */
     close(): void;
@@ -23832,11 +23861,13 @@ declare class Class_EventSource extends Class_EventEmitter {
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its \`close\` event. Closing an already closed
-     *      object is harmless, and close() never raises \`error\`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its \`close\` event. Closing
+     *      an already closed object is harmless, and close() never raises \`error\`.
      *
      */
     closeSync(): void;
@@ -23844,11 +23875,13 @@ declare class Class_EventSource extends Class_EventEmitter {
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its \`close\` event. Closing an already closed
-     *      object is harmless, and close() never raises \`error\`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its \`close\` event. Closing
+     *      an already closed object is harmless, and close() never raises \`error\`.
      *
      */
     closeAsync(): Promise<void>;
@@ -23871,8 +23904,11 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      \`data:\` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted \`data:\` lines. \`id\` and \`event\` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      \`\`\`JavaScript
@@ -23937,8 +23973,11 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      \`data:\` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted \`data:\` lines. \`id\` and \`event\` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      \`\`\`JavaScript
@@ -23995,8 +24034,11 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      \`data:\` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted \`data:\` lines. \`id\` and \`event\` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      \`\`\`JavaScript
@@ -24040,8 +24082,7 @@ declare class Class_EventSource extends Class_EventEmitter {
      *
      *      CONNECTING (0) while the request is being made, OPEN (1) after a
      *      text/event-stream response has been accepted, CLOSED (2) after the
-     *      stream ended or an HTTP error occurred. A connection failure leaves the
-     *      state at CONNECTING because this implementation does not reconnect. The
+     *      stream ended, a fatal error occurred or close() was called. The
      *      constants come from the sse module (\`sse.OPEN\` and so on), not from the
      *      instance.
      *
@@ -24125,10 +24166,10 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      to this source: \`ev.error\` is a real Error built from the failure
      *      description and code, \`ev.message\` and the fibjs extension \`ev.reason\`
      *      carry "Invalid status: ..." for a non-200 response, "Invalid
-     *      Content-Type: ..." for a different content type or "Connection error" for
-     *      a network failure, and \`ev.code\` carries the HTTP status when one was
-     *      rejected (0 when the failure has no status). After an HTTP error
-     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
+     *      Content-Type: ..." for a different content type, or the underlying
+     *      transport/parse failure description, and \`ev.code\` carries the HTTP status
+     *      when one was rejected (0 when the failure has no status). Every fatal
+     *      error leaves readyState as CLOSED.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -24158,10 +24199,10 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      to this source: \`ev.error\` is a real Error built from the failure
      *      description and code, \`ev.message\` and the fibjs extension \`ev.reason\`
      *      carry "Invalid status: ..." for a non-200 response, "Invalid
-     *      Content-Type: ..." for a different content type or "Connection error" for
-     *      a network failure, and \`ev.code\` carries the HTTP status when one was
-     *      rejected (0 when the failure has no status). After an HTTP error
-     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
+     *      Content-Type: ..." for a different content type, or the underlying
+     *      transport/parse failure description, and \`ev.code\` carries the HTTP status
+     *      when one was rejected (0 when the failure has no status). Every fatal
+     *      error leaves readyState as CLOSED.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -24173,11 +24214,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      *
      *      The listener receives a MessageEvent with \`type\` "message" and \`target\`
      *      set to this source: \`ev.data\` is the payload with data lines joined by
-     *      "\\n", the fibjs extension \`ev.id\` is present when the group carried a
-     *      non-empty \`id:\` field and \`ev.retry\` is the parsed retry value or "". A
-     *      group with an \`event:\` field does not fire this event; register the named
-     *      type with addEventListener(name, func) and receive a MessageEvent with
-     *      \`type\` set to that name.
+     *      "\\n" (empty data lines are preserved), \`ev.lastEventId\` is the persistent
+     *      last event id, the fibjs extension \`ev.id\` is present when the group
+     *      carried a non-empty \`id:\` field and \`ev.retry\` is the parsed retry value
+     *      string or "". Groups without any \`data:\` field, including comment-only
+     *      heartbeats, do not dispatch a message. A group with an \`event:\` field does
+     *      not fire this event; register the named type with addEventListener(name,
+     *      func) and receive a MessageEvent with \`type\` set to that name.
      *
      *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
@@ -24205,11 +24248,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      *
      *      The listener receives a MessageEvent with \`type\` "message" and \`target\`
      *      set to this source: \`ev.data\` is the payload with data lines joined by
-     *      "\\n", the fibjs extension \`ev.id\` is present when the group carried a
-     *      non-empty \`id:\` field and \`ev.retry\` is the parsed retry value or "". A
-     *      group with an \`event:\` field does not fire this event; register the named
-     *      type with addEventListener(name, func) and receive a MessageEvent with
-     *      \`type\` set to that name.
+     *      "\\n" (empty data lines are preserved), \`ev.lastEventId\` is the persistent
+     *      last event id, the fibjs extension \`ev.id\` is present when the group
+     *      carried a non-empty \`id:\` field and \`ev.retry\` is the parsed retry value
+     *      string or "". Groups without any \`data:\` field, including comment-only
+     *      heartbeats, do not dispatch a message. A group with an \`event:\` field does
+     *      not fire this event; register the named type with addEventListener(name,
+     *      func) and receive a MessageEvent with \`type\` set to that name.
      *
      *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
@@ -24317,8 +24362,16 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      The constructor returns with readyState CONNECTING and the request runs
      *      in the background; \`open\` fires after a response with Content-Type
      *      "text/event-stream" is received. \`error\` fires on an HTTP error, a wrong
-     *      content type or a connection failure, and \`close\` fires when the server
-     *      ends the stream.
+     *      content type, a parse-limit failure or a connection failure, and \`close\`
+     *      fires when the server ends the stream. By default the request adds
+     *      \`Accept: text/event-stream\`, \`Cache-Control: no-cache\` and
+     *      \`Accept-Encoding: identity\` unless the caller sets those headers. The
+     *      identity request lets the HTTP client pass the event stream through
+     *      without a decompressor, so events arrive as they are written; if the
+     *      caller explicitly asks for gzip or another compressed encoding, the
+     *      client may buffer the response until EOF instead of delivering events
+     *      incrementally, so live SSE clients should keep the default identity
+     *      encoding.
      *
      *      options contains additional options for the request, the supported contents are as follows:
      *      \`\`\`JavaScript
@@ -24330,9 +24383,11 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *          "json": null, // JSON body, implies POST and sets Content-Type
      *          "pack": null, // msgpack body, implies POST and sets Content-Type
      *          "query": {}, // query string parameters
-     *          "keepAlive": true, // the connection is kept alive until close()
+     *          "keepAlive": true, // connection keep-alive setting
      *          "timeout": 0, // request timeout in milliseconds
-     *          "httpClient": null // HttpClient used for the request, the global one by default
+     *          "httpClient": null, // HttpClient used for the request, the global one by default
+     *          "maxLineSize": 1048576, // maximum SSE line size in bytes, 0 disables the limit
+     *          "maxEventSize": 67108864 // maximum SSE event data size in bytes, 0 disables the limit
      *      })
      *      \`\`\`
      *      The URL and the remaining options are resolved the same way \`http.request\`
@@ -24371,16 +24426,20 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its \`close\` event. Closing an already closed
-     *      object is harmless, and close() never raises \`error\`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its \`close\` event. Closing
+     *      an already closed object is harmless, and close() never raises \`error\`.
      *
      */
     close(): Promise<void>;
@@ -24388,11 +24447,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its \`close\` event. Closing an already closed
-     *      object is harmless, and close() never raises \`error\`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its \`close\` event. Closing
+     *      an already closed object is harmless, and close() never raises \`error\`.
      *
      */
     closeSync(): void;
@@ -24400,11 +24461,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its \`close\` event. Closing an already closed
-     *      object is harmless, and close() never raises \`error\`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its \`close\` event. Closing
+     *      an already closed object is harmless, and close() never raises \`error\`.
      *
      */
     closeAsync(): Promise<void>;
@@ -24427,8 +24490,11 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      \`data:\` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted \`data:\` lines. \`id\` and \`event\` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      \`\`\`JavaScript
@@ -24485,8 +24551,11 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      \`data:\` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted \`data:\` lines. \`id\` and \`event\` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      \`\`\`JavaScript
@@ -24543,8 +24612,11 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      \`data:\` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted \`data:\` lines. \`id\` and \`event\` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      \`\`\`JavaScript
@@ -24588,8 +24660,7 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *
      *      CONNECTING (0) while the request is being made, OPEN (1) after a
      *      text/event-stream response has been accepted, CLOSED (2) after the
-     *      stream ended or an HTTP error occurred. A connection failure leaves the
-     *      state at CONNECTING because this implementation does not reconnect. The
+     *      stream ended, a fatal error occurred or close() was called. The
      *      constants come from the sse module (\`sse.OPEN\` and so on), not from the
      *      instance.
      *
@@ -24645,10 +24716,10 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      to this source: \`ev.error\` is a real Error built from the failure
      *      description and code, \`ev.message\` and the fibjs extension \`ev.reason\`
      *      carry "Invalid status: ..." for a non-200 response, "Invalid
-     *      Content-Type: ..." for a different content type or "Connection error" for
-     *      a network failure, and \`ev.code\` carries the HTTP status when one was
-     *      rejected (0 when the failure has no status). After an HTTP error
-     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
+     *      Content-Type: ..." for a different content type, or the underlying
+     *      transport/parse failure description, and \`ev.code\` carries the HTTP status
+     *      when one was rejected (0 when the failure has no status). Every fatal
+     *      error leaves readyState as CLOSED.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -24660,11 +24731,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *
      *      The listener receives a MessageEvent with \`type\` "message" and \`target\`
      *      set to this source: \`ev.data\` is the payload with data lines joined by
-     *      "\\n", the fibjs extension \`ev.id\` is present when the group carried a
-     *      non-empty \`id:\` field and \`ev.retry\` is the parsed retry value or "". A
-     *      group with an \`event:\` field does not fire this event; register the named
-     *      type with addEventListener(name, func) and receive a MessageEvent with
-     *      \`type\` set to that name.
+     *      "\\n" (empty data lines are preserved), \`ev.lastEventId\` is the persistent
+     *      last event id, the fibjs extension \`ev.id\` is present when the group
+     *      carried a non-empty \`id:\` field and \`ev.retry\` is the parsed retry value
+     *      string or "". Groups without any \`data:\` field, including comment-only
+     *      heartbeats, do not dispatch a message. A group with an \`event:\` field does
+     *      not fire this event; register the named type with addEventListener(name,
+     *      func) and receive a MessageEvent with \`type\` set to that name.
      *
      *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
@@ -34068,6 +34141,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -34148,6 +34223,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -34228,6 +34305,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -34270,6 +34349,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -34312,6 +34393,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -34354,6 +34437,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -34396,6 +34481,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -34438,6 +34525,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -34480,6 +34569,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -34523,6 +34614,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -34564,6 +34657,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -34619,6 +34714,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -34661,6 +34758,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -34716,6 +34815,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -34759,6 +34860,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -34800,6 +34903,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -34841,6 +34946,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -34882,6 +34989,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -34924,6 +35033,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -34966,6 +35077,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -35020,6 +35133,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35062,6 +35177,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35104,6 +35221,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -35146,6 +35265,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -35188,6 +35309,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -35242,6 +35365,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35284,6 +35409,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35326,6 +35453,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -35367,6 +35496,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -35408,6 +35539,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -35462,6 +35595,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35504,6 +35639,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35546,6 +35683,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -35587,6 +35726,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -35628,6 +35769,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -35682,6 +35825,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35724,6 +35869,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35766,6 +35913,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -35807,6 +35956,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -35848,6 +35999,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -35903,6 +36056,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35946,6 +36101,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -35989,6 +36146,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -36031,6 +36190,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -36073,6 +36234,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -36168,6 +36331,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
@@ -36201,6 +36366,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
     /**
@@ -36284,6 +36451,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -36367,6 +36536,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
 }
@@ -36822,6 +36993,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -36902,6 +37075,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -36982,6 +37157,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37024,6 +37201,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37066,6 +37245,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -37108,6 +37289,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37150,6 +37333,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37192,6 +37377,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -37234,6 +37421,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37277,6 +37466,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -37318,6 +37509,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -37373,6 +37566,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -37415,6 +37610,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -37470,6 +37667,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -37513,6 +37712,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -37554,6 +37755,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37595,6 +37798,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -37636,6 +37841,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37678,6 +37885,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -37720,6 +37929,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -37774,6 +37985,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37816,6 +38029,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -37858,6 +38073,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -37900,6 +38117,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -37942,6 +38161,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -37996,6 +38217,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -38038,6 +38261,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -38080,6 +38305,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -38121,6 +38348,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -38162,6 +38391,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -38216,6 +38447,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -38258,6 +38491,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -38300,6 +38535,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -38341,6 +38578,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -38382,6 +38621,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -38436,6 +38677,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -38478,6 +38721,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -38520,6 +38765,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -38561,6 +38808,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -38602,6 +38851,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -38657,6 +38908,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -38700,6 +38953,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -38743,6 +38998,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -38785,6 +39042,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -38827,6 +39086,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -38922,6 +39183,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -39005,6 +39268,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -39088,6 +39353,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
 }
@@ -42082,6 +42349,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
@@ -42127,6 +42396,8 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
@@ -42442,6 +42713,8 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
@@ -42487,6 +42760,8 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
@@ -126159,6 +126434,8 @@ declare module 'global' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -126255,6 +126532,8 @@ declare module 'global' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -126351,6 +126630,8 @@ declare module 'global' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -128035,6 +128316,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -128119,6 +128402,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -128203,6 +128488,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -128245,6 +128532,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -128287,6 +128576,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -128329,6 +128620,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -128388,6 +128681,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -128447,6 +128742,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -128506,6 +128803,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -128549,6 +128848,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -128590,6 +128891,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -128645,6 +128948,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -128687,6 +128992,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -128742,6 +129049,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -128785,6 +129094,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -128858,6 +129169,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -128931,6 +129244,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -129004,6 +129319,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -129060,6 +129377,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -129102,6 +129421,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -129192,6 +129513,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -129270,6 +129593,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -129348,6 +129673,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -129390,6 +129717,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -129432,6 +129761,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -129486,6 +129817,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -129528,6 +129861,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -129570,6 +129905,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -129611,6 +129948,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -129652,6 +129991,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -129706,6 +130047,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -129748,6 +130091,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -129790,6 +130135,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -129831,6 +130178,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -129872,6 +130221,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -129926,6 +130277,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -129968,6 +130321,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -130010,6 +130365,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -130051,6 +130408,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -130092,6 +130451,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -130147,6 +130508,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -130190,6 +130553,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -130233,6 +130598,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -130275,6 +130642,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -130317,6 +130686,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -130447,6 +130818,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
@@ -130480,6 +130853,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
     /**
@@ -130562,6 +130937,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -130644,6 +131021,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -131393,6 +131772,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -131477,6 +131858,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -131561,6 +131944,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -131603,6 +131988,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -131645,6 +132032,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -131687,6 +132076,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -131746,6 +132137,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -131805,6 +132198,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -131864,6 +132259,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -131907,6 +132304,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -131948,6 +132347,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -132003,6 +132404,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -132045,6 +132448,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -132100,6 +132505,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -132143,6 +132550,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -132216,6 +132625,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -132289,6 +132700,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -132362,6 +132775,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -132418,6 +132833,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -132460,6 +132877,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -132550,6 +132969,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -132628,6 +133049,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -132706,6 +133129,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -132748,6 +133173,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -132790,6 +133217,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -132844,6 +133273,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -132886,6 +133317,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -132928,6 +133361,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -132969,6 +133404,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -133010,6 +133447,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -133064,6 +133503,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -133106,6 +133547,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -133148,6 +133591,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -133189,6 +133634,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -133230,6 +133677,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -133284,6 +133733,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -133326,6 +133777,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -133368,6 +133821,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -133409,6 +133864,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -133450,6 +133907,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -133505,6 +133964,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -133548,6 +134009,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -133591,6 +134054,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -133633,6 +134098,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -133675,6 +134142,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -133805,6 +134274,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -133887,6 +134358,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -133969,6 +134442,8 @@ declare module 'http/promises' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -147535,14 +148010,14 @@ declare module 'semver' {
  *    \`data:\` lines carry the payload and several data lines join with "\\n", \`event:\` names the
  *    event type ("message" when absent), \`id:\` carries an event id and \`retry:\` a suggested
  *    reconnect delay in milliseconds.
- *  - **Field rules**: field names are matched case-insensitively, the spaces after the field
- *    colon are not part of the value, ":" starts a comment line and unknown fields are ignored.
- *    \`send\` writes the id, event and retry lines only when the corresponding option is
- *    provided, followed by one data line per line of the payload.
+ *  - **Field rules**: field names are matched case-sensitively, only one leading space after the
+ *    field colon is removed, ":" starts a comment line and unknown fields are ignored. Comment-only
+ *    groups and groups without a \`data:\` field are ignored. \`send\` writes the id, event and retry
+ *    lines only when the corresponding option is provided, followed by one data line per line of
+ *    the payload; \`id\` and \`event\` reject CR, LF and NUL, and data line breaks are normalized to LF.
  *  - **Stream termination**: the server ends the stream with \`close\`, which writes the
- *    terminating chunk; the client then raises \`close\`. In this implementation a lone empty
- *    line with no field before it also ends the stream, so do not use bare empty lines as
- *    heartbeats, and a comment-only group is delivered as a message event with empty data.
+ *    terminating chunk; the client then raises \`close\`. Empty lines are event separators only:
+ *    leading or repeated empty lines are ignored, while actual EOF ends the stream.
  *  - **Reconnection**: the client does not reconnect and never sends the Last-Event-ID
  *    header. A resumable feed must replay missed events on the server side and let the client
  *    create a new EventSource; see the EventSource definition for the error and close
@@ -147604,8 +148079,13 @@ declare module 'semver' {
  *  - \`retry\` is parsed and reported on event objects but never acted upon: this
  *    implementation does not reconnect, while MDN EventSource reconnects and sends
  *    Last-Event-ID.
- *  - The server accepts any HTTP request routed to \`upgrade\`, regardless of its Accept
- *    header, and answers with status 200 and the handshake headers.
+ *  - The server accepts any HTTP/1.1 request routed to \`upgrade\`, regardless of its Accept
+ *    header, and answers with status 200, Content-Type text/event-stream,
+ *    Transfer-Encoding: chunked and Cache-Control: no-cache. HTTP/1.0 requests are rejected
+ *    with 505 HTTP Version Not Supported.
+ *  - EventSource requests identity encoding by default so the stream is not buffered for
+ *    decompression. Forcing gzip or another compressed content encoding may make the HTTP
+ *    client wait for EOF before yielding events; keep identity for live event streams.
  *
  */
 declare module 'sse' {
@@ -147613,9 +148093,9 @@ declare module 'sse' {
      * @description Event source state value 0: connecting, the request is being made
      *
      *      The initial state of a client EventSource. It moves to OPEN after a text/event-stream
-     *      response is accepted, and stays here after a connection failure because the request is
-     *      not retried. Server-side senders start in SENDER instead; see the EventSource
-     *      definition for the full state transitions.
+     *      response is accepted, and moves to CLOSED on EOF, any fatal error or close().
+     *      Server-side senders start in SENDER instead; see the EventSource definition for the
+     *      full state transitions.
      *
      */
     export const CONNECTING: 0;
@@ -147691,10 +148171,11 @@ declare module 'sse' {
      * @description Creates a handler that upgrades an HTTP request into an SSE sender
      *
      *      The returned Handler can be mounted directly on an HttpServer route or used with Chain
-     *      and Routing. For every request the handler answers with status 200, Content-Type
-     *      "text/event-stream" and Transfer-Encoding: chunked, then creates a server-side
-     *      EventSource in SENDER state and calls accept(sender, req) with the sender and the
-     *      handshake HttpRequest. Events are written with the sender's \`send\` and the response is
+     *      and Routing. For every HTTP/1.1 request the handler answers with status 200,
+     *      Content-Type "text/event-stream", Transfer-Encoding: chunked and Cache-Control:
+     *      no-cache, then creates a server-side EventSource in SENDER state and calls
+     *      accept(sender, req) with the sender and the handshake HttpRequest. HTTP/1.0 requests
+     *      receive status 505. Events are written with the sender's \`send\` and the response is
      *      finished with \`close\`; without close the chunked response stays open and the client
      *      keeps waiting. The callback runs once per request, so keep the sender references if
      *      the server has to broadcast to several connections. See the EventSource definition

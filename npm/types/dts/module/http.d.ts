@@ -852,6 +852,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -936,6 +938,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -1020,6 +1024,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -1062,6 +1068,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -1104,6 +1112,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -1146,6 +1156,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -1205,6 +1217,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -1264,6 +1278,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -1323,6 +1339,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -1366,6 +1384,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -1407,6 +1427,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -1462,6 +1484,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -1504,6 +1528,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -1559,6 +1585,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -1602,6 +1630,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -1675,6 +1705,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -1748,6 +1780,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -1821,6 +1855,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -1877,6 +1913,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -1919,6 +1957,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -2009,6 +2049,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -2087,6 +2129,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -2165,6 +2209,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2207,6 +2253,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -2249,6 +2297,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -2303,6 +2353,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -2345,6 +2397,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -2387,6 +2441,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2428,6 +2484,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -2469,6 +2527,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -2523,6 +2583,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -2565,6 +2627,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -2607,6 +2671,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2648,6 +2714,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -2689,6 +2757,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -2743,6 +2813,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -2785,6 +2857,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -2827,6 +2901,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -2868,6 +2944,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -2909,6 +2987,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -2964,6 +3044,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -3007,6 +3089,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -3050,6 +3134,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**
@@ -3092,6 +3178,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpRequest;
 
     /**
@@ -3134,6 +3222,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (resp: Class_HttpResponse)=>void): Class_HttpRequest;
 
     /**
@@ -3264,6 +3354,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     function fetch(request: Class_HttpRequest | Class_HttpRequestPromise | string | Class_UrlObject, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
@@ -3297,6 +3389,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }, callback: (err: Error | undefined | null, retVal: Class_HttpResponse)=>any): void;
 
     /**
@@ -3379,6 +3473,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Class_HttpResponse;
 
     /**
@@ -3461,6 +3557,8 @@ declare module 'http' {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     }): Promise<Class_HttpResponsePromise>;
 
     /**

@@ -654,9 +654,9 @@ describe("sse", () => {
 
         it('data that is only newlines', async () => {
             const result = await get_upgrade_event(`http://127.0.0.1:${8888 + base_port}/sse-only-newlines`);
-            // When data contains only newlines, each newline becomes an empty data line
-            // Multiple empty data lines result in empty strings joined by newlines, which results in empty string
-            assert.equal(result.data, '');
+            // Each newline becomes an empty data line; the event payload preserves
+            // all newlines (the final separator newline is stripped per SSE rules).
+            assert.equal(result.data, '\n\n\n');
             assert.equal(result.id, 'only-newlines');
         });
 
@@ -672,12 +672,12 @@ describe("sse", () => {
             assert.equal(events[1].data, 'content');
             assert.equal(events[1].id, '2');
             
-            // Test single newline - becomes empty data line
-            assert.equal(events[2].data, '');
+            // Test single newline
+            assert.equal(events[2].data, '\n');
             assert.equal(events[2].id, '3');
             
-            // Test double newline - becomes empty data lines
-            assert.equal(events[3].data, '');
+            // Test double newline
+            assert.equal(events[3].data, '\n\n');
             assert.equal(events[3].id, '4');
             
             // Test data with empty line in middle

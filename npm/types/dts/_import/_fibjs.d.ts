@@ -3039,6 +3039,14 @@ declare namespace FIBJS {
          * @description EventSource client that opens the stream; the request builders use agent
          */
         httpClient?: Class_HttpClient;
+        /**
+         * @description maximum SSE line size in bytes for EventSource; 0 disables the limit
+         */
+        maxLineSize?: number;
+        /**
+         * @description maximum SSE event data size in bytes for EventSource; 0 disables the limit
+         */
+        maxEventSize?: number;
     };
 
     /**

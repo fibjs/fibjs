@@ -205,7 +205,7 @@ public:
 namespace fibjs {
 class HttpRequestOptions : public obj_base {
 public:
-    LOAD_OPTIONS(HttpRequestOptions, (method)(protocol)(host)(hostname)(port)(pathname)(path)(auth)(query)(headers)(body)(json)(pack)(keepAlive)(timeout)(redirect)(streaming)(signal)(mode)(credentials)(cache)(referrer)(referrerPolicy)(integrity)(duplex)(keepalive)(agent)(httpClient));
+    LOAD_OPTIONS(HttpRequestOptions, (method)(protocol)(host)(hostname)(port)(pathname)(path)(auth)(query)(headers)(body)(json)(pack)(keepAlive)(timeout)(redirect)(streaming)(signal)(mode)(credentials)(cache)(referrer)(referrerPolicy)(integrity)(duplex)(keepalive)(agent)(httpClient)(maxLineSize)(maxEventSize));
 
 public:
     std::optional<exlib::string> method;
@@ -236,6 +236,8 @@ public:
     std::optional<bool> keepalive;
     std::optional<obj_ptr<HttpClient_base>> agent;
     std::optional<obj_ptr<HttpClient_base>> httpClient;
+    std::optional<int32_t> maxLineSize;
+    std::optional<int32_t> maxEventSize;
 };
 }
 

@@ -16,9 +16,6 @@ DECLARE_MODULE(sse);
 
 result_t sse_base::upgrade(v8::Local<v8::Function> accept, obj_ptr<Handler_base>& retVal)
 {
-    Isolate* isolate = Isolate::current(accept);
-    v8::Local<v8::Object> opts = v8::Object::New(isolate->m_isolate);
-
     retVal = new EventSourceHandler(accept);
     return result_t();
 }
@@ -53,12 +50,30 @@ result_t EventSourceHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVa
 
         ON_STATE(asyncInvoke, handshake)
         {
+            if (!m_httprep || !m_stm)
+                return result_t::make(CALL_E_INVALID_CALL)
+                    .with_type_name(errtype::kError)
+                    .with_code("ERR_INVALID_STATE")
+                    .with_message("sse.upgrade: request is not attached to an HTTP stream.");
+
+            exlib::string proto;
+            m_httpreq->get_protocol(proto);
+            if (qstricmp(proto.c_str(), "HTTP/1.1")) {
+                obj_ptr<HttpMessage_base> hdrRet;
+                m_httprep->set_statusCode(505);
+                m_httprep->set_statusMessage("HTTP Version Not Supported");
+                m_httprep->set_keepAlive(false);
+                m_httprep->setHeader("Content-Type", "text/plain", hdrRet);
+                return next(result_t::return_null());
+            }
+
             // the IDL header setters return the message for chaining; internal
             // callers that ignore it pass a throwaway slot
             obj_ptr<HttpMessage_base> hdrRet;
 
             m_httprep->appendHeader("Content-Type", "text/event-stream", hdrRet);
             m_httprep->appendHeader("Transfer-Encoding", "chunked", hdrRet);
+            m_httprep->appendHeader("Cache-Control", "no-cache", hdrRet);
 
             HttpResponse* resp = m_httprep.As<HttpResponse>();
             return resp->sendHeader(m_stm, false, next(accept));

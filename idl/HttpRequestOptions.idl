@@ -154,4 +154,10 @@ struct HttpRequestOptions {
 
     /*! @brief EventSource client that opens the stream; the request builders use agent */
     HttpClient httpClient;
+
+    /*! @brief maximum SSE line size in bytes for EventSource; 0 disables the limit */
+    Integer maxLineSize;
+
+    /*! @brief maximum SSE event data size in bytes for EventSource; 0 disables the limit */
+    Integer maxEventSize;
 };

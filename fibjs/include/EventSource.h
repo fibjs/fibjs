@@ -9,7 +9,10 @@
 
 #include "ifs/EventSource.h"
 #include "ifs/sse.h"
+#include "EventScope.h"
+#include "Buffer.h"
 #include <atomic>
+#include <deque>
 
 namespace fibjs {
 
@@ -22,6 +25,14 @@ public:
     // 票指向的机器是自删除对象（AsyncState::post_ 结尾 delete this），所以裸指针的
     // 第二次回投就是对已释放对象的虚调用 —— Windows worker 套件 core dump 的成因。
     class Ticket;
+
+    // sender 的串行写队列条目（server-side）。
+    struct SenderOp {
+        bool isClose = false;
+        obj_ptr<Buffer> buf;
+        AsyncHandle ac;
+        AsyncHandle ticket;
+    };
 
 public:
     EventSource() = default;
@@ -39,12 +50,31 @@ public:
     // sse.upgrade 的 accept 状态调用：接管票据（唯一入口，保证票只有一张）
     void setTicket(AsyncHandle target);
 
+    // client 事件派发 scope：close() 用它取消已入队事件
+    void setScope(EventScope* scope)
+    {
+        m_scope = scope;
+    }
+
+    // server-side sender 串行写队列
+    void enqueueSend(obj_ptr<Buffer> buf, AsyncHandle ac);
+
+private:
+    void scheduleWriter();
+    void runWriter();
+
 public:
     exlib::string m_url;
     std::atomic<int32_t> m_readyState { sse_base::C_CONNECTING };
     shared_ptr<HttpResponse_base> m_response;
     obj_ptr<Stream_base> m_stream;
+    obj_ptr<EventScope> m_scope;
     AsyncHandle m_ac; // owned: 本对象持有 Ticket；被 close() 消费或投递后由 handle 释放
+
+private:
+    std::deque<SenderOp> m_sendQueue;
+    exlib::spinlock m_sendLock;
+    bool m_writerRunning = false;
 };
 
 }

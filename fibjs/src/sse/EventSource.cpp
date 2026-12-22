@@ -7,15 +7,266 @@
 #include "object.h"
 #include "EventSource.h"
 #include "HttpClient.h"
-#include "EventInfo.h"
 #include "EventClasses.h"
 #include "EventScope.h"
 #include "MessageEvent.h"
+#include "HttpMessage.h"
 #include "BufferedStream.h"
 #include "Buffer.h"
-#include "ifs/console.h"
+#include "Headers.h"
+#include "Fiber.h"
+#include "utils.h"
+#include <string.h>
+#include <memory>
+#include <vector>
 
 namespace fibjs {
+
+namespace {
+
+const int64_t kDefaultSseMaxLineSize = 1024 * 1024;
+const int64_t kDefaultSseMaxEventSize = 64 * 1024 * 1024;
+const size_t kMaxSseFrameSize = 64 * 1024 * 1024;
+const int32_t kMaxPendingSseEvents = 1024;
+
+result_t sse_limit_error(const char* code, const char* msg)
+{
+    return result_t::make(CALL_E_OVERFLOW)
+        .with_type_name(errtype::kRangeError)
+        .with_code(code)
+        .with_message(msg);
+}
+
+struct SseParsedEvent {
+    exlib::string event;
+    exlib::string data;
+    exlib::string id;
+    bool hasId = false;
+    exlib::string retry;
+    exlib::string lastEventId;
+};
+
+// One-shot idle wake shared with EventScope::on_idle. The armed flag keeps at
+// most one callback registered; the shared_ptr lets a pending callback outlive
+// AsyncEventSource safely.
+struct SseBackpressureWake {
+    exlib::Semaphore sem;
+    std::atomic<bool> armed { false };
+};
+
+// Incremental WHATWG event-stream parser. Supports LF, CRLF and CR line endings,
+// ignores a leading UTF-8 BOM, and keeps EOF distinct from a blank separator line.
+class SseParser {
+public:
+    SseParser()
+        : m_maxLineSize(kDefaultSseMaxLineSize)
+        , m_maxEventSize(kDefaultSseMaxEventSize)
+    {
+    }
+
+    void setLimits(int64_t maxLineSize, int64_t maxEventSize)
+    {
+        m_maxLineSize = maxLineSize;
+        m_maxEventSize = maxEventSize;
+    }
+
+    result_t feed(const char* data, size_t len, std::vector<SseParsedEvent>& out)
+    {
+        static const unsigned char bom[3] = { 0xEF, 0xBB, 0xBF };
+
+        for (size_t i = 0; i < len; i++) {
+            unsigned char c = (unsigned char)data[i];
+
+            if (m_atStart) {
+                if (c == bom[m_bomPos]) {
+                    if (++m_bomPos == 3) {
+                        m_atStart = false;
+                        m_bomPos = 0;
+                    }
+                    continue;
+                }
+
+                m_atStart = false;
+                int32_t matched = m_bomPos;
+                m_bomPos = 0;
+                for (int32_t j = 0; j < matched; j++) {
+                    result_t hr = processByte((char)bom[j], out);
+                    if (hr.failed())
+                        return hr;
+                }
+            }
+
+            result_t hr = processByte((char)c, out);
+            if (hr.failed())
+                return hr;
+        }
+
+        return result_t();
+    }
+
+    void finish()
+    {
+        // An event that was not terminated by a blank line is discarded.
+        m_line.clear();
+        resetGroup();
+        m_pendingCR = false;
+        m_atStart = false;
+        m_bomPos = 0;
+    }
+
+private:
+    result_t processByte(char c, std::vector<SseParsedEvent>& out)
+    {
+        if (m_pendingCR) {
+            m_pendingCR = false;
+            if (c == '\n')
+                return result_t();
+        }
+
+        if (c == '\r') {
+            m_pendingCR = true;
+            return endLine(out);
+        }
+
+        if (c == '\n')
+            return endLine(out);
+
+        if (m_maxLineSize > 0 && (int64_t)m_line.length() + 1 > m_maxLineSize)
+            return sse_limit_error("ERR_SSE_LINE_TOO_LARGE", "EventSource: SSE line exceeds maxLineSize.");
+
+        m_line.push_back(c);
+        return result_t();
+    }
+
+    result_t endLine(std::vector<SseParsedEvent>& out)
+    {
+        if (m_line.empty()) {
+            if (m_hasData)
+                dispatch(out);
+            resetGroup();
+            return result_t();
+        }
+
+        if (m_line[0] != ':') {
+            const char* p = m_line.c_str();
+            const char* colon = strchr(p, ':');
+            exlib::string name, value;
+
+            if (colon) {
+                name.assign(p, (size_t)(colon - p));
+                const char* v = colon + 1;
+                if (*v == ' ')
+                    v++;
+                value.assign(v, (size_t)(p + m_line.length() - v));
+            } else
+                name = m_line;
+
+            if (name == "data") {
+                if (m_maxEventSize > 0) {
+                    size_t add = value.length() + 1;
+                    if ((int64_t)m_data.length() > m_maxEventSize
+                        || add > (size_t)(m_maxEventSize - (int64_t)m_data.length()))
+                        return sse_limit_error("ERR_SSE_EVENT_TOO_LARGE", "EventSource: SSE event exceeds maxEventSize.");
+                }
+                m_hasData = true;
+                m_data.append(value);
+                m_data.push_back('\n');
+            } else if (name == "event") {
+                m_event = value;
+            } else if (name == "id") {
+                if (!memchr(value.c_str(), '\0', value.length())) {
+                    m_lastEventId = value;
+                    m_groupId = value;
+                    m_groupHasId = !value.empty();
+                }
+            } else if (name == "retry") {
+                if (isDigits(value))
+                    m_retry = value;
+            }
+        }
+
+        m_line.clear();
+        return result_t();
+    }
+
+    void dispatch(std::vector<SseParsedEvent>& out)
+    {
+        SseParsedEvent ev;
+
+        if (m_event.empty())
+            ev.event = "message";
+        else
+            ev.event = std::move(m_event);
+
+        if (!m_data.empty() && m_data[m_data.length() - 1] == '\n')
+            m_data.resize(m_data.length() - 1);
+        ev.data = std::move(m_data);
+
+        if (m_groupHasId) {
+            ev.id = std::move(m_groupId);
+            ev.hasId = true;
+        }
+        ev.retry = std::move(m_retry);
+        ev.lastEventId = m_lastEventId;
+
+        out.push_back(std::move(ev));
+    }
+
+    void resetGroup()
+    {
+        m_data.clear();
+        m_hasData = false;
+        m_event.clear();
+        m_groupId.clear();
+        m_groupHasId = false;
+        m_retry.clear();
+    }
+
+    static bool isDigits(const exlib::string& s)
+    {
+        if (s.empty())
+            return false;
+        for (size_t i = 0; i < s.length(); i++)
+            if (s[i] < '0' || s[i] > '9')
+                return false;
+        return true;
+    }
+
+private:
+    int64_t m_maxLineSize;
+    int64_t m_maxEventSize;
+    exlib::string m_line;
+    exlib::string m_data;
+    exlib::string m_event;
+    exlib::string m_groupId;
+    exlib::string m_retry;
+    exlib::string m_lastEventId;
+    bool m_hasData = false;
+    bool m_groupHasId = false;
+    bool m_pendingCR = false;
+    bool m_atStart = true;
+    int32_t m_bomPos = 0;
+};
+
+static bool isEventStreamContentType(const exlib::string& contentType)
+{
+    size_t semi = contentType.find(';');
+    exlib::string media = (semi == exlib::string::npos) ? contentType : contentType.substr(0, semi);
+
+    size_t begin = 0, end = media.length();
+    while (begin < end && (media[begin] == ' ' || media[begin] == '\t'))
+        begin++;
+    while (end > begin && (media[end - 1] == ' ' || media[end - 1] == '\t'))
+        end--;
+
+    if (end - begin != 17)
+        return false;
+
+    exlib::string trimmed = media.substr(begin, end - begin);
+    return !qstricmp(trimmed.c_str(), "text/event-stream");
+}
+
+}
 
 // 操作型 hold token：统一管理一次 EventSource 读取操作（= 一个 ref 事务）对 isolate 的持有。
 //
@@ -60,7 +311,7 @@ public:
         m_lock.unlock();
 
         // 关闭读者正在使用的 BufferedStream（不是传输层）。
-        // 这会同步驱动读状态机收尾：readLine() 以 EOF 返回，
+        // 这会同步驱动读状态机收尾：readBuffer() 以 EOF 返回，
         // 状态机跑完后 AsyncState::post() 会 delete this，
         // 进而释放本 token 并在此处之外完成 isolate_unref()。
         if (stm)
@@ -82,18 +333,24 @@ private:
 
 class AsyncEventSource : public AsyncState {
 public:
-    AsyncEventSource(HttpClient* hc, EventSource* es, exlib::string url)
+    AsyncEventSource(HttpClient* hc, EventSource* es)
         : AsyncState(NULL)
         , m_hc(hc)
         , m_es(es)
-        , m_url(url)
     {
-        m_isolate = es->holder();
-        m_token = new EventSourceHoldToken(m_isolate);
+        Isolate* isolate = es->holder();
+        m_token = new EventSourceHoldToken(isolate);
 
         m_scope = EventScope::start(es);
+        es->setScope(m_scope);
+        m_scopeIdle = std::make_shared<SseBackpressureWake>();
 
         init(open);
+    }
+
+    void setLimits(int64_t maxLineSize, int64_t maxEventSize)
+    {
+        m_parser.setLimits(maxLineSize, maxEventSize);
     }
 
     ~AsyncEventSource()
@@ -129,6 +386,93 @@ public:
             scope->finish();
     }
 
+    static void ensureDefaultHeader(Headers* headers, const char* name, const char* value)
+    {
+        bool has = false;
+        headers->has(name, has);
+        if (!has)
+            headers->set_pair(name, value);
+    }
+
+    static void prepareRequestHeaders(HttpRequest::Options* o)
+    {
+        if (!o)
+            return;
+
+        obj_ptr<Headers> headers;
+        if (o->headers)
+            headers = static_cast<Headers*>((Headers_base*)o->headers.get())->clone_snapshot();
+        else
+            headers = new Headers();
+
+        ensureDefaultHeader(headers, "Accept", "text/event-stream");
+        ensureDefaultHeader(headers, "Cache-Control", "no-cache");
+        ensureDefaultHeader(headers, "Accept-Encoding", "identity");
+        o->headers = headers;
+    }
+
+    void emitErrorEvent(int32_t code, const exlib::string& reason)
+    {
+        obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
+            reason, "", 0, 0);
+        ev->enable_auto_error(code);
+        ev->set_target(m_es);
+        ev->add_extra("code", code);
+        ev->add_extra("reason", reason);
+        postEvent("error", ev);
+    }
+
+    void postMessage(const SseParsedEvent& pe)
+    {
+        obj_ptr<MessageEvent> ev = new MessageEvent(pe.event, false, false, false, pe.data);
+        ev->set_last_event_id(pe.lastEventId);
+        ev->set_target(m_es);
+        if (pe.hasId)
+            ev->add_extra("id", pe.id);
+        ev->add_extra("retry", pe.retry);
+        postEvent(pe.event, ev);
+    }
+
+    bool scopeStopped() const
+    {
+        if (!m_scope)
+            return false;
+        return m_scope->closed() || m_scope->cancelled();
+    }
+
+    // Stop reading / posting while too many events wait for the JS consumer.
+    // on_idle wakes us once the queue drains; the bounded timeout only guards
+    // against a cancelled/isolate-stop scope whose pending posted jobs never
+    // reach idle.
+    void waitScopeCapacity()
+    {
+        std::shared_ptr<SseBackpressureWake> wake = m_scopeIdle;
+        while (m_scope && !scopeStopped()
+            && m_scope->pending() >= kMaxPendingSseEvents
+            && m_es->m_readyState.load() != sse_base::C_CLOSED) {
+            if (!wake->armed.exchange(true)) {
+                m_scope->on_idle([wake]() {
+                    wake->armed.store(false);
+                    wake->sem.post(1);
+                });
+            }
+            wake->sem.wait(20);
+            while (wake->sem.trywait())
+                ;
+        }
+    }
+
+    result_t closeResponseBodyThen(result_t (*next_state)(AsyncState*, result_t))
+    {
+        obj_ptr<HttpResponse_base> response = m_es->m_response.load();
+        if (response) {
+            obj_ptr<Stream_base> stm;
+            if (response->get_body(stm).ok() && stm)
+                return stm->close(next(next_state));
+        }
+        return next(next_state);
+    }
+
 public:
     ON_STATE(AsyncEventSource, open)
     {
@@ -136,7 +480,7 @@ public:
             return next();
 
         obj_ptr<HttpRequest::Options> o = (HttpRequest::Options*)m_ctx[0].object();
-        o->keepAlive = true;
+        prepareRequestHeaders(o.get());
 
         return m_hc->requestSync(o.get(), m_response, next(opened));
     }
@@ -147,54 +491,13 @@ public:
         m_es->m_response = response;
 
         if (m_es->m_readyState.load() == sse_base::C_CLOSED)
+            return closeResponseBodyThen(read_body_done);
+
+        if (!response) {
+            m_es->m_readyState = sse_base::C_CLOSED;
+            emitErrorEvent(0, "Connection error");
             return next();
-
-        if (!response)
-            return next(close_body);
-
-        int32_t status;
-        response->get_status(status);
-        if (status != 200)
-            return next(close_body);
-
-        exlib::string contentType;
-        firstHeaderValue(response, "Content-Type", contentType);
-        if (qstricmp(contentType.c_str(), "text/event-stream", 17))
-            return next(close_body);
-
-        obj_ptr<Stream_base> stm;
-        response->get_body(stm);
-
-        m_sse_stm = new BufferedStream(stm);
-        m_sse_stm->set_EOL("\n");
-        m_token->setStream(m_sse_stm);
-
-        m_es->m_readyState = sse_base::C_OPEN;
-        obj_ptr<DOMEvent> openEv = new DOMEvent("open", false, false, false);
-        openEv->set_target(m_es);
-        postEvent("open", openEv);
-
-        return m_sse_stm->readLine(4096, strLine, next(read_message));
-    }
-
-    ON_STATE(AsyncEventSource, close_body)
-    {
-        // Error path: close the BodyStream to release the TCP connection.
-        obj_ptr<HttpResponse_base> response = m_es->m_response.load();
-        if (response) {
-            obj_ptr<Stream_base> stm;
-            response->get_body(stm);
-            if (stm)
-                return stm->close(next(read_body_done));
         }
-        return next(read_body_done);
-    }
-
-    ON_STATE(AsyncEventSource, read_body_done)
-    {
-        obj_ptr<HttpResponse_base> response = m_es->m_response.load();
-        if (!response)
-            return next();
 
         int32_t status;
         response->get_status(status);
@@ -202,130 +505,168 @@ public:
             exlib::string statusMessage;
             response->get_statusMessage(statusMessage);
             m_es->m_readyState = sse_base::C_CLOSED;
-            exlib::string msg = "Invalid status: " + statusMessage;
-            obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
-                msg, "", 0, 0);
-            ev->enable_auto_error(status);
-            ev->set_target(m_es);
-            ev->add_extra("code", status);
-            ev->add_extra("reason", msg);
-            postEvent("error", ev);
-            return next();
+            emitErrorEvent(status, "Invalid status: " + statusMessage);
+            return closeResponseBodyThen(read_body_done);
         }
 
         exlib::string contentType;
         firstHeaderValue(response, "Content-Type", contentType);
-        m_es->m_readyState = sse_base::C_CLOSED;
-        exlib::string msg = "Invalid Content-Type: " + contentType;
-        obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
-            msg, "", 0, 0);
-        ev->enable_auto_error(0);
-        ev->set_target(m_es);
-        ev->add_extra("code", 0);
-        ev->add_extra("reason", msg);
-        postEvent("error", ev);
+        if (!isEventStreamContentType(contentType)) {
+            m_es->m_readyState = sse_base::C_CLOSED;
+            emitErrorEvent(0, "Invalid Content-Type: " + contentType);
+            return closeResponseBodyThen(read_body_done);
+        }
+
+        obj_ptr<Stream_base> stm;
+        if (response->get_body(stm).failed() || !stm) {
+            m_es->m_readyState = sse_base::C_CLOSED;
+            emitErrorEvent(0, "Connection error");
+            return next();
+        }
+
+        m_sse_stm = new BufferedStream(stm);
+        m_token->setStream(m_sse_stm);
+
+        int32_t expected = sse_base::C_CONNECTING;
+        if (!m_es->m_readyState.compare_exchange_strong(expected, sse_base::C_OPEN)) {
+            // close() raced with response arrival: release the body without events.
+            return closeResponseBodyThen(read_body_done);
+        }
+
+        obj_ptr<DOMEvent> openEv = new DOMEvent("open", false, false, false);
+        openEv->set_target(m_es);
+        postEvent("open", openEv);
+
+        return next(read_stream);
+    }
+
+    ON_STATE(AsyncEventSource, read_body_done)
+    {
         return next();
     }
 
-    ON_STATE(AsyncEventSource, read_message)
+    ON_STATE(AsyncEventSource, read_stream)
+    {
+        if (m_es->m_readyState.load() == sse_base::C_CLOSED || scopeStopped())
+            return next();
+
+        waitScopeCapacity();
+        if (m_es->m_readyState.load() == sse_base::C_CLOSED || scopeStopped())
+            return next();
+
+        m_buf.Release();
+        return m_sse_stm->readBuffer(-1, m_buf, next(process_stream));
+    }
+
+    ON_STATE(AsyncEventSource, process_stream)
     {
         if (m_es->m_readyState.load() == sse_base::C_CLOSED)
             return next();
 
-        if (strLine.empty()) {
-            if (m_line_count == 0) {
-                m_es->m_readyState = sse_base::C_CLOSED;
-                m_token->clearStream();
-                obj_ptr<DOMEvent> ev = new DOMEvent("close", false, false, false);
-                ev->set_target(m_es);
-                postEvent("close", ev);
+        if (n.failed())
+            return n;
+
+        if (n.is_return_null()) {
+            if (m_es->m_readyState.load() == sse_base::C_CLOSED)
                 return next();
-            } else {
-                obj_ptr<MessageEvent> ev = new MessageEvent(event, false, false, false, data);
-                ev->set_target(m_es);
-                if (!id.empty())
-                    ev->add_extra("id", id);
-                ev->add_extra("retry", retry);
-                postEvent(event, ev);
 
-                id.clear();
-                event = "message";
-                data.clear();
-                retry.clear();
-                m_line_count = 0;
-            }
-        } else {
-            const char* p = strLine.c_str();
-            exlib::string name, value;
-            if (*p != ':') {
-                const char* q = strchr(p, ':');
-                if (q) {
-                    name = exlib::string(p, q - p);
-                    p = q + 1;
-                    while (*p == ' ')
-                        p++;
-
-                    value = exlib::string(p, strLine.length() - (p - strLine.c_str()));
-                } else
-                    name = strLine;
-
-                if (!qstricmp(name.c_str(), "id"))
-                    id = value;
-                else if (!qstricmp(name.c_str(), "event"))
-                    event = value;
-                else if (!qstricmp(name.c_str(), "data")) {
-                    if (!data.empty())
-                        data += "\n";
-                    data += value;
-                } else if (!qstricmp(name.c_str(), "retry"))
-                    retry = value;
-            }
-
-            m_line_count++;
-
-            strLine.clear();
+            m_parser.finish();
+            m_es->m_readyState = sse_base::C_CLOSED;
+            m_token->clearStream();
+            obj_ptr<DOMEvent> ev = new DOMEvent("close", false, false, false);
+            ev->set_target(m_es);
+            postEvent("close", ev);
+            return next();
         }
 
-        return m_sse_stm->readLine(4096, strLine, next(read_message));
+        obj_ptr<Buffer_base> buf = m_buf;
+        m_buf.Release();
+        if (buf) {
+            Buffer* raw = Buffer::Cast(buf);
+            exlib::string chunk((const char*)raw->data(), raw->length());
+            std::vector<SseParsedEvent> events;
+
+            result_t hr = m_parser.feed(chunk.c_str(), chunk.length(), events);
+            if (hr.failed())
+                return hr;
+
+            for (size_t i = 0; i < events.size(); i++) {
+                waitScopeCapacity();
+
+                if (m_es->m_readyState.load() == sse_base::C_CLOSED || scopeStopped())
+                    return next();
+                postMessage(events[i]);
+            }
+        }
+
+        return next(read_stream);
+    }
+
+    ON_STATE(AsyncEventSource, close_after_error)
+    {
+        obj_ptr<BufferedStream_base> stm = m_sse_stm;
+        m_sse_stm.Release();
+        if (stm)
+            return stm->close(next());
+
+        obj_ptr<HttpResponse_base> response = m_es->m_response.load();
+        if (response) {
+            obj_ptr<Stream_base> body;
+            if (response->get_body(body).ok() && body)
+                return body->close(next());
+        }
+        return next();
     }
 
     virtual result_t error(result_t v)
     {
-        // 用户主动 close() 时（readyState 已置 CLOSED），关闭 socket 会让正在 readLine
-        // 的读循环以错误收尾 —— 那不是连接故障，不该报 error 事件，否则"正常关闭"
-        // 在 JS 侧看起来像一次网络错误。只有服务端/网络侧真的断了才报。
-        if (m_es->m_readyState.load() != sse_base::C_CLOSED) {
-            obj_ptr<ErrorEvent> ev = new ErrorEvent("error", false, false, false,
-                "Connection error", "", 0, 0);
-            ev->enable_auto_error(0);
-            ev->set_target(m_es);
-            ev->add_extra("code", 0);
-            ev->add_extra("reason", "Connection error");
-            postEvent("error", ev);
-        }
-        return v;
+        if (m_es->m_readyState.load() == sse_base::C_CLOSED)
+            return next();
+
+        m_es->m_readyState = sse_base::C_CLOSED;
+        exlib::string msg = getResultMessage(v);
+        if (msg.empty())
+            msg = "Connection error";
+        emitErrorEvent(0, msg);
+        m_token->clearStream();
+
+        next(close_after_error);
+        return result_t();
     }
 
 private:
     obj_ptr<HttpClient> m_hc;
     obj_ptr<EventSource> m_es;
     obj_ptr<EventScope> m_scope;
+    std::shared_ptr<SseBackpressureWake> m_scopeIdle;
     obj_ptr<HttpResponse_base> m_response;
     obj_ptr<EventSourceHoldToken> m_token;
-    exlib::string m_url;
-    Isolate* m_isolate;
     obj_ptr<BufferedStream_base> m_sse_stm;
-    exlib::string strLine;
-    int32_t m_line_count = 0;
-    exlib::string id;
-    exlib::string event = "message";
-    exlib::string data;
-    exlib::string retry;
+    obj_ptr<Buffer_base> m_buf;
+    SseParser m_parser;
 };
 
 result_t EventSource_base::_new(exlib::string url, HttpRequestOptions* options,
     obj_ptr<EventSource_base>& retVal, v8::Local<v8::Object> This)
 {
+    int64_t maxLineSize = kDefaultSseMaxLineSize;
+    int64_t maxEventSize = kDefaultSseMaxEventSize;
+
+    if (options) {
+        if (options->maxLineSize.has_value()) {
+            int32_t v = options->maxLineSize.value();
+            if (v < 0)
+                return sse_limit_error("ERR_OUT_OF_RANGE", "EventSource: maxLineSize must not be negative.");
+            maxLineSize = v;
+        }
+        if (options->maxEventSize.has_value()) {
+            int32_t v = options->maxEventSize.value();
+            if (v < 0)
+                return sse_limit_error("ERR_OUT_OF_RANGE", "EventSource: maxEventSize must not be negative.");
+            maxEventSize = v;
+        }
+    }
+
     obj_ptr<EventSource> es = new EventSource();
     es->wrap(This);
 
@@ -333,22 +674,24 @@ result_t EventSource_base::_new(exlib::string url, HttpRequestOptions* options,
 
     Isolate* isolate = es->holder();
     obj_ptr<HttpClient_base> hc = isolate->m_httpclient;
-    if (options->httpClient.has_value())
+    if (options && options->httpClient.has_value())
         hc = options->httpClient.value();
 
-    AsyncEventSource* ac = new AsyncEventSource(hc.As<HttpClient>(), es, url);
+    AsyncEventSource* ac = new AsyncEventSource(hc.As<HttpClient>(), es);
     if (!ac->hasEventScope()) {
         delete ac;
         return result_t::invalid_call();
     }
+    ac->setLimits(maxLineSize, maxEventSize);
 
     // Default to POST when a request body is implied by body/json/pack options,
     // mirroring the behaviour of http.post(). The caller can still override with
     // an explicit method option (e.g. method:'GET').
     exlib::string default_method = "GET";
-    if ((options->body.has_value() && !(*options->body)->IsNullOrUndefined())
-        || (options->json.has_value() && !(*options->json)->IsUndefined())
-        || (options->pack.has_value() && !(*options->pack)->IsUndefined()))
+    if (options
+        && ((options->body.has_value() && !(*options->body)->IsNullOrUndefined())
+            || (options->json.has_value() && !(*options->json)->IsUndefined())
+            || (options->pack.has_value() && !(*options->pack)->IsUndefined())))
         default_method = "POST";
 
     AsyncHandle h_ac(ac);
@@ -376,7 +719,8 @@ static bool is_connection_gone(result_t hr)
 
     // socket 层可能回投 libuv 错误码，也可能回投原始系统 errno（Windows 上不是同一套
     // 取值），两种都接受。
-    if (hr.is(UV_ECONNRESET) || hr.is(UV_EPIPE) || hr.is(UV_ENOTCONN) || hr.is(UV_ECONNABORTED))
+    if (hr.is(UV_ECONNRESET) || hr.is(UV_EPIPE) || hr.is(UV_ENOTCONN) || hr.is(UV_ECONNABORTED)
+        || hr.is(CALL_E_CLOSED) || hr.is(CALL_E_CLOSED_SOCKET))
         return true;
 
     switch (uv_translate_sys_error(-hr.code())) {
@@ -434,90 +778,141 @@ void EventSource::setTicket(AsyncHandle target)
 
 EventSource::~EventSource()
 {
-    // 对象被回收时票据还挂着：收掉它，避免请求永远 pending（对齐 ~WebSocket）。
-    //
-    // 这里必须用 apost 而不是 post：本析构函数是在 V8 弱回调里内联执行的
-    // （object.h: WeakCallback -> clear_handle -> Delete()），而 post 会把整条
-    // 续体就地跑起来（可能分配对象、进 JS 回调）；apost 只把事件丢进
-    // AsyncEvent::async -> s_acPool（纯队列，不触碰 V8），留到下一轮 JS 线程执行。
-    if (m_ac)
-        m_ac.apost(result_t::return_null()); // owned: 池任务投递，投递后由 handle 释放票据
+    // 对象被回收时票据还挂着：写出终止块并收票，避免请求永远 pending。
+    // 析构可能在 V8 弱回调中执行，只把工作投递到池，不在此处运行续体。
+    if (m_ac) {
+        obj_ptr<Stream_base> stream = m_stream;
+        auto ticket = std::make_shared<AsyncHandle>(std::move(m_ac));
+        async([stream, ticket]() {
+            if (stream) {
+                obj_ptr<Buffer> end = new Buffer("0\r\n\r\n", 5);
+                stream->cc_writeBuffer(end.get());
+            }
+            ticket->post(result_t::return_null());
+        });
+    }
+}
+
+void EventSource::enqueueSend(obj_ptr<Buffer> buf, AsyncHandle ac)
+{
+    {
+        std::lock_guard<exlib::spinlock> guard(m_sendLock);
+        SenderOp op;
+        op.buf = std::move(buf);
+        op.ac = std::move(ac);
+        m_sendQueue.push_back(std::move(op));
+    }
+    scheduleWriter();
+}
+
+void EventSource::scheduleWriter()
+{
+    {
+        std::lock_guard<exlib::spinlock> guard(m_sendLock);
+        if (m_writerRunning || m_sendQueue.empty())
+            return;
+        m_writerRunning = true;
+    }
+
+    obj_ptr<EventSource> self = this;
+    async([self]() {
+        self->runWriter();
+    });
+}
+
+void EventSource::runWriter()
+{
+    for (;;) {
+        SenderOp op;
+        {
+            std::lock_guard<exlib::spinlock> guard(m_sendLock);
+            if (m_sendQueue.empty()) {
+                m_writerRunning = false;
+                return;
+            }
+            op = std::move(m_sendQueue.front());
+            m_sendQueue.pop_front();
+        }
+
+        if (op.isClose) {
+            result_t hr;
+            if (m_stream) {
+                obj_ptr<Buffer> end = new Buffer("0\r\n\r\n", 5);
+                hr = m_stream->cc_writeBuffer(end.get());
+            }
+
+            result_t close_hr = hr;
+            bool gone = is_connection_gone(hr);
+            if (gone)
+                close_hr = result_t();
+
+            result_t ticket_hr = result_t::return_null();
+            if (hr.failed() && !gone)
+                ticket_hr = hr;
+
+            if (op.ticket)
+                op.ticket.post(ticket_hr);
+            if (op.ac)
+                op.ac.post(close_hr);
+        } else {
+            result_t hr = m_stream
+                ? m_stream->cc_writeBuffer(op.buf.get())
+                : result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_CLOSED").with_message("EventSource.send: stream is closed.");
+            if (op.ac)
+                op.ac.post(hr);
+        }
+    }
 }
 
 result_t EventSource::close(AsyncHandle ac)
 {
-    class asyncClose : public AsyncState {
-    public:
-        asyncClose(Stream_base* pStream, AsyncHandle ac, AsyncHandle& ac_req)
-            : AsyncState(ac)
-            , m_stream(pStream)
-            , m_ac_req(std::move(ac_req))
-        {
-            init(send);
-        }
-        // 票据由本状态机持有（owned handle）：投递时释放；机器未投递就结束时
-        // 由 handle 成员析构释放——不再需要手工 delete。
-
-    public:
-        ON_STATE(asyncClose, send)
-        {
-            m_buf = new Buffer("0\r\n\r\n", 5);
-            return m_stream->writeBuffer(m_buf, next(done));
-        }
-
-        ON_STATE(asyncClose, done)
-        {
-            m_ac_req.post(result_t::return_null());
-            return next();
-        }
-
-        virtual result_t error(result_t v)
-        {
-            // 对端已消失时终止分块写不出去，但关闭本身已经完成：按成功收尾，让
-            // close() 正常返回、挂着的请求正常收尾（见 is_connection_gone）。
-            //
-            // 这里可以放心地「先投递 + 返回非负」（AsyncState::post_ 会把非负返回值
-            // 当作继续，于是 done 再投一次）：票据是一次性的，重复回投是 no-op。
-            // 正确性由 EventSource::Ticket 的认领语义保证，不依赖本函数的返回值约定。
-            if (is_connection_gone(v))
-                v = result_t::return_null();
-
-            m_ac_req.post(v);
-            return v;
-        }
-
-    private:
-        obj_ptr<Stream_base> m_stream;
-        AsyncHandle m_ac_req;
-        obj_ptr<Buffer> m_buf;
-    };
-
     if (ac.isSync())
         return result_t::nosync();
 
     int32_t expected = m_readyState.load();
     for (;;) {
-        if (expected == sse_base::C_OPEN) {
+        if (expected == sse_base::C_CONNECTING || expected == sse_base::C_OPEN) {
             if (!m_readyState.compare_exchange_weak(expected, sse_base::C_CLOSED))
                 continue;
+
+            if (m_scope)
+                m_scope->cancel();
+
+            if (expected == sse_base::C_CONNECTING)
+                return result_t();
 
             obj_ptr<HttpResponse_base> response = m_response.load();
             if (response) {
                 obj_ptr<Stream_base> stm;
-                response->get_stream(stm);
-                return stm->close(std::move(ac));
+                if (response->get_body(stm).ok() && stm)
+                    return stm->close(std::move(ac));
             }
             return result_t();
         }
-        if (expected == sse_base::C_SENDER) {
-            if (!m_readyState.compare_exchange_weak(expected, sse_base::C_CLOSED))
-                continue;
 
-            // 票据交给 close 状态机消费（一次性），本对象不再持有。认领语义见
-            // EventSource::Ticket：重复/迟到的回投都是 no-op。
-            (new asyncClose(m_stream, std::move(ac), m_ac))->apost(result_t());
-            return result_t::pending();
+        if (expected == sse_base::C_SENDER) {
+            bool enqueued = false;
+            {
+                std::lock_guard<exlib::spinlock> guard(m_sendLock);
+                expected = m_readyState.load();
+                if (expected == sse_base::C_SENDER) {
+                    m_readyState.store(sse_base::C_CLOSED);
+                    SenderOp op;
+                    op.isClose = true;
+                    op.ac = std::move(ac);
+                    op.ticket = std::move(m_ac);
+                    m_sendQueue.push_back(std::move(op));
+                    enqueued = true;
+                }
+            }
+
+            if (enqueued) {
+                scheduleWriter();
+                return result_t::pending();
+            }
+            continue;
         }
+
         return result_t();
     }
 }
@@ -535,24 +930,31 @@ result_t EventSource::send(exlib::string data, SendOptions* options, int32_t& re
     // slots, so the sync phase's `options` is the object seen here; no ctxv
     // handoff is needed for a native options record.
     SendOptions* opts = options;
+    if (!opts)
+        return result_t::invalid_arg();
 
-    std::vector<int32_t> breakLinePos;
-    breakLinePos.reserve(data.length() + 1);
-    breakLinePos.push_back(-1); // Start position marker
-    const char* p = data.c_str();
-    for (int32_t i = 0; i < data.length(); ++i) {
-        if (p[i] == '\n') {
-            breakLinePos.push_back(i);
+    auto validateField = [](const char* name, const exlib::string& value) -> result_t {
+        for (size_t i = 0; i < value.length(); i++) {
+            char c = value[i];
+            if (c == '\r' || c == '\n' || c == '\0')
+                return result_t::make(CALL_E_INVALID_DATA)
+                    .with_type_name(errtype::kTypeError)
+                    .with_code("ERR_INVALID_ARG_VALUE")
+                    .with_message(exlib::string("EventSource.send: ") + name + " must not contain CR, LF or NUL.");
         }
+        return result_t();
+    };
+
+    if (opts->id.has_value()) {
+        result_t hr = validateField("id", *opts->id);
+        if (hr.failed())
+            return hr;
     }
-
-    int32_t buf_size = breakLinePos.size() * 6 + data.length() + 2; // "data: \n" for each line and appending "\n"
-
-    if (opts->id.has_value())
-        buf_size += opts->id->length() + 5; // "id: \n"
-
-    if (opts->event.has_value())
-        buf_size += opts->event->length() + 8; // "event: \n"
+    if (opts->event.has_value()) {
+        result_t hr = validateField("event", *opts->event);
+        if (hr.failed())
+            return hr;
+    }
 
     char retry_str[32];
     int32_t retry_len = 0;
@@ -560,19 +962,62 @@ result_t EventSource::send(exlib::string data, SendOptions* options, int32_t& re
         if (*opts->retry < 0)
             return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("EventSource.send: retry must be a positive integer.");
         retry_len = snprintf(retry_str, sizeof(retry_str), "%d", *opts->retry);
-        buf_size += retry_len + 8; // "retry: \n"
     }
 
-    char chunded_size_str[32];
-    int32_t chunded_size_len = snprintf(chunded_size_str, sizeof(chunded_size_str), "%x", buf_size);
-    buf_size += chunded_size_len + 4; // "data: \r\n" + "\r\n"
+    // Count data lines and copied bytes, normalizing CRLF/CR/LF to LF lines.
+    const size_t len = data.length();
+    size_t lines = 0;
+    size_t copied = 0;
+    size_t scan = 0;
+    for (;;) {
+        size_t start = scan;
+        while (scan < len && data[scan] != '\r' && data[scan] != '\n')
+            scan++;
+        lines++;
+        copied += scan - start;
+        if (scan >= len)
+            break;
+        if (data[scan] == '\r' && scan + 1 < len && data[scan + 1] == '\n')
+            scan += 2;
+        else
+            scan++;
+    }
 
-    obj_ptr<Buffer> buf = new Buffer(nullptr, buf_size);
+    size_t max_size = kMaxSseFrameSize;
+    size_t body_size = 0;
+    auto addBody = [&](size_t n) -> bool {
+        if (n > max_size || body_size > max_size - n)
+            return false;
+        body_size += n;
+        return true;
+    };
+
+    if (copied > max_size
+        || lines > (max_size - copied) / 7
+        || !addBody(copied)
+        || !addBody(lines * 7)
+        || !addBody(1))
+        return sse_limit_error("ERR_OUT_OF_RANGE", "EventSource.send: frame is too large.");
+
+    if (opts->id.has_value() && !addBody(opts->id->length() + 5))
+        return sse_limit_error("ERR_OUT_OF_RANGE", "EventSource.send: frame is too large.");
+    if (opts->event.has_value() && !addBody(opts->event->length() + 8))
+        return sse_limit_error("ERR_OUT_OF_RANGE", "EventSource.send: frame is too large.");
+    if (opts->retry.has_value() && !addBody((size_t)retry_len + 8))
+        return sse_limit_error("ERR_OUT_OF_RANGE", "EventSource.send: frame is too large.");
+
+    char chunk_size_str[32];
+    int32_t chunk_size_len = snprintf(chunk_size_str, sizeof(chunk_size_str), "%zx", body_size);
+    size_t total_size = (size_t)chunk_size_len + 2 + body_size + 2;
+    if (total_size > (size_t)INT32_MAX)
+        return sse_limit_error("ERR_OUT_OF_RANGE", "EventSource.send: frame is too large.");
+
+    obj_ptr<Buffer> buf = new Buffer(nullptr, (int32_t)total_size);
     uint8_t* pBuf = buf->data();
-    int32_t pos = 0;
+    size_t pos = 0;
 
-    memcpy(pBuf, chunded_size_str, chunded_size_len);
-    pos += chunded_size_len;
+    memcpy(pBuf + pos, chunk_size_str, chunk_size_len);
+    pos += chunk_size_len;
     pBuf[pos++] = '\r';
     pBuf[pos++] = '\n';
 
@@ -600,27 +1045,37 @@ result_t EventSource::send(exlib::string data, SendOptions* options, int32_t& re
         pBuf[pos++] = '\n';
     }
 
-    for (int32_t i = 1; i <= breakLinePos.size(); ++i) {
+    scan = 0;
+    for (;;) {
+        size_t start = scan;
+        while (scan < len && data[scan] != '\r' && data[scan] != '\n')
+            scan++;
         memcpy(pBuf + pos, "data: ", 6);
         pos += 6;
-        int32_t start = breakLinePos[i - 1] + 1;
-        int32_t end = (i == breakLinePos.size()) ? data.length() : breakLinePos[i];
-        int32_t len = end - start;
-        if (len > 0) {
-            memcpy(pBuf + pos, data.c_str() + start, len);
-            pos += len;
+        size_t n = scan - start;
+        if (n > 0) {
+            memcpy(pBuf + pos, data.c_str() + start, n);
+            pos += n;
         }
         pBuf[pos++] = '\n';
-    }
-    pBuf[pos++] = '\n';
 
+        if (scan >= len)
+            break;
+        if (data[scan] == '\r' && scan + 1 < len && data[scan + 1] == '\n')
+            scan += 2;
+        else
+            scan++;
+    }
+
+    pBuf[pos++] = '\n';
     pBuf[pos++] = '\r';
     pBuf[pos++] = '\n';
 
-    // the frame is written whole by the stream, so the encoder reports what it built
-    retVal = pos;
+    // Report the bytes queued to the underlying chunked stream, including framing.
+    retVal = (int32_t)pos;
 
-    return m_stream->writeBuffer(buf, std::move(ac));
+    enqueueSend(buf, std::move(ac));
+    return result_t::pending();
 }
 
 result_t EventSource::get_readyState(int32_t& retVal)

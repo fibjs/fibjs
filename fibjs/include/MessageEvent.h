@@ -55,8 +55,13 @@ public:
 
     virtual result_t get_lastEventId(exlib::string& retVal) override
     {
-        retVal.clear();
+        retVal = m_lastEventId;
         return result_t();
+    }
+
+    void set_last_event_id(const exlib::string& id)
+    {
+        m_lastEventId = id;
     }
 
     virtual result_t get_source(v8::Local<v8::Value>& retVal) override
@@ -74,6 +79,7 @@ public:
 private:
     bool m_isString;
     exlib::string m_string;
+    exlib::string m_lastEventId;
     v8::Global<v8::Value> m_data;
 };
 

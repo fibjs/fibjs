@@ -19,18 +19,22 @@
  *  global variable; the same module provides `sse.upgrade` for the server side.
  *
  *  Concepts:
- *  - Stream format: the server sends UTF-8 text and one event is a group of
- *    lines terminated by an empty line. `data:` lines are joined with "\n",
- *    `event:` names the event type, `id:` carries the event id, `retry:`
- *    suggests a reconnection delay, and lines starting with ":" are comments
- *    and are ignored.
- *  - Dispatching: a group without an `event:` field is delivered to `onmessage`
- *    listeners; a group with `event: <name>` is delivered to listeners of
- *    <name> registered with addEventListener. The event object carries `data`,
- *    `id` when a non-empty id was set, and `retry` ("" when absent).
+ *  - Stream format: the server sends UTF-8 text; lines may end with LF, CRLF or CR,
+ *    and one event is a group of lines terminated by an empty line. Comment lines
+ *    start with ":" and are ignored. Field names are case-sensitive and a single
+ *    leading space after the colon is not part of the value. `data:` lines are
+ *    joined with "\n" (empty data lines are preserved), an empty `event:` value
+ *    means "message", `id:` sets the persistent last event id, and `retry:`
+ *    accepts only ASCII digits.
+ *  - Dispatching: a group without any `data:` field is not dispatched (comment-only
+ *    heartbeats produce no event). A group with `event: <name>` is delivered to
+ *    listeners of <name> registered with addEventListener, otherwise to onmessage.
+ *    The event object carries `data`, the standard `lastEventId`, the fibjs
+ *    extension `id` only when the group carried a non-empty `id:` field, and
+ *    `retry` as a string ("" when absent or invalid).
  *  - readyState: CONNECTING (0) while the request is being made, OPEN (1) once
  *    a response with Content-Type "text/event-stream" has been accepted, and
- *    CLOSED (2) after the stream ended or an HTTP error occurred. The server
+ *    CLOSED (2) after the stream ended or any fatal error occurred. The server
  *    side of `sse.upgrade` starts in SENDER (3). The constants live in the sse
  *    module, so they are read as `sse.OPEN` and so on.
  *  - Reconnection: this implementation does not reconnect and never sends the
@@ -42,9 +46,12 @@
  *  - Errors: a non-200 response reports the status as `code` and
  *    "Invalid status: ..." as `reason`; a response with a different
  *    Content-Type reports no code and "Invalid Content-Type: ..." as `reason`;
- *    a connection failure also reports no code and "Connection error" as
- *    `reason`. After an HTTP error readyState is CLOSED, but after a connection
- *    failure it stays CONNECTING because nothing is retried.
+ *    transport, parse-limit and other failures report the underlying failure
+ *    description in `reason`. Every fatal error leaves readyState as CLOSED.
+ *  - Line and event limits: `maxLineSize` (default 1 MiB) and `maxEventSize`
+ *    (default 64 MiB) bound a single line and a single event's data; 0 disables
+ *    the corresponding limit. Exceeding a limit reports an ErrorEvent and closes
+ *    the source.
  *  - Server side: `sse.upgrade(accept)` upgrades an HTTP request and hands the
  *    callback an EventSource in SENDER state whose `send(data, opts)` writes
  *    `event:`, `id:`, `retry:` and `data:` fields; `close()` terminates the
@@ -136,8 +143,16 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      The constructor returns with readyState CONNECTING and the request runs
      *      in the background; `open` fires after a response with Content-Type
      *      "text/event-stream" is received. `error` fires on an HTTP error, a wrong
-     *      content type or a connection failure, and `close` fires when the server
-     *      ends the stream.
+     *      content type, a parse-limit failure or a connection failure, and `close`
+     *      fires when the server ends the stream. By default the request adds
+     *      `Accept: text/event-stream`, `Cache-Control: no-cache` and
+     *      `Accept-Encoding: identity` unless the caller sets those headers. The
+     *      identity request lets the HTTP client pass the event stream through
+     *      without a decompressor, so events arrive as they are written; if the
+     *      caller explicitly asks for gzip or another compressed encoding, the
+     *      client may buffer the response until EOF instead of delivering events
+     *      incrementally, so live SSE clients should keep the default identity
+     *      encoding.
      *
      *      options contains additional options for the request, the supported contents are as follows:
      *      ```JavaScript
@@ -149,9 +164,11 @@ declare class Class_EventSource extends Class_EventEmitter {
      *          "json": null, // JSON body, implies POST and sets Content-Type
      *          "pack": null, // msgpack body, implies POST and sets Content-Type
      *          "query": {}, // query string parameters
-     *          "keepAlive": true, // the connection is kept alive until close()
+     *          "keepAlive": true, // connection keep-alive setting
      *          "timeout": 0, // request timeout in milliseconds
-     *          "httpClient": null // HttpClient used for the request, the global one by default
+     *          "httpClient": null, // HttpClient used for the request, the global one by default
+     *          "maxLineSize": 1048576, // maximum SSE line size in bytes, 0 disables the limit
+     *          "maxEventSize": 67108864 // maximum SSE event data size in bytes, 0 disables the limit
      *      })
      *      ```
      *      The URL and the remaining options are resolved the same way `http.request`
@@ -190,16 +207,20 @@ declare class Class_EventSource extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its `close` event. Closing an already closed
-     *      object is harmless, and close() never raises `error`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its `close` event. Closing
+     *      an already closed object is harmless, and close() never raises `error`.
      *
      */
     close(): void;
@@ -209,11 +230,13 @@ declare class Class_EventSource extends Class_EventEmitter {
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its `close` event. Closing an already closed
-     *      object is harmless, and close() never raises `error`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its `close` event. Closing
+     *      an already closed object is harmless, and close() never raises `error`.
      *
      */
     closeSync(): void;
@@ -221,11 +244,13 @@ declare class Class_EventSource extends Class_EventEmitter {
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its `close` event. Closing an already closed
-     *      object is harmless, and close() never raises `error`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its `close` event. Closing
+     *      an already closed object is harmless, and close() never raises `error`.
      *
      */
     closeAsync(): Promise<void>;
@@ -248,8 +273,11 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      `data:` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted `data:` lines. `id` and `event` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      ```JavaScript
@@ -314,8 +342,11 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      `data:` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted `data:` lines. `id` and `event` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      ```JavaScript
@@ -372,8 +403,11 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      `data:` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted `data:` lines. `id` and `event` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      ```JavaScript
@@ -417,8 +451,7 @@ declare class Class_EventSource extends Class_EventEmitter {
      *
      *      CONNECTING (0) while the request is being made, OPEN (1) after a
      *      text/event-stream response has been accepted, CLOSED (2) after the
-     *      stream ended or an HTTP error occurred. A connection failure leaves the
-     *      state at CONNECTING because this implementation does not reconnect. The
+     *      stream ended, a fatal error occurred or close() was called. The
      *      constants come from the sse module (`sse.OPEN` and so on), not from the
      *      instance.
      *
@@ -502,10 +535,10 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      to this source: `ev.error` is a real Error built from the failure
      *      description and code, `ev.message` and the fibjs extension `ev.reason`
      *      carry "Invalid status: ..." for a non-200 response, "Invalid
-     *      Content-Type: ..." for a different content type or "Connection error" for
-     *      a network failure, and `ev.code` carries the HTTP status when one was
-     *      rejected (0 when the failure has no status). After an HTTP error
-     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
+     *      Content-Type: ..." for a different content type, or the underlying
+     *      transport/parse failure description, and `ev.code` carries the HTTP status
+     *      when one was rejected (0 when the failure has no status). Every fatal
+     *      error leaves readyState as CLOSED.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -535,10 +568,10 @@ declare class Class_EventSource extends Class_EventEmitter {
      *      to this source: `ev.error` is a real Error built from the failure
      *      description and code, `ev.message` and the fibjs extension `ev.reason`
      *      carry "Invalid status: ..." for a non-200 response, "Invalid
-     *      Content-Type: ..." for a different content type or "Connection error" for
-     *      a network failure, and `ev.code` carries the HTTP status when one was
-     *      rejected (0 when the failure has no status). After an HTTP error
-     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
+     *      Content-Type: ..." for a different content type, or the underlying
+     *      transport/parse failure description, and `ev.code` carries the HTTP status
+     *      when one was rejected (0 when the failure has no status). Every fatal
+     *      error leaves readyState as CLOSED.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -550,11 +583,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      *
      *      The listener receives a MessageEvent with `type` "message" and `target`
      *      set to this source: `ev.data` is the payload with data lines joined by
-     *      "\n", the fibjs extension `ev.id` is present when the group carried a
-     *      non-empty `id:` field and `ev.retry` is the parsed retry value or "". A
-     *      group with an `event:` field does not fire this event; register the named
-     *      type with addEventListener(name, func) and receive a MessageEvent with
-     *      `type` set to that name.
+     *      "\n" (empty data lines are preserved), `ev.lastEventId` is the persistent
+     *      last event id, the fibjs extension `ev.id` is present when the group
+     *      carried a non-empty `id:` field and `ev.retry` is the parsed retry value
+     *      string or "". Groups without any `data:` field, including comment-only
+     *      heartbeats, do not dispatch a message. A group with an `event:` field does
+     *      not fire this event; register the named type with addEventListener(name,
+     *      func) and receive a MessageEvent with `type` set to that name.
      *
      *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
@@ -582,11 +617,13 @@ declare class Class_EventSource extends Class_EventEmitter {
      *
      *      The listener receives a MessageEvent with `type` "message" and `target`
      *      set to this source: `ev.data` is the payload with data lines joined by
-     *      "\n", the fibjs extension `ev.id` is present when the group carried a
-     *      non-empty `id:` field and `ev.retry` is the parsed retry value or "". A
-     *      group with an `event:` field does not fire this event; register the named
-     *      type with addEventListener(name, func) and receive a MessageEvent with
-     *      `type` set to that name.
+     *      "\n" (empty data lines are preserved), `ev.lastEventId` is the persistent
+     *      last event id, the fibjs extension `ev.id` is present when the group
+     *      carried a non-empty `id:` field and `ev.retry` is the parsed retry value
+     *      string or "". Groups without any `data:` field, including comment-only
+     *      heartbeats, do not dispatch a message. A group with an `event:` field does
+     *      not fire this event; register the named type with addEventListener(name,
+     *      func) and receive a MessageEvent with `type` set to that name.
      *
      *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
@@ -694,8 +731,16 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      The constructor returns with readyState CONNECTING and the request runs
      *      in the background; `open` fires after a response with Content-Type
      *      "text/event-stream" is received. `error` fires on an HTTP error, a wrong
-     *      content type or a connection failure, and `close` fires when the server
-     *      ends the stream.
+     *      content type, a parse-limit failure or a connection failure, and `close`
+     *      fires when the server ends the stream. By default the request adds
+     *      `Accept: text/event-stream`, `Cache-Control: no-cache` and
+     *      `Accept-Encoding: identity` unless the caller sets those headers. The
+     *      identity request lets the HTTP client pass the event stream through
+     *      without a decompressor, so events arrive as they are written; if the
+     *      caller explicitly asks for gzip or another compressed encoding, the
+     *      client may buffer the response until EOF instead of delivering events
+     *      incrementally, so live SSE clients should keep the default identity
+     *      encoding.
      *
      *      options contains additional options for the request, the supported contents are as follows:
      *      ```JavaScript
@@ -707,9 +752,11 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *          "json": null, // JSON body, implies POST and sets Content-Type
      *          "pack": null, // msgpack body, implies POST and sets Content-Type
      *          "query": {}, // query string parameters
-     *          "keepAlive": true, // the connection is kept alive until close()
+     *          "keepAlive": true, // connection keep-alive setting
      *          "timeout": 0, // request timeout in milliseconds
-     *          "httpClient": null // HttpClient used for the request, the global one by default
+     *          "httpClient": null, // HttpClient used for the request, the global one by default
+     *          "maxLineSize": 1048576, // maximum SSE line size in bytes, 0 disables the limit
+     *          "maxEventSize": 67108864 // maximum SSE event data size in bytes, 0 disables the limit
      *      })
      *      ```
      *      The URL and the remaining options are resolved the same way `http.request`
@@ -748,16 +795,20 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
         keepalive?: boolean;
         agent?: Class_HttpClient;
         httpClient?: Class_HttpClient;
+        maxLineSize?: number;
+        maxEventSize?: number;
     });
 
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its `close` event. Closing an already closed
-     *      object is harmless, and close() never raises `error`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its `close` event. Closing
+     *      an already closed object is harmless, and close() never raises `error`.
      *
      */
     close(): Promise<void>;
@@ -765,11 +816,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its `close` event. Closing an already closed
-     *      object is harmless, and close() never raises `error`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its `close` event. Closing
+     *      an already closed object is harmless, and close() never raises `error`.
      *
      */
     closeSync(): void;
@@ -777,11 +830,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
     /**
      * @description Closes the connection and stops reading events
      *
-     *      After close() the readyState is CLOSED and no further events are read;
-     *      the HTTP connection to the server is released. On a server-side sender,
-     *      close() terminates the chunked stream so that the client sees the end of
-     *      the response and raises its `close` event. Closing an already closed
-     *      object is harmless, and close() never raises `error`.
+     *      After close() the readyState is CLOSED and no further events are read or
+     *      dispatched; events still queued for delivery are cancelled and the HTTP
+     *      connection to the server is released. Calling close() during CONNECTING
+     *      also closes the source (a late response is discarded and its body closed).
+     *      On a server-side sender, close() terminates the chunked stream so that the
+     *      client sees the end of the response and raises its `close` event. Closing
+     *      an already closed object is harmless, and close() never raises `error`.
      *
      */
     closeAsync(): Promise<void>;
@@ -804,8 +859,11 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      `data:` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted `data:` lines. `id` and `event` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      ```JavaScript
@@ -862,8 +920,11 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      `data:` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted `data:` lines. `id` and `event` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      ```JavaScript
@@ -920,8 +981,11 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      The payload is written as UTF-8: every line of data becomes its own
      *      `data:` line and the event is terminated by an empty line, so a
      *      multi-line string is delivered as one event whose data contains
-     *      newlines. retry must not be negative. The returned value is the number
-     *      of bytes written to the connection.
+     *      newlines. LF, CRLF and CR are accepted as line breaks and normalized to
+     *      LF in the transmitted `data:` lines. `id` and `event` must not contain CR,
+     *      LF or NUL. retry must not be negative. The returned value is the total
+     *      number of bytes queued to the connection, including HTTP chunk framing;
+     *      a frame is limited to 64 MiB.
      *
      *      Example — sending several named events on one connection:
      *      ```JavaScript
@@ -965,8 +1029,7 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *
      *      CONNECTING (0) while the request is being made, OPEN (1) after a
      *      text/event-stream response has been accepted, CLOSED (2) after the
-     *      stream ended or an HTTP error occurred. A connection failure leaves the
-     *      state at CONNECTING because this implementation does not reconnect. The
+     *      stream ended, a fatal error occurred or close() was called. The
      *      constants come from the sse module (`sse.OPEN` and so on), not from the
      *      instance.
      *
@@ -1022,10 +1085,10 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *      to this source: `ev.error` is a real Error built from the failure
      *      description and code, `ev.message` and the fibjs extension `ev.reason`
      *      carry "Invalid status: ..." for a non-200 response, "Invalid
-     *      Content-Type: ..." for a different content type or "Connection error" for
-     *      a network failure, and `ev.code` carries the HTTP status when one was
-     *      rejected (0 when the failure has no status). After an HTTP error
-     *      readyState is CLOSED; after a connection failure it stays CONNECTING.
+     *      Content-Type: ..." for a different content type, or the underlying
+     *      transport/parse failure description, and `ev.code` carries the HTTP status
+     *      when one was rejected (0 when the failure has no status). Every fatal
+     *      error leaves readyState as CLOSED.
      *
      *      @param ev the ErrorEvent carrying the failure code and description
      *
@@ -1037,11 +1100,13 @@ declare class Class_EventSourcePromise extends Class_EventEmitter {
      *
      *      The listener receives a MessageEvent with `type` "message" and `target`
      *      set to this source: `ev.data` is the payload with data lines joined by
-     *      "\n", the fibjs extension `ev.id` is present when the group carried a
-     *      non-empty `id:` field and `ev.retry` is the parsed retry value or "". A
-     *      group with an `event:` field does not fire this event; register the named
-     *      type with addEventListener(name, func) and receive a MessageEvent with
-     *      `type` set to that name.
+     *      "\n" (empty data lines are preserved), `ev.lastEventId` is the persistent
+     *      last event id, the fibjs extension `ev.id` is present when the group
+     *      carried a non-empty `id:` field and `ev.retry` is the parsed retry value
+     *      string or "". Groups without any `data:` field, including comment-only
+     *      heartbeats, do not dispatch a message. A group with an `event:` field does
+     *      not fire this event; register the named type with addEventListener(name,
+     *      func) and receive a MessageEvent with `type` set to that name.
      *
      *      @param ev the MessageEvent carrying the message data and legacy id/retry fields
      *
