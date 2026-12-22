@@ -8,7 +8,7 @@
 #pragma once
 
 #include "ifs/Http2Session.h"
-#include "EventScope.h"
+#include "Http2EventQueue.h"
 #include "ifs/Stream.h"
 #include "ifs/TLSSocket.h"
 #include "Http2Stream.h"
@@ -431,8 +431,19 @@ public:
     // Late teardown performed on the read loop terminal path (outside m_io_lock).
     void finishTeardown(bool destroyed = true, const result_t& session_err = result_t());
 
-    // Queue JS event emissions from nghttp2 callbacks and flush them
-    // outside nghttp2 recv lock to avoid lock inversion and stalls.
+    // Queue JS events into this session's single ordered event dispatcher.
+    void ensureEventQueue();
+    bool hasEventQueue() const { return m_eventQueue.get() != nullptr; }
+    void ensureEventTargetRoot(object_base* target);
+    result_t queueEvent(object_base* target, exlib::string ev,
+        Variant* args = nullptr, int32_t argCount = 0,
+        const std::function<void()>& on_done = nullptr);
+    result_t queueError(object_base* target, result_t err,
+        bool only_if_listened = false);
+    result_t queueJsError(object_base* target, v8::Local<v8::Value> err);
+
+    // Queue JS event emissions from nghttp2 callbacks and local state
+    // transitions into the session's ordered event queue.
     void enqueueHeaderEvent(Http2Stream* stream, NObject* headers);
     void enqueueStreamEvent(Http2Stream* stream, NObject* headers);
     void enqueueTrailerEvent(Http2Stream* stream, NObject* headers);
@@ -440,37 +451,8 @@ public:
     void enqueueErrorEvent(result_t err);
     void enqueuePingEvent(obj_ptr<Buffer_base> payload);
     void enqueueStreamCloseEvent(Http2Stream* stream, bool hadError);
-    void enqueueStreamErrorEvent(Http2Stream* stream, const result_t& err);
     void enqueueStreamFinishEvent(Http2Stream* stream);
     void enqueueCloseEvent();
-    void flushPendingEvents();
-    void scheduleFlushPendingEvents();
-    void ensureSessionEventScope();
-    result_t postSessionEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
-    result_t postSessionError(result_t err);
-
-    struct PendingEvent {
-        enum Type {
-            kHeaders,
-            kStream,
-            kTrailers,
-            kGoaway,
-            kError,
-            kPing,
-            kStreamClose,
-            kStreamError,
-            kStreamFinish,
-            kClose
-        };
-        Type type;
-        obj_ptr<Http2Stream> stream;
-        obj_ptr<NObject> headers;
-        obj_ptr<Buffer_base> buffer;
-        result_t error;
-        int32_t code = 0;
-        int32_t last_stream_id = 0;
-        bool had_error = false;
-    };
 
     struct PingEntry {
         uint8_t payload[8] = { 0 };
@@ -500,8 +482,6 @@ public:
     // Called by Http2Stream once its close event has been queued; the session
     // close event waits until every tracked stream has reached this point.
     void onStreamCloseEmitted();
-    // Release the JS wrapper root after the queued close event was delivered.
-    void scheduleListenerUnpin();
 
     bool overMemoryBudget() const
     {
@@ -624,21 +604,10 @@ public:
     std::list<WriteDrainWaiter> m_write_waiters;
     uint64_t m_write_waiter_seq = 0;
 
-    exlib::spinlock m_pending_event_lock;
-    std::list<PendingEvent> m_pending_events;
-    // Session-level lifecycle events (goaway/error/close) are pumped through
-    // one FIFO scope so a later event cannot overtake an earlier one while an
-    // EventEmitter listener dispatch yields between listener fibers.
-    shared_ptr<EventScope> m_eventScope;
-    // Serializes flushPendingEvents() across threads (the read loop and a
-    // stream reader may both flush) and allows same-thread reentry from a
-    // close event's onCloseEmitted() hook so event posting order is stable.
-    std::recursive_mutex m_flush_lock;
-
-    // Keep JS wrapper alive while there are active session-level listeners.
-    obj_ptr<ValueHolder> m_listener_holder;
-    int32_t m_listener_count = 0;
-    std::mutex m_listener_lock;
+    // Single ordered session event dispatcher. All JS-visible HTTP/2 events
+    // (session and stream targets) are enqueued here and dispatched on the JS
+    // thread by one pump so cross-event order is global FIFO.
+    obj_ptr<Http2EventQueue> m_eventQueue;
 
     // Connection authority info (for auto-filling pseudo-headers in request())
     exlib::string m_authority;

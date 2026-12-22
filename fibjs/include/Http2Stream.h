@@ -38,9 +38,18 @@ public:
     virtual void emitCloseAfterEnd(Stream_base* stream, bool hadError) override;
     virtual bool shouldEmitCloseAfterEndHadError() override;
     virtual void onCloseEmitted() override;
-    virtual void beforeQueueStreamEvent(Stream_base* stream) override;
-    virtual bool postDataEvent(Stream_base* stream, Variant& data,
-        std::function<void()> on_done) override;
+    // HTTP/2 events are delivered through the session's single ordered event
+    // queue, never through an EventScope.
+    virtual bool allowEventScope() override
+    {
+        return false;
+    }
+    virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func) override;
+    virtual bool deliverEvent(Stream_base* stream, const exlib::string& ev,
+        Variant* args, int32_t argCount,
+        const std::function<void()>& on_done, result_t& hr) override;
+    virtual bool deliverError(Stream_base* stream, result_t err,
+        bool only_if_listened, result_t& hr) override;
 
     // Per-request timeout support used by HttpClient internal streams.
     void set_request_timeout(int32_t timeout_ms)
@@ -101,8 +110,8 @@ public:
     // Called by Http2Session when trailers are received; defers delivery to
     // the read path so trailers precede EOF/close when a consumer is active.
     void onTrailers(obj_ptr<NObject> headers);
-    // Route stream events through the EventScope FIFO when active so
-    // headers/trailers/error cannot be reordered against finish/close.
+    // Route stream events through the session event queue so cross-event
+    // ordering is global FIFO.
     void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0)
     {
         postStreamEvent(static_cast<Stream_base*>(this), std::move(ev), args, argCount);
@@ -164,7 +173,7 @@ public:
     bool emitPendingTrailers();
     bool emitPendingTrailersLocked();
     // True after a trailers event was queued on the session event queue and
-    // before flushPendingEvents() emits it. A close emitted from another path
+    // before its queued item dispatches. A close emitted from another path
     // (for example drainOutputLocked after recv) must queue behind it.
     std::atomic<bool> m_trailers_queued { false };
 

@@ -286,7 +286,7 @@ void Http2Stream::emitCloseAfterEnd(Stream_base* stream, bool hadError)
     }
     // A queued headers/trailers event may still be pending on the session
     // event queue; route close through the ordered path so it cannot finish
-    // the EventScope ahead of those events.
+    // the queue ahead of those events.
     emitCloseOrdered(hadError);
 }
 
@@ -298,19 +298,36 @@ void Http2Stream::autoDrainUnreadRequest()
     postEvent("end");
 }
 
-void Http2Stream::beforeQueueStreamEvent(Stream_base* stream)
+result_t Http2Stream::onEventChange(exlib::string type, exlib::string ev,
+    v8::Local<v8::Function> func)
 {
-    if (m_session)
-        m_session->flushPendingEvents();
+    if (type == "newListener" && m_session)
+        m_session->ensureEventTargetRoot(this);
+
+    return AsyncStream<Http2Stream_base>::onEventChange(std::move(type), ev, func);
 }
 
-bool Http2Stream::postDataEvent(Stream_base* stream, Variant& data,
-    std::function<void()> on_done)
+bool Http2Stream::deliverEvent(Stream_base* stream, const exlib::string& ev,
+    Variant* args, int32_t argCount,
+    const std::function<void()>& on_done, result_t& hr)
 {
-    obj_ptr<EventScope> scope = m_streamScope.load();
-    if (!scope || scope->closed())
+    (void)stream;
+    if (!m_session || !m_session->hasEventQueue())
         return false;
-    return scope->post("data", &data, 1, std::move(on_done)).ok();
+
+    hr = m_session->queueEvent(this, ev, args, argCount, on_done);
+    return true;
+}
+
+bool Http2Stream::deliverError(Stream_base* stream, result_t err,
+    bool only_if_listened, result_t& hr)
+{
+    (void)stream;
+    if (!m_session || !m_session->hasEventQueue())
+        return false;
+
+    hr = m_session->queueError(this, std::move(err), only_if_listened);
+    return true;
 }
 
 bool Http2Stream::shouldEmitCloseAfterEndHadError()
@@ -399,8 +416,6 @@ void Http2Stream::emitCloseOrdered(bool hadError)
         emitPendingTrailersLocked();
         if (!m_close_enqueued.exchange(true, std::memory_order_acq_rel)) {
             m_session->enqueueStreamCloseEvent(this, hadError);
-            if (!in_recv)
-                m_session->scheduleFlushPendingEvents();
         }
         return;
     }
@@ -784,8 +799,6 @@ result_t Http2Stream::sendTrailers(HeaderMap& headers)
     m_session->m_nghttp2.resume_data(m_stream_id);
     result_t hr = m_session->drainOutputLocked();
     lock.unlock();
-    if (need_finish)
-        m_session->scheduleFlushPendingEvents();
     return hr;
 }
 
@@ -1406,16 +1419,16 @@ result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& re
         // no listener at destroy() time, skip emission instead of raising an
         // unhandled exception from the async event job.
         //
-        // Use the v8::Local async path: post_js snapshots the JS value into a
-        // Global before the queued job runs; a Variant carrying a JS value only
-        // holds the raw handle slot, invalidated before delivery.
+        // Snapshot the JS value into a queue-owned Global on the owning JS
+        // thread; a Variant carrying a JS value only holds the raw handle
+        // slot, invalidated before delivery.
         if (has_err) {
             Isolate* isolate = holder();
             int32_t count = 0;
             if (isolate && !isolate->is_terminating())
                 listenerCount(isolate->NewString("error"), count);
-            if (count > 0)
-                post_js("error", &err, 1);
+            if (count > 0 && m_session)
+                m_session->queueJsError(this, err);
         }
 
         destroyInternal(rst_code, has_err);
@@ -1825,13 +1838,7 @@ void Http2Stream::onCloseError(const result_t& err)
         m_session->removeStream(m_stream_id);
 
     if (!has_reader) {
-        // While nghttp2 callbacks are running inside recv(), emitting JS
-        // error listeners directly would run under the session/io locks.
-        // Queue the error behind pending events instead (flush outside recv).
-        if (m_session && m_session->m_in_read_recv.load(std::memory_order_acquire))
-            m_session->enqueueStreamErrorEvent(this, wake_err);
-        else
-            emitStreamError(wake_err);
+        emitStreamError(wake_err);
     }
 
     if (!has_reader && !had_rac)

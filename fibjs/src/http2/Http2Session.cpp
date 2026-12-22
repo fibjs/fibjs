@@ -132,6 +132,8 @@ result_t Http2Session::init(Stream_base* conn)
 
     m_conn = conn;
 
+    ensureEventQueue();
+
     nghttp2_session_callbacks* callbacks;
     nghttp2_session_callbacks_new(&callbacks);
     setupCallbacks(callbacks);
@@ -197,46 +199,55 @@ result_t Http2Session::onEventChange(exlib::string type, exlib::string ev, v8::L
         return result_t();
 
     if (type == "newListener")
-        ensureSessionEventScope();
-
-    std::lock_guard<std::mutex> lock(m_listener_lock);
-    // Event listeners live on the JS wrapper's event table, while the native
-    // session is kept alive by its I/O loops. Root the wrapper for as long as
-    // any listener is registered so error/close/goaway events are not lost
-    // to a GC between asynchronous event deliveries.
-    if (type == "newListener") {
-        m_listener_count++;
-        if (m_listener_holder == NULL)
-            m_listener_holder = new ValueHolder(wrap());
-    } else if (type == "removeListener") {
-        if (m_listener_count > 0)
-            m_listener_count--;
-        if (m_listener_count == 0 && m_listener_holder != NULL)
-            m_listener_holder.Release();
-    }
+        ensureEventTargetRoot(this);
 
     return result_t();
 }
 
-void Http2Session::scheduleListenerUnpin()
+void Http2Session::ensureEventQueue()
 {
-    Isolate* isolate = get_holder();
-    if (!isolate || !isolate->m_isolate || isolate->is_terminating())
+    if (m_eventQueue)
         return;
-    {
-        std::lock_guard<std::mutex> lock(m_listener_lock);
-        if (m_listener_holder == NULL)
-            return;
+
+    Isolate* isolate = get_holder();
+    if (!isolate) {
+        Isolate* current = Isolate::safe_current();
+        if (current)
+            isolate = holder(current);
     }
 
-    // emitCloseEvent() queues the "close" async event first; unpinning in
-    // a subsequent isolate job keeps the JS wrapper (and its listeners) alive
-    // until that event has actually been delivered.
-    obj_ptr<Http2Session> self = this;
-    isolate->sync([self]() {
-        std::lock_guard<std::mutex> lock(self->m_listener_lock);
-        self->m_listener_holder.Release();
-    });
+    m_eventQueue = Http2EventQueue::start(isolate);
+}
+
+void Http2Session::ensureEventTargetRoot(object_base* target)
+{
+    if (!m_eventQueue)
+        ensureEventQueue();
+    if (m_eventQueue)
+        m_eventQueue->ensure_root(target);
+}
+
+result_t Http2Session::queueEvent(object_base* target, exlib::string ev,
+    Variant* args, int32_t argCount, const std::function<void()>& on_done)
+{
+    if (!m_eventQueue)
+        return result_t::invalid_call();
+    return m_eventQueue->post(target, std::move(ev), args, argCount, on_done);
+}
+
+result_t Http2Session::queueError(object_base* target, result_t err,
+    bool only_if_listened)
+{
+    if (!m_eventQueue)
+        return result_t::invalid_call();
+    return m_eventQueue->post_error(target, std::move(err), only_if_listened);
+}
+
+result_t Http2Session::queueJsError(object_base* target, v8::Local<v8::Value> err)
+{
+    if (!m_eventQueue)
+        return result_t::invalid_call();
+    return m_eventQueue->post_error_value(target, err);
 }
 
 void Http2Session::setupCallbacks(nghttp2_session_callbacks* callbacks)
@@ -614,219 +625,69 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
 
 void Http2Session::enqueueHeaderEvent(Http2Stream* stream, NObject* headers)
 {
-    m_pending_event_lock.lock();
-    m_pending_events.push_back({ PendingEvent::kHeaders, stream, headers });
-    m_pending_event_lock.unlock();
+    Variant v = headers;
+    queueEvent(stream, "headers", &v, 1);
 }
 
 void Http2Session::enqueueStreamEvent(Http2Stream* stream, NObject* headers)
 {
-    m_pending_event_lock.lock();
-    m_pending_events.push_back({ PendingEvent::kStream, stream, headers });
-    m_pending_event_lock.unlock();
+    Variant args[2];
+    args[0] = stream;
+    args[1] = headers;
+    queueEvent(this, "stream", args, 2);
 }
 
 void Http2Session::enqueueTrailerEvent(Http2Stream* stream, NObject* headers)
 {
-    m_pending_event_lock.lock();
-    m_pending_events.push_back({ PendingEvent::kTrailers, stream, headers });
-    m_pending_event_lock.unlock();
+    obj_ptr<Http2Stream> keep(stream);
+    Variant v = headers;
+    result_t hr = queueEvent(stream, "trailers", &v, 1, [keep]() {
+        keep->m_trailers_queued.store(false, std::memory_order_release);
+    });
+    if (hr.failed())
+        stream->m_trailers_queued.store(false, std::memory_order_release);
 }
 
 void Http2Session::enqueueGoawayEvent(int32_t code, int32_t last_stream_id, obj_ptr<Buffer_base> opaque)
 {
-    PendingEvent ev;
-    ev.type = PendingEvent::kGoaway;
-    ev.code = code;
-    ev.last_stream_id = last_stream_id;
-    ev.buffer = opaque;
-    m_pending_event_lock.lock();
-    m_pending_events.push_back(std::move(ev));
-    m_pending_event_lock.unlock();
+    Variant args[3];
+    args[0] = code;
+    args[1] = last_stream_id;
+    if (opaque)
+        args[2] = opaque;
+    queueEvent(this, "goaway", args, 3);
 }
 
 void Http2Session::enqueueErrorEvent(result_t err)
 {
-    PendingEvent ev;
-    ev.type = PendingEvent::kError;
-    ev.error = err;
-    m_pending_event_lock.lock();
-    m_pending_events.push_back(std::move(ev));
-    m_pending_event_lock.unlock();
+    queueError(this, std::move(err), true);
 }
 
 void Http2Session::enqueuePingEvent(obj_ptr<Buffer_base> payload)
 {
-    PendingEvent ev;
-    ev.type = PendingEvent::kPing;
-    ev.buffer = payload;
-    m_pending_event_lock.lock();
-    m_pending_events.push_back(std::move(ev));
-    m_pending_event_lock.unlock();
+    Variant arg = payload;
+    queueEvent(this, "ping", &arg, 1);
 }
 
 void Http2Session::enqueueStreamCloseEvent(Http2Stream* stream, bool hadError)
 {
-    PendingEvent ev;
-    ev.type = PendingEvent::kStreamClose;
-    ev.stream = stream;
-    ev.had_error = hadError;
-    m_pending_event_lock.lock();
-    m_pending_events.push_back(std::move(ev));
-    m_pending_event_lock.unlock();
-}
-
-void Http2Session::enqueueStreamErrorEvent(Http2Stream* stream, const result_t& err)
-{
-    PendingEvent ev;
-    ev.type = PendingEvent::kStreamError;
-    ev.stream = stream;
-    ev.error = err;
-    m_pending_event_lock.lock();
-    m_pending_events.push_back(std::move(ev));
-    m_pending_event_lock.unlock();
+    if (stream)
+        stream->emitCloseNow(hadError);
 }
 
 void Http2Session::enqueueStreamFinishEvent(Http2Stream* stream)
 {
-    PendingEvent ev;
-    ev.type = PendingEvent::kStreamFinish;
-    ev.stream = stream;
-    m_pending_event_lock.lock();
-    m_pending_events.push_back(std::move(ev));
-    m_pending_event_lock.unlock();
+    if (stream)
+        stream->emitFinishEvent();
 }
 
 void Http2Session::enqueueCloseEvent()
 {
     if (m_close_event_enqueued.exchange(true))
         return;
-    PendingEvent ev;
-    ev.type = PendingEvent::kClose;
-    m_pending_event_lock.lock();
-    m_pending_events.push_back(std::move(ev));
-    m_pending_event_lock.unlock();
-}
-
-void Http2Session::scheduleFlushPendingEvents()
-{
-    obj_ptr<Http2Session> self = this;
-    Isolate* isolate = holder();
-    if (isolate && !isolate->is_terminating()) {
-        isolate->sync([self]() {
-            JSFiber::EnterJsScope s;
-            self->flushPendingEvents();
-        });
-        return;
-    }
-    flushPendingEvents();
-}
-
-void Http2Session::ensureSessionEventScope()
-{
-    if (m_eventScope.load())
-        return;
-    Isolate* isolate = get_holder();
-    if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
-        return;
-    if (!hasJSHandle())
-        return;
-    obj_ptr<EventScope> scope = EventScope::start(this, EventScope::DeliveryMode::Emit);
-    if (scope)
-        m_eventScope = scope;
-}
-
-result_t Http2Session::postSessionEvent(exlib::string ev, Variant* args, int32_t argCount)
-{
-    obj_ptr<EventScope> scope = m_eventScope.load();
-    if (scope && !scope->closed() && !scope->cancelled()) {
-        result_t hr = scope->post(ev, args, argCount);
-        if (hr.ok() || scope->cancelled())
-            return hr;
-    }
-    return post(std::move(ev), args, argCount);
-}
-
-result_t Http2Session::postSessionError(result_t err)
-{
-    obj_ptr<EventScope> scope = m_eventScope.load();
-    if (scope && !scope->closed() && !scope->cancelled()) {
-        result_t hr = scope->post_error(err, true);
-        if (hr.ok() || scope->cancelled())
-            return hr;
-    }
-    return post_error(err, true);
-}
-
-void Http2Session::flushPendingEvents()
-{
-    std::lock_guard<std::recursive_mutex> flush_lock(m_flush_lock);
-    std::list<PendingEvent> events;
-
-    m_pending_event_lock.lock();
-    if (!m_pending_events.empty())
-        events.swap(m_pending_events);
-    m_pending_event_lock.unlock();
-
-    for (auto& ev : events) {
-        switch (ev.type) {
-        case PendingEvent::kHeaders: {
-            Variant v = ev.headers;
-            ev.stream->postEvent("headers", &v, 1);
-            break;
-        }
-        case PendingEvent::kStream: {
-            Variant args[2];
-            args[0] = ev.stream;
-            args[1] = ev.headers;
-            post("stream", args, 2);
-            break;
-        }
-        case PendingEvent::kTrailers: {
-            Variant v = ev.headers;
-            ev.stream->postEvent("trailers", &v, 1);
-            ev.stream->m_trailers_queued.store(false, std::memory_order_release);
-            break;
-        }
-        case PendingEvent::kGoaway: {
-            Variant args[3];
-            args[0] = ev.code;
-            args[1] = ev.last_stream_id;
-            if (ev.buffer)
-                args[2] = ev.buffer;
-            postSessionEvent("goaway", args, 3);
-            break;
-        }
-        case PendingEvent::kError: {
-            postSessionError(ev.error);
-            break;
-        }
-        case PendingEvent::kPing: {
-            Variant arg = ev.buffer;
-            post("ping", &arg, 1);
-            break;
-        }
-        case PendingEvent::kStreamClose:
-            if (ev.stream)
-                ev.stream->emitCloseNow(ev.had_error);
-            break;
-        case PendingEvent::kStreamError:
-            if (ev.stream)
-                ev.stream->emitStreamError(ev.error);
-            break;
-        case PendingEvent::kStreamFinish:
-            if (ev.stream)
-                ev.stream->emitFinishEvent();
-            break;
-        case PendingEvent::kClose: {
-            postSessionEvent("close");
-            obj_ptr<EventScope> scope = m_eventScope.load();
-            if (scope && !scope->closed())
-                scope->finish();
-            scheduleListenerUnpin();
-            break;
-        }
-        }
+    if (m_eventQueue) {
+        m_eventQueue->post(this, "close");
+        m_eventQueue->finish();
     }
 }
 
@@ -1204,7 +1065,6 @@ void Http2Session::onStreamCloseEmitted()
                 std::memory_order_acq_rel, std::memory_order_acquire)) {
             if (cur == 1 && m_close_deferred.exchange(false, std::memory_order_acq_rel)) {
                 enqueueCloseEvent();
-                flushPendingEvents();
             }
             return;
         }
@@ -1746,7 +1606,6 @@ void Http2Session::startLoops()
         {
             if (m_session->m_destroyed) {
                 m_session->finishTeardown();
-                m_session->flushPendingEvents();
                 releaseRef();
                 m_session->signalDone();
                 return next(result_t::return_null());
@@ -1780,7 +1639,6 @@ void Http2Session::startLoops()
         {
             if (n.is_return_null() || m_session->m_destroyed || (!m_buf && m_pending_input.empty())) {
                 m_session->finishTeardown(m_session->m_destroyed.load());
-                m_session->flushPendingEvents();
                 releaseRef();
                 m_session->signalDone();
                 return next(result_t::return_null());
@@ -1850,7 +1708,6 @@ void Http2Session::startLoops()
                     .with_type_name(errtype::kError)
                     .with_code("ERR_HTTP2_PROTOCOL_ERROR")
                     .with_message(exlib::string("Http2Session: recv failed: ") + nghttp2_strerror((int)rv)));
-                m_session->flushPendingEvents();
                 releaseRef();
                 m_session->signalDone();
                 return next(result_t::return_null());
@@ -1859,7 +1716,6 @@ void Http2Session::startLoops()
             if (drain_hr.failed()) {
                 m_buf = obj_ptr<Buffer_base>();
                 m_session->failSession(drain_hr);
-                m_session->flushPendingEvents();
                 releaseRef();
                 m_session->signalDone();
                 return next(result_t::return_null());
@@ -1875,10 +1731,6 @@ void Http2Session::startLoops()
             }
 
             m_buf = obj_ptr<Buffer_base>();
-
-            // Emit queued JS events only after recv() returns and nghttp2 lock
-            // is released, so event handlers can safely call submit_* APIs.
-            m_session->flushPendingEvents();
 
             result_t fail_err;
             if (m_session->takePendingFail(fail_err)) {
@@ -1897,7 +1749,6 @@ void Http2Session::startLoops()
         ON_STATE(asyncReadLoop, closed_teardown)
         {
             m_session->finishTeardown(false);
-            m_session->flushPendingEvents();
             releaseRef();
             m_session->signalDone();
             m_session->abortTransport();
@@ -1910,7 +1761,6 @@ void Http2Session::startLoops()
                 .with_type_name(errtype::kError)
                 .with_code("ERR_HTTP2_ERROR")
                 .with_message("Http2Session: HTTP/2 protocol error"));
-            m_session->flushPendingEvents();
             releaseRef();
             m_session->signalDone();
             return next(result_t::return_null());
@@ -1919,7 +1769,6 @@ void Http2Session::startLoops()
         ON_STATE(asyncReadLoop, pending_fail_teardown)
         {
             m_session->failSession(m_fail_err);
-            m_session->flushPendingEvents();
             releaseRef();
             m_session->signalDone();
             return next(result_t::return_null());
@@ -1931,7 +1780,6 @@ void Http2Session::startLoops()
                 m_session->finishTeardown(false);
             else
                 m_session->failSession(v);
-            m_session->flushPendingEvents();
             releaseRef();
             m_session->signalDone();
             return next(result_t::return_null());
@@ -2183,7 +2031,6 @@ result_t Http2Session::submitPreparedRequest(std::unique_ptr<Http2HeaderArena> a
     data_prd.read_callback = data_source_read_callback;
 
     bool has_body = body != nullptr;
-    bool need_finish_flush = false;
     result_t drain_hr;
 
     // All nghttp2 mutation + output collection + enqueue happens under the
@@ -2228,7 +2075,6 @@ result_t Http2Session::submitPreparedRequest(std::unique_ptr<Http2HeaderArena> a
             stream->m_finished = true;
             stream->m_finish_scheduled.store(true, std::memory_order_release);
             enqueueStreamFinishEvent(stream);
-            need_finish_flush = true;
         }
 
         if (has_body)
@@ -2237,9 +2083,6 @@ result_t Http2Session::submitPreparedRequest(std::unique_ptr<Http2HeaderArena> a
         drain_hr = drainOutputLocked();
         retVal = stream;
     }
-
-    if (need_finish_flush)
-        scheduleFlushPendingEvents();
 
     return drain_hr;
 }
@@ -2434,7 +2277,6 @@ result_t Http2Session::settings(Http2Settings* settings)
             .with_message("Http2Session: maximum pending SETTINGS acknowledgements exceeded.");
         lock.unlock();
         failSession(err);
-        flushPendingEvents();
         return result_t();
     }
 

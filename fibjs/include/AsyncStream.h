@@ -102,17 +102,18 @@ public:
             scope->finish();
     }
 
-    // Hooks for stream implementations whose native events are queued on the
-    // EventScope FIFO while readable-side events may be posted outside it.
-    // beforeQueueStreamEvent runs before 'data'/'readable'/'end' are queued so
-    // earlier native events (HTTP/2 headers/trailers) can be pushed first.
-    virtual void beforeQueueStreamEvent(Stream_base* stream)
+    // Optional generic event delivery hooks. Return true when the stream
+    // implementation owns ordered delivery of this event (for example an
+    // HTTP/2 stream enqueues it into its session event queue); false keeps the
+    // default EventScope/post delivery below.
+    virtual bool deliverEvent(Stream_base* stream, const exlib::string& ev,
+        Variant* args, int32_t argCount,
+        const std::function<void()>& on_done, result_t& hr)
     {
+        return false;
     }
-    // Queue a flowing 'data' event on the stream's ordered event scope.
-    // Returns true when queued; on_done runs after the listeners finish.
-    virtual bool postDataEvent(Stream_base* stream, Variant& data,
-        std::function<void()> on_done)
+    virtual bool deliverError(Stream_base* stream, result_t err,
+        bool only_if_listened, result_t& hr)
     {
         return false;
     }
@@ -121,9 +122,13 @@ public:
         Variant* args = nullptr, int32_t argCount = 0,
         std::function<void()> on_done = nullptr)
     {
+        result_t hr;
+        if (deliverEvent(stream, ev, args, argCount, on_done, hr))
+            return hr;
+
         obj_ptr<EventScope> scope = m_streamScope.load();
         if (scope && !scope->closed()) {
-            result_t hr = scope->post(ev, args, argCount, on_done);
+            hr = scope->post(ev, args, argCount, on_done);
             if (hr.ok() || scope->cancelled())
                 return hr;
             // The scope may have finished between the closed() check and
@@ -139,9 +144,13 @@ public:
     result_t postStreamError(Stream_base* stream, result_t err,
         bool only_if_listened = false)
     {
+        result_t hr;
+        if (deliverError(stream, err, only_if_listened, hr))
+            return hr;
+
         obj_ptr<EventScope> scope = m_streamScope.load();
         if (scope && !scope->closed()) {
-            result_t hr = scope->post_error(err, only_if_listened);
+            hr = scope->post_error(err, only_if_listened);
             if (hr.ok() || scope->cancelled())
                 return hr;
         }
@@ -565,7 +574,6 @@ public:
         if (n.is_return_null()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
-            m_base->beforeQueueStreamEvent(m_this);
             m_base->postStreamEvent(m_this, "end");
 
             // allowHalfOpen == false means the peer's EOF finishes the write
@@ -600,7 +608,6 @@ public:
             isFull = m_base->m_totalBytes >= m_base->m_highWaterMark;
             m_base->m_lock.unlock();
 
-            m_base->beforeQueueStreamEvent(m_this);
             m_base->postStreamEvent(m_this, "readable");
 
             if (isFull) {
@@ -631,20 +638,24 @@ public:
         AsyncStreamBase* base = m_base;
         std::shared_ptr<AsyncStreamResume> resume = std::make_shared<AsyncStreamResume>(ticket);
 
-        base->beforeQueueStreamEvent(stream);
-        if (base->postDataEvent(stream, data, [resume]() {
-                resume->commit(AsyncStreamReader::wake_token(AsyncStreamReader::kWakeDeliveryDone));
-            }))
+        std::function<void()> delivered = [resume]() {
+            resume->commit(AsyncStreamReader::wake_token(AsyncStreamReader::kWakeDeliveryDone));
+        };
+        result_t dr;
+        if (base->deliverEvent(stream, "data", &data, 1, delivered, dr)) {
+            if (dr.failed())
+                delivered();
             return result_t::pending();
+        }
 
-        m_isolate->sync([stream, data, resume]() mutable {
+        m_isolate->sync([stream, data, delivered]() mutable {
             JSFiber::EnterJsScope s;
 
             v8::Local<v8::Value> arg = data;
             bool retVal;
             stream->emit("data", &arg, 1, retVal);
 
-            resume->commit(AsyncStreamReader::wake_token(AsyncStreamReader::kWakeDeliveryDone));
+            delivered();
         });
 
         return result_t::pending();
