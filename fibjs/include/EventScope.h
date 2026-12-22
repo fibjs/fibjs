@@ -3,8 +3,11 @@
  *
  * Native async event lifetime scope for an object_base target.
  *
- * EventScope owns a FIFO queue of native async events for one object_base
- * target and roots the target's JS wrapper while events are queued or pending.
+ * EventScope is a single-target adapter over EventQueueBase. It uses the
+ * shared FIFO queue/root core and adds delivery-mode policy (Post via
+ * object_base::post / post_error, Emit via synchronous object_base::emit),
+ * pause/resume, on_idle and cancel semantics for one object_base target.
+ * It roots the target's JS wrapper while events are queued or pending.
  * It supports two opt-in delivery modes:
  *
  * - Post (default): the pump calls object_base::post / post_error, which post
@@ -33,10 +36,8 @@
 #pragma once
 
 #include "object.h"
-#include "IsolateEventSink.h"
-#include <deque>
+#include "EventQueueBase.h"
 #include <functional>
-#include <mutex>
 #include <vector>
 
 namespace fibjs {
@@ -52,7 +53,7 @@ class Isolate;
 // the queue and releases the wrapper root after all deliveries have completed
 // (pending reaches zero). cancel() drops queued entries and lets already posted
 // AsyncEmitter jobs skip dispatch through their cancelled hook.
-class EventScope : public obj_base, public IsolateEventSink {
+class EventScope : public EventQueueBase {
 public:
     enum class DeliveryMode {
         Post,
@@ -68,7 +69,6 @@ public:
 
     EventScope(const EventScope&) = delete;
     EventScope& operator=(const EventScope&) = delete;
-    ~EventScope();
 
 public:
     // Any thread; native-safe Variant arguments only (VT_JSValue is rejected).
@@ -116,60 +116,30 @@ public:
     int32_t pending() const;
 
 private:
-    friend class Isolate;
-    class ReleaseTask;
-    friend class ReleaseTask;
-    class PumpTask;
-    friend class PumpTask;
     class IdleTask;
     friend class IdleTask;
 
-    struct QueuedEvent {
-        bool is_error = false;
-        exlib::string ev;
-        std::vector<Variant> args;
-        result_t error;
-        std::function<void(object_base*)> before;
-        bool only_if_listened = false;
-    };
-
     EventScope(Isolate* isolate, object_base* target, DeliveryMode delivery);
 
-    bool is_owning_js_thread() const;
-    result_t enqueue_event(QueuedEvent&& ev);
-    bool can_schedule_pump_locked() const;
-    result_t schedule_pump();
-    void discard_queued_locked(std::deque<QueuedEvent>& dropped);
-    void drain_queue_on_js();
-    void deliver_queued(QueuedEvent& ev, obj_ptr<object_base>& target);
-    result_t deliver_emit_queued(QueuedEvent& ev, obj_ptr<object_base>& target);
-    void abort_scheduled_pump();
+    result_t dispatch_item(Item& item) override;
+    void on_pump_finished() override;
+    void on_schedule_pump_failed(bool dropped) override;
+    void on_roots_released() override;
+    void on_isolate_stop_cleanup() override;
+
+    void deliver_queued(Item& ev, obj_ptr<object_base>& target);
+    result_t deliver_emit_queued(Item& ev, obj_ptr<object_base>& target);
     void on_event_done();
     void maybe_finish_release();
-    void release_root_on_js();
-    void cancel_on_isolate_stop() override;
     void schedule_idle();
     void trigger_idle();
     void run_idle_on_js();
 
 private:
-    Isolate* m_isolate;
     obj_ptr<object_base> m_target;
     DeliveryMode m_delivery;
-    v8::Global<v8::Object> m_wrapper;
-    mutable std::mutex m_lock;
-    std::deque<QueuedEvent> m_queue;
     std::vector<std::function<void()>> m_idle_callbacks;
-    int32_t m_pending = 0;
-    bool m_finished = false;
-    bool m_cancelled = false;
-    bool m_paused = false;
-    bool m_pump_scheduled = false;
-    bool m_pumping = false;
     bool m_idle_scheduled = false;
-    bool m_release_scheduled = false;
-    bool m_released = false;
-    bool m_registered = false;
 };
 
 } // namespace fibjs
