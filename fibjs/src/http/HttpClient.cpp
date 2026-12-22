@@ -370,7 +370,7 @@ private:
             || stream->isDestroyed())
             return true;
         obj_ptr<Http2Session> session = m_session;
-        return session && (session->m_closed.load() || session->m_destroyed.load());
+        return session && (session->isClosed() || session->isDestroyed());
     }
 
     void cleanup_failed_session()
@@ -378,7 +378,7 @@ private:
         obj_ptr<Http2Session> session = m_session;
         if (!session || !m_hc)
             return;
-        if (!session->m_closed.load() && !session->m_destroyed.load())
+        if (!session->isClosed() && !session->isDestroyed())
             return;
         if (!m_poolKey.empty())
             m_hc->remove_h2session(m_poolKey, session);
@@ -1884,6 +1884,7 @@ class asyncRequest : public AsyncState {
 public:
     ~asyncRequest()
     {
+        finishSettingsWait();
         finishRequestScope();
         m_cancel->finish();
         if (m_h2_waiter)
@@ -1893,6 +1894,15 @@ public:
         // register new callbacks on the body stream.
         if (!m_completed && m_o && m_o->signal)
             m_o->abort_signal()->clearAbort();
+    }
+
+    int finishSettingsWait()
+    {
+        if (!m_settings_counted)
+            return -1;
+        m_settings_counted = false;
+        obj_ptr<Http2Session> session = m_h2session.load();
+        return session ? session->removeSettingsWaiter() : 0;
     }
 
     asyncRequest(HttpRequest::Options* o,
@@ -1964,6 +1974,7 @@ public:
                         else if (req)
                             req->abort();
                     } else {
+                        session->wakeSettingsWaiters();
                         obj_ptr<Stream_base> bodyStream = s.bodyStream.load();
                         if (bodyStream) {
                             RangeStream* range = dynamic_cast<RangeStream*>(bodyStream.get());
@@ -2129,7 +2140,7 @@ public:
             m_h2PoolKey = build_h2_pool_key(m_connUrl, m_http_proxy, m_sslhost, m_hc->m_context.get(), m_hc->m_enableH2);
             obj_ptr<Http2Session> reusedSession = m_hc->get_h2session(m_h2PoolKey);
             set_h2session(reusedSession.get());
-            if (reusedSession && !reusedSession->m_destroyed && !reusedSession->m_closed) {
+            if (reusedSession && !reusedSession->isDestroyed() && !reusedSession->isClosed()) {
                 m_h2_reused_session = true;
                 set_conn(reusedSession->m_conn.get());
                 m_hc->track_h2session(reusedSession);
@@ -2609,46 +2620,59 @@ public:
         int32_t wait_ms = timeout();
         if (wait_ms <= 0)
             wait_ms = 10000;
-        bool aborted = false;
-        session->m_settings_waiters.fetch_add(1, std::memory_order_acq_rel);
-        obj_ptr<AbortSignal_base> wait_signal = m_o->signal;
-        std::shared_ptr<RequestCancelState> wait_cancel = m_cancel;
-        bool settings_ready = session->waitForRemoteSettings(wait_ms,
-            [wait_cancel, wait_signal]() {
-                if (wait_cancel->isCancelled())
-                    return true;
-                if (!wait_signal)
-                    return false;
-                bool aborted = false;
-                return wait_signal->get_aborted(aborted).ok() && aborted;
-            }, &aborted);
-        int32_t remaining_waiters = session->m_settings_waiters.fetch_sub(1, std::memory_order_acq_rel) - 1;
-        if (!settings_ready) {
-            if (aborted) {
-                // If this was the last waiting request and the session has no
-                // active streams, drop the not-yet-ready pooled session so an
-                // aborted connect does not leave a stalled connection behind.
-                if (remaining_waiters == 0 && !session->hasActiveStreams())
-                    cleanup_failed_h2_session();
-                return result_t::make(CALL_E_ABORT);
-            }
-            bool closed = session->m_closed || session->m_destroyed;
-            cleanup_failed_h2_session();
-            if (closed)
-                return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session closed during SETTINGS exchange");
-            return result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError).with_code("ERR_HTTP2_SETTINGS_TIMEOUT").with_message("Http2Session: timed out waiting for peer SETTINGS");
+        m_settings_deadline = std::chrono::steady_clock::now()
+            + std::chrono::milliseconds(wait_ms);
+        m_settings_counted = true;
+        session->addSettingsWaiter();
+        return next(h2_wait_settings_check);
+    }
+
+    ON_STATE(asyncRequest, h2_wait_settings_check)
+    {
+        obj_ptr<Http2Session> session = m_h2session.load();
+        if (requestCancelled()) {
+            int32_t remaining_waiters = finishSettingsWait();
+            // If this was the last waiting request and the session has no
+            // active streams, drop the not-yet-ready pooled session so an
+            // aborted connect does not leave a stalled connection behind.
+            if (session && remaining_waiters == 0 && !session->hasActiveStreams())
+                cleanup_failed_h2_session();
+            return result_t::make(CALL_E_ABORT);
         }
 
-        if (isSignalAborted() || m_cancel->isCancelled())
-            return result_t::make(CALL_E_ABORT);
+        if (!session) {
+            finishSettingsWait();
+            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session closed during SETTINGS exchange");
+        }
 
-        if (session->m_closed || session->m_destroyed) {
+        if (session->isRemoteSettingsReady()) {
+            finishSettingsWait();
+            if (session->isClosed() || session->isDestroyed()) {
+                cleanup_failed_h2_session();
+                return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session closed during SETTINGS exchange");
+            }
+            m_hc->track_h2session(session);
+            return next(h2_request);
+        }
+
+        if (session->isClosed() || session->isDestroyed()) {
+            finishSettingsWait();
             cleanup_failed_h2_session();
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session closed during SETTINGS exchange");
         }
 
-        m_hc->track_h2session(session);
-        return next(h2_request);
+        auto now = std::chrono::steady_clock::now();
+        if (now >= m_settings_deadline) {
+            finishSettingsWait();
+            cleanup_failed_h2_session();
+            return result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError).with_code("ERR_HTTP2_SETTINGS_TIMEOUT").with_message("Http2Session: timed out waiting for peer SETTINGS");
+        }
+
+        int32_t remaining_ms = (int32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+            m_settings_deadline - now).count();
+        if (remaining_ms < 0)
+            remaining_ms = 0;
+        return session->waitForRemoteSettings(remaining_ms, next(h2_wait_settings_check));
     }
 
     ON_STATE(asyncRequest, h2_request)
@@ -2910,13 +2934,13 @@ public:
         if (n.failed() || n.is_return_null()) {
             bool stream_lost_after_headers = !stream->isRemoteEnded()
                 && (stream->isClosed() || stream->isDestroyed()
-                    || (session && (session->m_closed || session->m_destroyed)));
+                    || (session && (session->isClosed() || session->isDestroyed())));
 
             if (stream_lost_after_headers && m_h2_retry_count == 0
                 && (n.is_return_null() || can_retry_transport_error(n))) {
                 m_h2_retry_count++;
                 bool session_dead = session
-                    && (session->m_closed.load() || session->m_destroyed.load());
+                    && (session->isClosed() || session->isDestroyed());
                 m_h2buf = obj_ptr<Buffer_base>();
                 clear_h2stream();
                 if (session_dead)
@@ -3139,7 +3163,7 @@ public:
             m_h2_retry_count++;
             obj_ptr<Http2Session> session = m_h2session.load();
             bool session_dead = session
-                && (session->m_closed.load() || session->m_destroyed.load());
+                && (session->isClosed() || session->isDestroyed());
             clear_h2stream();
             m_h2buf = obj_ptr<Buffer_base>();
             m_decodeStream = nullptr;
@@ -3440,6 +3464,8 @@ private:
     bool m_h2_reused_session = false;
     bool m_is_h2_leader = false;
     bool m_h2_waiting = false;
+    bool m_settings_counted = false;
+    std::chrono::steady_clock::time_point m_settings_deadline;
     std::shared_ptr<HttpClient::H2PendingWaiter> m_h2_waiter = std::make_shared<HttpClient::H2PendingWaiter>();
     std::shared_ptr<RequestCancelState> m_cancel = std::make_shared<RequestCancelState>();
     int32_t m_http1_retry_count = 0;

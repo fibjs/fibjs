@@ -22,6 +22,48 @@
 
 namespace fibjs {
 
+static constexpr int32_t kSessionCloseDeadlineMs = 5000;
+static constexpr int32_t kSessionFlushSafetyMs = 1000;
+
+class Http2SessionTimer : public obj_base, public exlib::Task_base {
+public:
+    Http2SessionTimer(Http2Session* session, uint64_t seq,
+        Http2SessionState::TimerKind kind, int32_t timeout_ms)
+        : m_session(session)
+        , m_seq(seq)
+        , m_kind(kind)
+    {
+        Ref();
+        exlib::Fiber::sleep(timeout_ms, this);
+    }
+
+    ~Http2SessionTimer() { }
+
+    void cancel()
+    {
+        if (m_cancelled.exchange(true, std::memory_order_acq_rel))
+            return;
+        exlib::Fiber::cancel_sleep(this);
+    }
+
+    virtual void resume() override
+    {
+        if (!m_cancelled.load(std::memory_order_acquire) && m_session) {
+            if (m_kind == Http2SessionState::TimerKind::SettingsWait)
+                m_session->onSettingsWaiterTimeout(m_seq);
+            else
+                m_session->onSessionTimer(m_seq, m_kind);
+        }
+        Unref();
+    }
+
+private:
+    obj_ptr<Http2Session> m_session;
+    uint64_t m_seq;
+    Http2SessionState::TimerKind m_kind;
+    std::atomic<bool> m_cancelled { false };
+};
+
 Http2WriteDrainTimer::Http2WriteDrainTimer(Http2Session* session, uint64_t id, int32_t timeout_ms)
     : m_session(session)
     , m_id(id)
@@ -179,7 +221,10 @@ result_t Http2Session::init(Stream_base* conn)
     rv = m_nghttp2.submit_settings(iv.data(), iv.size());
     if (rv != 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP2_ERROR").with_message(exlib::string("Http2Session: submit settings failed: ") + nghttp2_strerror(rv));
-    m_pending_settings_ack.fetch_add(1, std::memory_order_acq_rel);
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        m_state.pending_settings_ack++;
+    }
 
     // Enlarge the connection-level flow control window on both client and
     // server so it matches the per-stream window and supports multiplexing.
@@ -490,20 +535,21 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
     } else if (frame->hd.type == NGHTTP2_SETTINGS) {
         // Signal that the remote SETTINGS have been received so that
         // nghttp2 now knows the peer's MAX_CONCURRENT_STREAMS limit.
+        std::lock_guard<std::mutex> state_lock(self->m_state.lock);
         if (!(frame->hd.flags & NGHTTP2_FLAG_ACK))
-            self->m_remote_settings_ready.store(true, std::memory_order_release);
-        else {
-            int pending = self->m_pending_settings_ack.load(std::memory_order_acquire);
-            while (pending > 0
-                && !self->m_pending_settings_ack.compare_exchange_weak(pending, pending - 1,
-                    std::memory_order_acq_rel, std::memory_order_acquire)) {
-            }
-        }
+            self->m_state.remote_settings_ready = true;
+        else if (self->m_state.pending_settings_ack > 0)
+            self->m_state.pending_settings_ack--;
     } else if (frame->hd.type == NGHTTP2_GOAWAY) {
         int32_t last_stream_id = frame->goaway.last_stream_id;
         int32_t error_code = (int32_t)frame->goaway.error_code;
-        self->m_closed = true;
-        self->m_peer_goaway_code = error_code;
+        {
+            std::lock_guard<std::mutex> state_lock(self->m_state.lock);
+            self->m_state.goaway_received = true;
+            self->m_state.peer_goaway_code = error_code;
+            if (self->m_state.life.load(std::memory_order_acquire) == Http2SessionState::Lifecycle::Ready)
+                self->m_state.life.store(Http2SessionState::Lifecycle::Closing, std::memory_order_release);
+        }
 
         obj_ptr<Buffer_base> opaque;
         if (frame->goaway.opaque_data_len > 0)
@@ -527,21 +573,26 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
         // close (GOAWAY NO_ERROR), error codes destroy the session after
         // sending GOAWAY NO_ERROR. We are inside nghttp2 recv(), so call the
         // raw session API directly; the output is drained after recv returns.
-        if (!self->m_goaway_sent.load(std::memory_order_acquire)) {
+        bool need_goaway = false;
+        {
+            std::lock_guard<std::mutex> state_lock(self->m_state.lock);
+            need_goaway = !self->m_state.goaway_sent;
+        }
+        if (need_goaway) {
             int32_t last_proc = (int32_t)nghttp2_session_get_last_proc_stream_id(session);
             if (nghttp2_submit_goaway(session, NGHTTP2_FLAG_NONE, last_proc,
                     NGHTTP2_NO_ERROR, nullptr, 0) == 0) {
-                self->expectUserGoaway();
-                self->m_goaway_sent.store(true, std::memory_order_release);
+                std::lock_guard<std::mutex> state_lock(self->m_state.lock);
+                self->m_state.expected_goaway++;
+                self->m_state.goaway_sent = true;
             }
         }
 
         if (error_code != 0) {
-            self->m_pending_fail_error = result_t::make(CALL_E_CLOSED)
+            self->markPendingFail(result_t::make(CALL_E_CLOSED)
                 .with_type_name(errtype::kError)
                 .with_code("ERR_HTTP2_SESSION_ERROR")
-                .with_message(exlib::string("Http2Session: received GOAWAY error code ") + std::to_string(error_code));
-            self->m_pending_fail.store(true);
+                .with_message(exlib::string("Http2Session: received GOAWAY error code ") + std::to_string(error_code)));
         }
     } else if (frame->hd.type == NGHTTP2_PING) {
         if (frame->hd.flags & NGHTTP2_FLAG_ACK) {
@@ -674,26 +725,23 @@ void Http2Session::enqueuePingEvent(obj_ptr<Buffer_base> payload)
     queueEvent(this, "ping", &arg, 1);
 }
 
-void Http2Session::enqueueCloseEvent()
+void Http2Session::finishSessionClose()
 {
-    if (m_close_event_enqueued.exchange(true))
-        return;
-    if (m_eventQueue) {
-        m_eventQueue->post(this, "close");
-        m_eventQueue->finish();
+    bool enqueue = false;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        if (!(m_state.life.load(std::memory_order_acquire) == Http2SessionState::Lifecycle::Closed
+                || m_state.life.load(std::memory_order_acquire) == Http2SessionState::Lifecycle::Failed)
+            || !m_state.teardown_ready || !m_state.streams.empty()
+            || m_state.finish_enqueued)
+            return;
+        m_state.finish_enqueued = true;
+        enqueue = m_eventQueue.get() != nullptr;
     }
-}
-
-void Http2Session::maybeEnqueueSessionClose()
-{
-    if (!m_teardown_done.load(std::memory_order_acquire))
+    if (!enqueue)
         return;
-    bool empty;
-    m_stream_lock.lock();
-    empty = m_streams.empty();
-    m_stream_lock.unlock();
-    if (empty)
-        enqueueCloseEvent();
+    m_eventQueue->post(this, "close");
+    m_eventQueue->finish();
 }
 
 int Http2Session::on_data_chunk_recv_callback(nghttp2_session* session,
@@ -811,30 +859,32 @@ int Http2Session::on_frame_not_send_callback(nghttp2_session* session,
     return 0;
 }
 
+int32_t Http2Session::peerGoawayCode()
+{
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    return m_state.goaway_received ? m_state.peer_goaway_code : 0;
+}
+
 void Http2Session::onGoawayFrameSent()
 {
-    int32_t expected = m_expected_goaway.load(std::memory_order_relaxed);
-    while (expected > 0) {
-        if (m_expected_goaway.compare_exchange_weak(expected, expected - 1,
-                std::memory_order_relaxed))
-            return;
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    if (m_state.expected_goaway > 0) {
+        m_state.expected_goaway--;
+        return;
     }
 
     // GOAWAY generated by nghttp2 itself (not through submit_goaway) means
     // the connection may be terminating due to a protocol error. The read
     // loop combines this with nghttp2_session_want_read() after draining
     // output to distinguish a terminating GOAWAY from a graceful one.
-    m_internal_goaway_sent.store(true, std::memory_order_release);
+    m_state.internal_goaway_sent = true;
 }
 
 void Http2Session::onGoawayFrameNotSent()
 {
-    int32_t expected = m_expected_goaway.load(std::memory_order_relaxed);
-    while (expected > 0) {
-        if (m_expected_goaway.compare_exchange_weak(expected, expected - 1,
-                std::memory_order_relaxed))
-            return;
-    }
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    if (m_state.expected_goaway > 0)
+        m_state.expected_goaway--;
 }
 
 void Http2Session::registerHeaderArena(std::unique_ptr<Http2HeaderArena> arena)
@@ -968,91 +1018,44 @@ ssize_t Http2Session::data_source_read_callback(nghttp2_session* session,
 
 obj_ptr<Http2Stream> Http2Session::getStream(int32_t stream_id)
 {
-    m_stream_lock.lock();
-    auto it = m_streams.find(stream_id);
-    obj_ptr<Http2Stream> stream = (it != m_streams.end()) ? it->second : nullptr;
-    m_stream_lock.unlock();
-    return stream;
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    auto it = m_state.streams.find(stream_id);
+    return (it != m_state.streams.end()) ? it->second : nullptr;
 }
 
 void Http2Session::removeStream(int32_t stream_id)
 {
-    bool empty;
     obj_ptr<Http2Stream> removed;
+    bool trigger_reconcile = false;
     {
-        m_stream_lock.lock();
-        auto it = m_streams.find(stream_id);
-        if (it != m_streams.end()) {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        auto it = m_state.streams.find(stream_id);
+        if (it != m_state.streams.end()) {
             removed = it->second;
-            m_streams.erase(it);
+            m_state.streams.erase(it);
         }
-        empty = m_streams.empty();
-        m_stream_lock.unlock();
+        trigger_reconcile = m_state.streams.empty()
+            && m_state.life.load(std::memory_order_acquire) == Http2SessionState::Lifecycle::Closing;
     }
-    // Release the removed stream outside m_stream_lock so its destructor (and
-    // any session/lock teardown it triggers) never runs while the map lock is
-    // held.
+    // Release the removed stream outside the state lock so its destructor
+    // never runs while the lock is held.
     removed = nullptr;
 
-    // Received GOAWAY(NO_ERROR) put the session into graceful-closing state.
-    // Once the last trailing stream is gone, flush any final response frames
-    // (the close callback can run while collect_output() is still building
-    // them) before aborting the transport so the peer receives the last DATA.
-    if (empty && m_closed.load(std::memory_order_acquire)
-        && !m_destroyed.load(std::memory_order_acquire)
-        && !m_close_started.load(std::memory_order_acquire)
-        && !m_in_read_recv.load(std::memory_order_acquire)
-        && !m_graceful_abort_scheduled.exchange(true, std::memory_order_acq_rel)) {
-        class asyncGracefulAbort : public AsyncState {
-        public:
-            asyncGracefulAbort(Http2Session* session)
-                : AsyncState(NULL)
-                , m_session(session)
-            {
-                init(flush);
-            }
-
-            ON_STATE(asyncGracefulAbort, flush)
-            {
-                if (m_session->m_destroyed)
-                    return next(abort);
-                // Ignore flush timeouts/errors, matching the previous
-                // (void)sendPendingData() behavior; always abort afterwards.
-                return m_session->waitWriteDrain(5000, next(abort), true);
-            }
-
-            ON_STATE(asyncGracefulAbort, abort)
-            {
-                if (!m_session->m_destroyed)
-                    m_session->abortTransport();
-                return next();
-            }
-
-            virtual result_t error(result_t v) override
-            {
-                if (!m_session->m_destroyed)
-                    m_session->abortTransport();
-                return next();
-            }
-
-        private:
-            obj_ptr<Http2Session> m_session;
-        };
-        (new asyncGracefulAbort(this))->apost(result_t());
-    }
-
-    maybeEnqueueSessionClose();
+    // Session close must follow every stream close event; if teardown already
+    // completed and this was the last stream, queue it synchronously.
+    finishSessionClose();
+    if (trigger_reconcile)
+        scheduleReconcile();
 }
 
 void Http2Session::addStream(int32_t stream_id, Http2Stream* stream)
 {
     bool dead;
     {
-        m_stream_lock.lock();
-        dead = m_closed.load() || m_destroyed.load();
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        dead = m_state.life.load(std::memory_order_acquire) != Http2SessionState::Lifecycle::Ready;
         if (!dead)
-            m_streams[stream_id] = stream;
-        m_stream_lock.unlock();
+            m_state.streams[stream_id] = stream;
     }
 
     if (dead) {
@@ -1088,7 +1091,7 @@ result_t Http2Session::advanceStreamWindow(int32_t stream_id, size_t n)
         return result_t();
 
     std::lock_guard<std::mutex> lock(m_io_lock);
-    if (m_destroyed || !m_nghttp2)
+    if (isDestroyed() || !m_nghttp2)
         return result_t();
 
     m_nghttp2.consume_stream(stream_id, n);
@@ -1098,12 +1101,12 @@ result_t Http2Session::advanceStreamWindow(int32_t stream_id, size_t n)
 void Http2Session::closeAllStreams(const result_t& session_err)
 {
     std::vector<obj_ptr<Http2Stream>> streams;
-
-    m_stream_lock.lock();
-    streams.reserve(m_streams.size());
-    for (auto& pair : m_streams)
-        streams.push_back(pair.second);
-    m_stream_lock.unlock();
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        streams.reserve(m_state.streams.size());
+        for (auto& pair : m_state.streams)
+            streams.push_back(pair.second);
+    }
 
     for (auto& stream : streams)
         stream->onSessionTerminate(session_err);
@@ -1161,81 +1164,459 @@ void Http2Session::onPingTimeout(const uint8_t* payload)
 void Http2Session::terminateStreamsBeyond(int32_t last_stream_id, result_t err)
 {
     std::vector<obj_ptr<Http2Stream>> streams;
-
-    m_stream_lock.lock();
-    for (auto& pair : m_streams) {
-        if (pair.first > last_stream_id)
-            streams.push_back(pair.second);
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        for (auto& pair : m_state.streams) {
+            if (pair.first > last_stream_id)
+                streams.push_back(pair.second);
+        }
     }
-    m_stream_lock.unlock();
 
     for (auto& stream : streams)
         stream->onSessionTerminate(err);
 }
 
-bool Http2Session::takePendingFail(result_t& err)
+void Http2Session::markPendingFail(const result_t& err)
 {
-    std::lock_guard<std::mutex> lock(m_io_lock);
-    if (!m_pending_fail.exchange(false))
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    auto life = m_state.life.load(std::memory_order_acquire);
+    if (life == Http2SessionState::Lifecycle::Closed
+        || life == Http2SessionState::Lifecycle::Failed)
+        return;
+    if (m_state.pending_fail)
+        return;
+    m_state.pending_fail = true;
+    m_state.pending_fail_error = err.failed() ? err
+        : result_t::make(CALL_E_CLOSED)
+              .with_type_name(errtype::kError)
+              .with_code("ERR_HTTP2_ERROR")
+              .with_message("Http2Session: HTTP/2 protocol error");
+    if (life == Http2SessionState::Lifecycle::Ready)
+        m_state.life.store(Http2SessionState::Lifecycle::Closing, std::memory_order_release);
+}
+
+bool Http2Session::getPendingFail(result_t& err)
+{
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    if (!m_state.pending_fail)
         return false;
-    err = m_pending_fail_error;
+    err = m_state.pending_fail_error;
     return true;
 }
 
-void Http2Session::failSession(result_t err)
+void Http2Session::destroySession(const result_t& err)
 {
     bool first = false;
+    obj_ptr<obj_base> timer;
     {
-        std::lock_guard<std::mutex> lock(m_io_lock);
-        if (!m_failed) {
-            m_failed = true;
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        auto life = m_state.life.load(std::memory_order_acquire);
+        if (life == Http2SessionState::Lifecycle::Closed
+            || life == Http2SessionState::Lifecycle::Failed) {
+            first = false;
+        } else {
             first = true;
+            m_state.life.store(err.failed()
+                    ? Http2SessionState::Lifecycle::Failed
+                    : Http2SessionState::Lifecycle::Closed,
+                std::memory_order_release);
+            m_state.pending_fail = false;
+            m_state.pending_fail_error = result_t();
+            if (m_state.timer) {
+                timer = std::move(m_state.timer);
+                m_state.timer = nullptr;
+                m_state.timer_kind = Http2SessionState::TimerKind::None;
+            }
         }
-        m_closed.store(true);
-        m_destroyed.store(true);
     }
 
-    if (first && err.failed())
+    if (timer)
+        static_cast<Http2SessionTimer*>(timer.get())->cancel();
+    timer = nullptr;
+
+    if (!first) {
+        abortTransport();
+        return;
+    }
+
+    if (err.failed())
         enqueueErrorEvent(err);
 
-    failAllPings(err);
-    finishTeardown(true, err.failed() ? err : result_t());
-    abortTransport();
-}
-
-void Http2Session::finishTeardown(bool destroyed, const result_t& session_err)
-{
-    bool run = false;
-    result_t close_err = session_err;
+    // Delete nghttp2 before notifying streams so no further callbacks can be
+    // generated; the lifecycle snapshot already reports destroyed to all
+    // concurrent callers.
     {
         std::lock_guard<std::mutex> lock(m_io_lock);
-        m_closed.store(true);
-        m_destroyed.store(true);
-        if (!m_teardown_done.load(std::memory_order_acquire)) {
-            m_teardown_done.store(true, std::memory_order_release);
-            run = true;
-            m_nghttp2.del();
-            m_pending_headers.clear();
-            clearHeaderArenas();
-        }
+        m_nghttp2.del();
+        m_pending_headers.clear();
+        clearHeaderArenas();
     }
-    if (!run)
-        return;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        m_state.teardown_ready = true;
+    }
 
-    failAllPings(result_t());
+    failAllPings(err);
     // Session close must follow every active stream's close event. Streams
-    // remove themselves from m_streams once their close event is queued
+    // remove themselves from m_state.streams once their close event is queued
     // (afterCloseQueued); deferred streams stay in the map until the active
     // reader drains received DATA and finalizes the terminal close.
-    closeAllStreams(close_err);
-    maybeEnqueueSessionClose();
+    closeAllStreams(err.failed() ? err : result_t());
+    finishSessionClose();
+    abortTransport();
+    wakeSettingsWaiters();
+    wakeDestroyedWaiters();
+}
+
+// -- causal close / wait evaluation --
+
+result_t Http2Session::checkAndDrainOutput(bool& idle)
+{
+    idle = true;
+    if (isDestroyed())
+        return result_t();
+
+    std::lock_guard<std::mutex> io_lock(m_io_lock);
+    if (isDestroyed())
+        return result_t();
+
+    result_t hr = drainOutputLocked();
+    if (hr.failed())
+        return hr;
+
+    bool want_write = m_nghttp2 ? m_nghttp2.want_write() : false;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        idle = !want_write && m_state.writer_idle;
+    }
+    return result_t();
+}
+
+void Http2Session::scheduleTimer(Http2SessionState::TimerKind kind, int32_t timeout_ms)
+{
+    if (timeout_ms < 0)
+        return;
+
+    obj_ptr<obj_base> old_timer;
+    uint64_t seq = 0;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        auto life = m_state.life.load(std::memory_order_acquire);
+        if (life == Http2SessionState::Lifecycle::Closed
+            || life == Http2SessionState::Lifecycle::Failed)
+            return;
+        if (m_state.timer) {
+            // Fail-flush is the urgent bound; otherwise the earliest existing
+            // safety/deadline timer is sufficient.
+            if (kind != Http2SessionState::TimerKind::FailFlush
+                || m_state.timer_kind == Http2SessionState::TimerKind::FailFlush)
+                return;
+            old_timer = std::move(m_state.timer);
+            m_state.timer = nullptr;
+            m_state.timer_kind = Http2SessionState::TimerKind::None;
+        }
+        seq = ++m_state.timer_seq;
+    }
+
+    if (old_timer)
+        static_cast<Http2SessionTimer*>(old_timer.get())->cancel();
+
+    obj_ptr<obj_base> timer = new Http2SessionTimer(this, seq, kind, timeout_ms);
+    bool stored = false;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        auto life = m_state.life.load(std::memory_order_acquire);
+        if ((life == Http2SessionState::Lifecycle::Closed
+                || life == Http2SessionState::Lifecycle::Failed)
+            || m_state.timer_seq != seq) {
+            stored = false;
+        } else {
+            m_state.timer = timer;
+            m_state.timer_kind = kind;
+            stored = true;
+        }
+    }
+    if (!stored)
+        static_cast<Http2SessionTimer*>(timer.get())->cancel();
+}
+
+void Http2Session::onSessionTimer(uint64_t seq, Http2SessionState::TimerKind kind)
+{
+    obj_ptr<obj_base> old_timer;
+    bool fail = false;
+    result_t err;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        if (m_state.timer_seq != seq
+            || m_state.timer_kind != kind
+            || m_state.timer_kind == Http2SessionState::TimerKind::None)
+            return;
+        old_timer = std::move(m_state.timer);
+        m_state.timer = nullptr;
+        m_state.timer_kind = Http2SessionState::TimerKind::None;
+        auto life = m_state.life.load(std::memory_order_acquire);
+        if (life == Http2SessionState::Lifecycle::Closed
+            || life == Http2SessionState::Lifecycle::Failed)
+            return;
+        if (m_state.pending_fail) {
+            fail = true;
+            err = m_state.pending_fail_error;
+        } else if (life == Http2SessionState::Lifecycle::Closing) {
+            fail = true;
+            err = result_t();
+        }
+    }
+    // old_timer stays alive until after the callback returns via its own Ref.
+    old_timer = nullptr;
+    if (fail)
+        destroySession(err);
+}
+
+void Http2Session::maybeDestroySession()
+{
+    for (;;) {
+        bool closing;
+        bool pending_fail;
+        bool streams_empty;
+        result_t pending_err;
+        {
+            std::lock_guard<std::mutex> state_lock(m_state.lock);
+            auto life = m_state.life.load(std::memory_order_acquire);
+            if (life == Http2SessionState::Lifecycle::Closed
+                || life == Http2SessionState::Lifecycle::Failed)
+                return;
+            closing = (life == Http2SessionState::Lifecycle::Closing);
+            pending_fail = m_state.pending_fail;
+            pending_err = m_state.pending_fail_error;
+            streams_empty = m_state.streams.empty();
+        }
+
+        if (pending_fail) {
+            bool idle = false;
+            result_t hr = checkAndDrainOutput(idle);
+            if (isDestroyed())
+                return;
+            if (hr.failed()) {
+                destroySession(pending_err.failed() ? pending_err : hr);
+                return;
+            }
+            if (idle) {
+                destroySession(pending_err);
+                return;
+            }
+            scheduleTimer(Http2SessionState::TimerKind::FailFlush, kSessionFlushSafetyMs);
+            return;
+        }
+
+        if (!closing || !streams_empty)
+            return;
+
+        bool idle = false;
+        result_t hr = checkAndDrainOutput(idle);
+        if (isDestroyed())
+            return;
+        if (hr.failed()) {
+            destroySession(hr);
+            return;
+        }
+
+        // State may have changed while draining output; re-evaluate latest.
+        bool changed = false;
+        {
+            std::lock_guard<std::mutex> state_lock(m_state.lock);
+            auto life = m_state.life.load(std::memory_order_acquire);
+            changed = m_state.pending_fail
+                || life != Http2SessionState::Lifecycle::Closing
+                || !m_state.streams.empty();
+        }
+        if (changed)
+            continue;
+
+        if (idle) {
+            destroySession(result_t());
+            return;
+        }
+        scheduleTimer(Http2SessionState::TimerKind::GracefulFlush, kSessionCloseDeadlineMs);
+        return;
+    }
+}
+
+void Http2Session::reconcileSessionState()
+{
+    bool wake_settings = false;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        auto life = m_state.life.load(std::memory_order_acquire);
+        wake_settings = m_state.settings_waiter_count > 0
+            && (m_state.remote_settings_ready
+                || life != Http2SessionState::Lifecycle::Ready);
+    }
+    if (wake_settings)
+        wakeSettingsWaiters();
+
+    if (isDestroyed()) {
+        finishSessionClose();
+        return;
+    }
+    maybeDestroySession();
+}
+
+void Http2Session::scheduleReconcile()
+{
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        if (m_state.reconcile_scheduled)
+            return;
+        m_state.reconcile_scheduled = true;
+    }
+
+    class asyncReconcile : public AsyncState {
+    public:
+        asyncReconcile(Http2Session* session)
+            : AsyncState(NULL)
+            , m_session(session)
+        {
+            init(run);
+        }
+
+        ON_STATE(asyncReconcile, run)
+        {
+            {
+                std::lock_guard<std::mutex> state_lock(m_session->m_state.lock);
+                m_session->m_state.reconcile_scheduled = false;
+            }
+            m_session->reconcileSessionState();
+            return next(result_t::return_null());
+        }
+
+    private:
+        obj_ptr<Http2Session> m_session;
+    };
+
+    (new asyncReconcile(this))->apost(result_t());
+}
+
+result_t Http2Session::waitDestroyed(AsyncHandle ac)
+{
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        auto life = m_state.life.load(std::memory_order_acquire);
+        if (life == Http2SessionState::Lifecycle::Closed
+            || life == Http2SessionState::Lifecycle::Failed)
+            return result_t();
+        m_state.destroy_waiters.push_back(std::move(ac));
+    }
+    return result_t::pending();
+}
+
+void Http2Session::wakeDestroyedWaiters()
+{
+    std::list<AsyncHandle> waiters;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        waiters.swap(m_state.destroy_waiters);
+    }
+    for (auto& waiter : waiters) {
+        if (waiter)
+            waiter.apost(result_t());
+    }
+}
+
+bool Http2Session::isRemoteSettingsReady()
+{
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    return m_state.remote_settings_ready;
+}
+
+int Http2Session::addSettingsWaiter()
+{
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    return ++m_state.settings_waiter_count;
+}
+
+int Http2Session::removeSettingsWaiter()
+{
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    if (m_state.settings_waiter_count > 0)
+        m_state.settings_waiter_count--;
+    return m_state.settings_waiter_count;
+}
+
+result_t Http2Session::waitForRemoteSettings(int32_t timeout_ms, AsyncHandle ac)
+{
+    uint64_t id = 0;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        auto life = m_state.life.load(std::memory_order_acquire);
+        if (m_state.remote_settings_ready
+            || life != Http2SessionState::Lifecycle::Ready)
+            return result_t();
+        id = ++m_state.settings_waiter_seq;
+        Http2SessionState::SettingsWaiter waiter;
+        waiter.id = id;
+        waiter.ac = std::move(ac);
+        m_state.settings_waiters.push_back(std::move(waiter));
+    }
+
+    if (timeout_ms >= 0) {
+        obj_ptr<obj_base> timer = new Http2SessionTimer(this, id,
+            Http2SessionState::TimerKind::SettingsWait, timeout_ms);
+        bool attached = false;
+        {
+            std::lock_guard<std::mutex> state_lock(m_state.lock);
+            for (auto& waiter : m_state.settings_waiters) {
+                if (waiter.id == id) {
+                    waiter.timer = timer;
+                    attached = true;
+                    break;
+                }
+            }
+        }
+        if (!attached)
+            static_cast<Http2SessionTimer*>(timer.get())->cancel();
+    }
+    return result_t::pending();
+}
+
+void Http2Session::wakeSettingsWaiters()
+{
+    std::list<Http2SessionState::SettingsWaiter> waiters;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        waiters.swap(m_state.settings_waiters);
+    }
+    for (auto& waiter : waiters) {
+        if (waiter.timer)
+            static_cast<Http2SessionTimer*>(waiter.timer.get())->cancel();
+        waiter.timer = nullptr;
+        if (waiter.ac)
+            waiter.ac.apost(result_t());
+    }
+}
+
+void Http2Session::onSettingsWaiterTimeout(uint64_t id)
+{
+    AsyncHandle ac;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        for (auto it = m_state.settings_waiters.begin(); it != m_state.settings_waiters.end(); ++it) {
+            if (it->id == id) {
+                ac = std::move(it->ac);
+                it->timer = nullptr;
+                m_state.settings_waiters.erase(it);
+                break;
+            }
+        }
+    }
+    if (ac)
+        ac.apost(result_t());
 }
 
 // -- I/O loops --
 
 result_t Http2Session::drainOutputLocked()
 {
-    if (m_destroyed)
+    if (isDestroyed())
         return result_t();
 
     exlib::string pending;
@@ -1253,10 +1634,11 @@ result_t Http2Session::drainOutputLocked()
         // nghttp2 handler lock while invoking it.
         bool submitted = false;
         std::vector<obj_ptr<Http2Stream>> streams;
-        m_stream_lock.lock();
-        for (auto& pair : m_streams)
-            streams.push_back(pair.second);
-        m_stream_lock.unlock();
+        {
+            std::lock_guard<std::mutex> state_lock(m_state.lock);
+            for (auto& pair : m_state.streams)
+                streams.push_back(pair.second);
+        }
 
         for (auto& stream : streams) {
             std::unique_ptr<Http2HeaderArena> arena;
@@ -1307,29 +1689,34 @@ result_t Http2Session::collectPendingData(obj_ptr<Buffer_base>& buf)
     return result_t();
 }
 
-result_t Http2Session::waitWriteDrain(int32_t timeout_ms, AsyncHandle ac, bool ignore_error)
+result_t Http2Session::waitWriteDrain(int32_t timeout_ms, AsyncHandle ac)
 {
-    auto drain_failed = [ignore_error](result_t hr) -> result_t {
-        if (ignore_error)
-            return result_t();
-        return hr;
-    };
-
-    if (m_destroyed)
-        return drain_failed(result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed."));
+    if (isDestroyed())
+        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
 
     {
         std::lock_guard<std::mutex> lock(m_io_lock);
-        if (m_destroyed)
-            return drain_failed(result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed."));
+        if (isDestroyed())
+            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
 
         result_t hr = drainOutputLocked();
         if (hr.failed())
-            return drain_failed(hr);
+            return hr;
     }
 
     m_write_spinlock.lock();
-    if (m_write_idle.load(std::memory_order_acquire)) {
+    bool destroyed;
+    bool idle;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        destroyed = isDestroyed();
+        idle = m_state.writer_idle;
+    }
+    if (destroyed) {
+        m_write_spinlock.unlock();
+        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
+    }
+    if (idle) {
         m_write_spinlock.unlock();
         return result_t();
     }
@@ -1337,7 +1724,6 @@ result_t Http2Session::waitWriteDrain(int32_t timeout_ms, AsyncHandle ac, bool i
     WriteDrainWaiter waiter;
     waiter.id = ++m_write_waiter_seq;
     waiter.ac = std::move(ac);
-    waiter.ignore_error = ignore_error;
     if (timeout_ms >= 0)
         waiter.timer = new Http2WriteDrainTimer(this, waiter.id, timeout_ms);
     m_write_waiters.push_back(std::move(waiter));
@@ -1351,20 +1737,18 @@ void Http2Session::wakeWriteWaiters(std::list<WriteDrainWaiter>& waiters, const 
         if (waiter.timer)
             waiter.timer->cancel();
         if (waiter.ac)
-            waiter.ac.apost(waiter.ignore_error ? result_t() : result);
+            waiter.ac.apost(result);
     }
 }
 
 void Http2Session::onWriteDrainTimeout(uint64_t id)
 {
     AsyncHandle ac;
-    bool ignore_error = false;
 
     m_write_spinlock.lock();
     for (auto it = m_write_waiters.begin(); it != m_write_waiters.end(); ++it) {
         if (it->id == id) {
             ac = std::move(it->ac);
-            ignore_error = it->ignore_error;
             it->timer.Release();
             m_write_waiters.erase(it);
             break;
@@ -1372,20 +1756,16 @@ void Http2Session::onWriteDrainTimeout(uint64_t id)
     }
     m_write_spinlock.unlock();
 
-    if (ac) {
-        if (ignore_error)
-            ac.apost(result_t());
-        else
-            ac.apost(result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError)
-                .with_code("ERR_HTTP2_FLUSH_TIMEOUT")
-                .with_message("Http2Session: timed out waiting for pending writes."));
-    }
+    if (ac)
+        ac.apost(result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError)
+            .with_code("ERR_HTTP2_FLUSH_TIMEOUT")
+            .with_message("Http2Session: timed out waiting for pending writes."));
 }
 
 void Http2Session::asyncFlushOutput()
 {
     std::lock_guard<std::mutex> lock(m_io_lock);
-    if (m_destroyed)
+    if (isDestroyed())
         return;
     drainOutputLocked();
 }
@@ -1409,12 +1789,16 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
 
             m_session->m_write_spinlock.lock();
             if (m_session->m_write_queue.empty()) {
-                m_session->m_writer_active = false;
-                m_session->m_write_idle.store(true, std::memory_order_release);
+                {
+                    std::lock_guard<std::mutex> state_lock(m_session->m_state.lock);
+                    m_session->m_state.writer_active = false;
+                    m_session->m_state.writer_idle = true;
+                }
                 std::list<Http2Session::WriteDrainWaiter> waiters;
                 waiters.swap(m_session->m_write_waiters);
                 m_session->m_write_spinlock.unlock();
                 m_session->wakeWriteWaiters(waiters, result_t());
+                m_session->reconcileSessionState();
                 return next(result_t::return_null());
             }
 
@@ -1475,13 +1859,18 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
             bool has_more = !m_session->m_write_queue.empty();
             std::list<Http2Session::WriteDrainWaiter> waiters;
             if (!has_more) {
-                m_session->m_writer_active = false;
-                m_session->m_write_idle.store(true, std::memory_order_release);
+                {
+                    std::lock_guard<std::mutex> state_lock(m_session->m_state.lock);
+                    m_session->m_state.writer_active = false;
+                    m_session->m_state.writer_idle = true;
+                }
                 waiters.swap(m_session->m_write_waiters);
             }
             m_session->m_write_spinlock.unlock();
-            if (!has_more)
+            if (!has_more) {
                 m_session->wakeWriteWaiters(waiters, result_t());
+                m_session->reconcileSessionState();
+            }
 
             if (has_more)
                 return next(do_write);
@@ -1493,14 +1882,22 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
             m_batch.clear();
             m_combined.Release();
 
+            // Fail the session first while writer_idle is still false, so no
+            // concurrent reconcile can race a clean destroy ahead of this
+            // write failure; then drain/wake remaining write waiters.
+            m_session->destroySession(v);
+
             // Drain entire queue on error. Items are deleted outside the
             // spinlock because releasing their buffers may drop the last ref.
             std::list<Http2Session::WriteDrainWaiter> waiters;
             for (;;) {
                 m_session->m_write_spinlock.lock();
                 if (m_session->m_write_queue.empty()) {
-                    m_session->m_writer_active = false;
-                    m_session->m_write_idle.store(true, std::memory_order_release);
+                    {
+                        std::lock_guard<std::mutex> state_lock(m_session->m_state.lock);
+                        m_session->m_state.writer_active = false;
+                        m_session->m_state.writer_idle = true;
+                    }
                     waiters.swap(m_session->m_write_waiters);
                     m_session->m_write_spinlock.unlock();
                     break;
@@ -1510,9 +1907,7 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
                 delete item;
             }
             m_session->wakeWriteWaiters(waiters, v);
-
-            // Write-path failures (e.g. broken pipe) make the session unusable.
-            m_session->failSession(v);
+            m_session->scheduleReconcile();
 
             return next(result_t::return_null());
         }
@@ -1523,13 +1918,21 @@ void Http2Session::enqueueFlush(AsyncFlushItem* item)
         obj_ptr<Buffer_base> m_combined;
     };
 
+    if (isDestroyed()) {
+        delete item;
+        return;
+    }
+
+    bool should_start = false;
     m_write_spinlock.lock();
     m_write_queue.putTail(item);
-    m_write_idle.store(false, std::memory_order_release);
-    bool should_start = false;
-    if (!m_writer_active) {
-        m_writer_active = true;
-        should_start = true;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        m_state.writer_idle = false;
+        if (!m_state.writer_active) {
+            m_state.writer_active = true;
+            should_start = true;
+        }
     }
     m_write_spinlock.unlock();
 
@@ -1564,28 +1967,18 @@ void Http2Session::startLoops()
             }
         }
 
+        void cleanupAndDone()
+        {
+            releaseRef();
+            m_session->signalDone();
+        }
+
     public:
         ON_STATE(asyncReadLoop, read)
         {
-            if (m_session->m_destroyed) {
-                m_session->finishTeardown();
-                releaseRef();
-                m_session->signalDone();
+            if (m_session->isDestroyed()) {
+                cleanupAndDone();
                 return next(result_t::return_null());
-            }
-
-            // After GOAWAY/close (m_closed=true), continue reading only while
-            // there are active streams that may still receive data.
-            if (m_session->m_closed) {
-                m_session->m_stream_lock.lock();
-                bool has_streams = !m_session->m_streams.empty();
-                m_session->m_stream_lock.unlock();
-                if (!has_streams) {
-                    // A received GOAWAY queues a reciprocal GOAWAY frame just
-                    // before the last stream closes; give the ordered writer a
-                    // short chance to flush it before tearing down the socket.
-                    return m_session->waitWriteDrain(200, next(closed_teardown), true);
-                }
             }
 
             // Drain buffered input first. If nghttp2 previously consumed only
@@ -1600,10 +1993,16 @@ void Http2Session::startLoops()
 
         ON_STATE(asyncReadLoop, process)
         {
-            if (n.is_return_null() || m_session->m_destroyed || (!m_buf && m_pending_input.empty())) {
-                m_session->finishTeardown(m_session->m_destroyed.load());
-                releaseRef();
-                m_session->signalDone();
+            if (n.is_return_null() || m_session->isDestroyed()
+                || (!m_buf && m_pending_input.empty())) {
+                if (!m_session->isDestroyed()) {
+                    result_t pending_err;
+                    if (m_session->getPendingFail(pending_err))
+                        m_session->destroySession(pending_err);
+                    else
+                        m_session->destroySession(result_t());
+                }
+                cleanupAndDone();
                 return next(result_t::return_null());
             }
 
@@ -1628,13 +2027,14 @@ void Http2Session::startLoops()
                 from_pending = true;
             }
 
-            ssize_t rv;
+            ssize_t rv = 0;
             result_t drain_hr;
             bool protocol_terminated = false;
+            bool destroyed_inside = false;
             {
                 std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-                if (m_session->m_destroyed) {
-                    rv = NGHTTP2_ERR_INVALID_STATE;
+                if (m_session->isDestroyed()) {
+                    destroyed_inside = true;
                 } else {
                     if (!from_pending && buf) {
                         m_session->m_input_owner = m_buf;
@@ -1643,44 +2043,55 @@ void Http2Session::startLoops()
                         m_session->m_input_owner.Release();
                         m_session->m_input_base = nullptr;
                     }
-                    m_session->m_in_read_recv.store(true, std::memory_order_release);
                     rv = m_session->m_nghttp2.recv(input_data, input_len);
-                    m_session->m_in_read_recv.store(false, std::memory_order_release);
                     m_session->m_input_owner.Release();
                     m_session->m_input_base = nullptr;
                     if (rv >= 0)
                         drain_hr = m_session->drainOutputLocked();
-                    protocol_terminated = rv >= 0 && !drain_hr.failed()
-                        && m_session->m_internal_goaway_sent.load(std::memory_order_acquire)
-                        && !m_session->m_nghttp2.want_read();
+                    if (rv >= 0 && !drain_hr.failed()) {
+                        bool internal_goaway;
+                        {
+                            std::lock_guard<std::mutex> state_lock(m_session->m_state.lock);
+                            internal_goaway = m_session->m_state.internal_goaway_sent;
+                        }
+                        protocol_terminated = internal_goaway
+                            && !m_session->m_nghttp2.want_read();
+                        if (protocol_terminated) {
+                            m_session->markPendingFail(result_t::make(CALL_E_CLOSED)
+                                .with_type_name(errtype::kError)
+                                .with_code("ERR_HTTP2_ERROR")
+                                .with_message("Http2Session: HTTP/2 protocol error"));
+                        }
+                    }
                 }
             }
 
-            if (rv >= 0 && !drain_hr.failed() && protocol_terminated) {
-                // nghttp2 queued and sent a terminating GOAWAY after a
-                // connection-level protocol error. Give the ordered writer a
-                // short chance to flush GOAWAY before tearing the transport
-                // down, then fail the session and every active stream.
+            if (destroyed_inside) {
                 m_buf = obj_ptr<Buffer_base>();
-                return m_session->waitWriteDrain(1000, next(protocol_error_teardown), true);
+                cleanupAndDone();
+                return next(result_t::return_null());
+            }
+
+            if (protocol_terminated) {
+                m_buf = obj_ptr<Buffer_base>();
+                m_session->scheduleReconcile();
+                return m_session->waitDestroyed(next(loop_done));
             }
 
             if (rv < 0) {
                 m_buf = obj_ptr<Buffer_base>();
-                m_session->failSession(result_t::make(CALL_E_CLOSED)
+                m_session->destroySession(result_t::make(CALL_E_CLOSED)
                     .with_type_name(errtype::kError)
                     .with_code("ERR_HTTP2_PROTOCOL_ERROR")
                     .with_message(exlib::string("Http2Session: recv failed: ") + nghttp2_strerror((int)rv)));
-                releaseRef();
-                m_session->signalDone();
+                cleanupAndDone();
                 return next(result_t::return_null());
             }
 
             if (drain_hr.failed()) {
                 m_buf = obj_ptr<Buffer_base>();
-                m_session->failSession(drain_hr);
-                releaseRef();
-                m_session->signalDone();
+                m_session->destroySession(drain_hr);
+                cleanupAndDone();
                 return next(result_t::return_null());
             }
 
@@ -1696,11 +2107,17 @@ void Http2Session::startLoops()
             m_buf = obj_ptr<Buffer_base>();
 
             result_t fail_err;
-            if (m_session->takePendingFail(fail_err)) {
-                // Give the reciprocal GOAWAY queued during recv a chance to
-                // flush before aborting the transport.
-                m_fail_err = fail_err;
-                return m_session->waitWriteDrain(1000, next(pending_fail_teardown), true);
+            if (m_session->getPendingFail(fail_err)) {
+                m_session->scheduleReconcile();
+                return m_session->waitDestroyed(next(loop_done));
+            }
+
+            // SETTINGS/GOAWAY/state transitions observed during recv are
+            // evaluated causally outside the io lock.
+            m_session->reconcileSessionState();
+            if (m_session->isDestroyed()) {
+                cleanupAndDone();
+                return next(result_t::return_null());
             }
 
             if (!m_pending_input.empty())
@@ -1709,42 +2126,24 @@ void Http2Session::startLoops()
             return next(read);
         }
 
-        ON_STATE(asyncReadLoop, closed_teardown)
+        ON_STATE(asyncReadLoop, loop_done)
         {
-            m_session->finishTeardown(false);
-            releaseRef();
-            m_session->signalDone();
-            m_session->abortTransport();
-            return next(result_t::return_null());
-        }
-
-        ON_STATE(asyncReadLoop, protocol_error_teardown)
-        {
-            m_session->failSession(result_t::make(CALL_E_CLOSED)
-                .with_type_name(errtype::kError)
-                .with_code("ERR_HTTP2_ERROR")
-                .with_message("Http2Session: HTTP/2 protocol error"));
-            releaseRef();
-            m_session->signalDone();
-            return next(result_t::return_null());
-        }
-
-        ON_STATE(asyncReadLoop, pending_fail_teardown)
-        {
-            m_session->failSession(m_fail_err);
-            releaseRef();
-            m_session->signalDone();
+            cleanupAndDone();
             return next(result_t::return_null());
         }
 
         virtual result_t error(result_t v)
         {
-            if (m_session->m_closed && !m_session->m_destroyed)
-                m_session->finishTeardown(false);
-            else
-                m_session->failSession(v);
-            releaseRef();
-            m_session->signalDone();
+            if (!m_session->isDestroyed()) {
+                result_t pending_err;
+                if (m_session->getPendingFail(pending_err))
+                    m_session->destroySession(pending_err);
+                else if (m_session->isClosing())
+                    m_session->destroySession(result_t());
+                else
+                    m_session->destroySession(v);
+            }
+            cleanupAndDone();
             return next(result_t::return_null());
         }
 
@@ -1752,7 +2151,6 @@ void Http2Session::startLoops()
         obj_ptr<Http2Session> m_session;
         obj_ptr<Buffer_base> m_buf;
         exlib::string m_pending_input;
-        result_t m_fail_err;
     };
 
     (new asyncReadLoop(this))->apost(result_t());
@@ -1794,13 +2192,13 @@ result_t Http2Session::get_localSettings(obj_ptr<LocalSettingsType>& retVal)
 
 result_t Http2Session::get_destroyed(bool& retVal)
 {
-    retVal = m_destroyed;
+    retVal = isDestroyed();
     return result_t();
 }
 
 result_t Http2Session::get_closed(bool& retVal)
 {
-    retVal = m_closed;
+    retVal = isClosed();
     return result_t();
 }
 
@@ -1822,44 +2220,23 @@ result_t Http2Session::get_alpnProtocol(exlib::string& retVal)
     return result_t::return_undefined();
 }
 
-bool Http2Session::waitForRemoteSettings(int32_t timeout_ms,
-    const std::function<bool()>& is_aborted, bool* out_aborted)
-{
-    if (out_aborted)
-        *out_aborted = false;
-    if (m_remote_settings_ready.load(std::memory_order_acquire))
-        return true;
-
-    auto start = std::chrono::steady_clock::now();
-    while (true) {
-        if (is_aborted && is_aborted()) {
-            if (out_aborted)
-                *out_aborted = true;
-            return false;
-        }
-        if (m_remote_settings_ready.load(std::memory_order_acquire))
-            return true;
-        if (m_closed.load() || m_destroyed.load())
-            return false;
-        if (timeout_ms >= 0
-            && std::chrono::duration_cast<std::chrono::milliseconds>(
-                   std::chrono::steady_clock::now() - start)
-                       .count() >= timeout_ms)
-            return false;
-        exlib::Fiber::sleep(1);
-    }
-}
-
 bool Http2Session::hasActiveStreams()
 {
-    std::lock_guard<exlib::spinlock> lock(m_stream_lock);
-    return !m_streams.empty();
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    return !m_state.streams.empty();
 }
 
 result_t Http2Session::get_socket(obj_ptr<Stream_base>& retVal)
 {
     retVal = m_conn;
     return result_t();
+}
+
+bool Http2Session::acceptsNewRequests()
+{
+    std::lock_guard<std::mutex> state_lock(m_state.lock);
+    return m_state.life.load(std::memory_order_acquire) == Http2SessionState::Lifecycle::Ready
+        && !m_state.goaway_sent;
 }
 
 // -- methods --
@@ -1870,7 +2247,7 @@ result_t Http2Session::request(HeaderMap& headers,
     if (m_is_server)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: request() is only available on client sessions.");
 
-    if (m_destroyed || m_closed || m_goaway_sent)
+    if (!acceptsNewRequests())
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is closed.");
 
     // Separate pseudo-headers from regular headers (pseudo must come first per RFC 7540)
@@ -2001,7 +2378,7 @@ result_t Http2Session::submitPreparedRequest(std::unique_ptr<Http2HeaderArena> a
     // session io lock, preserving HPACK/frame order across threads.
     {
         std::lock_guard<std::mutex> lock(m_io_lock);
-        if (m_destroyed || m_closed || m_goaway_sent)
+        if (!acceptsNewRequests())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is closed.");
 
         int32_t stream_id;
@@ -2046,7 +2423,7 @@ result_t Http2Session::request(const std::vector<std::pair<exlib::string, exlib:
     if (m_is_server)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: request() is only available on client sessions.");
 
-    if (m_destroyed || m_closed || m_goaway_sent)
+    if (!acceptsNewRequests())
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is closed.");
 
     std::unique_ptr<Http2HeaderArena> arena;
@@ -2064,7 +2441,7 @@ result_t Http2Session::requestWithBody(const std::vector<std::pair<exlib::string
     if (m_is_server)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: request() is only available on client sessions.");
 
-    if (m_destroyed || m_closed || m_goaway_sent)
+    if (!acceptsNewRequests())
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is closed.");
 
     std::unique_ptr<Http2HeaderArena> arena;
@@ -2084,7 +2461,7 @@ result_t Http2Session::goaway(int32_t code, int32_t lastStreamId)
 result_t Http2Session::goaway(int32_t code, int32_t lastStreamId, Buffer_base* opaqueData)
 {
     std::lock_guard<std::mutex> lock(m_io_lock);
-    if (m_destroyed || !m_nghttp2)
+    if (isDestroyed() || !m_nghttp2)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
 
     int32_t last_proc = m_nghttp2.get_last_proc_stream_id();
@@ -2112,8 +2489,11 @@ result_t Http2Session::goaway(int32_t code, int32_t lastStreamId, Buffer_base* o
     if (rv != 0)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message(exlib::string("Http2Session: submit goaway failed: ") + nghttp2_strerror(rv));
 
-    expectUserGoaway();
-    m_goaway_sent.store(true);
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        m_state.expected_goaway++;
+        m_state.goaway_sent = true;
+    }
     return drainOutputLocked();
 }
 
@@ -2123,7 +2503,7 @@ result_t Http2Session::ping(int32_t& retVal, AsyncHandle ac)
         return result_t::nosync();
 
     std::lock_guard<std::mutex> lock(m_io_lock);
-    if (m_destroyed || m_closed || !m_nghttp2)
+    if (isDestroyed() || isClosed() || !m_nghttp2)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is closed.");
 
     if (m_ping_waiters.size() >= 10)
@@ -2162,7 +2542,7 @@ result_t Http2Session::settings(Http2Settings* settings)
 {
     // Node throws ERR_HTTP2_INVALID_SESSION when settings() is called after
     // the session has been destroyed (R5-07).
-    if (m_destroyed || !m_nghttp2)
+    if (isDestroyed() || !m_nghttp2)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
 
     std::vector<nghttp2_settings_entry> iv;
@@ -2217,26 +2597,34 @@ result_t Http2Session::settings(Http2Settings* settings)
         iv.push_back({ NGHTTP2_SETTINGS_ENABLE_CONNECT_PROTOCOL, settings->enableConnectProtocol.value() ? 1u : 0u });
 
     std::unique_lock<std::mutex> lock(m_io_lock);
-    if (m_destroyed || !m_nghttp2)
+    if (isDestroyed() || !m_nghttp2)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Session: session is destroyed.");
 
     // Node native binding caps unacknowledged SETTINGS frames; exceeding the
     // limit destroys the session with ERR_HTTP2_MAX_PENDING_SETTINGS_ACK.
     constexpr int kMaxPendingSettingsAck = 10;
-    if (m_pending_settings_ack.load(std::memory_order_acquire) >= kMaxPendingSettingsAck) {
+    bool too_many_ack = false;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        too_many_ack = m_state.pending_settings_ack >= kMaxPendingSettingsAck;
+    }
+    if (too_many_ack) {
         result_t err = result_t::make(CALL_E_INVALID_DATA)
             .with_type_name(errtype::kError)
             .with_code("ERR_HTTP2_MAX_PENDING_SETTINGS_ACK")
             .with_message("Http2Session: maximum pending SETTINGS acknowledgements exceeded.");
         lock.unlock();
-        failSession(err);
+        destroySession(err);
         return result_t();
     }
 
     int rv = m_nghttp2.submit_settings(iv.data(), iv.size());
     if (rv != 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP2_ERROR").with_message(exlib::string("Http2Session: submit settings failed: ") + nghttp2_strerror(rv));
-    m_pending_settings_ack.fetch_add(1, std::memory_order_acq_rel);
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        m_state.pending_settings_ack++;
+    }
 
     return drainOutputLocked();
 }
@@ -2246,104 +2634,59 @@ result_t Http2Session::close(AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_close_started.exchange(true))
+    if (isDestroyed())
         return result_t();
 
-    class asyncClose : public AsyncState {
-    public:
-        asyncClose(Http2Session* session, AsyncHandle ac)
-            : AsyncState(ac)
-            , m_session(session)
-        {
-            init(flush_goaway);
-        }
+    bool goaway_needed = false;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        auto life = m_state.life.load(std::memory_order_acquire);
+        if (life == Http2SessionState::Lifecycle::Closed
+            || life == Http2SessionState::Lifecycle::Failed)
+            return result_t();
+        if (life == Http2SessionState::Lifecycle::Ready)
+            m_state.life.store(Http2SessionState::Lifecycle::Closing, std::memory_order_release);
+        goaway_needed = !m_state.goaway_sent;
+    }
 
-        ON_STATE(asyncClose, flush_goaway)
+    if (goaway_needed) {
+        result_t drain_hr;
         {
-            result_t drain_hr;
-            {
-                std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-                if (m_session->m_nghttp2 && !m_session->m_destroyed) {
-                    if (!m_session->m_goaway_sent) {
-                        int32_t last = m_session->m_nghttp2.get_last_proc_stream_id();
-                        if (m_session->m_nghttp2.submit_goaway(last, NGHTTP2_NO_ERROR) == 0)
-                            m_session->expectUserGoaway();
-                        m_session->m_goaway_sent.store(true);
-                    }
-                    drain_hr = m_session->drainOutputLocked();
+            std::lock_guard<std::mutex> io_lock(m_io_lock);
+            if (!isDestroyed() && m_nghttp2) {
+                bool still_needed = false;
+                {
+                    std::lock_guard<std::mutex> state_lock(m_state.lock);
+                    still_needed = !m_state.goaway_sent;
                 }
-                m_session->m_closed = true;
+                if (still_needed) {
+                    int32_t last = m_nghttp2.get_last_proc_stream_id();
+                    if (m_nghttp2.submit_goaway(last, NGHTTP2_NO_ERROR) == 0) {
+                        std::lock_guard<std::mutex> state_lock(m_state.lock);
+                        m_state.expected_goaway++;
+                        m_state.goaway_sent = true;
+                    }
+                }
+                drain_hr = drainOutputLocked();
             }
-
-            if (drain_hr.failed())
-                return drain_hr;
-
-            // Flush GOAWAY through the ordered write queue with a bounded wait
-            // so a stalled peer/transport cannot block close() before the
-            // drain deadline starts.
-            m_deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(5000);
-            return m_session->waitWriteDrain(5000, next(wait_streams));
         }
-
-        ON_STATE(asyncClose, wait_streams)
-        {
-            if (m_session->m_destroyed)
-                return next(close_conn);
-
-            bool empty;
-            m_session->m_stream_lock.lock();
-            empty = m_session->m_streams.empty();
-            m_session->m_stream_lock.unlock();
-            if (empty || std::chrono::steady_clock::now() >= m_deadline)
-                return next(close_conn);
-
-            // Give in-flight streams a bounded grace period to complete and
-            // deliver their remaining data before the transport is torn down.
-            exlib::Fiber::sleep(5);
-            return next(wait_streams);
+        if (drain_hr.failed()) {
+            destroySession(result_t());
+            return result_t();
         }
+    }
 
-        ON_STATE(asyncClose, close_conn)
-        {
-            if (!m_session->m_conn)
-                return next(abort_socket);
-            return m_session->m_conn->close(next(abort_socket));
-        }
-
-        ON_STATE(asyncClose, abort_socket)
-        {
-            // Abort underlying TCP socket so readLoop unblocks immediately.
-            // TLSSocket::close() only sends close_notify, it does not
-            // close the transport socket.
-            m_session->abortTransport();
-            return next();
-        }
-
-        virtual result_t error(result_t v)
-        {
-            // Ignore write/close errors during close (e.g. broken pipe if the
-            // remote side already closed the connection).
-            if (at(flush_goaway))
-                return next(close_conn);
-            if (at(wait_streams))
-                return next(close_conn);
-            if (at(close_conn) || at(abort_socket))
-                return next();
-            return v;
-        }
-
-    private:
-        obj_ptr<Http2Session> m_session;
-        std::chrono::steady_clock::time_point m_deadline;
-    };
-
-    return (new asyncClose(this, std::move(ac)))->post(result_t());
+    // Event-driven graceful close: reconcile destroys after active streams reach
+    // zero and pending output drains; the deadline is only a safety/API bound.
+    scheduleTimer(Http2SessionState::TimerKind::CloseDeadline, kSessionCloseDeadlineMs);
+    scheduleReconcile();
+    return waitDestroyed(std::move(ac));
 }
 
 result_t Http2Session::destroy()
 {
-    if (!m_destroyed.load()) {
-        failSession(result_t());
+    if (!isDestroyed()) {
+        destroySession(result_t());
         return result_t();
     }
 
@@ -2364,8 +2707,12 @@ void Http2Session::abortTransport()
     // Wake pending reads/writes immediately so the read loop can terminate.
     abortRawTransport();
 
-    if (m_transport_close_started.exchange(true))
-        return;
+    {
+        std::lock_guard<std::mutex> state_lock(m_state.lock);
+        if (m_state.transport_close_started)
+            return;
+        m_state.transport_close_started = true;
+    }
 
     obj_ptr<Stream_base> conn = m_conn;
     if (!conn)

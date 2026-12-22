@@ -933,7 +933,7 @@ void Http2Stream::failTimeout(bool headers)
     if (!m_session)
         return;
     std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-    if (!m_session->m_destroyed && m_session->m_nghttp2) {
+    if (!m_session->isDestroyed() && m_session->m_nghttp2) {
         m_session->m_nghttp2.submit_rst_stream(m_stream_id, NGHTTP2_CANCEL);
         m_session->drainOutputLocked();
     }
@@ -957,7 +957,7 @@ result_t Http2Stream::ensureResponseLocked()
     if (!m_session || !m_session->m_is_server)
         return result_t();
 
-    if (isClosed() || !m_session->m_nghttp2 || m_session->m_destroyed)
+    if (isClosed() || !m_session->m_nghttp2 || m_session->isDestroyed())
         return http2_closed_error();
 
     std::unique_ptr<Http2HeaderArena> arena(new Http2HeaderArena());
@@ -1085,7 +1085,7 @@ result_t Http2Stream::respond(HeaderMap& headers)
     arena->build();
 
     std::unique_lock<std::mutex> lock(m_session->m_io_lock);
-    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
+    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->isDestroyed())
         return http2_closed_error();
     if (hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_SENT").with_message("Http2Stream: headers already sent.");
@@ -1145,7 +1145,7 @@ result_t Http2Stream::additionalHeaders(HeaderMap& headers)
     arena->build();
 
     std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
+    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->isDestroyed())
         return http2_closed_error();
     if (hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_AFTER_RESPOND").with_message("Http2Stream: informational headers must be sent before respond().");
@@ -1185,7 +1185,7 @@ result_t Http2Stream::sendTrailers(HeaderMap& headers)
     arena->build();
 
     std::unique_lock<std::mutex> lock(m_session->m_io_lock);
-    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
+    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->isDestroyed())
         return http2_closed_error();
     if (m_session->m_is_server && !hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_NOT_READY").with_message("Http2Stream: trailers require respond() first.");
@@ -1215,7 +1215,7 @@ bool Http2Stream::takeReadyTrailers(std::unique_ptr<Http2HeaderArena>& arena)
 {
     std::lock_guard<exlib::spinlock> send_lock(m_send_lock);
     if (!m_trailers_ready || m_trailers_submitted || !m_send_trailers
-        || !m_session || m_session->m_destroyed)
+        || !m_session || m_session->isDestroyed())
         return false;
     {
         std::lock_guard<exlib::spinlock> slock(m_state_lock);
@@ -1241,7 +1241,7 @@ result_t Http2Stream::rstStream(int32_t code)
     result_t hr;
     {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (!m_session->m_nghttp2 || m_session->m_destroyed)
+        if (!m_session->m_nghttp2 || m_session->isDestroyed())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
 
         int rv = m_session->m_nghttp2.submit_rst_stream(m_stream_id, code);
@@ -1608,7 +1608,7 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
         if (isLocalEnded())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
-        if (isDestroyed() || isClosed() || m_session->m_destroyed || !m_session->m_nghttp2)
+        if (isDestroyed() || isClosed() || m_session->isDestroyed() || !m_session->m_nghttp2)
             return http2_closed_error();
 
         result_t resp_hr = ensureResponseLocked();
@@ -1657,7 +1657,7 @@ result_t Http2Stream::shutdownWrite(AsyncHandle ac)
     bool finish_after_drain = false;
     {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (isDestroyed() || m_session->m_destroyed || !m_session->m_nghttp2)
+        if (isDestroyed() || m_session->isDestroyed() || !m_session->m_nghttp2)
             return http2_closed_error();
 
         if (isLocalEnded())
@@ -1693,7 +1693,7 @@ result_t Http2Stream::flush(AsyncHandle ac)
         return result_t::nosync();
     if (!m_session)
         return result_t();
-    return m_session->waitWriteDrain(5000, std::move(ac));
+    return m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
 }
 
 result_t Http2Stream::close(AsyncHandle ac)
@@ -1724,15 +1724,15 @@ result_t Http2Stream::close(AsyncHandle ac)
         // stream. Decide the terminal cause first so an on_stream_close
         // callback from drainOutputLocked() cannot settle a different path.
         terminate(TermCause::LocalCloseCancel, 0, result_t());
-        if (!m_session->m_destroyed && m_session->m_nghttp2) {
+        if (!m_session->isDestroyed() && m_session->m_nghttp2) {
             std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-            if (!m_session->m_destroyed && m_session->m_nghttp2) {
+            if (!m_session->isDestroyed() && m_session->m_nghttp2) {
                 m_session->m_nghttp2.submit_rst_stream(m_stream_id, NGHTTP2_NO_ERROR);
                 drain_hr = m_session->drainOutputLocked();
             }
         }
-        if (m_session && !m_session->m_destroyed)
-            return m_session->waitWriteDrain(5000, std::move(ac));
+        if (m_session && !m_session->isDestroyed())
+            return m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
         return drain_hr;
     }
 
@@ -1741,7 +1741,7 @@ result_t Http2Stream::close(AsyncHandle ac)
     // by terminate(); close() does not wait for network flush before enqueueing.
     {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (!m_session->m_destroyed && m_session->m_nghttp2) {
+        if (!m_session->isDestroyed() && m_session->m_nghttp2) {
             if (!isLocalEnded())
                 markLocalEnded();
             drain_hr = ensureResponseLocked();
@@ -1752,8 +1752,8 @@ result_t Http2Stream::close(AsyncHandle ac)
         }
     }
     terminate(TermCause::LocalCloseGraceful, 0, drain_hr);
-    if (!m_session->m_destroyed)
-        return m_session->waitWriteDrain(5000, std::move(ac));
+    if (!m_session->isDestroyed())
+        return m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
     return drain_hr;
 }
 
@@ -1767,8 +1767,9 @@ result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& re
         bool has_err = !err.IsEmpty() && !err->IsUndefined() && !err->IsNull();
         uint32_t rst_code = NGHTTP2_NO_ERROR;
         if (has_err) {
-            if (m_session && m_session->m_peer_goaway_code != 0)
-                rst_code = (uint32_t)m_session->m_peer_goaway_code;
+            int32_t peer_goaway = m_session ? m_session->peerGoawayCode() : 0;
+            if (peer_goaway != 0)
+                rst_code = (uint32_t)peer_goaway;
             else if (http2_is_abort_error(err))
                 rst_code = NGHTTP2_CANCEL;
             else
@@ -1789,7 +1790,7 @@ result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& re
 
         if (m_session) {
             std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-            if (!m_session->m_destroyed && m_session->m_nghttp2) {
+            if (!m_session->isDestroyed() && m_session->m_nghttp2) {
                 m_session->m_nghttp2.submit_rst_stream(m_stream_id, rst_code);
                 m_session->drainOutputLocked();
             }
@@ -1883,7 +1884,7 @@ result_t Http2Stream::waitHeaders(AsyncHandle ac)
         return result_t();
     }
 
-    if (isClosed() || isDestroyed() || (m_session && m_session->m_destroyed)) {
+    if (isClosed() || isDestroyed() || (m_session && m_session->isDestroyed())) {
         m_headers_lock.unlock();
         result_t term_error;
         if (getCloseError(term_error) && term_error.failed())
@@ -1919,7 +1920,7 @@ void Http2Stream::abortStream(int32_t code)
 
     if (m_session) {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (!m_session->m_destroyed && m_session->m_nghttp2) {
+        if (!m_session->isDestroyed() && m_session->m_nghttp2) {
             m_session->m_nghttp2.submit_rst_stream(m_stream_id, code);
             m_session->drainOutputLocked();
         }

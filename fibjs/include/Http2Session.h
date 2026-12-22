@@ -228,6 +228,14 @@ public:
         return want;
     }
 
+    bool want_write()
+    {
+        m_lock.lock();
+        bool want = m_session ? (nghttp2_session_want_write(m_session) != 0) : false;
+        m_lock.unlock();
+        return want;
+    }
+
     operator bool() const
     {
         m_lock.lock();
@@ -295,6 +303,59 @@ public:
 
 class Http2Session;
 
+// Single source of truth for session lifecycle/protocol state. All fields are
+// guarded by lock except the lock-free lifecycle snapshot in life.
+struct Http2SessionState {
+    enum class Lifecycle : uint8_t { Ready = 0, Closing, Closed, Failed };
+    enum class TimerKind : uint8_t { None = 0, CloseDeadline, GracefulFlush, FailFlush, SettingsWait };
+
+    struct SettingsWaiter {
+        uint64_t id = 0;
+        AsyncHandle ac;
+        obj_ptr<obj_base> timer;
+    };
+
+    std::mutex lock;
+    std::atomic<Lifecycle> life { Lifecycle::Ready };
+
+    // Live streams. Streams remove themselves only after their close event is
+    // queued; deferred streams stay until their final close is queued.
+    std::map<int32_t, obj_ptr<Http2Stream>> streams;
+
+    // GOAWAY / terminal failure state.
+    bool goaway_sent = false;
+    int32_t expected_goaway = 0;
+    bool internal_goaway_sent = false;
+    bool goaway_received = false;
+    int32_t peer_goaway_code = 0;
+    bool pending_fail = false;
+    result_t pending_fail_error;
+
+    // Teardown/close event state.
+    bool teardown_ready = false;
+    bool finish_enqueued = false;
+    bool transport_close_started = false;
+
+    // SETTINGS / waiter state.
+    int pending_settings_ack = 0;
+    bool remote_settings_ready = false;
+    int settings_waiter_count = 0;
+    uint64_t settings_waiter_seq = 0;
+    std::list<SettingsWaiter> settings_waiters;
+    std::list<AsyncHandle> destroy_waiters;
+
+    // Ordered writer state (queue itself remains under m_write_spinlock).
+    bool writer_active = false;
+    bool writer_idle = true;
+
+    bool reconcile_scheduled = false;
+
+    // One safety/API deadline timer for the session.
+    uint64_t timer_seq = 0;
+    TimerKind timer_kind = TimerKind::None;
+    obj_ptr<obj_base> timer;
+};
+
 // Bounded-timeout notifier for a cooperative write-drain waiter. It never
 // blocks: the timer thread removes the waiter on timeout and resumes it with
 // ERR_HTTP2_FLUSH_TIMEOUT.
@@ -316,11 +377,14 @@ class Http2Session : public Http2Session_base {
     FIBER_FREE();
 
 public:
+    // Explicit caller flush()/close() semantics; never used to order session
+    // shutdown (session state is event-driven).
+    static constexpr int32_t kWriteDrainTimeoutMs = 5000;
+
     struct WriteDrainWaiter {
         uint64_t id = 0;
         AsyncHandle ac;
         obj_ptr<Http2WriteDrainTimer> timer;
-        bool ignore_error = false;
     };
 
     Http2Session(bool is_server)
@@ -395,10 +459,10 @@ public:
 
     // Drain nghttp2 output into the ordered writer and wait cooperatively for
     // the write queue to become idle. Returns synchronously when already idle
-    // (or on a synchronous drain failure unless ignore_error is set); otherwise
-    // takes ownership of ac and resumes it when the writer drains/fails or the
-    // timeout expires. Never blocks the calling OS thread.
-    result_t waitWriteDrain(int32_t timeout_ms, AsyncHandle ac, bool ignore_error = false);
+    // (or on a synchronous drain failure); otherwise takes ownership of ac and
+    // resumes it when the writer drains/fails or the timeout expires. Never
+    // blocks the calling OS thread.
+    result_t waitWriteDrain(int32_t timeout_ms, AsyncHandle ac);
 
     // Post async flush of pending nghttp2 output (safe from any thread)
     void asyncFlushOutput();
@@ -414,22 +478,64 @@ public:
     result_t advanceStreamWindow(int32_t stream_id, size_t n);
     void addInboundBytes(size_t n);
     void subInboundBytes(size_t n);
-    bool waitForRemoteSettings(int32_t timeout_ms,
-        const std::function<bool()>& is_aborted = nullptr,
-        bool* out_aborted = nullptr);
+
+    // Event-driven remote SETTINGS waiter. Returns pending while registered;
+    // the continuation is woken on SETTINGS arrival, close/destroy, explicit
+    // wake (abort) or timeout, and re-checks the state/deadline.
+    result_t waitForRemoteSettings(int32_t timeout_ms, AsyncHandle ac);
+    void wakeSettingsWaiters();
+    void onSettingsWaiterTimeout(uint64_t id);
+    int addSettingsWaiter();
+    int removeSettingsWaiter();
+    bool isRemoteSettingsReady();
+
     bool hasActiveStreams();
+
+    // Lifecycle snapshots (lock-free single source: SessionState::life).
+    bool isClosed() const
+    {
+        return m_state.life.load(std::memory_order_acquire) != Http2SessionState::Lifecycle::Ready;
+    }
+    bool isDestroyed() const
+    {
+        auto life = m_state.life.load(std::memory_order_acquire);
+        return life == Http2SessionState::Lifecycle::Closed
+            || life == Http2SessionState::Lifecycle::Failed;
+    }
+    bool isClosing() const
+    {
+        return m_state.life.load(std::memory_order_acquire) == Http2SessionState::Lifecycle::Closing;
+    }
+    int32_t peerGoawayCode();
+    bool acceptsNewRequests();
 
     // Track GOAWAY frames submitted by the application so an internally
     // generated terminating GOAWAY (protocol error) can be distinguished.
-    void expectUserGoaway() { m_expected_goaway.fetch_add(1, std::memory_order_relaxed); }
     void onGoawayFrameSent();
     void onGoawayFrameNotSent();
 
-    // Fail the whole session from any thread (idempotent).
-    void failSession(result_t err);
+    // Single terminal teardown entry (clean when err is empty, failed otherwise).
+    // Idempotent; wakes waiters, tears down nghttp2/streams, and queues the
+    // session close event only after every stream close has been queued.
+    void destroySession(const result_t& err = result_t());
 
-    // Late teardown performed on the read loop terminal path (outside m_io_lock).
-    void finishTeardown(bool destroyed = true, const result_t& session_err = result_t());
+    // Causal evaluation of graceful close / pending failure / pending close
+    // event, driven by frame callbacks, stream removal and writer idle.
+    void reconcileSessionState();
+    void scheduleReconcile();
+    void maybeDestroySession();
+    void finishSessionClose();
+
+    // Pending terminal failure detected inside a callback/recv (wait for the
+    // reciprocal GOAWAY output to flush, then destroy with this error).
+    void markPendingFail(const result_t& err);
+    bool getPendingFail(result_t& err);
+
+    // Wait until the session reaches Closed/Failed (event-driven).
+    result_t waitDestroyed(AsyncHandle ac);
+
+    // API/teardown safety timer callback.
+    void onSessionTimer(uint64_t seq, Http2SessionState::TimerKind kind);
 
     // Queue JS events into this session's single ordered event dispatcher.
     void ensureEventQueue();
@@ -450,10 +556,8 @@ public:
     void enqueueGoawayEvent(int32_t code, int32_t last_stream_id, obj_ptr<Buffer_base> opaque);
     void enqueueErrorEvent(result_t err);
     void enqueuePingEvent(obj_ptr<Buffer_base> payload);
-    void enqueueCloseEvent();
     void onSessionHeaders(Http2Stream* stream, nghttp2_headers_category cat,
         uint8_t flags, obj_ptr<NObject> hdrs);
-    void maybeEnqueueSessionClose();
 
     struct PingEntry {
         uint8_t payload[8] = { 0 };
@@ -465,7 +569,6 @@ public:
     std::list<PingEntry> m_ping_waiters;
 
     void terminateStreamsBeyond(int32_t last_stream_id, result_t err);
-    bool takePendingFail(result_t& err);
     void failAllPings(result_t err);
     void onPingTimeout(const uint8_t* payload);
 
@@ -518,6 +621,10 @@ private:
     void onWriteDrainTimeout(uint64_t id);
     friend class Http2WriteDrainTimer;
 
+    result_t checkAndDrainOutput(bool& idle);
+    void scheduleTimer(Http2SessionState::TimerKind kind, int32_t timeout_ms);
+    void wakeDestroyedWaiters();
+
 public:
     // Data provider callback for sending DATA frames
     static ssize_t data_source_read_callback(nghttp2_session* session,
@@ -527,18 +634,16 @@ public:
 public:
     bool m_is_server;
     bool m_internal = false; // true when used by HttpClient auto-upgrade (no V8 access)
-    std::atomic<bool> m_destroyed { false };
-    std::atomic<bool> m_closed { false };
     std::atomic<bool> m_ref_active { false };
+
+    // Single source of truth for session lifecycle/protocol/waiter state.
+    Http2SessionState m_state;
 
     // Serializes all nghttp2 access plus output collection/enqueue ordering.
     std::mutex m_io_lock;
 
     NgHttp2Handler m_nghttp2;
     obj_ptr<Stream_base> m_conn;
-
-    exlib::spinlock m_stream_lock;
-    std::map<int32_t, obj_ptr<Http2Stream>> m_streams;
 
     // Temporary headers being built during on_header callbacks. All accesses
     // happen while m_io_lock is held (nghttp2 callbacks are invoked inside
@@ -553,12 +658,6 @@ public:
     exlib::spinlock m_arena_lock;
     std::map<const uint8_t*, std::unique_ptr<Http2HeaderArena>> m_out_arenas;
 
-    std::atomic<bool> m_remote_settings_ready { false };
-    // True while the read loop is inside nghttp2_session_mem_recv; callbacks
-    // during this phase must queue stream close events behind already queued
-    // header/trailer events instead of emitting close immediately.
-    std::atomic<bool> m_in_read_recv { false };
-
     // Signaled when readLoop finishes; used by Http2Server to keep
     // the TcpServer handler alive until the session is done.
     exlib::spinlock m_done_lock;
@@ -570,32 +669,15 @@ public:
     obj_ptr<Buffer_base> m_input_owner;
     const uint8_t* m_input_base = nullptr;
 
-    // Session lifecycle / protocol state
-    std::atomic<bool> m_goaway_sent { false };
-    std::atomic<bool> m_close_started { false };
-    std::atomic<bool> m_close_event_enqueued { false };
-    std::atomic<bool> m_graceful_abort_scheduled { false };
-    std::atomic<bool> m_transport_close_started { false };
-    std::atomic<bool> m_pending_fail { false };
-    result_t m_pending_fail_error;
-    std::atomic<int32_t> m_expected_goaway { 0 };
-    std::atomic<bool> m_internal_goaway_sent { false };
-    std::atomic<int> m_pending_settings_ack { 0 };
-    std::atomic<int> m_settings_waiters { 0 };
     uint64_t m_ping_seq = 0;
-    int32_t m_peer_goaway_code = 0;
 
     // Inbound memory accounting (bytes queued in stream receive queues).
     std::atomic<uint64_t> m_inbound_queued_bytes { 0 };
     uint64_t m_max_session_memory = 10ULL * 1024 * 1024;
-    std::atomic<bool> m_teardown_done { false };
-    bool m_failed = false;
 
     // Serialize all writes to the connection via write queue
     exlib::spinlock m_write_spinlock;
     exlib::List<AsyncFlushItem> m_write_queue;
-    bool m_writer_active = false;
-    std::atomic<bool> m_write_idle { true };
 
     std::list<WriteDrainWaiter> m_write_waiters;
     uint64_t m_write_waiter_seq = 0;
