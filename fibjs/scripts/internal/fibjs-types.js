@@ -2627,10 +2627,15 @@ declare namespace FIBJS {
      * @description Options for the \`HttpClient\` constructor.
      *
      *      The record is flat for compatibility: the TLS fields build the client
-     *      SecureContext exactly as they do in \`tls.createSecureContext\` (\`ca\`,
-     *      \`cert\`, \`key\`, \`passphrase\`, the protocol range, ALPN, ...), and the
-     *      remaining fields configure the client itself. An absent field keeps the
-     *      \`HttpClient\` default.
+     *      SecureContext as in \`tls.createSecureContext\` (\`ca\`, \`cert\`, \`key\`,
+     *      \`passphrase\`, the protocol range, ALPN and verification fields), and the
+     *      remaining fields configure the client itself. \`servername\` sets the SNI
+     *      and certificate verification name used for TLS requests; it defaults to
+     *      the request URL host and an empty string disables both. \`timeout\` is the
+     *      request timeout in milliseconds. \`handshakeTimeout\` is a server-only
+     *      \`TlsOptions\` field and is not part of this record; \`SNIResolver\` and the
+     *      SNI cache fields are accepted for record compatibility but are not used by
+     *      \`HttpClient\`. An absent field keeps the \`HttpClient\` default.",
      *
      *      Example — override the client defaults:
      *      \`\`\`JavaScript
@@ -2686,7 +2691,7 @@ declare namespace FIBJS {
          */
         type?: string;
         /**
-         * @description passphrase of an encrypted private key or PFX
+         * @description passphrase of an encrypted private key
          */
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         /**
@@ -2706,17 +2711,21 @@ declare namespace FIBJS {
          */
         toX25519?: boolean;
         /**
-         * @description ask the peer for a certificate
+         * @description ask the peer for a certificate; false disables server verification (default true)
          */
         requestCert?: boolean;
         /**
-         * @description fail the handshake when the peer certificate does not verify
+         * @description fail the handshake when the server certificate does not verify (default true)
          */
         rejectUnverified?: boolean;
         /**
-         * @description require a peer certificate
+         * @description require a valid server certificate (default true; false installs the accept-all callback)
          */
         rejectUnauthorized?: boolean;
+        /**
+         * @description treat EOF without close_notify as clean EOF, default false
+         */
+        allowUnexpectedEOF?: boolean;
         /**
          * @description minimum protocol version
          */
@@ -2734,7 +2743,7 @@ declare namespace FIBJS {
          */
         ecdhCurve?: string;
         /**
-         * @description server-side session lifetime in seconds
+         * @description session lifetime in seconds; accepted for compatibility (server sessions use the server ticket settings)
          */
         sessionTimeout?: number;
         /**
@@ -2757,6 +2766,10 @@ declare namespace FIBJS {
          * @description idle lifetime of a cached SNI context in seconds
          */
         SNICacheIdleTimeout?: number;
+        /**
+         * @description SNI and certificate verification name; defaults to the request host; '' disables SNI and hostname verification
+         */
+        servername?: string;
         /**
          * @description keep the connection alive, default true
          */
@@ -5312,8 +5325,8 @@ declare namespace FIBJS {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      // host is both the TCP target and the verified SNI name; ca trusts the
-     *      // self-signed certificate and timeout bounds the connect attempt
+     *      // host is the TCP target and, by default, the verified SNI name; ca trusts the
+     *      // self-signed certificate and timeout bounds the connect and handshake attempt
      *      const client = tls.connect({
      *          host: 'localhost',
      *          port: server.address().port,
@@ -5369,7 +5382,7 @@ declare namespace FIBJS {
          */
         type?: string;
         /**
-         * @description passphrase of an encrypted private key or PFX
+         * @description passphrase of an encrypted private key
          */
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         /**
@@ -5389,17 +5402,21 @@ declare namespace FIBJS {
          */
         toX25519?: boolean;
         /**
-         * @description ask the peer for a certificate
+         * @description ask the peer for a certificate; false disables server verification (default true)
          */
         requestCert?: boolean;
         /**
-         * @description fail the handshake when the peer certificate does not verify
+         * @description fail the handshake when the server certificate does not verify (default true)
          */
         rejectUnverified?: boolean;
         /**
-         * @description require a peer certificate
+         * @description require a valid server certificate (default true; false installs the accept-all callback)
          */
         rejectUnauthorized?: boolean;
+        /**
+         * @description treat EOF without close_notify as clean EOF, default false
+         */
+        allowUnexpectedEOF?: boolean;
         /**
          * @description minimum protocol version
          */
@@ -5421,15 +5438,19 @@ declare namespace FIBJS {
          */
         alpnProtocols?: string[];
         /**
-         * @description target host, default 'localhost'; also the SNI name and the verified name
+         * @description target host, default 'localhost'; also the default SNI and verified name
          */
         host?: string;
+        /**
+         * @description SNI and certificate verification name; defaults to host; '' disables SNI and hostname verification
+         */
+        servername?: string;
         /**
          * @description target port, default 0
          */
         port?: number;
         /**
-         * @description connect timeout in milliseconds, default 0 (no limit)
+         * @description connect timeout in milliseconds, default 0; covers TCP connect and TLS handshake; tls.connect keeps it as the socket timeout while http2.connect clears it after the handshake for multiplexed streams
          */
         timeout?: number;
     };
@@ -5508,7 +5529,7 @@ declare namespace FIBJS {
          */
         type?: string;
         /**
-         * @description passphrase of an encrypted private key or PFX
+         * @description passphrase of an encrypted private key
          */
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         /**
@@ -5528,17 +5549,21 @@ declare namespace FIBJS {
          */
         toX25519?: boolean;
         /**
-         * @description ask the peer for a certificate
+         * @description ask the peer for a certificate; false disables peer verification (default: client true, server false)
          */
         requestCert?: boolean;
         /**
-         * @description fail the handshake when the peer certificate does not verify
+         * @description fail the handshake when the peer certificate does not verify (default true)
          */
         rejectUnverified?: boolean;
         /**
-         * @description require a peer certificate
+         * @description require a peer certificate and fail when one is missing or invalid (default: client true, server false)
          */
         rejectUnauthorized?: boolean;
+        /**
+         * @description treat EOF without close_notify as clean EOF, default false
+         */
+        allowUnexpectedEOF?: boolean;
         /**
          * @description minimum protocol version
          */
@@ -5552,13 +5577,17 @@ declare namespace FIBJS {
          */
         secureProtocol?: string;
         /**
-         * @description colon-separated TLS/ECDH group list, or 'auto' for the default
+         * @description colon-separated TLS/ECDH group list, or 'auto' for the default; SM2 contexts append curveSM2
          */
         ecdhCurve?: string;
         /**
-         * @description server-side session lifetime in seconds
+         * @description session lifetime in seconds, default 7200; negative values are rejected
          */
         sessionTimeout?: number;
+        /**
+         * @description server-side TLS handshake timeout in milliseconds, default 120000; 0 disables
+         */
+        handshakeTimeout?: number;
         /**
          * @description protocols offered through ALPN
          */
@@ -30779,11 +30808,13 @@ declare class Class_Http2Server extends Class_TcpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -30820,11 +30851,13 @@ declare class Class_Http2Server extends Class_TcpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -30948,11 +30981,13 @@ declare class Class_Http2Server extends Class_TcpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -31051,11 +31086,13 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -31092,11 +31129,13 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -31220,11 +31259,13 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -45174,11 +45215,13 @@ declare class Class_HttpsServer extends Class_HttpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -45214,11 +45257,13 @@ declare class Class_HttpsServer extends Class_HttpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -45341,11 +45386,13 @@ declare class Class_HttpsServer extends Class_HttpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -45413,11 +45460,13 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -45453,11 +45502,13 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -45580,11 +45631,13 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -61645,22 +61698,41 @@ declare class Class_Script extends Class_object {
  *  Concepts:
  *
  *  - **Client and server defaults**: a client context (isServer false) inherits the default Mozilla
- *    root store and requires a verified server certificate; a server context (isServer true) has no
- *    CA of its own, does not require a client certificate and installs the SNI callback. See the
- *    tls module concepts for the meaning of ca/cert/key, requestCert, rejectUnverified,
- *    rejectUnauthorized and the protocol version options.
+ *    root store and requires a verified server certificate (requestCert true, rejectUnauthorized
+ *    true, rejectUnverified true); a server context (isServer true) has no CA of its own, does
+ *    not ask for a client certificate (requestCert false, rejectUnauthorized false) and installs
+ *    the SNI callback. Setting requestCert false selects OpenSSL's SSL_VERIFY_NONE mode and
+ *    disables peer certificate verification entirely. Otherwise the mode is SSL_VERIFY_PEER and
+ *    SSL_VERIFY_FAIL_IF_NO_PEER_CERT is added when rejectUnauthorized is true; the verify callback
+ *    accepts every certificate when either rejectUnauthorized or rejectUnverified is false.
  *  - **Verification flags**: requestCert, rejectUnverified and rejectUnauthorized report the
- *    OpenSSL verify mode of the context, not the result of a particular connection; the handshake
- *    still has to succeed for the connection to be usable.
+ *    effective OpenSSL verify mode and callback of the context, not the result of a particular
+ *    connection. Because rejectUnauthorized false or rejectUnverified false installs the
+ *    accept-all callback, both getters can report false at the same time on such a context; the
+ *    handshake still has to succeed for the connection to be usable.
  *  - **SNI**: a server context resolves the names sent by clients through SNIResolver or the
  *    entries registered with setSNIContext. getSNIContext(servername, auto_resolve) consults the
  *    cache and, with auto_resolve true, runs the resolver; the cache is bounded by SNICacheSize
- *    and expired by SNICacheTimeout/SNICacheIdleTimeout. removeSNIContext drops one entry and
- *    clearSNIContexts all of them. These methods are server-side only.
- *  - **Sessions**: sessionTimeout is the server-side session lifetime in seconds (default 7200).
- *    fibjs keeps no session object, so no session can be inspected or reused by hand.
+ *    and expired by SNICacheTimeout/SNICacheIdleTimeout. SNICacheSize 0 disables retention: a
+ *    resolver still runs for every handshake and static entries are not kept. The selected SNI
+ *    context stays alive for the connection lifetime even after cache removal; its full policy is
+ *    applied to that handshake: verify mode/callback and X509 verify parameters, options, protocol
+ *    range, TLS 1.3 ciphersuites, ECDH group list and ALPN list. Each context has a unique session
+ *    id context, so sessions do not resume across different SNI contexts. The server's session
+ *    cache/ticket storage and sessionTimeout remain attached to the main server context.
+ *    getSNIContext only looks up the server-side table. A server context with alpnProtocols sends
+ *    a fatal no_application_protocol alert when the client offers no common protocol.
+ *  - **Sessions**: sessionTimeout is the session lifetime in seconds (default 7200, negative
+ *    values are rejected). A client context keeps a bounded cache (64
+ *    entries) keyed by target host, SNI/verification name, port and effective verification policy,
+ *    and TLSSocket exposes isSessionReused(); a server context enables a bounded internal OpenSSL
+ *    session/ticket cache (2048 entries). There is no session object API (no
+ *    getSession/setSession): a resumed session is chosen automatically only for an identical key,
+ *    so changing the trust policy, SNI name or target host performs a full handshake instead of
+ *    bypassing verification.
  *  - **Shape**: the context exposes the effective ca, key, cert and flag getters plus the SNI
- *    table methods (setSNIContext); sessionTimeout defaults to 300.
+ *    table methods (setSNIContext); handshakeTimeout is the server-side handshake timeout in
+ *    milliseconds (default 120000, 0 disables) read from TlsOptions when the context is created.
  *
  *  Obtained from:
  *  - \`tls.createSecureContext(options[, isServer])\` — the normal way;
@@ -61771,15 +61843,16 @@ declare class Class_SecureContext extends Class_object {
      * @description SecureContext constructor, creates an empty context with the server defaults
      *
      *      The boolean form of tls.createSecureContext: true builds the server context the factory
-     *      returns for createSecureContext(undefined, true) — rejectUnauthorized defaults to false
-     *      and the SNI callback is installed — while false is the same as the empty constructor.
+     *      returns for createSecureContext(undefined, true) — requestCert and rejectUnauthorized
+     *      default to false (requestCert false disables verification) and the SNI callback is
+     *      installed — while false is the same as the empty constructor.
      *
      *      Example — the server form accepts unverified peers by default:
      *      \`\`\`JavaScript
      *      const tls = require('tls');
      *
      *      const ctx = new tls.SecureContext(true);
-     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false true
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false false
      *      \`\`\`
      *
      *      @param isServer whether the context uses the server defaults
@@ -61822,11 +61895,13 @@ declare class Class_SecureContext extends Class_object {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -61899,9 +61974,9 @@ declare class Class_SecureContext extends Class_object {
     /**
      * @description Whether the context asks the peer for a certificate
      *
-     *      Reported from the OpenSSL verify mode, true by default for both client and server contexts.
-     *      requestCert false disables peer certificate verification entirely (verify mode NONE), so the
-     *      handshake succeeds whatever the peer presents.
+     *      Reported from the effective OpenSSL verify mode. Defaults: true for a client context and
+     *      false for a server context. requestCert false sets SSL_VERIFY_NONE, which disables peer
+     *      certificate verification entirely, so the handshake succeeds whatever the peer presents.
      *
      */
     readonly requestCert: boolean;
@@ -61909,28 +61984,33 @@ declare class Class_SecureContext extends Class_object {
     /**
      * @description Whether the context rejects a peer certificate that fails verification
      *
-     *      Default true. When false, the OpenSSL verify callback accepts every certificate, which
-     *      disables certificate verification.
+     *      Reports the effective callback (true when no accept-all callback is installed). When false,
+     *      OpenSSL's verify callback accepts every certificate. requestCert false also reports true
+     *      here because no callback is installed, while rejectUnauthorized:false makes the getter
+     *      false as well because it installs the accept-all callback.
      *
      */
     readonly rejectUnverified: boolean;
 
     /**
-     * @description Whether the context additionally requires that a peer certificate be presented
+     * @description Whether a missing peer certificate fails the handshake
      *
      *      Default true on a client context and false on a server context. On a server, false means a
-     *      client without a certificate is still accepted; on a client this flag does not disable
-     *      verification of the server certificate, so the flags are not interchangeable.
+     *      client without a certificate is still accepted; true adds
+     *      SSL_VERIFY_FAIL_IF_NO_PEER_CERT (only when requestCert is true). On a client,
+     *      rejectUnauthorized:false installs the accept-all verify callback, so certificate validation
+     *      is disabled; use rejectUnauthorized:true with requestCert:true to enforce verification.
      *
      */
     readonly rejectUnauthorized: boolean;
 
     /**
-     * @description The lifetime of a resumable server session, in seconds
+     * @description The lifetime of a resumable session, in seconds
      *
-     *      Default 7200. Only meaningful for a server context: it is the OpenSSL session timeout used
-     *      when a session is resumed. fibjs exposes no session object, so the value can only be read
-     *      back. The default is 300.
+     *      Default 7200. Negative values are rejected with ERR_INVALID_ARG_VALUE. Applies to the
+     *      server-side OpenSSL session cache and to the client session cache entries; expired entries
+     *      are not reused. Clients cache at most 64 sessions per SecureContext and servers bound the
+     *      internal cache to 2048 entries. See TLSSocket#isSessionReused().
      *
      */
     readonly sessionTimeout: number;
@@ -62011,11 +62091,13 @@ declare class Class_SecureContext extends Class_object {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -62220,15 +62302,16 @@ declare class Class_SecureContextPromise extends Class_object {
      * @description SecureContext constructor, creates an empty context with the server defaults
      *
      *      The boolean form of tls.createSecureContext: true builds the server context the factory
-     *      returns for createSecureContext(undefined, true) — rejectUnauthorized defaults to false
-     *      and the SNI callback is installed — while false is the same as the empty constructor.
+     *      returns for createSecureContext(undefined, true) — requestCert and rejectUnauthorized
+     *      default to false (requestCert false disables verification) and the SNI callback is
+     *      installed — while false is the same as the empty constructor.
      *
      *      Example — the server form accepts unverified peers by default:
      *      \`\`\`JavaScript
      *      const tls = require('tls');
      *
      *      const ctx = new tls.SecureContext(true);
-     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false true
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false false
      *      \`\`\`
      *
      *      @param isServer whether the context uses the server defaults
@@ -62271,11 +62354,13 @@ declare class Class_SecureContextPromise extends Class_object {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -62348,9 +62433,9 @@ declare class Class_SecureContextPromise extends Class_object {
     /**
      * @description Whether the context asks the peer for a certificate
      *
-     *      Reported from the OpenSSL verify mode, true by default for both client and server contexts.
-     *      requestCert false disables peer certificate verification entirely (verify mode NONE), so the
-     *      handshake succeeds whatever the peer presents.
+     *      Reported from the effective OpenSSL verify mode. Defaults: true for a client context and
+     *      false for a server context. requestCert false sets SSL_VERIFY_NONE, which disables peer
+     *      certificate verification entirely, so the handshake succeeds whatever the peer presents.
      *
      */
     readonly requestCert: boolean;
@@ -62358,28 +62443,33 @@ declare class Class_SecureContextPromise extends Class_object {
     /**
      * @description Whether the context rejects a peer certificate that fails verification
      *
-     *      Default true. When false, the OpenSSL verify callback accepts every certificate, which
-     *      disables certificate verification.
+     *      Reports the effective callback (true when no accept-all callback is installed). When false,
+     *      OpenSSL's verify callback accepts every certificate. requestCert false also reports true
+     *      here because no callback is installed, while rejectUnauthorized:false makes the getter
+     *      false as well because it installs the accept-all callback.
      *
      */
     readonly rejectUnverified: boolean;
 
     /**
-     * @description Whether the context additionally requires that a peer certificate be presented
+     * @description Whether a missing peer certificate fails the handshake
      *
      *      Default true on a client context and false on a server context. On a server, false means a
-     *      client without a certificate is still accepted; on a client this flag does not disable
-     *      verification of the server certificate, so the flags are not interchangeable.
+     *      client without a certificate is still accepted; true adds
+     *      SSL_VERIFY_FAIL_IF_NO_PEER_CERT (only when requestCert is true). On a client,
+     *      rejectUnauthorized:false installs the accept-all verify callback, so certificate validation
+     *      is disabled; use rejectUnauthorized:true with requestCert:true to enforce verification.
      *
      */
     readonly rejectUnauthorized: boolean;
 
     /**
-     * @description The lifetime of a resumable server session, in seconds
+     * @description The lifetime of a resumable session, in seconds
      *
-     *      Default 7200. Only meaningful for a server context: it is the OpenSSL session timeout used
-     *      when a session is resumed. fibjs exposes no session object, so the value can only be read
-     *      back. The default is 300.
+     *      Default 7200. Negative values are rejected with ERR_INVALID_ARG_VALUE. Applies to the
+     *      server-side OpenSSL session cache and to the client session cache entries; expired entries
+     *      are not reused. Clients cache at most 64 sessions per SecureContext and servers bound the
+     *      internal cache to 2048 entries. See TLSSocket#isSessionReused().
      *
      */
     readonly sessionTimeout: number;
@@ -62460,11 +62550,13 @@ declare class Class_SecureContextPromise extends Class_object {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -73342,11 +73434,13 @@ declare class Class_TLSHandler extends Class_Handler {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -73400,11 +73494,13 @@ declare class Class_TLSHandler extends Class_Handler {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -73513,11 +73609,13 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -73571,11 +73669,13 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -73673,9 +73773,13 @@ declare namespace Class_TLSHandler {
  *    closes the listening socket, emits 'close' immediately and leaves the accepted connections in
  *    their handler fibers untouched.
  *  - **Handshake and errors**: every connection performs the handshake before the listener runs, so
- *    the listener always receives a connected TLSSocket. A failed handshake is logged by the server
- *    and the raw connection is closed; it is not thrown to the caller, and the remaining
- *    connections continue to be served.
+ *    the listener always receives a connected TLSSocket. The handshake is bounded by the context's
+ *    handshakeTimeout option (default 120000 ms, 0 disables) independently from TLSServer.timeout;
+ *    a timeout or failed handshake is logged by the server, closes the raw connection and is not
+ *    thrown to the caller, and the remaining connections continue to be served.
+ *    TLSServer#timeout is the data timeout inherited by accepted sockets: accepted
+ *    TLSSocket.timeout and its transport timeout report it after the handshake unless the socket
+ *    explicitly overrides timeout.
  *  - **Events**: inherited from net.TcpServer - 'listening' after start()/listen(), 'connection'
  *    with the raw accepted Socket before the handshake, 'error' with a message string and 'close'
  *    on stop().
@@ -73811,11 +73915,13 @@ declare class Class_TLSServer extends Class_TcpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -73922,11 +74028,13 @@ declare class Class_TLSServer extends Class_TcpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -74000,11 +74108,13 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -74111,11 +74221,13 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -74152,27 +74264,46 @@ declare namespace Class_TLSServer {
  *
  *  - **Handshake**: connect and accept perform the TLS handshake before returning (or before the
  *    'connect' event in the listener form). The server_name argument of connect is both the SNI
- *    value and the certificate verification name; when it is empty, SNI is omitted and the peer
- *    certificate is only checked against the CA chain, not against a host name.
+ *    value and the certificate verification name; DNS names are checked against SANs and the
+ *    subject CN, IP literals skip SNI and check IP SANs, and an empty name omits SNI and hostname
+ *    checking while still verifying the CA chain. A failed handshake closes the transport; in
+ *    listener/event mode it delivers at most one 'error' followed by one 'close' with hadError
+ *    true, while a blocking connect()/accept() throws the failure to the caller.
  *  - **Blocking and events**: without a listener, connect()/accept() block the fiber and throw on
  *    failure; a verification failure carries the X509 code in err.code and the checked name in
  *    err.args.servername. With a connectListener, connect() returns immediately and emits
  *    'connect' or 'error' (the error event carries the same Error). Register 'data'/'end'/'close'
  *    before calling connect() to consume the stream in flowing mode.
+ *  - **EOF and close**: a peer EOF without a TLS close_notify is reported as
+ *    ERR_SSL_UNEXPECTED_EOF by default; set allowUnexpectedEOF:true (or allowUnexpectedEOF on the
+ *    context) to treat it as a clean EOF. shutdownWrite()/end() send one close_notify and
+ *    half-close the transport; calling them before connect/accept fails with
+ *    ERR_SOCKET_NOT_CONNECTED, while after close/error they are idempotent no-ops. Writing after
+ *    end() fails with ERR_STREAM_WRITE_AFTER_END. close() is idempotent, attempts a best-effort
+ *    close_notify, closes the transport (including a blocked-write transport), emits close once
+ *    and owns the transport from then on.
  *  - **Verification**: the context owns the trust store and the verification flags; see the tls
  *    module concepts for ca/cert/key, rejectUnverified and SNI. getPeerX509Certificate() parses the
  *    certificate received from the peer, getX509Certificate() the local one (undefined when none
- *    was sent).
+ *    was sent). Metadata is captured at handshake completion and remains readable after close.
  *  - **ALPN and versions**: alpnProtocol reports the negotiated application protocol, or undefined
- *    when ALPN did not run, and getProtocol() the negotiated TLS version.
+ *    when ALPN did not run, and getProtocol() returns the negotiated TLS version (undefined before
+ *    a successful handshake).
  *  - **Address information**: remoteAddress/remotePort and localAddress/localPort are forwarded to
- *    the underlying socket; they throw an invalid-call error before the handshake and after close.
- *  - **Sessions**: there is no session object and no isSessionReused(); every TLSSocket performs a
- *    full handshake.
+ *    the underlying socket once the transport is attached during the handshake and throw an
+ *    invalid-call error before connect/attach and after close.
+ *  - **Timeout**: timeout bounds pending operations with error number 20021. In flowing reader
+ *    mode the stream emits a 'timeout' event and continues reading; setTimeout(timeout, callback)
+ *    registers a once 'timeout' listener. On a client socket the value also bounds the handshake;
+ *    on a server socket the context handshakeTimeout bounds the handshake independently, then
+ *    TLSServer.timeout (or an explicitly set TLSSocket timeout) becomes the data timeout. A
+ *    timeout of 0 disables the timer and clears a timeout inherited from a wrapped raw stream.
+ *  - **Sessions**: each SecureContext keeps a bounded client session cache keyed by target host,
+ *    SNI name, port and verification policy; isSessionReused() reports whether the last
+ *    handshake resumed a cached session. No manual session object is exposed.
  *  - **Shape**: the class extends Stream rather than net.Socket, so send/recv, family
- *    and bind/listen do not exist; getX509Certificate()/getPeerX509Certificate() return the
- *    peer certificates; alpnProtocol is undefined before the protocol is negotiated; and
- *    getProtocol() already reports the context default before the handshake.
+ *    and bind/listen do not exist; alpnProtocol/getProtocol() are undefined before a successful
+ *    handshake; and getProtocol()/certificate getters keep their captured snapshot after close.
  *
  *  Obtained from:
  *  - \`new tls.TLSSocket()\` / \`new tls.TLSSocket(context)\` / \`new tls.TLSSocket(options, isServer)\` —
@@ -74309,8 +74440,9 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description Creates a TLSSocket from the options of tls.createSecureContext
      *
      *      The options are validated and converted into a context immediately, so invalid PEM material
-     *      throws ERR_INVALID_STATE here and not at handshake time. isServer selects the context defaults
-     *      (rejectUnauthorized false, SNI callback installed) and does not perform any handshake:
+     *      throws ERR_TLS_INVALID_CERT here and not at handshake time. isServer selects the context
+     *      defaults (requestCert/rejectUnauthorized false, SNI callback installed) and does not perform
+     *      any handshake:
      *      connect() or accept() still has to run. new tls.TLSSocket({key, cert}) is a client socket
      *      that presents a client certificate, while new tls.TLSSocket({key, cert}, true) is a server
      *      socket that can accept(). Only the TLS keys of the options object are read.
@@ -74333,11 +74465,13 @@ declare class Class_TLSSocket extends Class_Stream {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -74619,10 +74753,9 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description The transport stream under the TLS session
      *
-     *      The stream passed to connect() or accept(), normally a net.Socket; the socket is attached
-     *      during the handshake, so read the property only after it completed. A fresh unconnected
-     *      TLSSocket has no transport yet. The address properties below are forwarded to this stream,
-     *      and the memory is owned by the TLSSocket while the session lives.
+     *      The stream passed to connect() or accept(), normally a net.Socket; it is attached at the
+     *      start of the handshake and cleared when the socket closes. It is undefined before connect
+     *      or accept and after close. The address properties below are forwarded to this stream.
      *
      */
     readonly stream: Class_Stream;
@@ -74630,8 +74763,8 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description The TLS version in use on this connection
      *
-     *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. Before the handshake it reports the
-     *      version of the underlying context (the default).
+     *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. It is undefined before a successful
+     *      handshake and remains readable from the handshake snapshot after close.
      *      @return the tls/ssl protocol version
      *
      */
@@ -74693,11 +74826,25 @@ declare class Class_TLSSocket extends Class_Stream {
     getPeerX509Certificate(): Class_X509Certificate | undefined;
 
     /**
+     * @description whether the last completed handshake resumed a cached session
+     *
+     *      Returns true when the handshake resumed a TLS session cached by this
+     *      TLSSocket's SecureContext for the same target host, SNI name and
+     *      verification policy; false before a handshake, after a failed handshake
+     *      or when a full handshake was performed.
+     *      @return whether the handshake resumed a cached session
+     *
+     */
+    isSessionReused(): boolean;
+
+    /**
      * @description The SecureContext used by this connection
      *
      *      The context owns the certificates, the trust store, the verification flags and the ALPN
      *      list of the session; it is the object passed to the constructor, the one built from its
-     *      options, or the default tls.secureContext when neither was given.
+     *      options, or the default tls.secureContext when neither was given. For a server connection
+     *      that selected a context through SNI, this property still returns the main server context,
+     *      not the selected SNI context (use SecureContext#getSNIContext to look up that entry).
      *
      */
     readonly secureContext: Class_SecureContext;
@@ -74705,9 +74852,9 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description The peer address of the connection
      *
-     *      Forwarded to the underlying socket: for a client it is the server address, for a server
-     *      socket the client address, and for a unix socket the peer path. It throws an invalid-call
-     *      error before the handshake and after close.
+     *      Forwarded to the underlying socket once it is attached during the handshake: for a client
+     *      it is the server address, for a server socket the client address, and for a unix socket
+     *      the peer path. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly remoteAddress: string;
@@ -74716,7 +74863,7 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description The peer port of the connection
      *
      *      Forwarded to the underlying socket; on the client side it equals the port the connection
-     *      was made to. It throws an invalid-call error before the handshake and after close.
+     *      was made to. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly remotePort: number;
@@ -74725,7 +74872,7 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description The local address of the connection
      *
      *      Forwarded to the underlying socket, so it is the address of the interface the connection
-     *      uses. It throws an invalid-call error before the handshake and after close.
+     *      uses. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly localAddress: string;
@@ -74734,7 +74881,7 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description The local port of the connection
      *
      *      Forwarded to the underlying socket; on the server side it is the listening port the client
-     *      connected to. It throws an invalid-call error before the handshake and after close.
+     *      connected to. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly localPort: number;
@@ -74742,7 +74889,8 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description The ALPN protocol negotiated by the handshake
      *
-     *      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
+     *      undefined when a successful handshake has not negotiated ALPN or no offered protocol
+     *      matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      *
      */
     readonly alpnProtocol: string | undefined;
@@ -74750,10 +74898,13 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description Queries and sets the timeout in milliseconds
      *
-     *      Forwarded to the underlying socket and applied to the data operations that follow. As on
-     *      net.Socket, an expired operation is reported as error number 20021 and the 'timeout'
-     *      event is not emitted; 0 (the default) disables the timer. The value is kept even before
-     *      the handshake and is copied to the transport by connect()/accept().
+     *      Applied to pending operations and forwarded to the transport. A pending blocking read/write
+     *      reports error number 20021 when the timeout expires; in flowing reader mode the stream
+     *      emits 'timeout' and continues reading. 0 (the default) disables the timer and clears a
+     *      timeout inherited from a wrapped raw stream. On a client socket the value is cached before
+     *      connect and also bounds the handshake; on a server socket the context handshakeTimeout
+     *      bounds the handshake independently and TLSServer.timeout (or an explicitly set value on
+     *      this socket) becomes the data timeout after the handshake.
      *
      */
     timeout: number;
@@ -74773,8 +74924,8 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description Sets the socket timeout and registers a one-time 'timeout' event listener
      *
      *      Sets the timeout property and registers callback as a once 'timeout' listener on this
-     *      socket. Note: the current net implementation reports an expired operation as error number
-     *      20021 from the pending call and does not emit the 'timeout' event.
+     *      socket. In flowing reader mode an expired read emits 'timeout' and the read loop continues;
+     *      a pending blocking operation reports error number 20021.
      *      @param timeout specifies the timeout in milliseconds
      *      @param callback registers a one-time 'timeout' event listener
      *      @return this socket
@@ -74785,8 +74936,9 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description Enables or disables TCP keep-alive
      *
-     *      Forwarded to the underlying socket; on a transport without keep-alive (a unix socket or a
-     *      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
+     *      Cached on the TLSSocket and applied when the transport attaches; on a transport without
+     *      keep-alive (a unix socket or a non-socket stream) the call has no effect. Returns this
+     *      socket, so the call can be chained.
      *      @param enable whether to enable keep-alive
      *      @param initialDelay the initial delay in milliseconds, the system default is used when 0
      *      @return this socket
@@ -74797,8 +74949,8 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description Enables or disables the Nagle algorithm
      *
-     *      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
-     *      so the call can be chained.
+     *      Cached on the TLSSocket and applied when the transport attaches; the default is noDelay
+     *      false until explicitly set. Returns this socket, so the call can be chained.
      *      @param noDelay whether to disable Nagle's algorithm
      *      @return this socket
      *
@@ -74841,8 +74993,9 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description Creates a TLSSocket from the options of tls.createSecureContext
      *
      *      The options are validated and converted into a context immediately, so invalid PEM material
-     *      throws ERR_INVALID_STATE here and not at handshake time. isServer selects the context defaults
-     *      (rejectUnauthorized false, SNI callback installed) and does not perform any handshake:
+     *      throws ERR_TLS_INVALID_CERT here and not at handshake time. isServer selects the context
+     *      defaults (requestCert/rejectUnauthorized false, SNI callback installed) and does not perform
+     *      any handshake:
      *      connect() or accept() still has to run. new tls.TLSSocket({key, cert}) is a client socket
      *      that presents a client certificate, while new tls.TLSSocket({key, cert}, true) is a server
      *      socket that can accept(). Only the TLS keys of the options object are read.
@@ -74865,11 +75018,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -75149,10 +75304,9 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description The transport stream under the TLS session
      *
-     *      The stream passed to connect() or accept(), normally a net.Socket; the socket is attached
-     *      during the handshake, so read the property only after it completed. A fresh unconnected
-     *      TLSSocket has no transport yet. The address properties below are forwarded to this stream,
-     *      and the memory is owned by the TLSSocket while the session lives.
+     *      The stream passed to connect() or accept(), normally a net.Socket; it is attached at the
+     *      start of the handshake and cleared when the socket closes. It is undefined before connect
+     *      or accept and after close. The address properties below are forwarded to this stream.
      *
      */
     readonly stream: Class_StreamPromise;
@@ -75160,8 +75314,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description The TLS version in use on this connection
      *
-     *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. Before the handshake it reports the
-     *      version of the underlying context (the default).
+     *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. It is undefined before a successful
+     *      handshake and remains readable from the handshake snapshot after close.
      *      @return the tls/ssl protocol version
      *
      */
@@ -75223,11 +75377,25 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     getPeerX509Certificate(): Class_X509Certificate | undefined;
 
     /**
+     * @description whether the last completed handshake resumed a cached session
+     *
+     *      Returns true when the handshake resumed a TLS session cached by this
+     *      TLSSocket's SecureContext for the same target host, SNI name and
+     *      verification policy; false before a handshake, after a failed handshake
+     *      or when a full handshake was performed.
+     *      @return whether the handshake resumed a cached session
+     *
+     */
+    isSessionReused(): boolean;
+
+    /**
      * @description The SecureContext used by this connection
      *
      *      The context owns the certificates, the trust store, the verification flags and the ALPN
      *      list of the session; it is the object passed to the constructor, the one built from its
-     *      options, or the default tls.secureContext when neither was given.
+     *      options, or the default tls.secureContext when neither was given. For a server connection
+     *      that selected a context through SNI, this property still returns the main server context,
+     *      not the selected SNI context (use SecureContext#getSNIContext to look up that entry).
      *
      */
     readonly secureContext: Class_SecureContextPromise;
@@ -75235,9 +75403,9 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description The peer address of the connection
      *
-     *      Forwarded to the underlying socket: for a client it is the server address, for a server
-     *      socket the client address, and for a unix socket the peer path. It throws an invalid-call
-     *      error before the handshake and after close.
+     *      Forwarded to the underlying socket once it is attached during the handshake: for a client
+     *      it is the server address, for a server socket the client address, and for a unix socket
+     *      the peer path. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly remoteAddress: string;
@@ -75246,7 +75414,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description The peer port of the connection
      *
      *      Forwarded to the underlying socket; on the client side it equals the port the connection
-     *      was made to. It throws an invalid-call error before the handshake and after close.
+     *      was made to. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly remotePort: number;
@@ -75255,7 +75423,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description The local address of the connection
      *
      *      Forwarded to the underlying socket, so it is the address of the interface the connection
-     *      uses. It throws an invalid-call error before the handshake and after close.
+     *      uses. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly localAddress: string;
@@ -75264,7 +75432,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description The local port of the connection
      *
      *      Forwarded to the underlying socket; on the server side it is the listening port the client
-     *      connected to. It throws an invalid-call error before the handshake and after close.
+     *      connected to. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly localPort: number;
@@ -75272,7 +75440,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description The ALPN protocol negotiated by the handshake
      *
-     *      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
+     *      undefined when a successful handshake has not negotiated ALPN or no offered protocol
+     *      matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      *
      */
     readonly alpnProtocol: string | undefined;
@@ -75280,10 +75449,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description Queries and sets the timeout in milliseconds
      *
-     *      Forwarded to the underlying socket and applied to the data operations that follow. As on
-     *      net.Socket, an expired operation is reported as error number 20021 and the 'timeout'
-     *      event is not emitted; 0 (the default) disables the timer. The value is kept even before
-     *      the handshake and is copied to the transport by connect()/accept().
+     *      Applied to pending operations and forwarded to the transport. A pending blocking read/write
+     *      reports error number 20021 when the timeout expires; in flowing reader mode the stream
+     *      emits 'timeout' and continues reading. 0 (the default) disables the timer and clears a
+     *      timeout inherited from a wrapped raw stream. On a client socket the value is cached before
+     *      connect and also bounds the handshake; on a server socket the context handshakeTimeout
+     *      bounds the handshake independently and TLSServer.timeout (or an explicitly set value on
+     *      this socket) becomes the data timeout after the handshake.
      *
      */
     timeout: number;
@@ -75303,8 +75475,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description Sets the socket timeout and registers a one-time 'timeout' event listener
      *
      *      Sets the timeout property and registers callback as a once 'timeout' listener on this
-     *      socket. Note: the current net implementation reports an expired operation as error number
-     *      20021 from the pending call and does not emit the 'timeout' event.
+     *      socket. In flowing reader mode an expired read emits 'timeout' and the read loop continues;
+     *      a pending blocking operation reports error number 20021.
      *      @param timeout specifies the timeout in milliseconds
      *      @param callback registers a one-time 'timeout' event listener
      *      @return this socket
@@ -75315,8 +75487,9 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description Enables or disables TCP keep-alive
      *
-     *      Forwarded to the underlying socket; on a transport without keep-alive (a unix socket or a
-     *      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
+     *      Cached on the TLSSocket and applied when the transport attaches; on a transport without
+     *      keep-alive (a unix socket or a non-socket stream) the call has no effect. Returns this
+     *      socket, so the call can be chained.
      *      @param enable whether to enable keep-alive
      *      @param initialDelay the initial delay in milliseconds, the system default is used when 0
      *      @return this socket
@@ -75327,8 +75500,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description Enables or disables the Nagle algorithm
      *
-     *      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
-     *      so the call can be chained.
+     *      Cached on the TLSSocket and applied when the transport attaches; the default is noDelay
+     *      false until explicitly set. Returns this socket, so the call can be chained.
      *      @param noDelay whether to disable Nagle's algorithm
      *      @return this socket
      *
@@ -135011,12 +135184,14 @@ declare module 'http2' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Http2Session;
@@ -135038,12 +135213,14 @@ declare module 'http2' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, callback: (err: Error | undefined | null, retVal: Class_Http2Session)=>any): void;
@@ -135137,12 +135314,14 @@ declare module 'http2' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Http2Session;
@@ -135236,12 +135415,14 @@ declare module 'http2' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_Http2SessionPromise>;
@@ -135622,12 +135803,14 @@ declare module 'http2/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_Http2SessionPromise>;
@@ -135721,12 +135904,14 @@ declare module 'http2/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Http2Session;
@@ -135820,12 +136005,14 @@ declare module 'http2/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_Http2SessionPromise>;
@@ -152319,30 +152506,56 @@ declare module 'timers/promises' {
  *    code such as \`DEPTH_ZERO_SELF_SIGNED_CERT\`. Verification errors are Error objects whose
  *    \`code\` is the X509_V_ERR name (for example \`CERT_HAS_EXPIRED\`) and whose \`args.servername\`
  *    holds the name that was verified, so they can be handled in one branch.
- *  - **Verification options**: \`requestCert\` (default true) asks the peer for a certificate,
- *    \`rejectUnauthorized\` (default true on the client, false on the server) additionally requires
- *    one, and \`rejectUnverified\` (default true) fails the handshake when the presented certificate
- *    does not verify. Setting \`rejectUnverified\` to false accepts any certificate; the \`rejectUnauthorized\` option
- *    alone does not disable client-side certificate verification.
- *  - **SNI**: a client sends the target host name as the server name indication and verifies the
- *    server certificate against it; a name mismatch reports \`HOSTNAME_MISMATCH\` and an IP literal
- *    without a matching IP SAN reports \`IP_ADDRESS_MISMATCH\`. A server resolves the name through
- *    \`SNIResolver\` or the contexts registered with SecureContext#setSNIContext, and
- *    \`TLSSocket#connect(socket, server_name)\` sets the name explicitly for connections that bypass
- *    \`connect\`.
+ *  - **Verification options**: \`requestCert\` defaults to true on a client context and false on a
+ *    server context. Setting \`requestCert:false\` selects SSL_VERIFY_NONE and disables peer
+ *    certificate verification entirely. Otherwise the verify mode is SSL_VERIFY_PEER;
+ *    \`rejectUnauthorized\` (default true on the client, false on the server) additionally adds
+ *    SSL_VERIFY_FAIL_IF_NO_PEER_CERT, and \`rejectUnverified\` (default true) fails the handshake
+ *    when the presented certificate does not verify. Setting either \`rejectUnauthorized:false\`
+ *    or \`rejectUnverified:false\` installs an accept-all verify callback, so a certificate that
+ *    does not chain to the configured CA is accepted. Changing these options changes the
+ *    context's effective policy and therefore the session cache key.
+ *  - **SNI**: a client sends the target host name (or the \`servername\` option when given) as the
+ *    server name indication and verifies the server certificate against it. DNS names are
+ *    verified against DNS SANs and the subject CN (legacy CN fallback is retained, including a
+ *    matching CN when SANs are present but do not match); IPv4 and IPv6 literals are verified
+ *    against IP SANs and do not send SNI. \`servername: ''\` disables both SNI and hostname
+ *    verification while the CA chain is still checked. A name mismatch reports
+ *    \`HOSTNAME_MISMATCH\` and an IP mismatch reports \`IP_ADDRESS_MISMATCH\`. A server resolves the
+ *    name through \`SNIResolver\` or the contexts registered with \`SecureContext#setSNIContext\`,
+ *    applies the selected context's full policy (verification, options, protocol range, TLS 1.3
+ *    ciphersuites, groups and ALPN) and keeps it alive for the connection lifetime; sessions are
+ *    isolated by each context's session id context, while the server session cache/ticket storage
+ *    and \`sessionTimeout\` remain on the main server context.
+ *    \`TLSSocket#connect(socket, server_name)\` sets the name explicitly for connections that
+ *    bypass \`connect\`.
  *  - **ALPN**: \`alpnProtocols\` lists the protocols a context offers (for example \`['h2',
  *    'http/1.1']\`); a server selects one from the client list and \`TLSSocket#alpnProtocol\` reports
- *    the negotiated value, or undefined when ALPN was not used.
- *  - **Sessions and tickets**: \`sessionTimeout\` controls how long a server-side session stays
- *    resumable (default 7200 seconds). fibjs exposes no session object: there is no \`getSession\`,
- *    \`setSession\` or \`isSessionReused\`, and a session cannot be saved and reused by hand.
+ *    the negotiated value, or undefined when ALPN was not used. A server context with a configured
+ *    ALPN list sends a fatal \`no_application_protocol\` alert when no protocol overlaps the client
+ *    list; a server with no configured list ignores the client offer. Protocol names must be
+ *    1-255 bytes and the encoded list must fit in 65535 bytes.
+ *  - **Sessions and tickets**: \`sessionTimeout\` controls session lifetime (default 7200 seconds,
+ *    negative values are rejected). A client context caches up to 64
+ *    sessions keyed by target host, SNI/verification name, port and verification policy;
+ *    \`TLSSocket#isSessionReused()\` reports whether the handshake resumed a cached session. A
+ *    server context enables a bounded internal OpenSSL session/ticket cache of 2048 entries.
+ *    There is no manual session object API (\`getSession\`/\`setSession\` do not exist); a resumed
+ *    session is only selected for the same key, so trust-policy or SNI changes perform a full
+ *    handshake.
+ *  - **Compatibility behavior**: \`tls.connect()\` sends the target host as SNI by default; an
+ *    explicit IP \`servername\` verifies IP SANs instead of being rejected; the legacy CN fallback
+ *    is retained even when SANs do not match; server \`rejectUnauthorized\` defaults to false and
+ *    \`sessionTimeout\` defaults to 7200; metadata snapshots stay readable after close; there is
+ *    no session Buffer API or \`checkServerIdentity\` callback.
  *  - **Calling forms**: every async method may be called synchronously (the call blocks the fiber
  *    and throws on failure), with a callback, or through the promise namespace; \`connectSync\`,
  *    \`connectAsync\` and \`tls.promises.connect\` are the generated variants of \`connect\`.
  *  - **Names and limits**: the classes are exported as \`tls.Server\` and \`tls.Handler\`;
  *    \`createServer\` requires a listener; \`connect\` blocks and throws without one (there is no
  *    \`'secureConnect'\` event); the URL form requires an
- *    \`ssl:\` scheme; sessions are not exposed; and \`checkServerIdentity\`, \`rootCertificates\`,
+ *    \`ssl:\` scheme; sessions are managed automatically and no session object is exposed; and
+ *    \`checkServerIdentity\`, \`rootCertificates\`,
  *    \`getCiphers\`, \`DEFAULT_MIN_VERSION\` and the other constants do not exist.
  *
  *  Import:
@@ -152547,12 +152760,15 @@ declare module 'tls' {
      *
      *      A context is validated while it is created: an unknown version name, a conflicting
      *      secureProtocol/minVersion combination and unparsable or mismatching certificate material
-     *      fail here instead of at handshake time (invalid PEM material reports ERR_INVALID_STATE). Without
+     *      fail here instead of at handshake time (invalid certificate material reports
+     *      ERR_TLS_INVALID_CERT and an unrecognized key reports ERR_INVALID_ARG_VALUE). Without
      *      options an empty context is built. With isServer false (the default) the context behaves as
      *      a client: it inherits the default Mozilla trust store and requires a verified server
-     *      certificate, while a server context has no CA of its own and does not require a client
-     *      certificate. When options carries a \`secureContext\` key, that ready context is returned and
-     *      the other TLS keys are ignored; this is how the connect forms accept {secureContext: ctx}.
+     *      certificate (requestCert/rejectUnauthorized/rejectUnverified default to true), while a
+     *      server context has no CA of its own and does not request a client certificate
+     *      (requestCert/rejectUnauthorized default to false). When options carries a \`secureContext\`
+     *      key, that ready context is returned and the other TLS keys are ignored; this is how the
+     *      connect forms accept {secureContext: ctx}.
      *
      *      options supports the following options:
      *      \`\`\`JavaScript
@@ -152561,14 +152777,17 @@ declare module 'tls' {
      *          "ca": null,                 // trusted CAs: PEM string/Buffer/X509Certificate or an array
      *          "cert": null,               // PEM certificate chain: leaf first, then intermediates
      *          "key": null,                // PEM private key matching cert; needs passphrase if encrypted
-     *          "passphrase": null,         // passphrase of an encrypted private key or PFX
+     *          "passphrase": null,         // passphrase of an encrypted private key
      *          "requestCert": true,        // ask the peer for a certificate
      *          "rejectUnverified": true,   // fail the handshake if that certificate does not verify
      *          "rejectUnauthorized": undefined, // require a peer certificate; client true, server false
+     *          "allowUnexpectedEOF": false, // treat EOF without close_notify as clean EOF
      *          "minVersion": null,         // 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3'
      *          "maxVersion": null,         // 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3'
      *          "secureProtocol": null,     // legacy method name, e.g. 'TLSv1_2_method'
-     *          "sessionTimeout": 7200,     // server-side resumable session lifetime in seconds
+     *          "ecdhCurve": null,          // colon-separated group list, e.g. 'X25519:P-256'
+     *          "sessionTimeout": 7200,     // session lifetime in seconds
+     *          "handshakeTimeout": 120000, // server-side handshake timeout in ms, 0 disables
      *          "alpnProtocols": [],        // protocol names offered through ALPN
      *          "SNIResolver": null,        // (servername) => SecureContext, server only
      *          "SNICacheSize": 1024,       // number of cached SNI contexts
@@ -152583,9 +152802,13 @@ declare module 'tls' {
      *      checked to match the certificate. Supplying ca completely replaces the Mozilla store, so the
      *      peer certificate must chain to one of the given CAs. requestCert, rejectUnverified and
      *      rejectUnauthorized control the verification described in the module concepts. minVersion
-     *      and maxVersion cannot be combined with a legacy secureProtocol value that already fixes a
-     *      version. sessionTimeout only affects a server context. The SNI options configure the
-     *      server-side cache used by getSNIContext and are ignored on a client context.
+     *      and maxVersion cannot be combined with a legacy secureProtocol value other than
+     *      TLS_method/TLS_client_method/TLS_server_method; the default minimum is TLS1.2. sessionTimeout applies to both the server session
+     *      cache and the bounded client session cache. handshakeTimeout is used by server-side
+     *      connections (default 120000 ms; 0 disables). allowUnexpectedEOF maps to
+     *      SSL_OP_IGNORE_UNEXPECTED_EOF; without it an EOF without close_notify reports
+     *      ERR_SSL_UNEXPECTED_EOF. The SNI options configure the server-side cache used by
+     *      getSNIContext and are ignored on a client context.
      *
      *      @param options the options for creating the secure context
      *      @param isServer whether it is in server mode, default is false
@@ -152607,11 +152830,13 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -152648,13 +152873,15 @@ declare module 'tls' {
      * @description Creates a TLS connection from an options object and waits for the handshake
      *
      *      The object is read twice: as connection options it uses \`host\` (default 'localhost'), \`port\`
-     *      (default 0) and \`timeout\` (connect timeout in milliseconds, default 0), while the remaining
-     *      keys are the TLS options of createSecureContext (\`ca\`, \`cert\`, \`key\`, \`rejectUnverified\`,
-     *      \`secureContext\`, ...). host is also the server name sent as SNI and verified against the
-     *      server certificate. The call blocks the current fiber, returns the connected TLSSocket (the
-     *      declared Stream type is its base interface) and throws an Error with a verification code on
-     *      failure. Use the listener or promise form for a
-     *      non-blocking style.
+     *      (default 0), \`timeout\` (connect timeout in milliseconds, default 0), \`servername\` (SNI and
+     *      certificate verification name, defaults to host; an empty string disables SNI and hostname
+     *      verification), while the remaining keys are the TLS options of createSecureContext (\`ca\`,
+     *      \`cert\`, \`key\`, \`rejectUnverified\`, \`secureContext\`, ...). \`host\` is the TCP target; \`timeout\`
+     *      bounds the TCP connect and the TLS handshake and remains as the socket timeout afterwards.
+     *      IPv4/IPv6 host literals are verified against IP SANs and do not send SNI unless a DNS
+     *      \`servername\` overrides them. The call blocks the current fiber, returns the connected
+     *      TLSSocket (the declared Stream type is its base interface) and throws an Error with a
+     *      verification code on failure. Use the listener or promise form for a non-blocking style.
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
      *
@@ -152674,12 +152901,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -152688,13 +152917,15 @@ declare module 'tls' {
      * @description Creates a TLS connection from an options object and waits for the handshake
      *
      *      The object is read twice: as connection options it uses \`host\` (default 'localhost'), \`port\`
-     *      (default 0) and \`timeout\` (connect timeout in milliseconds, default 0), while the remaining
-     *      keys are the TLS options of createSecureContext (\`ca\`, \`cert\`, \`key\`, \`rejectUnverified\`,
-     *      \`secureContext\`, ...). host is also the server name sent as SNI and verified against the
-     *      server certificate. The call blocks the current fiber, returns the connected TLSSocket (the
-     *      declared Stream type is its base interface) and throws an Error with a verification code on
-     *      failure. Use the listener or promise form for a
-     *      non-blocking style.
+     *      (default 0), \`timeout\` (connect timeout in milliseconds, default 0), \`servername\` (SNI and
+     *      certificate verification name, defaults to host; an empty string disables SNI and hostname
+     *      verification), while the remaining keys are the TLS options of createSecureContext (\`ca\`,
+     *      \`cert\`, \`key\`, \`rejectUnverified\`, \`secureContext\`, ...). \`host\` is the TCP target; \`timeout\`
+     *      bounds the TCP connect and the TLS handshake and remains as the socket timeout afterwards.
+     *      IPv4/IPv6 host literals are verified against IP SANs and do not send SNI unless a DNS
+     *      \`servername\` overrides them. The call blocks the current fiber, returns the connected
+     *      TLSSocket (the declared Stream type is its base interface) and throws an Error with a
+     *      verification code on failure. Use the listener or promise form for a non-blocking style.
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
      *
@@ -152714,12 +152945,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -152728,13 +152961,15 @@ declare module 'tls' {
      * @description Creates a TLS connection from an options object and waits for the handshake
      *
      *      The object is read twice: as connection options it uses \`host\` (default 'localhost'), \`port\`
-     *      (default 0) and \`timeout\` (connect timeout in milliseconds, default 0), while the remaining
-     *      keys are the TLS options of createSecureContext (\`ca\`, \`cert\`, \`key\`, \`rejectUnverified\`,
-     *      \`secureContext\`, ...). host is also the server name sent as SNI and verified against the
-     *      server certificate. The call blocks the current fiber, returns the connected TLSSocket (the
-     *      declared Stream type is its base interface) and throws an Error with a verification code on
-     *      failure. Use the listener or promise form for a
-     *      non-blocking style.
+     *      (default 0), \`timeout\` (connect timeout in milliseconds, default 0), \`servername\` (SNI and
+     *      certificate verification name, defaults to host; an empty string disables SNI and hostname
+     *      verification), while the remaining keys are the TLS options of createSecureContext (\`ca\`,
+     *      \`cert\`, \`key\`, \`rejectUnverified\`, \`secureContext\`, ...). \`host\` is the TCP target; \`timeout\`
+     *      bounds the TCP connect and the TLS handshake and remains as the socket timeout afterwards.
+     *      IPv4/IPv6 host literals are verified against IP SANs and do not send SNI unless a DNS
+     *      \`servername\` overrides them. The call blocks the current fiber, returns the connected
+     *      TLSSocket (the declared Stream type is its base interface) and throws an Error with a
+     *      verification code on failure. Use the listener or promise form for a non-blocking style.
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
      *
@@ -152754,12 +152989,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -152839,12 +153076,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -152876,12 +153115,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -152913,12 +153154,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -152926,7 +153169,8 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port
      *
-     *      The default context is used and the host is both the TCP target and the verified SNI name.
+     *      The default context is used and the host is both the TCP target and the verified SNI name;
+     *      with an options object or options.servername, the SNI and verified name can be overridden.
      *      The call returns immediately and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
@@ -152939,7 +153183,8 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port
      *
-     *      The default context is used and the host is both the TCP target and the verified SNI name.
+     *      The default context is used and the host is both the TCP target and the verified SNI name;
+     *      with an options object or options.servername, the SNI and verified name can be overridden.
      *      The call returns immediately and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
@@ -152952,7 +153197,8 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port
      *
-     *      The default context is used and the host is both the TCP target and the verified SNI name.
+     *      The default context is used and the host is both the TCP target and the verified SNI name;
+     *      with an options object or options.servername, the SNI and verified name can be overridden.
      *      The call returns immediately and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
@@ -152965,9 +153211,9 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
      *
-     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
-     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
-     *      through the 'connect'/'error' events.
+     *      The full listener form: options supplies the TLS keys and the connect timeout, host is the
+     *      TCP target and options.servername overrides the SNI/verified name. It returns immediately
+     *      and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
@@ -152990,12 +153236,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -153003,9 +153251,9 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
      *
-     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
-     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
-     *      through the 'connect'/'error' events.
+     *      The full listener form: options supplies the TLS keys and the connect timeout, host is the
+     *      TCP target and options.servername overrides the SNI/verified name. It returns immediately
+     *      and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
@@ -153028,12 +153276,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -153041,9 +153291,9 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
      *
-     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
-     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
-     *      through the 'connect'/'error' events.
+     *      The full listener form: options supplies the TLS keys and the connect timeout, host is the
+     *      TCP target and options.servername overrides the SNI/verified name. It returns immediately
+     *      and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
@@ -153066,12 +153316,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -153082,7 +153334,8 @@ declare module 'tls' {
      *      The synchronous workhorse: connect(port), connect(port, host) and connect(port, host,
      *      options) all land here. host defaults to 'localhost' and options to an empty object, so
      *      connect(port, {ca}) is not a valid form - pass the host explicitly or use an options object
-     *      as the single argument. The host is both the TCP target and the verified SNI name.
+     *      as the single argument. The host is the TCP target; options.servername overrides the SNI
+     *      and verified name (empty disables both), while IP literals skip SNI and verify IP SANs.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
@@ -153104,12 +153357,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -153120,7 +153375,8 @@ declare module 'tls' {
      *      The synchronous workhorse: connect(port), connect(port, host) and connect(port, host,
      *      options) all land here. host defaults to 'localhost' and options to an empty object, so
      *      connect(port, {ca}) is not a valid form - pass the host explicitly or use an options object
-     *      as the single argument. The host is both the TCP target and the verified SNI name.
+     *      as the single argument. The host is the TCP target; options.servername overrides the SNI
+     *      and verified name (empty disables both), while IP literals skip SNI and verify IP SANs.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
@@ -153142,12 +153398,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -153158,7 +153416,8 @@ declare module 'tls' {
      *      The synchronous workhorse: connect(port), connect(port, host) and connect(port, host,
      *      options) all land here. host defaults to 'localhost' and options to an empty object, so
      *      connect(port, {ca}) is not a valid form - pass the host explicitly or use an options object
-     *      as the single argument. The host is both the TCP target and the verified SNI name.
+     *      as the single argument. The host is the TCP target; options.servername overrides the SNI
+     *      and verified name (empty disables both), while IP literals skip SNI and verify IP SANs.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
@@ -153180,12 +153439,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -153195,8 +153456,9 @@ declare module 'tls' {
      *
      *      The URL must carry the \`ssl:\` scheme and an explicit port, otherwise an invalid-argument
      *      error is thrown ("url must start with 'ssl:'" or "missing port in url"); the host part is
-     *      the TCP target, the SNI name and the verified name. The default context supplies the trust
-     *      store, so pass a SecureContext or an options object when the server certificate is not
+     *      the TCP target and, by default, the SNI name and the verified name; options.servername can
+     *      override the name or empty it. The default context supplies the trust store, so pass a
+     *      SecureContext or an options object when the server certificate is not
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
@@ -153210,8 +153472,9 @@ declare module 'tls' {
      *
      *      The URL must carry the \`ssl:\` scheme and an explicit port, otherwise an invalid-argument
      *      error is thrown ("url must start with 'ssl:'" or "missing port in url"); the host part is
-     *      the TCP target, the SNI name and the verified name. The default context supplies the trust
-     *      store, so pass a SecureContext or an options object when the server certificate is not
+     *      the TCP target and, by default, the SNI name and the verified name; options.servername can
+     *      override the name or empty it. The default context supplies the trust store, so pass a
+     *      SecureContext or an options object when the server certificate is not
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
@@ -153225,8 +153488,9 @@ declare module 'tls' {
      *
      *      The URL must carry the \`ssl:\` scheme and an explicit port, otherwise an invalid-argument
      *      error is thrown ("url must start with 'ssl:'" or "missing port in url"); the host part is
-     *      the TCP target, the SNI name and the verified name. The default context supplies the trust
-     *      store, so pass a SecureContext or an options object when the server certificate is not
+     *      the TCP target and, by default, the SNI name and the verified name; options.servername can
+     *      override the name or empty it. The default context supplies the trust store, so pass a
+     *      SecureContext or an options object when the server certificate is not
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
@@ -153279,7 +153543,7 @@ declare module 'tls' {
      *
      *      The TLS keys of options build the context as in the options-object form; its \`host\` and
      *      \`port\` keys are ignored because the URL provides both, while \`timeout\` still bounds the
-     *      connect. A \`secureContext\` key inside options is honored.
+     *      TCP connect and TLS handshake. A \`secureContext\` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
@@ -153300,12 +153564,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -153315,7 +153581,7 @@ declare module 'tls' {
      *
      *      The TLS keys of options build the context as in the options-object form; its \`host\` and
      *      \`port\` keys are ignored because the URL provides both, while \`timeout\` still bounds the
-     *      connect. A \`secureContext\` key inside options is honored.
+     *      TCP connect and TLS handshake. A \`secureContext\` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
@@ -153336,12 +153602,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -153351,7 +153619,7 @@ declare module 'tls' {
      *
      *      The TLS keys of options build the context as in the options-object form; its \`host\` and
      *      \`port\` keys are ignored because the URL provides both, while \`timeout\` still bounds the
-     *      connect. A \`secureContext\` key inside options is honored.
+     *      TCP connect and TLS handshake. A \`secureContext\` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
@@ -153372,12 +153640,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -153386,7 +153656,7 @@ declare module 'tls' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
      *
      *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
+     *      bounds the TCP connect and TLS handshake attempt (0 means no limit).
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
@@ -153399,7 +153669,7 @@ declare module 'tls' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
      *
      *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
+     *      bounds the TCP connect and TLS handshake attempt (0 means no limit).
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
@@ -153412,7 +153682,7 @@ declare module 'tls' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
      *
      *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
+     *      bounds the TCP connect and TLS handshake attempt (0 means no limit).
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
@@ -153464,8 +153734,8 @@ declare module 'tls' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL with a context and a timeout
      *
      *      The most explicit URL listener form: secureContext supplies the handshake configuration,
-     *      timeout bounds the connect attempt and the outcome is delivered through the
-     *      'connect'/'error' events.
+     *      timeout bounds the TCP connect and TLS handshake attempt and the outcome is delivered
+     *      through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
@@ -153479,8 +153749,8 @@ declare module 'tls' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL with a context and a timeout
      *
      *      The most explicit URL listener form: secureContext supplies the handshake configuration,
-     *      timeout bounds the connect attempt and the outcome is delivered through the
-     *      'connect'/'error' events.
+     *      timeout bounds the TCP connect and TLS handshake attempt and the outcome is delivered
+     *      through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
@@ -153494,8 +153764,8 @@ declare module 'tls' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL with a context and a timeout
      *
      *      The most explicit URL listener form: secureContext supplies the handshake configuration,
-     *      timeout bounds the connect attempt and the outcome is delivered through the
-     *      'connect'/'error' events.
+     *      timeout bounds the TCP connect and TLS handshake attempt and the outcome is delivered
+     *      through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
@@ -153508,9 +153778,9 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
      *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
+     *      Returns immediately; the TLS keys of options build the context while its \`host\` and \`port\`
+     *      keys are ignored (the URL provides the target), \`timeout\` still bounds the TCP connect and
+     *      TLS handshake, and the outcome is delivered through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
@@ -153532,12 +153802,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -153545,9 +153817,9 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
      *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
+     *      Returns immediately; the TLS keys of options build the context while its \`host\` and \`port\`
+     *      keys are ignored (the URL provides the target), \`timeout\` still bounds the TCP connect and
+     *      TLS handshake, and the outcome is delivered through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
@@ -153569,12 +153841,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -153582,9 +153856,9 @@ declare module 'tls' {
     /**
      * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
      *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
+     *      Returns immediately; the TLS keys of options build the context while its \`host\` and \`port\`
+     *      keys are ignored (the URL provides the target), \`timeout\` still bounds the TCP connect and
+     *      TLS handshake, and the outcome is delivered through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
@@ -153606,12 +153880,14 @@ declare module 'tls' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -153727,12 +154003,15 @@ declare module 'tls/promises' {
      *
      *      A context is validated while it is created: an unknown version name, a conflicting
      *      secureProtocol/minVersion combination and unparsable or mismatching certificate material
-     *      fail here instead of at handshake time (invalid PEM material reports ERR_INVALID_STATE). Without
+     *      fail here instead of at handshake time (invalid certificate material reports
+     *      ERR_TLS_INVALID_CERT and an unrecognized key reports ERR_INVALID_ARG_VALUE). Without
      *      options an empty context is built. With isServer false (the default) the context behaves as
      *      a client: it inherits the default Mozilla trust store and requires a verified server
-     *      certificate, while a server context has no CA of its own and does not require a client
-     *      certificate. When options carries a \`secureContext\` key, that ready context is returned and
-     *      the other TLS keys are ignored; this is how the connect forms accept {secureContext: ctx}.
+     *      certificate (requestCert/rejectUnauthorized/rejectUnverified default to true), while a
+     *      server context has no CA of its own and does not request a client certificate
+     *      (requestCert/rejectUnauthorized default to false). When options carries a \`secureContext\`
+     *      key, that ready context is returned and the other TLS keys are ignored; this is how the
+     *      connect forms accept {secureContext: ctx}.
      *
      *      options supports the following options:
      *      \`\`\`JavaScript
@@ -153741,14 +154020,17 @@ declare module 'tls/promises' {
      *          "ca": null,                 // trusted CAs: PEM string/Buffer/X509Certificate or an array
      *          "cert": null,               // PEM certificate chain: leaf first, then intermediates
      *          "key": null,                // PEM private key matching cert; needs passphrase if encrypted
-     *          "passphrase": null,         // passphrase of an encrypted private key or PFX
+     *          "passphrase": null,         // passphrase of an encrypted private key
      *          "requestCert": true,        // ask the peer for a certificate
      *          "rejectUnverified": true,   // fail the handshake if that certificate does not verify
      *          "rejectUnauthorized": undefined, // require a peer certificate; client true, server false
+     *          "allowUnexpectedEOF": false, // treat EOF without close_notify as clean EOF
      *          "minVersion": null,         // 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3'
      *          "maxVersion": null,         // 'TLSv1' | 'TLSv1.1' | 'TLSv1.2' | 'TLSv1.3'
      *          "secureProtocol": null,     // legacy method name, e.g. 'TLSv1_2_method'
-     *          "sessionTimeout": 7200,     // server-side resumable session lifetime in seconds
+     *          "ecdhCurve": null,          // colon-separated group list, e.g. 'X25519:P-256'
+     *          "sessionTimeout": 7200,     // session lifetime in seconds
+     *          "handshakeTimeout": 120000, // server-side handshake timeout in ms, 0 disables
      *          "alpnProtocols": [],        // protocol names offered through ALPN
      *          "SNIResolver": null,        // (servername) => SecureContext, server only
      *          "SNICacheSize": 1024,       // number of cached SNI contexts
@@ -153763,9 +154045,13 @@ declare module 'tls/promises' {
      *      checked to match the certificate. Supplying ca completely replaces the Mozilla store, so the
      *      peer certificate must chain to one of the given CAs. requestCert, rejectUnverified and
      *      rejectUnauthorized control the verification described in the module concepts. minVersion
-     *      and maxVersion cannot be combined with a legacy secureProtocol value that already fixes a
-     *      version. sessionTimeout only affects a server context. The SNI options configure the
-     *      server-side cache used by getSNIContext and are ignored on a client context.
+     *      and maxVersion cannot be combined with a legacy secureProtocol value other than
+     *      TLS_method/TLS_client_method/TLS_server_method; the default minimum is TLS1.2. sessionTimeout applies to both the server session
+     *      cache and the bounded client session cache. handshakeTimeout is used by server-side
+     *      connections (default 120000 ms; 0 disables). allowUnexpectedEOF maps to
+     *      SSL_OP_IGNORE_UNEXPECTED_EOF; without it an EOF without close_notify reports
+     *      ERR_SSL_UNEXPECTED_EOF. The SNI options configure the server-side cache used by
+     *      getSNIContext and are ignored on a client context.
      *
      *      @param options the options for creating the secure context
      *      @param isServer whether it is in server mode, default is false
@@ -153787,11 +154073,13 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -153828,13 +154116,15 @@ declare module 'tls/promises' {
      * @description Creates a TLS connection from an options object and waits for the handshake
      *
      *      The object is read twice: as connection options it uses \`host\` (default 'localhost'), \`port\`
-     *      (default 0) and \`timeout\` (connect timeout in milliseconds, default 0), while the remaining
-     *      keys are the TLS options of createSecureContext (\`ca\`, \`cert\`, \`key\`, \`rejectUnverified\`,
-     *      \`secureContext\`, ...). host is also the server name sent as SNI and verified against the
-     *      server certificate. The call blocks the current fiber, returns the connected TLSSocket (the
-     *      declared Stream type is its base interface) and throws an Error with a verification code on
-     *      failure. Use the listener or promise form for a
-     *      non-blocking style.
+     *      (default 0), \`timeout\` (connect timeout in milliseconds, default 0), \`servername\` (SNI and
+     *      certificate verification name, defaults to host; an empty string disables SNI and hostname
+     *      verification), while the remaining keys are the TLS options of createSecureContext (\`ca\`,
+     *      \`cert\`, \`key\`, \`rejectUnverified\`, \`secureContext\`, ...). \`host\` is the TCP target; \`timeout\`
+     *      bounds the TCP connect and the TLS handshake and remains as the socket timeout afterwards.
+     *      IPv4/IPv6 host literals are verified against IP SANs and do not send SNI unless a DNS
+     *      \`servername\` overrides them. The call blocks the current fiber, returns the connected
+     *      TLSSocket (the declared Stream type is its base interface) and throws an Error with a
+     *      verification code on failure. Use the listener or promise form for a non-blocking style.
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
      *
@@ -153854,12 +154144,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -153868,13 +154160,15 @@ declare module 'tls/promises' {
      * @description Creates a TLS connection from an options object and waits for the handshake
      *
      *      The object is read twice: as connection options it uses \`host\` (default 'localhost'), \`port\`
-     *      (default 0) and \`timeout\` (connect timeout in milliseconds, default 0), while the remaining
-     *      keys are the TLS options of createSecureContext (\`ca\`, \`cert\`, \`key\`, \`rejectUnverified\`,
-     *      \`secureContext\`, ...). host is also the server name sent as SNI and verified against the
-     *      server certificate. The call blocks the current fiber, returns the connected TLSSocket (the
-     *      declared Stream type is its base interface) and throws an Error with a verification code on
-     *      failure. Use the listener or promise form for a
-     *      non-blocking style.
+     *      (default 0), \`timeout\` (connect timeout in milliseconds, default 0), \`servername\` (SNI and
+     *      certificate verification name, defaults to host; an empty string disables SNI and hostname
+     *      verification), while the remaining keys are the TLS options of createSecureContext (\`ca\`,
+     *      \`cert\`, \`key\`, \`rejectUnverified\`, \`secureContext\`, ...). \`host\` is the TCP target; \`timeout\`
+     *      bounds the TCP connect and the TLS handshake and remains as the socket timeout afterwards.
+     *      IPv4/IPv6 host literals are verified against IP SANs and do not send SNI unless a DNS
+     *      \`servername\` overrides them. The call blocks the current fiber, returns the connected
+     *      TLSSocket (the declared Stream type is its base interface) and throws an Error with a
+     *      verification code on failure. Use the listener or promise form for a non-blocking style.
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
      *
@@ -153894,12 +154188,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -153908,13 +154204,15 @@ declare module 'tls/promises' {
      * @description Creates a TLS connection from an options object and waits for the handshake
      *
      *      The object is read twice: as connection options it uses \`host\` (default 'localhost'), \`port\`
-     *      (default 0) and \`timeout\` (connect timeout in milliseconds, default 0), while the remaining
-     *      keys are the TLS options of createSecureContext (\`ca\`, \`cert\`, \`key\`, \`rejectUnverified\`,
-     *      \`secureContext\`, ...). host is also the server name sent as SNI and verified against the
-     *      server certificate. The call blocks the current fiber, returns the connected TLSSocket (the
-     *      declared Stream type is its base interface) and throws an Error with a verification code on
-     *      failure. Use the listener or promise form for a
-     *      non-blocking style.
+     *      (default 0), \`timeout\` (connect timeout in milliseconds, default 0), \`servername\` (SNI and
+     *      certificate verification name, defaults to host; an empty string disables SNI and hostname
+     *      verification), while the remaining keys are the TLS options of createSecureContext (\`ca\`,
+     *      \`cert\`, \`key\`, \`rejectUnverified\`, \`secureContext\`, ...). \`host\` is the TCP target; \`timeout\`
+     *      bounds the TCP connect and the TLS handshake and remains as the socket timeout afterwards.
+     *      IPv4/IPv6 host literals are verified against IP SANs and do not send SNI unless a DNS
+     *      \`servername\` overrides them. The call blocks the current fiber, returns the connected
+     *      TLSSocket (the declared Stream type is its base interface) and throws an Error with a
+     *      verification code on failure. Use the listener or promise form for a non-blocking style.
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
      *
@@ -153934,12 +154232,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -154019,12 +154319,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -154056,12 +154358,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -154093,12 +154397,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -154106,7 +154412,8 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port
      *
-     *      The default context is used and the host is both the TCP target and the verified SNI name.
+     *      The default context is used and the host is both the TCP target and the verified SNI name;
+     *      with an options object or options.servername, the SNI and verified name can be overridden.
      *      The call returns immediately and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
@@ -154119,7 +154426,8 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port
      *
-     *      The default context is used and the host is both the TCP target and the verified SNI name.
+     *      The default context is used and the host is both the TCP target and the verified SNI name;
+     *      with an options object or options.servername, the SNI and verified name can be overridden.
      *      The call returns immediately and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
@@ -154132,7 +154440,8 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port
      *
-     *      The default context is used and the host is both the TCP target and the verified SNI name.
+     *      The default context is used and the host is both the TCP target and the verified SNI name;
+     *      with an options object or options.servername, the SNI and verified name can be overridden.
      *      The call returns immediately and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
@@ -154145,9 +154454,9 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
      *
-     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
-     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
-     *      through the 'connect'/'error' events.
+     *      The full listener form: options supplies the TLS keys and the connect timeout, host is the
+     *      TCP target and options.servername overrides the SNI/verified name. It returns immediately
+     *      and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
@@ -154170,12 +154479,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -154183,9 +154494,9 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
      *
-     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
-     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
-     *      through the 'connect'/'error' events.
+     *      The full listener form: options supplies the TLS keys and the connect timeout, host is the
+     *      TCP target and options.servername overrides the SNI/verified name. It returns immediately
+     *      and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
@@ -154208,12 +154519,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -154221,9 +154534,9 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking TLS connection to a host and port with explicit options
      *
-     *      The full listener form: options supplies the TLS keys and the connect timeout, host is both
-     *      the TCP target and the verified SNI name. It returns immediately and reports the handshake
-     *      through the 'connect'/'error' events.
+     *      The full listener form: options supplies the TLS keys and the connect timeout, host is the
+     *      TCP target and options.servername overrides the SNI/verified name. It returns immediately
+     *      and reports the handshake through the 'connect'/'error' events.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect
      *      @param options specifies the connection options
@@ -154246,12 +154559,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -154262,7 +154577,8 @@ declare module 'tls/promises' {
      *      The synchronous workhorse: connect(port), connect(port, host) and connect(port, host,
      *      options) all land here. host defaults to 'localhost' and options to an empty object, so
      *      connect(port, {ca}) is not a valid form - pass the host explicitly or use an options object
-     *      as the single argument. The host is both the TCP target and the verified SNI name.
+     *      as the single argument. The host is the TCP target; options.servername overrides the SNI
+     *      and verified name (empty disables both), while IP literals skip SNI and verify IP SANs.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
@@ -154284,12 +154600,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -154300,7 +154618,8 @@ declare module 'tls/promises' {
      *      The synchronous workhorse: connect(port), connect(port, host) and connect(port, host,
      *      options) all land here. host defaults to 'localhost' and options to an empty object, so
      *      connect(port, {ca}) is not a valid form - pass the host explicitly or use an options object
-     *      as the single argument. The host is both the TCP target and the verified SNI name.
+     *      as the single argument. The host is the TCP target; options.servername overrides the SNI
+     *      and verified name (empty disables both), while IP literals skip SNI and verify IP SANs.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
@@ -154322,12 +154641,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -154338,7 +154659,8 @@ declare module 'tls/promises' {
      *      The synchronous workhorse: connect(port), connect(port, host) and connect(port, host,
      *      options) all land here. host defaults to 'localhost' and options to an empty object, so
      *      connect(port, {ca}) is not a valid form - pass the host explicitly or use an options object
-     *      as the single argument. The host is both the TCP target and the verified SNI name.
+     *      as the single argument. The host is the TCP target; options.servername overrides the SNI
+     *      and verified name (empty disables both), while IP literals skip SNI and verify IP SANs.
      *      @param port specifies the port number to connect
      *      @param host specifies the hostname to connect, default is "localhost"
      *      @param options specifies the connection options
@@ -154360,12 +154682,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -154375,8 +154699,9 @@ declare module 'tls/promises' {
      *
      *      The URL must carry the \`ssl:\` scheme and an explicit port, otherwise an invalid-argument
      *      error is thrown ("url must start with 'ssl:'" or "missing port in url"); the host part is
-     *      the TCP target, the SNI name and the verified name. The default context supplies the trust
-     *      store, so pass a SecureContext or an options object when the server certificate is not
+     *      the TCP target and, by default, the SNI name and the verified name; options.servername can
+     *      override the name or empty it. The default context supplies the trust store, so pass a
+     *      SecureContext or an options object when the server certificate is not
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
@@ -154390,8 +154715,9 @@ declare module 'tls/promises' {
      *
      *      The URL must carry the \`ssl:\` scheme and an explicit port, otherwise an invalid-argument
      *      error is thrown ("url must start with 'ssl:'" or "missing port in url"); the host part is
-     *      the TCP target, the SNI name and the verified name. The default context supplies the trust
-     *      store, so pass a SecureContext or an options object when the server certificate is not
+     *      the TCP target and, by default, the SNI name and the verified name; options.servername can
+     *      override the name or empty it. The default context supplies the trust store, so pass a
+     *      SecureContext or an options object when the server certificate is not
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
@@ -154405,8 +154731,9 @@ declare module 'tls/promises' {
      *
      *      The URL must carry the \`ssl:\` scheme and an explicit port, otherwise an invalid-argument
      *      error is thrown ("url must start with 'ssl:'" or "missing port in url"); the host part is
-     *      the TCP target, the SNI name and the verified name. The default context supplies the trust
-     *      store, so pass a SecureContext or an options object when the server certificate is not
+     *      the TCP target and, by default, the SNI name and the verified name; options.servername can
+     *      override the name or empty it. The default context supplies the trust store, so pass a
+     *      SecureContext or an options object when the server certificate is not
      *      signed by a well-known CA.
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
@@ -154459,7 +154786,7 @@ declare module 'tls/promises' {
      *
      *      The TLS keys of options build the context as in the options-object form; its \`host\` and
      *      \`port\` keys are ignored because the URL provides both, while \`timeout\` still bounds the
-     *      connect. A \`secureContext\` key inside options is honored.
+     *      TCP connect and TLS handshake. A \`secureContext\` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
@@ -154480,12 +154807,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -154495,7 +154824,7 @@ declare module 'tls/promises' {
      *
      *      The TLS keys of options build the context as in the options-object form; its \`host\` and
      *      \`port\` keys are ignored because the URL provides both, while \`timeout\` still bounds the
-     *      connect. A \`secureContext\` key inside options is honored.
+     *      TCP connect and TLS handshake. A \`secureContext\` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
@@ -154516,12 +154845,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Class_Stream;
@@ -154531,7 +154862,7 @@ declare module 'tls/promises' {
      *
      *      The TLS keys of options build the context as in the options-object form; its \`host\` and
      *      \`port\` keys are ignored because the URL provides both, while \`timeout\` still bounds the
-     *      connect. A \`secureContext\` key inside options is honored.
+     *      TCP connect and TLS handshake. A \`secureContext\` key inside options is honored.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @return the tls/ssl connection object
@@ -154552,12 +154883,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }): Promise<Class_StreamPromise>;
@@ -154566,7 +154899,7 @@ declare module 'tls/promises' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
      *
      *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
+     *      bounds the TCP connect and TLS handshake attempt (0 means no limit).
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
@@ -154579,7 +154912,7 @@ declare module 'tls/promises' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
      *
      *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
+     *      bounds the TCP connect and TLS handshake attempt (0 means no limit).
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
@@ -154592,7 +154925,7 @@ declare module 'tls/promises' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL, with a connect listener
      *
      *      Returns immediately; the outcome is delivered through the 'connect'/'error' events. timeout
-     *      bounds only the connect attempt (0 means no limit).
+     *      bounds the TCP connect and TLS handshake attempt (0 means no limit).
      *      @param url specifies the URL to connect
      *      @param timeout specifies the connection timeout, default is 0
      *      @param connectListener specifies the once connect event listener
@@ -154644,8 +154977,8 @@ declare module 'tls/promises' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL with a context and a timeout
      *
      *      The most explicit URL listener form: secureContext supplies the handshake configuration,
-     *      timeout bounds the connect attempt and the outcome is delivered through the
-     *      'connect'/'error' events.
+     *      timeout bounds the TCP connect and TLS handshake attempt and the outcome is delivered
+     *      through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
@@ -154659,8 +154992,8 @@ declare module 'tls/promises' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL with a context and a timeout
      *
      *      The most explicit URL listener form: secureContext supplies the handshake configuration,
-     *      timeout bounds the connect attempt and the outcome is delivered through the
-     *      'connect'/'error' events.
+     *      timeout bounds the TCP connect and TLS handshake attempt and the outcome is delivered
+     *      through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
@@ -154674,8 +155007,8 @@ declare module 'tls/promises' {
      * @description Creates a non-blocking connection from an \`ssl://\` URL with a context and a timeout
      *
      *      The most explicit URL listener form: secureContext supplies the handshake configuration,
-     *      timeout bounds the connect attempt and the outcome is delivered through the
-     *      'connect'/'error' events.
+     *      timeout bounds the TCP connect and TLS handshake attempt and the outcome is delivered
+     *      through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param secureContext specifies the secure context
      *      @param timeout specifies the connection timeout, default is 0
@@ -154688,9 +155021,9 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
      *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
+     *      Returns immediately; the TLS keys of options build the context while its \`host\` and \`port\`
+     *      keys are ignored (the URL provides the target), \`timeout\` still bounds the TCP connect and
+     *      TLS handshake, and the outcome is delivered through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
@@ -154712,12 +155045,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
@@ -154725,9 +155060,9 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
      *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
+     *      Returns immediately; the TLS keys of options build the context while its \`host\` and \`port\`
+     *      keys are ignored (the URL provides the target), \`timeout\` still bounds the TCP connect and
+     *      TLS handshake, and the outcome is delivered through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
@@ -154749,12 +155084,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
@@ -154762,9 +155099,9 @@ declare module 'tls/promises' {
     /**
      * @description Creates a non-blocking connection from an \`ssl://\` URL and an options object
      *
-     *      Returns immediately; the TLS keys of options build the context while its \`host\`, \`port\` and
-     *      \`timeout\` keys are ignored (the URL provides the target), and the outcome is delivered
-     *      through the 'connect'/'error' events.
+     *      Returns immediately; the TLS keys of options build the context while its \`host\` and \`port\`
+     *      keys are ignored (the URL provides the target), \`timeout\` still bounds the TCP connect and
+     *      TLS handshake, and the outcome is delivered through the 'connect'/'error' events.
      *      @param url specifies the URL to connect
      *      @param options specifies the connection options
      *      @param connectListener specifies the once connect event listener
@@ -154786,12 +155123,14 @@ declare module 'tls/promises' {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         alpnProtocols?: string[];
         host?: string;
+        servername?: string;
         port?: number;
         timeout?: number;
     }, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;

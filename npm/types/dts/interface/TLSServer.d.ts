@@ -29,9 +29,13 @@
  *    closes the listening socket, emits 'close' immediately and leaves the accepted connections in
  *    their handler fibers untouched.
  *  - **Handshake and errors**: every connection performs the handshake before the listener runs, so
- *    the listener always receives a connected TLSSocket. A failed handshake is logged by the server
- *    and the raw connection is closed; it is not thrown to the caller, and the remaining
- *    connections continue to be served.
+ *    the listener always receives a connected TLSSocket. The handshake is bounded by the context's
+ *    handshakeTimeout option (default 120000 ms, 0 disables) independently from TLSServer.timeout;
+ *    a timeout or failed handshake is logged by the server, closes the raw connection and is not
+ *    thrown to the caller, and the remaining connections continue to be served.
+ *    TLSServer#timeout is the data timeout inherited by accepted sockets: accepted
+ *    TLSSocket.timeout and its transport timeout report it after the handshake unless the socket
+ *    explicitly overrides timeout.
  *  - **Events**: inherited from net.TcpServer - 'listening' after start()/listen(), 'connection'
  *    with the raw accepted Socket before the handshake, 'error' with a message string and 'close'
  *    on stop().
@@ -167,11 +171,13 @@ declare class Class_TLSServer extends Class_TcpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -278,11 +284,13 @@ declare class Class_TLSServer extends Class_TcpServer {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -356,11 +364,13 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -467,11 +477,13 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;

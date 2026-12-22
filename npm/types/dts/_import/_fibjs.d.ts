@@ -2603,10 +2603,15 @@ declare namespace FIBJS {
      * @description Options for the `HttpClient` constructor.
      *
      *      The record is flat for compatibility: the TLS fields build the client
-     *      SecureContext exactly as they do in `tls.createSecureContext` (`ca`,
-     *      `cert`, `key`, `passphrase`, the protocol range, ALPN, ...), and the
-     *      remaining fields configure the client itself. An absent field keeps the
-     *      `HttpClient` default.
+     *      SecureContext as in `tls.createSecureContext` (`ca`, `cert`, `key`,
+     *      `passphrase`, the protocol range, ALPN and verification fields), and the
+     *      remaining fields configure the client itself. `servername` sets the SNI
+     *      and certificate verification name used for TLS requests; it defaults to
+     *      the request URL host and an empty string disables both. `timeout` is the
+     *      request timeout in milliseconds. `handshakeTimeout` is a server-only
+     *      `TlsOptions` field and is not part of this record; `SNIResolver` and the
+     *      SNI cache fields are accepted for record compatibility but are not used by
+     *      `HttpClient`. An absent field keeps the `HttpClient` default.",
      *
      *      Example — override the client defaults:
      *      ```JavaScript
@@ -2662,7 +2667,7 @@ declare namespace FIBJS {
          */
         type?: string;
         /**
-         * @description passphrase of an encrypted private key or PFX
+         * @description passphrase of an encrypted private key
          */
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         /**
@@ -2682,17 +2687,21 @@ declare namespace FIBJS {
          */
         toX25519?: boolean;
         /**
-         * @description ask the peer for a certificate
+         * @description ask the peer for a certificate; false disables server verification (default true)
          */
         requestCert?: boolean;
         /**
-         * @description fail the handshake when the peer certificate does not verify
+         * @description fail the handshake when the server certificate does not verify (default true)
          */
         rejectUnverified?: boolean;
         /**
-         * @description require a peer certificate
+         * @description require a valid server certificate (default true; false installs the accept-all callback)
          */
         rejectUnauthorized?: boolean;
+        /**
+         * @description treat EOF without close_notify as clean EOF, default false
+         */
+        allowUnexpectedEOF?: boolean;
         /**
          * @description minimum protocol version
          */
@@ -2710,7 +2719,7 @@ declare namespace FIBJS {
          */
         ecdhCurve?: string;
         /**
-         * @description server-side session lifetime in seconds
+         * @description session lifetime in seconds; accepted for compatibility (server sessions use the server ticket settings)
          */
         sessionTimeout?: number;
         /**
@@ -2733,6 +2742,10 @@ declare namespace FIBJS {
          * @description idle lifetime of a cached SNI context in seconds
          */
         SNICacheIdleTimeout?: number;
+        /**
+         * @description SNI and certificate verification name; defaults to the request host; '' disables SNI and hostname verification
+         */
+        servername?: string;
         /**
          * @description keep the connection alive, default true
          */
@@ -5288,8 +5301,8 @@ declare namespace FIBJS {
      *      });
      *      server.listen(0, '127.0.0.1');
      *
-     *      // host is both the TCP target and the verified SNI name; ca trusts the
-     *      // self-signed certificate and timeout bounds the connect attempt
+     *      // host is the TCP target and, by default, the verified SNI name; ca trusts the
+     *      // self-signed certificate and timeout bounds the connect and handshake attempt
      *      const client = tls.connect({
      *          host: 'localhost',
      *          port: server.address().port,
@@ -5345,7 +5358,7 @@ declare namespace FIBJS {
          */
         type?: string;
         /**
-         * @description passphrase of an encrypted private key or PFX
+         * @description passphrase of an encrypted private key
          */
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         /**
@@ -5365,17 +5378,21 @@ declare namespace FIBJS {
          */
         toX25519?: boolean;
         /**
-         * @description ask the peer for a certificate
+         * @description ask the peer for a certificate; false disables server verification (default true)
          */
         requestCert?: boolean;
         /**
-         * @description fail the handshake when the peer certificate does not verify
+         * @description fail the handshake when the server certificate does not verify (default true)
          */
         rejectUnverified?: boolean;
         /**
-         * @description require a peer certificate
+         * @description require a valid server certificate (default true; false installs the accept-all callback)
          */
         rejectUnauthorized?: boolean;
+        /**
+         * @description treat EOF without close_notify as clean EOF, default false
+         */
+        allowUnexpectedEOF?: boolean;
         /**
          * @description minimum protocol version
          */
@@ -5397,15 +5414,19 @@ declare namespace FIBJS {
          */
         alpnProtocols?: string[];
         /**
-         * @description target host, default 'localhost'; also the SNI name and the verified name
+         * @description target host, default 'localhost'; also the default SNI and verified name
          */
         host?: string;
+        /**
+         * @description SNI and certificate verification name; defaults to host; '' disables SNI and hostname verification
+         */
+        servername?: string;
         /**
          * @description target port, default 0
          */
         port?: number;
         /**
-         * @description connect timeout in milliseconds, default 0 (no limit)
+         * @description connect timeout in milliseconds, default 0; covers TCP connect and TLS handshake; tls.connect keeps it as the socket timeout while http2.connect clears it after the handshake for multiplexed streams
          */
         timeout?: number;
     };
@@ -5484,7 +5505,7 @@ declare namespace FIBJS {
          */
         type?: string;
         /**
-         * @description passphrase of an encrypted private key or PFX
+         * @description passphrase of an encrypted private key
          */
         passphrase?: string | Class_Buffer | ArrayBufferView | ArrayBufferLike;
         /**
@@ -5504,17 +5525,21 @@ declare namespace FIBJS {
          */
         toX25519?: boolean;
         /**
-         * @description ask the peer for a certificate
+         * @description ask the peer for a certificate; false disables peer verification (default: client true, server false)
          */
         requestCert?: boolean;
         /**
-         * @description fail the handshake when the peer certificate does not verify
+         * @description fail the handshake when the peer certificate does not verify (default true)
          */
         rejectUnverified?: boolean;
         /**
-         * @description require a peer certificate
+         * @description require a peer certificate and fail when one is missing or invalid (default: client true, server false)
          */
         rejectUnauthorized?: boolean;
+        /**
+         * @description treat EOF without close_notify as clean EOF, default false
+         */
+        allowUnexpectedEOF?: boolean;
         /**
          * @description minimum protocol version
          */
@@ -5528,13 +5553,17 @@ declare namespace FIBJS {
          */
         secureProtocol?: string;
         /**
-         * @description colon-separated TLS/ECDH group list, or 'auto' for the default
+         * @description colon-separated TLS/ECDH group list, or 'auto' for the default; SM2 contexts append curveSM2
          */
         ecdhCurve?: string;
         /**
-         * @description server-side session lifetime in seconds
+         * @description session lifetime in seconds, default 7200; negative values are rejected
          */
         sessionTimeout?: number;
+        /**
+         * @description server-side TLS handshake timeout in milliseconds, default 120000; 0 disables
+         */
+        handshakeTimeout?: number;
         /**
          * @description protocols offered through ALPN
          */

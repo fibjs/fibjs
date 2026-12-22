@@ -13,22 +13,41 @@
  *  Concepts:
  *
  *  - **Client and server defaults**: a client context (isServer false) inherits the default Mozilla
- *    root store and requires a verified server certificate; a server context (isServer true) has no
- *    CA of its own, does not require a client certificate and installs the SNI callback. See the
- *    tls module concepts for the meaning of ca/cert/key, requestCert, rejectUnverified,
- *    rejectUnauthorized and the protocol version options.
+ *    root store and requires a verified server certificate (requestCert true, rejectUnauthorized
+ *    true, rejectUnverified true); a server context (isServer true) has no CA of its own, does
+ *    not ask for a client certificate (requestCert false, rejectUnauthorized false) and installs
+ *    the SNI callback. Setting requestCert false selects OpenSSL's SSL_VERIFY_NONE mode and
+ *    disables peer certificate verification entirely. Otherwise the mode is SSL_VERIFY_PEER and
+ *    SSL_VERIFY_FAIL_IF_NO_PEER_CERT is added when rejectUnauthorized is true; the verify callback
+ *    accepts every certificate when either rejectUnauthorized or rejectUnverified is false.
  *  - **Verification flags**: requestCert, rejectUnverified and rejectUnauthorized report the
- *    OpenSSL verify mode of the context, not the result of a particular connection; the handshake
- *    still has to succeed for the connection to be usable.
+ *    effective OpenSSL verify mode and callback of the context, not the result of a particular
+ *    connection. Because rejectUnauthorized false or rejectUnverified false installs the
+ *    accept-all callback, both getters can report false at the same time on such a context; the
+ *    handshake still has to succeed for the connection to be usable.
  *  - **SNI**: a server context resolves the names sent by clients through SNIResolver or the
  *    entries registered with setSNIContext. getSNIContext(servername, auto_resolve) consults the
  *    cache and, with auto_resolve true, runs the resolver; the cache is bounded by SNICacheSize
- *    and expired by SNICacheTimeout/SNICacheIdleTimeout. removeSNIContext drops one entry and
- *    clearSNIContexts all of them. These methods are server-side only.
- *  - **Sessions**: sessionTimeout is the server-side session lifetime in seconds (default 7200).
- *    fibjs keeps no session object, so no session can be inspected or reused by hand.
+ *    and expired by SNICacheTimeout/SNICacheIdleTimeout. SNICacheSize 0 disables retention: a
+ *    resolver still runs for every handshake and static entries are not kept. The selected SNI
+ *    context stays alive for the connection lifetime even after cache removal; its full policy is
+ *    applied to that handshake: verify mode/callback and X509 verify parameters, options, protocol
+ *    range, TLS 1.3 ciphersuites, ECDH group list and ALPN list. Each context has a unique session
+ *    id context, so sessions do not resume across different SNI contexts. The server's session
+ *    cache/ticket storage and sessionTimeout remain attached to the main server context.
+ *    getSNIContext only looks up the server-side table. A server context with alpnProtocols sends
+ *    a fatal no_application_protocol alert when the client offers no common protocol.
+ *  - **Sessions**: sessionTimeout is the session lifetime in seconds (default 7200, negative
+ *    values are rejected). A client context keeps a bounded cache (64
+ *    entries) keyed by target host, SNI/verification name, port and effective verification policy,
+ *    and TLSSocket exposes isSessionReused(); a server context enables a bounded internal OpenSSL
+ *    session/ticket cache (2048 entries). There is no session object API (no
+ *    getSession/setSession): a resumed session is chosen automatically only for an identical key,
+ *    so changing the trust policy, SNI name or target host performs a full handshake instead of
+ *    bypassing verification.
  *  - **Shape**: the context exposes the effective ca, key, cert and flag getters plus the SNI
- *    table methods (setSNIContext); sessionTimeout defaults to 300.
+ *    table methods (setSNIContext); handshakeTimeout is the server-side handshake timeout in
+ *    milliseconds (default 120000, 0 disables) read from TlsOptions when the context is created.
  *
  *  Obtained from:
  *  - `tls.createSecureContext(options[, isServer])` — the normal way;
@@ -139,15 +158,16 @@ declare class Class_SecureContext extends Class_object {
      * @description SecureContext constructor, creates an empty context with the server defaults
      *
      *      The boolean form of tls.createSecureContext: true builds the server context the factory
-     *      returns for createSecureContext(undefined, true) — rejectUnauthorized defaults to false
-     *      and the SNI callback is installed — while false is the same as the empty constructor.
+     *      returns for createSecureContext(undefined, true) — requestCert and rejectUnauthorized
+     *      default to false (requestCert false disables verification) and the SNI callback is
+     *      installed — while false is the same as the empty constructor.
      *
      *      Example — the server form accepts unverified peers by default:
      *      ```JavaScript
      *      const tls = require('tls');
      *
      *      const ctx = new tls.SecureContext(true);
-     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false true
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false false
      *      ```
      *
      *      @param isServer whether the context uses the server defaults
@@ -190,11 +210,13 @@ declare class Class_SecureContext extends Class_object {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -267,9 +289,9 @@ declare class Class_SecureContext extends Class_object {
     /**
      * @description Whether the context asks the peer for a certificate
      *
-     *      Reported from the OpenSSL verify mode, true by default for both client and server contexts.
-     *      requestCert false disables peer certificate verification entirely (verify mode NONE), so the
-     *      handshake succeeds whatever the peer presents.
+     *      Reported from the effective OpenSSL verify mode. Defaults: true for a client context and
+     *      false for a server context. requestCert false sets SSL_VERIFY_NONE, which disables peer
+     *      certificate verification entirely, so the handshake succeeds whatever the peer presents.
      *
      */
     readonly requestCert: boolean;
@@ -277,28 +299,33 @@ declare class Class_SecureContext extends Class_object {
     /**
      * @description Whether the context rejects a peer certificate that fails verification
      *
-     *      Default true. When false, the OpenSSL verify callback accepts every certificate, which
-     *      disables certificate verification.
+     *      Reports the effective callback (true when no accept-all callback is installed). When false,
+     *      OpenSSL's verify callback accepts every certificate. requestCert false also reports true
+     *      here because no callback is installed, while rejectUnauthorized:false makes the getter
+     *      false as well because it installs the accept-all callback.
      *
      */
     readonly rejectUnverified: boolean;
 
     /**
-     * @description Whether the context additionally requires that a peer certificate be presented
+     * @description Whether a missing peer certificate fails the handshake
      *
      *      Default true on a client context and false on a server context. On a server, false means a
-     *      client without a certificate is still accepted; on a client this flag does not disable
-     *      verification of the server certificate, so the flags are not interchangeable.
+     *      client without a certificate is still accepted; true adds
+     *      SSL_VERIFY_FAIL_IF_NO_PEER_CERT (only when requestCert is true). On a client,
+     *      rejectUnauthorized:false installs the accept-all verify callback, so certificate validation
+     *      is disabled; use rejectUnauthorized:true with requestCert:true to enforce verification.
      *
      */
     readonly rejectUnauthorized: boolean;
 
     /**
-     * @description The lifetime of a resumable server session, in seconds
+     * @description The lifetime of a resumable session, in seconds
      *
-     *      Default 7200. Only meaningful for a server context: it is the OpenSSL session timeout used
-     *      when a session is resumed. fibjs exposes no session object, so the value can only be read
-     *      back. The default is 300.
+     *      Default 7200. Negative values are rejected with ERR_INVALID_ARG_VALUE. Applies to the
+     *      server-side OpenSSL session cache and to the client session cache entries; expired entries
+     *      are not reused. Clients cache at most 64 sessions per SecureContext and servers bound the
+     *      internal cache to 2048 entries. See TLSSocket#isSessionReused().
      *
      */
     readonly sessionTimeout: number;
@@ -379,11 +406,13 @@ declare class Class_SecureContext extends Class_object {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -588,15 +617,16 @@ declare class Class_SecureContextPromise extends Class_object {
      * @description SecureContext constructor, creates an empty context with the server defaults
      *
      *      The boolean form of tls.createSecureContext: true builds the server context the factory
-     *      returns for createSecureContext(undefined, true) — rejectUnauthorized defaults to false
-     *      and the SNI callback is installed — while false is the same as the empty constructor.
+     *      returns for createSecureContext(undefined, true) — requestCert and rejectUnauthorized
+     *      default to false (requestCert false disables verification) and the SNI callback is
+     *      installed — while false is the same as the empty constructor.
      *
      *      Example — the server form accepts unverified peers by default:
      *      ```JavaScript
      *      const tls = require('tls');
      *
      *      const ctx = new tls.SecureContext(true);
-     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false true
+     *      console.log(ctx.rejectUnauthorized, ctx.requestCert); // false false
      *      ```
      *
      *      @param isServer whether the context uses the server defaults
@@ -639,11 +669,13 @@ declare class Class_SecureContextPromise extends Class_object {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -716,9 +748,9 @@ declare class Class_SecureContextPromise extends Class_object {
     /**
      * @description Whether the context asks the peer for a certificate
      *
-     *      Reported from the OpenSSL verify mode, true by default for both client and server contexts.
-     *      requestCert false disables peer certificate verification entirely (verify mode NONE), so the
-     *      handshake succeeds whatever the peer presents.
+     *      Reported from the effective OpenSSL verify mode. Defaults: true for a client context and
+     *      false for a server context. requestCert false sets SSL_VERIFY_NONE, which disables peer
+     *      certificate verification entirely, so the handshake succeeds whatever the peer presents.
      *
      */
     readonly requestCert: boolean;
@@ -726,28 +758,33 @@ declare class Class_SecureContextPromise extends Class_object {
     /**
      * @description Whether the context rejects a peer certificate that fails verification
      *
-     *      Default true. When false, the OpenSSL verify callback accepts every certificate, which
-     *      disables certificate verification.
+     *      Reports the effective callback (true when no accept-all callback is installed). When false,
+     *      OpenSSL's verify callback accepts every certificate. requestCert false also reports true
+     *      here because no callback is installed, while rejectUnauthorized:false makes the getter
+     *      false as well because it installs the accept-all callback.
      *
      */
     readonly rejectUnverified: boolean;
 
     /**
-     * @description Whether the context additionally requires that a peer certificate be presented
+     * @description Whether a missing peer certificate fails the handshake
      *
      *      Default true on a client context and false on a server context. On a server, false means a
-     *      client without a certificate is still accepted; on a client this flag does not disable
-     *      verification of the server certificate, so the flags are not interchangeable.
+     *      client without a certificate is still accepted; true adds
+     *      SSL_VERIFY_FAIL_IF_NO_PEER_CERT (only when requestCert is true). On a client,
+     *      rejectUnauthorized:false installs the accept-all verify callback, so certificate validation
+     *      is disabled; use rejectUnauthorized:true with requestCert:true to enforce verification.
      *
      */
     readonly rejectUnauthorized: boolean;
 
     /**
-     * @description The lifetime of a resumable server session, in seconds
+     * @description The lifetime of a resumable session, in seconds
      *
-     *      Default 7200. Only meaningful for a server context: it is the OpenSSL session timeout used
-     *      when a session is resumed. fibjs exposes no session object, so the value can only be read
-     *      back. The default is 300.
+     *      Default 7200. Negative values are rejected with ERR_INVALID_ARG_VALUE. Applies to the
+     *      server-side OpenSSL session cache and to the client session cache entries; expired entries
+     *      are not reused. Clients cache at most 64 sessions per SecureContext and servers bound the
+     *      internal cache to 2048 entries. See TLSSocket#isSessionReused().
      *
      */
     readonly sessionTimeout: number;
@@ -828,11 +865,13 @@ declare class Class_SecureContextPromise extends Class_object {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;

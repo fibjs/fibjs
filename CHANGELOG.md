@@ -159,6 +159,16 @@
       Node.js.
     * tls - `ecdhCurve` selects an explicit TLS/ECDH group list, including
       `X25519MLKEM768`; the default OpenSSL group list is unchanged.
+    * tls - add `servername` (SNI/verification name override, empty disables
+      both), `allowUnexpectedEOF` (map to `SSL_OP_IGNORE_UNEXPECTED_EOF`), and
+      server-side `handshakeTimeout` (default 120000 ms, 0 disables). Clients
+      cache up to 64 sessions per SecureContext keyed by target host, SNI,
+      port and verification policy, servers enable a bounded 2048-entry
+      internal cache, and `TLSSocket#isSessionReused()` reports resumption.
+      Client contexts without a custom CA share the default root `X509_STORE`
+      and `tls.connect` without TLS options reuses the default context.
+      `HttpClientOptions.servername` can override the request host for SNI and
+      certificate verification.
     * crypto - `generateX509Certificate(options[, callback])`,
       `generateX509CertificateSync`, `generateX509CertificateAsync` and
       `crypto.promises.generateX509Certificate` generate certificates from a
@@ -503,6 +513,30 @@
       returning undefined.
     * db - `LevelDB.mget([])` returns an empty array instead of null.
 * **bugfix** :
+    * tls - harden TLSSocket lifecycle, IO and verification: strict unexpected
+      EOF (`ERR_SSL_UNEXPECTED_EOF`) unless `allowUnexpectedEOF` is set;
+      cancellable handshakes with state-machine gates and single error/close
+      delivery; WANT_READ/WANT_WRITE/alert-flush state machines for read, write,
+      shutdown and close; `flush()` waits for queued writes; `read(0)` returns
+      null; metadata snapshots make certificate/protocol/ALPN getters
+      thread-safe; pre-connect timeout/noDelay/keepAlive options are applied at
+      attach and server handshakeTimeout/data timeout propagation are aligned;
+      verification defaults follow the remediation matrix (server `requestCert`
+      false, client `rejectUnauthorized` false accepts any certificate); SNI
+      contexts reapply their full policy (verify parameters, options, protocol
+      bounds, TLS 1.3 ciphersuites, groups and ALPN) during ClientHello and keep
+      sessions isolated by context; hostname checks use OpenSSL 4.1 DNS/IP APIs
+      with IP literals skipping SNI and the legacy CN fallback retained; SNI
+      selected contexts stay alive for the connection and a server ALPN list
+      with no overlap sends `no_application_protocol`; client timeout 0 clears
+      a wrapped transport timeout, server handshakeTimeout is independent from
+      `TLSServer.timeout` and preserves explicit socket timeouts; `close()`
+      cancels a blocked write instead of waiting on its lock, and writes after
+      `end()` report `ERR_STREAM_WRITE_AFTER_END`; SecureContext validation now
+      checks certificate/key/cipher/version setters, `sessionTimeout` and
+      `handshakeTimeout` reject negatives, SM2 enforces TLS 1.3 and merges
+      `curveSM2`, and TLSHandler/TLSServer/TLS integration initialization and
+      failure cleanup are fixed.
     * db - a `Variant` holding a raw JS value (`VT_JSValue`) no longer crosses a
       fiber as an invalid v8 handle: `GetArgumentValue` now snapshots the value
       on the JS thread (binary views as `Buffer`, arrays/objects as native

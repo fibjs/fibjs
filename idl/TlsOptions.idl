@@ -63,7 +63,7 @@ struct TlsOptions {
     /*! @brief key import type, forwarded to the key importer */
     String type;
 
-    /*! @brief passphrase of an encrypted private key or PFX */
+    /*! @brief passphrase of an encrypted private key */
     String|Buffer passphrase;
 
     /*! @brief encoding of a PEM key, forwarded to the key importer */
@@ -78,14 +78,17 @@ struct TlsOptions {
     /*! @brief convert an X25519 key, forwarded to the key importer */
     Boolean toX25519;
 
-    /*! @brief ask the peer for a certificate */
+    /*! @brief ask the peer for a certificate; false disables peer verification (default: client true, server false) */
     Boolean requestCert;
 
-    /*! @brief fail the handshake when the peer certificate does not verify */
+    /*! @brief fail the handshake when the peer certificate does not verify (default true) */
     Boolean rejectUnverified;
 
-    /*! @brief require a peer certificate */
+    /*! @brief require a peer certificate and fail when one is missing or invalid (default: client true, server false) */
     Boolean rejectUnauthorized;
+
+    /*! @brief treat EOF without close_notify as clean EOF, default false */
+    Boolean allowUnexpectedEOF;
 
     /*! @brief minimum protocol version */
     String minVersion;
@@ -96,11 +99,14 @@ struct TlsOptions {
     /*! @brief legacy OpenSSL method name */
     String secureProtocol;
 
-    /*! @brief colon-separated TLS/ECDH group list, or 'auto' for the default */
+    /*! @brief colon-separated TLS/ECDH group list, or 'auto' for the default; SM2 contexts append curveSM2 */
     String ecdhCurve;
 
-    /*! @brief server-side session lifetime in seconds */
+    /*! @brief session lifetime in seconds, default 7200; negative values are rejected */
     Integer sessionTimeout;
+
+    /*! @brief server-side TLS handshake timeout in milliseconds, default 120000; 0 disables */
+    Integer handshakeTimeout;
 
     /*! @brief protocols offered through ALPN */
     String[] alpnProtocols;

@@ -18,27 +18,46 @@
  *
  *  - **Handshake**: connect and accept perform the TLS handshake before returning (or before the
  *    'connect' event in the listener form). The server_name argument of connect is both the SNI
- *    value and the certificate verification name; when it is empty, SNI is omitted and the peer
- *    certificate is only checked against the CA chain, not against a host name.
+ *    value and the certificate verification name; DNS names are checked against SANs and the
+ *    subject CN, IP literals skip SNI and check IP SANs, and an empty name omits SNI and hostname
+ *    checking while still verifying the CA chain. A failed handshake closes the transport; in
+ *    listener/event mode it delivers at most one 'error' followed by one 'close' with hadError
+ *    true, while a blocking connect()/accept() throws the failure to the caller.
  *  - **Blocking and events**: without a listener, connect()/accept() block the fiber and throw on
  *    failure; a verification failure carries the X509 code in err.code and the checked name in
  *    err.args.servername. With a connectListener, connect() returns immediately and emits
  *    'connect' or 'error' (the error event carries the same Error). Register 'data'/'end'/'close'
  *    before calling connect() to consume the stream in flowing mode.
+ *  - **EOF and close**: a peer EOF without a TLS close_notify is reported as
+ *    ERR_SSL_UNEXPECTED_EOF by default; set allowUnexpectedEOF:true (or allowUnexpectedEOF on the
+ *    context) to treat it as a clean EOF. shutdownWrite()/end() send one close_notify and
+ *    half-close the transport; calling them before connect/accept fails with
+ *    ERR_SOCKET_NOT_CONNECTED, while after close/error they are idempotent no-ops. Writing after
+ *    end() fails with ERR_STREAM_WRITE_AFTER_END. close() is idempotent, attempts a best-effort
+ *    close_notify, closes the transport (including a blocked-write transport), emits close once
+ *    and owns the transport from then on.
  *  - **Verification**: the context owns the trust store and the verification flags; see the tls
  *    module concepts for ca/cert/key, rejectUnverified and SNI. getPeerX509Certificate() parses the
  *    certificate received from the peer, getX509Certificate() the local one (undefined when none
- *    was sent).
+ *    was sent). Metadata is captured at handshake completion and remains readable after close.
  *  - **ALPN and versions**: alpnProtocol reports the negotiated application protocol, or undefined
- *    when ALPN did not run, and getProtocol() the negotiated TLS version.
+ *    when ALPN did not run, and getProtocol() returns the negotiated TLS version (undefined before
+ *    a successful handshake).
  *  - **Address information**: remoteAddress/remotePort and localAddress/localPort are forwarded to
- *    the underlying socket; they throw an invalid-call error before the handshake and after close.
- *  - **Sessions**: there is no session object and no isSessionReused(); every TLSSocket performs a
- *    full handshake.
+ *    the underlying socket once the transport is attached during the handshake and throw an
+ *    invalid-call error before connect/attach and after close.
+ *  - **Timeout**: timeout bounds pending operations with error number 20021. In flowing reader
+ *    mode the stream emits a 'timeout' event and continues reading; setTimeout(timeout, callback)
+ *    registers a once 'timeout' listener. On a client socket the value also bounds the handshake;
+ *    on a server socket the context handshakeTimeout bounds the handshake independently, then
+ *    TLSServer.timeout (or an explicitly set TLSSocket timeout) becomes the data timeout. A
+ *    timeout of 0 disables the timer and clears a timeout inherited from a wrapped raw stream.
+ *  - **Sessions**: each SecureContext keeps a bounded client session cache keyed by target host,
+ *    SNI name, port and verification policy; isSessionReused() reports whether the last
+ *    handshake resumed a cached session. No manual session object is exposed.
  *  - **Shape**: the class extends Stream rather than net.Socket, so send/recv, family
- *    and bind/listen do not exist; getX509Certificate()/getPeerX509Certificate() return the
- *    peer certificates; alpnProtocol is undefined before the protocol is negotiated; and
- *    getProtocol() already reports the context default before the handshake.
+ *    and bind/listen do not exist; alpnProtocol/getProtocol() are undefined before a successful
+ *    handshake; and getProtocol()/certificate getters keep their captured snapshot after close.
  *
  *  Obtained from:
  *  - `new tls.TLSSocket()` / `new tls.TLSSocket(context)` / `new tls.TLSSocket(options, isServer)` —
@@ -175,8 +194,9 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description Creates a TLSSocket from the options of tls.createSecureContext
      *
      *      The options are validated and converted into a context immediately, so invalid PEM material
-     *      throws ERR_INVALID_STATE here and not at handshake time. isServer selects the context defaults
-     *      (rejectUnauthorized false, SNI callback installed) and does not perform any handshake:
+     *      throws ERR_TLS_INVALID_CERT here and not at handshake time. isServer selects the context
+     *      defaults (requestCert/rejectUnauthorized false, SNI callback installed) and does not perform
+     *      any handshake:
      *      connect() or accept() still has to run. new tls.TLSSocket({key, cert}) is a client socket
      *      that presents a client certificate, while new tls.TLSSocket({key, cert}, true) is a server
      *      socket that can accept(). Only the TLS keys of the options object are read.
@@ -199,11 +219,13 @@ declare class Class_TLSSocket extends Class_Stream {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -485,10 +507,9 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description The transport stream under the TLS session
      *
-     *      The stream passed to connect() or accept(), normally a net.Socket; the socket is attached
-     *      during the handshake, so read the property only after it completed. A fresh unconnected
-     *      TLSSocket has no transport yet. The address properties below are forwarded to this stream,
-     *      and the memory is owned by the TLSSocket while the session lives.
+     *      The stream passed to connect() or accept(), normally a net.Socket; it is attached at the
+     *      start of the handshake and cleared when the socket closes. It is undefined before connect
+     *      or accept and after close. The address properties below are forwarded to this stream.
      *
      */
     readonly stream: Class_Stream;
@@ -496,8 +517,8 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description The TLS version in use on this connection
      *
-     *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. Before the handshake it reports the
-     *      version of the underlying context (the default).
+     *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. It is undefined before a successful
+     *      handshake and remains readable from the handshake snapshot after close.
      *      @return the tls/ssl protocol version
      *
      */
@@ -559,11 +580,25 @@ declare class Class_TLSSocket extends Class_Stream {
     getPeerX509Certificate(): Class_X509Certificate | undefined;
 
     /**
+     * @description whether the last completed handshake resumed a cached session
+     *
+     *      Returns true when the handshake resumed a TLS session cached by this
+     *      TLSSocket's SecureContext for the same target host, SNI name and
+     *      verification policy; false before a handshake, after a failed handshake
+     *      or when a full handshake was performed.
+     *      @return whether the handshake resumed a cached session
+     *
+     */
+    isSessionReused(): boolean;
+
+    /**
      * @description The SecureContext used by this connection
      *
      *      The context owns the certificates, the trust store, the verification flags and the ALPN
      *      list of the session; it is the object passed to the constructor, the one built from its
-     *      options, or the default tls.secureContext when neither was given.
+     *      options, or the default tls.secureContext when neither was given. For a server connection
+     *      that selected a context through SNI, this property still returns the main server context,
+     *      not the selected SNI context (use SecureContext#getSNIContext to look up that entry).
      *
      */
     readonly secureContext: Class_SecureContext;
@@ -571,9 +606,9 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description The peer address of the connection
      *
-     *      Forwarded to the underlying socket: for a client it is the server address, for a server
-     *      socket the client address, and for a unix socket the peer path. It throws an invalid-call
-     *      error before the handshake and after close.
+     *      Forwarded to the underlying socket once it is attached during the handshake: for a client
+     *      it is the server address, for a server socket the client address, and for a unix socket
+     *      the peer path. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly remoteAddress: string;
@@ -582,7 +617,7 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description The peer port of the connection
      *
      *      Forwarded to the underlying socket; on the client side it equals the port the connection
-     *      was made to. It throws an invalid-call error before the handshake and after close.
+     *      was made to. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly remotePort: number;
@@ -591,7 +626,7 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description The local address of the connection
      *
      *      Forwarded to the underlying socket, so it is the address of the interface the connection
-     *      uses. It throws an invalid-call error before the handshake and after close.
+     *      uses. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly localAddress: string;
@@ -600,7 +635,7 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description The local port of the connection
      *
      *      Forwarded to the underlying socket; on the server side it is the listening port the client
-     *      connected to. It throws an invalid-call error before the handshake and after close.
+     *      connected to. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly localPort: number;
@@ -608,7 +643,8 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description The ALPN protocol negotiated by the handshake
      *
-     *      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
+     *      undefined when a successful handshake has not negotiated ALPN or no offered protocol
+     *      matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      *
      */
     readonly alpnProtocol: string | undefined;
@@ -616,10 +652,13 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description Queries and sets the timeout in milliseconds
      *
-     *      Forwarded to the underlying socket and applied to the data operations that follow. As on
-     *      net.Socket, an expired operation is reported as error number 20021 and the 'timeout'
-     *      event is not emitted; 0 (the default) disables the timer. The value is kept even before
-     *      the handshake and is copied to the transport by connect()/accept().
+     *      Applied to pending operations and forwarded to the transport. A pending blocking read/write
+     *      reports error number 20021 when the timeout expires; in flowing reader mode the stream
+     *      emits 'timeout' and continues reading. 0 (the default) disables the timer and clears a
+     *      timeout inherited from a wrapped raw stream. On a client socket the value is cached before
+     *      connect and also bounds the handshake; on a server socket the context handshakeTimeout
+     *      bounds the handshake independently and TLSServer.timeout (or an explicitly set value on
+     *      this socket) becomes the data timeout after the handshake.
      *
      */
     timeout: number;
@@ -639,8 +678,8 @@ declare class Class_TLSSocket extends Class_Stream {
      * @description Sets the socket timeout and registers a one-time 'timeout' event listener
      *
      *      Sets the timeout property and registers callback as a once 'timeout' listener on this
-     *      socket. Note: the current net implementation reports an expired operation as error number
-     *      20021 from the pending call and does not emit the 'timeout' event.
+     *      socket. In flowing reader mode an expired read emits 'timeout' and the read loop continues;
+     *      a pending blocking operation reports error number 20021.
      *      @param timeout specifies the timeout in milliseconds
      *      @param callback registers a one-time 'timeout' event listener
      *      @return this socket
@@ -651,8 +690,9 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description Enables or disables TCP keep-alive
      *
-     *      Forwarded to the underlying socket; on a transport without keep-alive (a unix socket or a
-     *      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
+     *      Cached on the TLSSocket and applied when the transport attaches; on a transport without
+     *      keep-alive (a unix socket or a non-socket stream) the call has no effect. Returns this
+     *      socket, so the call can be chained.
      *      @param enable whether to enable keep-alive
      *      @param initialDelay the initial delay in milliseconds, the system default is used when 0
      *      @return this socket
@@ -663,8 +703,8 @@ declare class Class_TLSSocket extends Class_Stream {
     /**
      * @description Enables or disables the Nagle algorithm
      *
-     *      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
-     *      so the call can be chained.
+     *      Cached on the TLSSocket and applied when the transport attaches; the default is noDelay
+     *      false until explicitly set. Returns this socket, so the call can be chained.
      *      @param noDelay whether to disable Nagle's algorithm
      *      @return this socket
      *
@@ -707,8 +747,9 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description Creates a TLSSocket from the options of tls.createSecureContext
      *
      *      The options are validated and converted into a context immediately, so invalid PEM material
-     *      throws ERR_INVALID_STATE here and not at handshake time. isServer selects the context defaults
-     *      (rejectUnauthorized false, SNI callback installed) and does not perform any handshake:
+     *      throws ERR_TLS_INVALID_CERT here and not at handshake time. isServer selects the context
+     *      defaults (requestCert/rejectUnauthorized false, SNI callback installed) and does not perform
+     *      any handshake:
      *      connect() or accept() still has to run. new tls.TLSSocket({key, cert}) is a client socket
      *      that presents a client certificate, while new tls.TLSSocket({key, cert}, true) is a server
      *      socket that can accept(). Only the TLS keys of the options object are read.
@@ -731,11 +772,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
         requestCert?: boolean;
         rejectUnverified?: boolean;
         rejectUnauthorized?: boolean;
+        allowUnexpectedEOF?: boolean;
         minVersion?: string;
         maxVersion?: string;
         secureProtocol?: string;
         ecdhCurve?: string;
         sessionTimeout?: number;
+        handshakeTimeout?: number;
         alpnProtocols?: string[];
         SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
         SNICacheSize?: number;
@@ -1015,10 +1058,9 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description The transport stream under the TLS session
      *
-     *      The stream passed to connect() or accept(), normally a net.Socket; the socket is attached
-     *      during the handshake, so read the property only after it completed. A fresh unconnected
-     *      TLSSocket has no transport yet. The address properties below are forwarded to this stream,
-     *      and the memory is owned by the TLSSocket while the session lives.
+     *      The stream passed to connect() or accept(), normally a net.Socket; it is attached at the
+     *      start of the handshake and cleared when the socket closes. It is undefined before connect
+     *      or accept and after close. The address properties below are forwarded to this stream.
      *
      */
     readonly stream: Class_StreamPromise;
@@ -1026,8 +1068,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description The TLS version in use on this connection
      *
-     *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. Before the handshake it reports the
-     *      version of the underlying context (the default).
+     *      The value is a string such as 'TLSv1.3' or 'TLSv1.2'. It is undefined before a successful
+     *      handshake and remains readable from the handshake snapshot after close.
      *      @return the tls/ssl protocol version
      *
      */
@@ -1089,11 +1131,25 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     getPeerX509Certificate(): Class_X509Certificate | undefined;
 
     /**
+     * @description whether the last completed handshake resumed a cached session
+     *
+     *      Returns true when the handshake resumed a TLS session cached by this
+     *      TLSSocket's SecureContext for the same target host, SNI name and
+     *      verification policy; false before a handshake, after a failed handshake
+     *      or when a full handshake was performed.
+     *      @return whether the handshake resumed a cached session
+     *
+     */
+    isSessionReused(): boolean;
+
+    /**
      * @description The SecureContext used by this connection
      *
      *      The context owns the certificates, the trust store, the verification flags and the ALPN
      *      list of the session; it is the object passed to the constructor, the one built from its
-     *      options, or the default tls.secureContext when neither was given.
+     *      options, or the default tls.secureContext when neither was given. For a server connection
+     *      that selected a context through SNI, this property still returns the main server context,
+     *      not the selected SNI context (use SecureContext#getSNIContext to look up that entry).
      *
      */
     readonly secureContext: Class_SecureContextPromise;
@@ -1101,9 +1157,9 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description The peer address of the connection
      *
-     *      Forwarded to the underlying socket: for a client it is the server address, for a server
-     *      socket the client address, and for a unix socket the peer path. It throws an invalid-call
-     *      error before the handshake and after close.
+     *      Forwarded to the underlying socket once it is attached during the handshake: for a client
+     *      it is the server address, for a server socket the client address, and for a unix socket
+     *      the peer path. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly remoteAddress: string;
@@ -1112,7 +1168,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description The peer port of the connection
      *
      *      Forwarded to the underlying socket; on the client side it equals the port the connection
-     *      was made to. It throws an invalid-call error before the handshake and after close.
+     *      was made to. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly remotePort: number;
@@ -1121,7 +1177,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description The local address of the connection
      *
      *      Forwarded to the underlying socket, so it is the address of the interface the connection
-     *      uses. It throws an invalid-call error before the handshake and after close.
+     *      uses. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly localAddress: string;
@@ -1130,7 +1186,7 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description The local port of the connection
      *
      *      Forwarded to the underlying socket; on the server side it is the listening port the client
-     *      connected to. It throws an invalid-call error before the handshake and after close.
+     *      connected to. It throws an invalid-call error before connect/attach and after close.
      *
      */
     readonly localPort: number;
@@ -1138,7 +1194,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description The ALPN protocol negotiated by the handshake
      *
-     *      undefined when ALPN was not used or no offered protocol matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
+     *      undefined when a successful handshake has not negotiated ALPN or no offered protocol
+     *      matched. The offered list comes from the alpnProtocols option of tls.createSecureContext.
      *
      */
     readonly alpnProtocol: string | undefined;
@@ -1146,10 +1203,13 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description Queries and sets the timeout in milliseconds
      *
-     *      Forwarded to the underlying socket and applied to the data operations that follow. As on
-     *      net.Socket, an expired operation is reported as error number 20021 and the 'timeout'
-     *      event is not emitted; 0 (the default) disables the timer. The value is kept even before
-     *      the handshake and is copied to the transport by connect()/accept().
+     *      Applied to pending operations and forwarded to the transport. A pending blocking read/write
+     *      reports error number 20021 when the timeout expires; in flowing reader mode the stream
+     *      emits 'timeout' and continues reading. 0 (the default) disables the timer and clears a
+     *      timeout inherited from a wrapped raw stream. On a client socket the value is cached before
+     *      connect and also bounds the handshake; on a server socket the context handshakeTimeout
+     *      bounds the handshake independently and TLSServer.timeout (or an explicitly set value on
+     *      this socket) becomes the data timeout after the handshake.
      *
      */
     timeout: number;
@@ -1169,8 +1229,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
      * @description Sets the socket timeout and registers a one-time 'timeout' event listener
      *
      *      Sets the timeout property and registers callback as a once 'timeout' listener on this
-     *      socket. Note: the current net implementation reports an expired operation as error number
-     *      20021 from the pending call and does not emit the 'timeout' event.
+     *      socket. In flowing reader mode an expired read emits 'timeout' and the read loop continues;
+     *      a pending blocking operation reports error number 20021.
      *      @param timeout specifies the timeout in milliseconds
      *      @param callback registers a one-time 'timeout' event listener
      *      @return this socket
@@ -1181,8 +1241,9 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description Enables or disables TCP keep-alive
      *
-     *      Forwarded to the underlying socket; on a transport without keep-alive (a unix socket or a
-     *      non-socket stream) the call has no effect. Returns this socket, so the call can be chained.
+     *      Cached on the TLSSocket and applied when the transport attaches; on a transport without
+     *      keep-alive (a unix socket or a non-socket stream) the call has no effect. Returns this
+     *      socket, so the call can be chained.
      *      @param enable whether to enable keep-alive
      *      @param initialDelay the initial delay in milliseconds, the system default is used when 0
      *      @return this socket
@@ -1193,8 +1254,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
     /**
      * @description Enables or disables the Nagle algorithm
      *
-     *      Forwarded to the underlying socket; the default of noDelay is true. Returns this socket,
-     *      so the call can be chained.
+     *      Cached on the TLSSocket and applied when the transport attaches; the default is noDelay
+     *      false until explicitly set. Returns this socket, so the call can be chained.
      *      @param noDelay whether to disable Nagle's algorithm
      *      @return this socket
      *

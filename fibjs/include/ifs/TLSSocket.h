@@ -37,6 +37,7 @@ public:
     virtual result_t getProtocol(exlib::string& retVal) = 0;
     virtual result_t getX509Certificate(obj_ptr<X509Certificate_base>& retVal) = 0;
     virtual result_t getPeerX509Certificate(obj_ptr<X509Certificate_base>& retVal) = 0;
+    virtual result_t isSessionReused(bool& retVal) = 0;
     virtual result_t get_secureContext(obj_ptr<SecureContext_base>& retVal) = 0;
     virtual result_t get_remoteAddress(exlib::string& retVal) = 0;
     virtual result_t get_remotePort(int32_t& retVal) = 0;
@@ -62,6 +63,7 @@ public:
     static void s_getProtocol(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_getX509Certificate(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_getPeerX509Certificate(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_isSessionReused(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_secureContext(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_remoteAddress(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_get_remotePort(const v8::FunctionCallbackInfo<v8::Value>& args);

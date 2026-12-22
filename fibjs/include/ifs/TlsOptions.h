@@ -25,7 +25,7 @@ namespace fibjs {
 
 class TlsOptions : public obj_base {
 public:
-    LOAD_OPTIONS(TlsOptions, (secureContext)(ca)(cert)(key)(format)(type)(passphrase)(encoding)(namedCurve)(asymmetricKeyType)(toX25519)(requestCert)(rejectUnverified)(rejectUnauthorized)(minVersion)(maxVersion)(secureProtocol)(ecdhCurve)(sessionTimeout)(alpnProtocols)(SNIResolver)(SNICacheSize)(SNICacheTimeout)(SNICacheIdleTimeout)(address)(port));
+    LOAD_OPTIONS(TlsOptions, (secureContext)(ca)(cert)(key)(format)(type)(passphrase)(encoding)(namedCurve)(asymmetricKeyType)(toX25519)(requestCert)(rejectUnverified)(rejectUnauthorized)(allowUnexpectedEOF)(minVersion)(maxVersion)(secureProtocol)(ecdhCurve)(sessionTimeout)(handshakeTimeout)(alpnProtocols)(SNIResolver)(SNICacheSize)(SNICacheTimeout)(SNICacheIdleTimeout)(address)(port));
 
 public:
     std::optional<obj_ptr<SecureContext_base>> secureContext;
@@ -42,11 +42,13 @@ public:
     std::optional<bool> requestCert;
     std::optional<bool> rejectUnverified;
     std::optional<bool> rejectUnauthorized;
+    std::optional<bool> allowUnexpectedEOF;
     std::optional<exlib::string> minVersion;
     std::optional<exlib::string> maxVersion;
     std::optional<exlib::string> secureProtocol;
     std::optional<exlib::string> ecdhCurve;
     std::optional<int32_t> sessionTimeout;
+    std::optional<int32_t> handshakeTimeout;
     std::optional<std::vector<exlib::string>> alpnProtocols;
     std::optional<v8::Local<v8::Function>> SNIResolver;
     std::optional<int32_t> SNICacheSize;

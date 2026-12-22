@@ -29,8 +29,8 @@
      });
      server.listen(0, '127.0.0.1');
 
-     // host is both the TCP target and the verified SNI name; ca trusts the
-     // self-signed certificate and timeout bounds the connect attempt
+     // host is the TCP target and, by default, the verified SNI name; ca trusts the
+     // self-signed certificate and timeout bounds the connect and handshake attempt
      const client = tls.connect({
          host: 'localhost',
          port: server.address().port,
@@ -78,7 +78,7 @@ struct TlsConnectOptions {
     /*! @brief key import type, forwarded to the key importer */
     String type;
 
-    /*! @brief passphrase of an encrypted private key or PFX */
+    /*! @brief passphrase of an encrypted private key */
     String|Buffer passphrase;
 
     /*! @brief encoding of a PEM key, forwarded to the key importer */
@@ -93,14 +93,17 @@ struct TlsConnectOptions {
     /*! @brief convert an X25519 key, forwarded to the key importer */
     Boolean toX25519;
 
-    /*! @brief ask the peer for a certificate */
+    /*! @brief ask the peer for a certificate; false disables server verification (default true) */
     Boolean requestCert;
 
-    /*! @brief fail the handshake when the peer certificate does not verify */
+    /*! @brief fail the handshake when the server certificate does not verify (default true) */
     Boolean rejectUnverified;
 
-    /*! @brief require a peer certificate */
+    /*! @brief require a valid server certificate (default true; false installs the accept-all callback) */
     Boolean rejectUnauthorized;
+
+    /*! @brief treat EOF without close_notify as clean EOF, default false */
+    Boolean allowUnexpectedEOF;
 
     /*! @brief minimum protocol version */
     String minVersion;
@@ -117,12 +120,15 @@ struct TlsConnectOptions {
     /*! @brief protocols offered through ALPN */
     String[] alpnProtocols;
 
-    /*! @brief target host, default 'localhost'; also the SNI name and the verified name */
+    /*! @brief target host, default 'localhost'; also the default SNI and verified name */
     String host;
+
+    /*! @brief SNI and certificate verification name; defaults to host; '' disables SNI and hostname verification */
+    String servername;
 
     /*! @brief target port, default 0 */
     Integer port;
 
-    /*! @brief connect timeout in milliseconds, default 0 (no limit) */
+    /*! @brief connect timeout in milliseconds, default 0; covers TCP connect and TLS handshake; tls.connect keeps it as the socket timeout while http2.connect clears it after the handshake for multiplexed streams */
     Integer timeout;
 };

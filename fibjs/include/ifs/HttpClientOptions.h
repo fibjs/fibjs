@@ -25,7 +25,7 @@ namespace fibjs {
 
 class HttpClientOptions : public obj_base {
 public:
-    LOAD_OPTIONS(HttpClientOptions, (secureContext)(ca)(cert)(key)(format)(type)(passphrase)(encoding)(namedCurve)(asymmetricKeyType)(toX25519)(requestCert)(rejectUnverified)(rejectUnauthorized)(minVersion)(maxVersion)(secureProtocol)(ecdhCurve)(sessionTimeout)(alpnProtocols)(SNIResolver)(SNICacheSize)(SNICacheTimeout)(SNICacheIdleTimeout)(keepAlive)(timeout)(enableCookie)(autoRedirect)(enableEncoding)(enableH2)(maxHeadersCount)(maxHeaderSize)(maxBodySize)(userAgent)(poolTimeout)(maxFreeSockets)(proxyEnv));
+    LOAD_OPTIONS(HttpClientOptions, (secureContext)(ca)(cert)(key)(format)(type)(passphrase)(encoding)(namedCurve)(asymmetricKeyType)(toX25519)(requestCert)(rejectUnverified)(rejectUnauthorized)(allowUnexpectedEOF)(minVersion)(maxVersion)(secureProtocol)(ecdhCurve)(sessionTimeout)(alpnProtocols)(SNIResolver)(SNICacheSize)(SNICacheTimeout)(SNICacheIdleTimeout)(servername)(keepAlive)(timeout)(enableCookie)(autoRedirect)(enableEncoding)(enableH2)(maxHeadersCount)(maxHeaderSize)(maxBodySize)(userAgent)(poolTimeout)(maxFreeSockets)(proxyEnv));
 
 public:
     std::optional<obj_ptr<SecureContext_base>> secureContext;
@@ -42,6 +42,7 @@ public:
     std::optional<bool> requestCert;
     std::optional<bool> rejectUnverified;
     std::optional<bool> rejectUnauthorized;
+    std::optional<bool> allowUnexpectedEOF;
     std::optional<exlib::string> minVersion;
     std::optional<exlib::string> maxVersion;
     std::optional<exlib::string> secureProtocol;
@@ -52,6 +53,7 @@ public:
     std::optional<int32_t> SNICacheSize;
     std::optional<int32_t> SNICacheTimeout;
     std::optional<int32_t> SNICacheIdleTimeout;
+    std::optional<exlib::string> servername;
     std::optional<bool> keepAlive;
     std::optional<int32_t> timeout;
     std::optional<bool> enableCookie;

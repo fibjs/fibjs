@@ -19,6 +19,7 @@ inline ClassInfo& TLSSocket_base::class_info()
         { "getProtocol", s_getProtocol, false, ClassData::ASYNC_SYNC },
         { "getX509Certificate", s_getX509Certificate, false, ClassData::ASYNC_SYNC },
         { "getPeerX509Certificate", s_getPeerX509Certificate, false, ClassData::ASYNC_SYNC },
+        { "isSessionReused", s_isSessionReused, false, ClassData::ASYNC_SYNC },
         { "setTimeout", s_setTimeout, false, ClassData::ASYNC_SYNC },
         { "setKeepAlive", s_setKeepAlive, false, ClassData::ASYNC_SYNC },
         { "setNoDelay", s_setNoDelay, false, ClassData::ASYNC_SYNC }
@@ -208,6 +209,20 @@ inline void TLSSocket_base::s_getPeerX509Certificate(const v8::FunctionCallbackI
     METHOD_OVER(0, 0);
 
     hr = pInst->getPeerX509Certificate(vr);
+
+    METHOD_RETURN();
+}
+
+inline void TLSSocket_base::s_isSessionReused(const v8::FunctionCallbackInfo<v8::Value>& args)
+{
+    bool vr;
+
+    METHOD_INSTANCE(TLSSocket_base);
+    METHOD_ENTER();
+
+    METHOD_OVER(0, 0);
+
+    hr = pInst->isSessionReused(vr);
 
     METHOD_RETURN();
 }
