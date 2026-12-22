@@ -13,10 +13,25 @@
 
 namespace fibjs {
 
+class Stream_base;
+
 struct ResolvedHost {
     exlib::string address;
     int32_t family = 0; // 4 or 6
 };
+
+// Invoked after connect creates the socket and before the asynchronous
+// connect starts.  Callers can publish the socket (for example to an abort
+// state) without touching their own state after connect() returns, since the
+// completion continuation may already be running on another thread.
+typedef void (*net_connect_hook)(Stream_base* socket, void* arg);
+
+// Internal URL connect entry that reports the transport socket through `hook`.
+// The ssl: entry point manages its own handshake and does not expose a
+// transport socket to the hook.
+result_t connect_url_with_hook(exlib::string url, int32_t timeout,
+    obj_ptr<Stream_base>& retVal, AsyncHandle ac,
+    net_connect_hook hook, void* arg);
 
 // The connect paths pass family 0 or 4/6 and hints from dns.ADDRCONFIG/ALL/
 // V4MAPPED.  order is "verbatim", "ipv4first" or "ipv6first"; an empty order

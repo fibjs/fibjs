@@ -2294,22 +2294,41 @@ public:
             return result_t::make(CALL_E_ABORT);
 
         m_connSlot = nullptr;
-        result_t hr = net_base::connect(m_connectUrl, timeout(), m_connSlot,
-            next(connect_complete));
 
-        // connect() publishes the socket into m_connSlot before the handshake
-        // completes.  Publish it to the abort state as well so an AbortSignal
-        // firing during a pending connect can cancel the connect itself, not
-        // just wait for the handshake to finish and then discard the socket.
-        if (hr.is_pending() && m_connSlot) {
-            shared_ptr<Stream_base> conn(m_connSlot.get());
-            m_cancel->publishConn(conn);
-            if (requestCancelled()) {
-                HttpRequest::abort_socket(m_connSlot.get());
-                // The aborted connect callback drives this machine through
-                // error(); keep the machine parked until it arrives.
-                return result_t::pending();
-            }
+        // The connect completion can run on another thread before connect()
+        // returns to this state (AsyncSockProc delivers via the async pool), so
+        // do not touch this machine after starting the connect.  Publish the
+        // socket from the connect hook instead, which runs before the async
+        // operation starts and lets an abort during a pending connect cancel
+        // the connect itself rather than wait for the handshake to finish and
+        // discard the socket.
+        std::shared_ptr<RequestCancelState> cancel = m_cancel;
+
+        struct PublishConn {
+            RequestCancelState* cancel;
+            shared_ptr<Stream_base> conn;
+        } publish;
+        publish.cancel = cancel.get();
+
+        result_t hr = connect_url_with_hook(m_connectUrl, timeout(), m_connSlot,
+            next(connect_complete),
+            [](Stream_base* socket, void* arg) {
+                PublishConn* self = static_cast<PublishConn*>(arg);
+                shared_ptr<Stream_base> conn(socket);
+                self->conn = conn;
+                self->cancel->publishConn(conn);
+            },
+            &publish);
+
+        // Only locals are safe to access here: the completion may already have
+        // advanced and destroyed this asyncRequest.  If an abort won the race
+        // before the socket was published, cancel it now and stay parked until
+        // the connect completion drives the machine through error().
+        if (hr.is_pending() && cancel->isCancelled()) {
+            obj_ptr<Stream_base> conn = publish.conn.load();
+            if (conn)
+                HttpRequest::abort_socket(conn.get());
+            return result_t::pending();
         }
 
         return hr;

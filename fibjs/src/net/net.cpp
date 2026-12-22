@@ -107,7 +107,8 @@ result_t net_base::ipv6(exlib::string name, exlib::string& retVal,
 // fiber without a JS isolate (a worker being torn down) keeps the old
 // literal-family path instead of posting a lookup through a dying isolate.
 static result_t connect_resolved(exlib::string host, int32_t port, int32_t timeout,
-    int32_t family, int32_t hints, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
+    int32_t family, int32_t hints, obj_ptr<Stream_base>& retVal, AsyncHandle ac,
+    net_connect_hook hook = nullptr, void* arg = nullptr)
 {
     obj_ptr<Socket_base> socket;
 
@@ -116,6 +117,8 @@ static result_t connect_resolved(exlib::string host, int32_t port, int32_t timeo
         if (hr.failed())
             return hr;
 
+        if (hook)
+            hook(socket.get(), arg);
         return socket->connect(0, host, timeout, retVal, std::move(ac));
     }
 
@@ -128,6 +131,8 @@ static result_t connect_resolved(exlib::string host, int32_t port, int32_t timeo
         if (hr.failed())
             return hr;
 
+        if (hook)
+            hook(socket.get(), arg);
         return socket->connect(port, host, timeout, retVal, std::move(ac));
     }
 
@@ -143,11 +148,13 @@ static result_t connect_resolved(exlib::string host, int32_t port, int32_t timeo
     if (hr.failed())
         return hr;
 
+    if (hook)
+        hook(socket.get(), arg);
     return socket->connect(port, resolved.address, timeout, retVal, std::move(ac));
 }
 
-result_t net_base::connect(exlib::string url, int32_t timeout, obj_ptr<Stream_base>& retVal,
-    AsyncHandle ac)
+static result_t connect_url(exlib::string url, int32_t timeout, obj_ptr<Stream_base>& retVal,
+    AsyncHandle ac, net_connect_hook hook, void* arg)
 {
     // 纯 tag 分发（不转换、不触碰 V8）：ssl: 直接交给 tls 入口，由它处理相位
     if (!qstrcmp(url.c_str(), "ssl:", 4))
@@ -173,7 +180,7 @@ result_t net_base::connect(exlib::string url, int32_t timeout, obj_ptr<Stream_ba
         int32_t nPort = atoi(port.c_str());
 
         return connect_resolved(u->hostname(), nPort, timeout, 0, 0, retVal,
-            std::move(ac));
+            std::move(ac), hook, arg);
     } else {
         obj_ptr<Socket_base> socket;
 
@@ -181,8 +188,23 @@ result_t net_base::connect(exlib::string url, int32_t timeout, obj_ptr<Stream_ba
         if (hr.failed())
             return hr;
 
+        if (hook)
+            hook(socket.get(), arg);
         return socket->connect(url.substr(5), timeout, retVal, std::move(ac));
     }
+}
+
+result_t net_base::connect(exlib::string url, int32_t timeout, obj_ptr<Stream_base>& retVal,
+    AsyncHandle ac)
+{
+    return connect_url(url, timeout, retVal, std::move(ac), nullptr, nullptr);
+}
+
+result_t connect_url_with_hook(exlib::string url, int32_t timeout,
+    obj_ptr<Stream_base>& retVal, AsyncHandle ac,
+    net_connect_hook hook, void* arg)
+{
+    return connect_url(std::move(url), timeout, retVal, std::move(ac), hook, arg);
 }
 
 result_t net_base::connect(int32_t port, exlib::string host, int32_t timeout, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
