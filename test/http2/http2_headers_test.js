@@ -403,6 +403,7 @@ describe('http2 headers', () => {
 
     it('rejects invalid raw response headers with a stream error', () => {
         var rawCtx = makeServerContext();
+        var releaseRaw = new coroutine.Event();
         var badSvr = tls.createServer(rawCtx, function (conn) {
             rawConns.push(conn);
             var got = Buffer.alloc(0);
@@ -417,15 +418,15 @@ describe('http2 headers', () => {
                     }
                 } catch (_) { }
             });
-            coroutine.sleep(50);
             try {
                 conn.write(helpers.settingsFrame([]));
-                var deadline = Date.now() + 500;
-                while (Date.now() < deadline
-                    && !helpers.parseFrames(got).some(function (f) { return f.type === 1; }))
-                    coroutine.sleep(5);
+                waitUntil(function () {
+                    return helpers.parseFrames(got).some(function (f) {
+                        return f.type === 1;
+                    });
+                }, 5000);
                 conn.write(helpers.beFrame(1, 0x05, 1, Buffer.from([0x88, 0x88])));
-                coroutine.sleep(200);
+                releaseRaw.wait();
             } catch (_) { }
             stop = true;
             try { conn.close(); } catch (_) { }
@@ -438,19 +439,23 @@ describe('http2 headers', () => {
         var badEvents = [];
         badStream.on('error', function (e) { badEvents.push('X:' + e.code); });
         badStream.on('close', function (he) { badEvents.push('C:' + (!!he)); });
-        var badReadErr = null;
         try {
-            badStream.readAll();
-        } catch (e) {
-            badReadErr = e;
+            var badReadErr = null;
+            try {
+                badStream.readAll();
+            } catch (e) {
+                badReadErr = e;
+            }
+            assert.ok(waitUntil(function () {
+                return badEvents.some(function (v) { return v.indexOf('C:') === 0; });
+            }, 5000), 'raw invalid stream did not close: ' + badEvents.join(','));
+            assert.ok(badReadErr, 'raw invalid response read did not throw');
+            assert.strictEqual(badReadErr.code, 'ERR_HTTP2_STREAM_ERROR');
+            assert.ok(badEvents.indexOf('C:true') >= 0,
+                'raw invalid response close missing hadError: ' + badEvents.join(','));
+        } finally {
+            releaseRaw.set();
+            badSession.destroy();
         }
-        assert.ok(waitUntil(function () {
-            return badEvents.some(function (v) { return v.indexOf('C:') === 0; });
-        }, 1000), 'raw invalid stream did not close: ' + badEvents.join(','));
-        assert.ok(badReadErr, 'raw invalid response read did not throw');
-        assert.strictEqual(badReadErr.code, 'ERR_HTTP2_STREAM_ERROR');
-        assert.ok(badEvents.indexOf('C:true') >= 0,
-            'raw invalid response close missing hadError: ' + badEvents.join(','));
-        badSession.destroy();
     });
 });

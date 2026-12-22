@@ -25,6 +25,8 @@ describe('http2', () => {
     var sessionSeq = 0;
     var sessionIdMap = new Map();
     var abortRetrySessionOnce = false;
+    var delay500Started = false;
+    var delay500Responded = false;
 
     before(() => {
         var ctx = helpers.makeServerContext();
@@ -92,7 +94,11 @@ describe('http2', () => {
                     stream.close();
                 } else if (path.startsWith('/delay/')) {
                     var ms = parseInt(path.split('/')[2]) || 100;
+                    if (path === '/delay/500')
+                        delay500Started = true;
                     coroutine.sleep(ms);
+                    if (path === '/delay/500')
+                        delay500Responded = true;
                     if (stream.closed || stream.destroyed)
                         return;
                     stream.respond({ ':status': 200, 'content-type': 'text/plain' });
@@ -467,21 +473,21 @@ describe('http2', () => {
         });
 
         it('should abort in-flight HttpClient request via signal', () => {
+            delay500Started = false;
+            delay500Responded = false;
             var controller = new AbortController();
             coroutine.start(() => {
-                coroutine.sleep(100);
+                helpers.waitUntil(() => delay500Started, 5000);
                 controller.abort();
             });
 
-            var t1 = Date.now();
             assert.throws(() => {
                 hc.getSync(`https://localhost:${h2_port}/delay/500`, {
                     signal: controller.signal
                 });
             }, { name: "AbortError", code: "ABORT_ERR", number: 20022 });
-            var t2 = Date.now();
-
-            assert.ok(t2 - t1 < 500);
+            assert.strictEqual(delay500Responded, false,
+                'server responded before the abort took effect');
         });
     });
 

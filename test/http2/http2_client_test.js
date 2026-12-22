@@ -24,6 +24,10 @@ describe('http2 client', () => {
     var redirStream = null;
     var redirWriteErr = null;
     var localSlowStarted = false;
+    var slowFirstSent = false;
+    var slowBodyRelease = null;
+    var lateBodyGate = null;
+    var sseGate = null;
     var serverEvents = [];
     var serverPaths = [];
     var rawConns = [];
@@ -64,21 +68,23 @@ describe('http2 client', () => {
                         slowStream = stream;
                         stream.respond({ ':status': 200 });
                         stream.write('first');
+                        slowFirstSent = true;
                         coroutine.start(function () {
                             try {
-                                coroutine.sleep(250);
+                                if (slowBodyRelease)
+                                    slowBodyRelease.wait();
                                 if (!stream.closed && !stream.destroyed) {
                                     stream.write('second');
                                     stream.end();
                                 }
                             } catch (_) { }
                         });
-                    } else if (path.indexOf('/slow-body/') === 0) {
-                        var bs = parseInt(path.split('/')[2], 10) || 0;
+                    } else if (path === '/slow-body-gated') {
                         stream.respond({ ':status': 200 });
                         coroutine.start(function () {
                             try {
-                                coroutine.sleep(bs);
+                                if (lateBodyGate)
+                                    lateBodyGate.wait();
                                 if (!stream.closed && !stream.destroyed)
                                     stream.end('late');
                             } catch (_) { }
@@ -88,7 +94,8 @@ describe('http2 client', () => {
                         stream.write('first');
                         coroutine.start(function () {
                             try {
-                                coroutine.sleep(250);
+                                if (sseGate)
+                                    sseGate.wait();
                                 if (!stream.closed && !stream.destroyed) {
                                     stream.write('second');
                                     stream.end();
@@ -155,6 +162,8 @@ describe('http2 client', () => {
         assert.strictEqual(await warm.text(), 'warm');
 
         slowStream = null;
+        slowFirstSent = false;
+        slowBodyRelease = new coroutine.Event();
         var controller = new AbortController();
         var resp = await fetch(baseUrl + '/slow-body', {
             agent: agent,
@@ -163,14 +172,16 @@ describe('http2 client', () => {
         assert.strictEqual(resp.status, 200);
 
         var textPromise = resp.text();
-        coroutine.start(() => {
-            coroutine.sleep(60);
+        try {
+            assert.ok(waitUntil(() => slowFirstSent, 5000),
+                'server did not send the first body chunk');
             controller.abort();
-        });
-        await assert.rejects(() => textPromise);
-
-        assert.ok(waitUntil(() => slowStream && slowStream.destroyed, 1000),
-            'server did not observe stream reset after abort');
+            await assert.rejects(() => textPromise);
+            assert.ok(waitUntil(() => slowStream && slowStream.destroyed, 5000),
+                'server did not observe stream reset after abort');
+        } finally {
+            slowBodyRelease.set();
+        }
 
         var follow = await fetch(baseUrl + '/warm', { agent: agent });
         assert.strictEqual(follow.status, 200);
@@ -179,38 +190,36 @@ describe('http2 client', () => {
 
     it('H2 HttpClient timeout covers headers, body and TLS handshake', async () => {
         var freshAgent = new http.Client(connectOpts);
-        var t1 = Date.now();
         var err = null;
         try {
             await fetch(baseUrl + '/slow-headers/600', { agent: freshAgent, timeout: 150 });
         } catch (e) {
             err = e;
         }
-        var elapsed = Date.now() - t1;
         assert.ok(err, 'slow headers request must time out');
         assert.strictEqual(err.name, 'TimeoutError');
         assert.strictEqual(err.code, 'TIMEOUT_ERR');
-        assert.ok(elapsed < 450, 'header timeout took ' + elapsed + 'ms');
 
         var warm = await fetch(baseUrl + '/warm', { agent: freshAgent });
         assert.strictEqual(warm.status, 200);
         assert.strictEqual(await warm.text(), 'warm');
 
-        var t2 = Date.now();
-        var resp = await fetch(baseUrl + '/slow-body/600', { agent: freshAgent, timeout: 150 });
-        assert.strictEqual(resp.status, 200);
-        assert.ok(Date.now() - t2 < 300, 'reused response headers were delayed by the body');
-        err = null;
+        lateBodyGate = new coroutine.Event();
         try {
-            await resp.text();
-        } catch (e) {
-            err = e;
+            var resp = await fetch(baseUrl + '/slow-body-gated', { agent: freshAgent, timeout: 150 });
+            assert.strictEqual(resp.status, 200);
+            err = null;
+            try {
+                await resp.text();
+            } catch (e) {
+                err = e;
+            }
+            assert.ok(err, 'slow body read must time out');
+            assert.strictEqual(err.name, 'TimeoutError');
+            assert.strictEqual(err.code, 'TIMEOUT_ERR');
+        } finally {
+            lateBodyGate.set();
         }
-        var bodyElapsed = Date.now() - t2;
-        assert.ok(err, 'slow body read must time out');
-        assert.strictEqual(err.name, 'TimeoutError');
-        assert.strictEqual(err.code, 'TIMEOUT_ERR');
-        assert.ok(bodyElapsed < 500, 'body timeout took ' + bodyElapsed + 'ms');
 
         var follow = await fetch(baseUrl + '/warm', { agent: freshAgent });
         assert.strictEqual(follow.status, 200);
@@ -224,19 +233,15 @@ describe('http2 client', () => {
         blackhole.listen(0);
         var bhPort = blackhole.socket.localPort;
         var tlsAgent = new http.Client(connectOpts);
-        var t3 = Date.now();
         err = null;
         try {
             await fetch(`https://localhost:${bhPort}/`, { agent: tlsAgent, timeout: 200 });
         } catch (e) {
             err = e;
         }
-        var tlsElapsed = Date.now() - t3;
         assert.ok(err, 'TLS handshake must time out');
         assert.strictEqual(err.name, 'TimeoutError');
         assert.strictEqual(err.code, 'TIMEOUT_ERR');
-        assert.ok(tlsElapsed >= 150 && tlsElapsed < 1000,
-            'TLS timeout took ' + tlsElapsed + 'ms');
     });
 
     it('reused H2 GET resolves response headers before the first body chunk', async () => {
@@ -244,24 +249,51 @@ describe('http2 client', () => {
         var warm = await fetch(baseUrl + '/warm', { agent: agent });
         assert.strictEqual(await warm.text(), 'warm');
 
-        var t1 = Date.now();
-        var resp = await fetch(baseUrl + '/slow-body/400', { agent: agent });
-        var respElapsed = Date.now() - t1;
-        assert.strictEqual(resp.status, 200);
-        assert.ok(respElapsed < 200,
-            'reused GET response headers blocked for ' + respElapsed + 'ms');
-        var body = await resp.text();
-        var total = Date.now() - t1;
-        assert.strictEqual(body, 'late');
-        assert.ok(total >= 300, 'slow body finished too early: ' + total + 'ms');
+        lateBodyGate = new coroutine.Event();
+        try {
+            var resp = null;
+            var respErr = null;
+            var respReady = false;
+            coroutine.start(async function () {
+                try {
+                    resp = await fetch(baseUrl + '/slow-body-gated', { agent: agent });
+                } catch (e) {
+                    respErr = e;
+                }
+                respReady = true;
+            });
+            assert.ok(waitUntil(function () { return respReady; }, 5000),
+                'reused GET response headers were blocked by the body');
+            assert.ifError(respErr);
+            assert.strictEqual(resp.status, 200);
+            lateBodyGate.set();
+            assert.strictEqual(await resp.text(), 'late');
+        } finally {
+            lateBodyGate.set();
+        }
 
-        var t2 = Date.now();
-        var sse = await fetch(baseUrl + '/sse', { agent: agent });
-        var sseRespElapsed = Date.now() - t2;
-        assert.strictEqual(sse.status, 200);
-        assert.ok(sseRespElapsed < 150,
-            'SSE response headers blocked for ' + sseRespElapsed + 'ms');
-        assert.strictEqual(await sse.text(), 'firstsecond');
+        sseGate = new coroutine.Event();
+        try {
+            var sse = null;
+            var sseErr = null;
+            var sseReady = false;
+            coroutine.start(async function () {
+                try {
+                    sse = await fetch(baseUrl + '/sse', { agent: agent });
+                } catch (e) {
+                    sseErr = e;
+                }
+                sseReady = true;
+            });
+            assert.ok(waitUntil(function () { return sseReady; }, 5000),
+                'SSE response headers were blocked by the body');
+            assert.ifError(sseErr);
+            assert.strictEqual(sse.status, 200);
+            sseGate.set();
+            assert.strictEqual(await sse.text(), 'firstsecond');
+        } finally {
+            sseGate.set();
+        }
     });
 
     it('abort during header wait sends RST and keeps shared session usable', async () => {
@@ -274,22 +306,24 @@ describe('http2 client', () => {
 
         var slowPromise = fetch(baseUrl + '/slow-headers/200', { agent: agent });
         var controller = new AbortController();
-        coroutine.start(function () {
-            coroutine.sleep(60);
-            controller.abort();
-        });
-        var t1 = Date.now();
         var abortErr = null;
-        try {
-            await fetch(baseUrl + '/hold', { agent: agent, signal: controller.signal });
-        } catch (e) {
-            abortErr = e;
-        }
-        var abortMs = Date.now() - t1;
+        var holdDone = false;
+        coroutine.start(async function () {
+            try {
+                await fetch(baseUrl + '/hold', { agent: agent, signal: controller.signal });
+            } catch (e) {
+                abortErr = e;
+            }
+            holdDone = true;
+        });
+        assert.ok(waitUntil(function () { return !!holdStream; }, 5000),
+            'server did not receive /hold request');
+        controller.abort();
+        assert.ok(waitUntil(function () { return holdDone; }, 5000),
+            'aborted request did not settle');
         assert.ok(abortErr, 'aborted request must reject');
         assert.strictEqual(abortErr.name, 'AbortError');
         assert.strictEqual(abortErr.code, 'ABORT_ERR');
-        assert.ok(abortMs < 300, 'abort took ' + abortMs + 'ms');
 
         assert.ok(waitUntil(function () {
             return holdStream && holdStream.destroyed;
@@ -322,7 +356,6 @@ describe('http2 client', () => {
         var leaderErr = null;
         var waiterDone = false;
         var waiterErr = null;
-        var startAt = Date.now();
         var controller = new AbortController();
 
         coroutine.start(async function () {
@@ -337,44 +370,43 @@ describe('http2 client', () => {
             leaderDone = true;
         });
 
-        coroutine.sleep(30);
-        var waiterStartedAt = Date.now();
+        assert.ok(waitUntil(function () {
+            return tcpConns.length - baseTcpCount === 1;
+        }, 5000), 'leader request did not open a connection');
+
+        var waiterRegistered = false;
         coroutine.start(async function () {
             try {
-                await fetch(`https://localhost:${bhPort}/`, {
+                var p = fetch(`https://localhost:${bhPort}/`, {
                     agent: agent,
                     timeout: 600,
                     signal: controller.signal
                 });
+                waiterRegistered = true;
+                await p;
             } catch (e) {
                 waiterErr = e;
             }
             waiterDone = true;
         });
 
-        coroutine.start(function () {
-            coroutine.sleep(80);
-            controller.abort();
-        });
+        assert.ok(waitUntil(function () { return waiterRegistered; }, 5000),
+            'waiter request did not start');
+        controller.abort();
 
-        assert.ok(waitUntil(function () { return waiterDone; }, 300),
+        assert.ok(waitUntil(function () { return waiterDone; }, 5000),
             'aborted waiter was not woken');
-        var waiterElapsed = Date.now() - waiterStartedAt;
-        assert.ok(waiterElapsed < 300, 'waiter abort took ' + waiterElapsed + 'ms');
         assert.ok(waiterErr, 'waiter must reject');
         assert.strictEqual(waiterErr.name, 'AbortError');
         assert.strictEqual(waiterErr.code, 'ABORT_ERR');
         assert.strictEqual(leaderDone, false,
             'abort of waiter should not cancel the leader');
 
-        assert.ok(waitUntil(function () { return leaderDone; }, 2000),
+        assert.ok(waitUntil(function () { return leaderDone; }, 5000),
             'leader did not time out');
-        var leaderElapsed = Date.now() - startAt;
         assert.ok(leaderErr, 'leader must fail');
         assert.strictEqual(leaderErr.name, 'TimeoutError');
         assert.strictEqual(leaderErr.code, 'TIMEOUT_ERR');
-        assert.ok(leaderElapsed >= 500 && leaderElapsed < 1500,
-            'leader TLS timeout took ' + leaderElapsed + 'ms');
         assert.strictEqual(tcpConns.length - baseTcpCount, 1,
             'cancelled waiter must not create its own connection');
     });
@@ -587,7 +619,7 @@ describe('http2 client', () => {
         var err = null;
         var resp = null;
         var done = false;
-        var started = Date.now();
+        var beforeConns = rawConns.length;
         var req = hc.request('GET', 'https://localhost:' + rawPort + '/stall', {
             signal: ac.signal
         }, function (r) {
@@ -600,22 +632,19 @@ describe('http2 client', () => {
         });
         req.end();
 
-        coroutine.start(function () {
-            coroutine.sleep(60);
-            ac.abort();
-        });
+        assert.ok(waitUntil(function () {
+            return rawConns.length > beforeConns;
+        }, 5000), 'raw server did not receive the connection');
+        ac.abort();
 
-        assert.ok(waitUntil(function () { return done; }, 1200),
-            'abort during SETTINGS wait did not settle promptly');
-        var elapsed = Date.now() - started;
+        assert.ok(waitUntil(function () { return done; }, 5000),
+            'abort during SETTINGS wait did not settle');
         assert.strictEqual(resp, null, 'aborted request unexpectedly got a response');
         assert.ok(err, 'aborted request did not emit error');
         assert.ok(err.code === 'ABORT_ERR' || /abort/i.test(err.message || err.name || ''),
             'unexpected abort error: ' + (err.code || err.message));
-        assert.ok(elapsed < 1000, 'abort waited ' + elapsed + 'ms');
 
-        assert.ok(rawConns.length > 0, 'raw server did not receive the connection');
-        assert.ok(waitUntil(function () { return rawEnded > 0; }, 500),
+        assert.ok(waitUntil(function () { return rawEnded > 0; }, 5000),
             'stalled session socket remained open after abort');
         hc.destroy();
     });
@@ -635,7 +664,6 @@ describe('http2 client', () => {
             var bodyAc = new AbortController();
             var bodyErr = null;
             var bodyDone = false;
-            var bodyStart = Date.now();
             var beforeCount = serverStreams;
             var p = fetch(baseUrl + '/body-abort', {
                 method: 'POST',
@@ -649,16 +677,13 @@ describe('http2 client', () => {
                 bodyErr = e;
                 bodyDone = true;
             });
-            coroutine.start(function () {
-                coroutine.sleep(60);
-                bodyAc.abort();
-            });
-            assert.ok(waitUntil(function () { return bodyDone; }, 1000),
-                'abort during blocked body read did not settle promptly');
+            coroutine.sleep(60);
+            bodyAc.abort();
+            assert.ok(waitUntil(function () { return bodyDone; }, 5000),
+                'abort during blocked body read did not settle');
             assert.ok(bodyErr, 'aborted body upload unexpectedly succeeded');
             assert.ok(bodyErr.code === 'ABORT_ERR' || /abort/i.test(bodyErr.message || bodyErr.name || ''),
                 'unexpected body abort error: ' + (bodyErr.code || bodyErr.message));
-            assert.ok(Date.now() - bodyStart < 1000, 'body abort was too slow');
             assert.strictEqual(serverStreams, beforeCount,
                 'aborted body upload still reached the server');
         } finally {

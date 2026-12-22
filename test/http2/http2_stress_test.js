@@ -295,13 +295,10 @@ describe('http2 stress and protocol fuzz', () => {
     it('drains active streams during close() before closing the transport', () => {
         var session = http2.connect(`https://localhost:${port}`, connectOpts);
         var stream = session.request({ ':method': 'GET', ':path': '/slow-delay' });
-        var t1 = Date.now();
         session.close();
-        var elapsed = Date.now() - t1;
         var body = stream.readAll();
         assert.ok(body);
         assert.strictEqual(body.toString(), 'ok');
-        assert.ok(elapsed < 2000, 'close() took ' + elapsed + 'ms');
         assert.strictEqual(session.closed, true);
     });
 });

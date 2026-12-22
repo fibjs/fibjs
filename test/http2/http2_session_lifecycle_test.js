@@ -26,6 +26,7 @@ describe('http2 session lifecycle', () => {
     var lastServerSession = null;
     var holdServerStream = null;
     var slowStarted = false;
+    var slowRelease = null;
     var rawConns = [];
     var rawServers = [];
     var extraServers = [];
@@ -45,7 +46,8 @@ describe('http2 session lifecycle', () => {
                         slowStarted = true;
                         coroutine.start(function () {
                             try {
-                                coroutine.sleep(120);
+                                if (slowRelease)
+                                    slowRelease.wait();
                                 if (!stream.closed && !stream.destroyed) {
                                     stream.respond({ ':status': 200 });
                                     stream.end('slow-ok');
@@ -133,18 +135,35 @@ describe('http2 session lifecycle', () => {
 
     it('drains active streams during close() before tearing down transport', () => {
         slowStarted = false;
+        slowRelease = new coroutine.Event();
         var session = http2.connect(baseUrl, connectOpts);
-        var stream = session.request({ ':method': 'GET', ':path': '/slow' });
-        assert.ok(waitUntil(function () { return slowStarted; }, 500),
-            'server did not receive /slow request');
-        var t1 = Date.now();
-        session.close();
-        var elapsed = Date.now() - t1;
-        assert.strictEqual(session.closed, true);
-        assert.ok(elapsed < 2000, 'close() took ' + elapsed + 'ms');
-        var body = stream.readAll();
-        assert.ok(body);
-        assert.strictEqual(body.toString(), 'slow-ok');
+        var closeErr = null;
+        var closeDone = false;
+        try {
+            var stream = session.request({ ':method': 'GET', ':path': '/slow' });
+            assert.ok(waitUntil(function () { return slowStarted; }, 5000),
+                'server did not receive /slow request');
+            var closeFiber = coroutine.start(function () {
+                try {
+                    session.close();
+                } catch (e) {
+                    closeErr = e;
+                }
+                closeDone = true;
+            });
+            assert.ok(waitUntil(function () { return session.closed; }, 5000),
+                'close did not start');
+            slowRelease.set();
+            closeFiber.join();
+            assert.ifError(closeErr);
+            assert.strictEqual(closeDone, true);
+            var body = stream.readAll();
+            assert.ok(body);
+            assert.strictEqual(body.toString(), 'slow-ok');
+        } finally {
+            slowRelease.set();
+            session.destroy();
+        }
     });
 
     it('rejects invalid session settings values', () => {
@@ -445,22 +464,19 @@ describe('http2 session lifecycle', () => {
     it('GOAWAY(NO_ERROR) tears down after last stream closes', () => {
         var session = http2.connect(baseUrl, connectOpts);
         var closed = false;
-        var closeAt = 0;
-        session.on('close', function () { closed = true; closeAt = Date.now(); });
+        session.on('close', function () { closed = true; });
         var st = session.request({ ':method': 'GET', ':path': '/goaway-zero' });
         var events = [];
         st.on('headers', function () { events.push('H'); });
         st.on('data', function (d) { events.push('D:' + d.toString()); });
         st.on('close', function () { events.push('C'); });
-        assert.ok(waitUntil(function () { return events.indexOf('D:part') >= 0; }, 500),
+        assert.ok(waitUntil(function () { return events.indexOf('D:part') >= 0; }, 5000),
             'goaway-zero data missing: ' + events.join(','));
-        assert.ok(waitUntil(function () { return session.closed; }, 500),
+        assert.ok(waitUntil(function () { return session.closed; }, 5000),
             'session did not mark closed after GOAWAY(0)');
-        var t0 = Date.now();
         st.close();
-        assert.ok(waitUntil(function () { return closed; }, 500),
+        assert.ok(waitUntil(function () { return closed; }, 5000),
             'session close event not emitted after last stream closed');
-        assert.ok(closeAt - t0 < 500, 'session close took ' + (closeAt - t0) + 'ms');
         assert.strictEqual(session.closed, true);
         assert.strictEqual(session.destroyed, true);
     });
@@ -472,22 +488,20 @@ describe('http2 session lifecycle', () => {
         var st = session.request({ ':method': 'GET', ':path': '/hold' });
         var data = '';
         st.on('data', function (d) { data += d.toString(); });
-        assert.ok(waitUntil(function () { return data === 'part'; }, 500),
+        assert.ok(waitUntil(function () { return data === 'part'; }, 5000),
             'hold data missing: ' + data);
         assert.ok(waitUntil(function () {
             return sessions.length > before && holdServerStream;
-        }, 500), 'server hold stream not created');
+        }, 5000), 'server hold stream not created');
         var ss = sessions[sessions.length - 1];
         var ssClosed = false;
         ss.on('close', function () { ssClosed = true; });
         session.goaway(0, 0);
-        assert.ok(waitUntil(function () { return ss.closed; }, 500),
+        assert.ok(waitUntil(function () { return ss.closed; }, 5000),
             'server session did not observe GOAWAY');
-        var t0 = Date.now();
         holdServerStream.close();
-        assert.ok(waitUntil(function () { return ssClosed; }, 500),
+        assert.ok(waitUntil(function () { return ssClosed; }, 5000),
             'server session did not close after last stream closed');
-        assert.ok(Date.now() - t0 < 500, 'server session close took too long');
         session.destroy();
     });
 

@@ -243,7 +243,7 @@ describe('http2 regression', () => {
         var errors = [];
         var ticked = false;
         coroutine.start(function () {
-            coroutine.sleep(1);
+            coroutine.sleep(0);
             ticked = true;
         });
         for (var i = 0; i < 8; i++) {
