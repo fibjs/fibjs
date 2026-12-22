@@ -2676,8 +2676,8 @@ public:
 
         int32_t remaining_ms = (int32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
             m_settings_deadline - now).count();
-        if (remaining_ms < 0)
-            remaining_ms = 0;
+        if (remaining_ms < 1)
+            remaining_ms = 1;
         return session->waitForRemoteSettings(remaining_ms, next(h2_wait_settings_check));
     }
 

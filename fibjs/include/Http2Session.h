@@ -12,6 +12,7 @@
 #include "ifs/Stream.h"
 #include "ifs/TLSSocket.h"
 #include "Http2Stream.h"
+#include "Http2Timer.h"
 #include <nghttp2/nghttp2.h>
 #include <map>
 #include <atomic>
@@ -359,18 +360,16 @@ struct Http2SessionState {
 // Bounded-timeout notifier for a cooperative write-drain waiter. It never
 // blocks: the timer thread removes the waiter on timeout and resumes it with
 // ERR_HTTP2_FLUSH_TIMEOUT.
-class Http2WriteDrainTimer : public obj_base, public exlib::Task_base {
+class Http2WriteDrainTimer : public Http2Timer {
 public:
-    Http2WriteDrainTimer(Http2Session* session, uint64_t id, int32_t timeout_ms);
-    ~Http2WriteDrainTimer();
+    Http2WriteDrainTimer(Http2Session* session, uint64_t id);
 
-    void cancel();
-    virtual void resume() override;
+protected:
+    virtual void onTimeout() override;
 
 private:
     obj_ptr<Http2Session> m_session;
     uint64_t m_id;
-    std::atomic<bool> m_cancelled { false };
 };
 
 class Http2Session : public Http2Session_base {

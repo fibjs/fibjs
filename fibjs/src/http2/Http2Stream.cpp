@@ -52,37 +52,12 @@ static bool http2_is_abort_error(v8::Local<v8::Value> err)
     return read_str("name") == "AbortError" || read_str("code") == "ABORT_ERR";
 }
 
-Http2WaitTimer::Http2WaitTimer(Http2Stream* stream, int32_t ms, bool headers)
-    : m_stream(stream)
-    , m_headers(headers)
+void Http2WaitTimer::onTimeout()
 {
-    Ref();
-    exlib::Fiber::sleep(ms, this);
-}
-
-void Http2WaitTimer::cancel()
-{
-    if (m_finished.exchange(true))
-        return;
-    if (m_cancelled.exchange(true))
-        return;
-    exlib::Fiber::cancel_sleep(this);
-}
-
-void Http2WaitTimer::resume()
-{
-    bool already_finished = m_finished.exchange(true);
-    if (already_finished && m_cancelled.load()) {
-        Unref();
-        return;
-    }
-    if (!m_cancelled.load()) {
-        if (m_headers)
-            m_stream->failHeadersTimeout();
-        else
-            m_stream->failReadTimeout();
-    }
-    Unref();
+    if (m_headers)
+        m_stream->failHeadersTimeout();
+    else
+        m_stream->failReadTimeout();
 }
 
 Http2Stream::Http2Stream(Http2Session* session, int32_t stream_id)
@@ -1415,9 +1390,15 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                         size_t credit = m_stream->m_window_uncredited;
                         m_stream->m_window_uncredited = 0;
                         m_stream->m_recv_ac = next(data_ready);
-                        if (m_stream->m_timeout_ms > 0)
-                            m_stream->m_recv_timer = new Http2WaitTimer(m_stream, m_stream->m_timeout_ms, false);
+                        obj_ptr<Http2WaitTimer> timer;
+                        int32_t timeout_ms = m_stream->m_timeout_ms;
+                        if (timeout_ms > 0) {
+                            timer = new Http2WaitTimer(m_stream, false);
+                            m_stream->m_recv_timer = timer;
+                        }
                         m_stream->m_recv_lock.unlock();
+                        if (timer)
+                            timer->arm(timeout_ms);
                         if (credit && m_stream->m_session)
                             m_stream->m_session->advanceStreamWindow(m_stream->m_stream_id, credit);
                         return result_t::pending();
@@ -1607,9 +1588,15 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
             // No data available — register as waiter (woken by onData/onEnd/terminate)
             m_stream->m_wait_exact = (m_bytes > 0);
             m_stream->m_recv_ac = next(data_ready);
-            if (m_stream->m_timeout_ms > 0)
-                m_stream->m_recv_timer = new Http2WaitTimer(m_stream, m_stream->m_timeout_ms, false);
+            obj_ptr<Http2WaitTimer> timer;
+            int32_t timeout_ms = m_stream->m_timeout_ms;
+            if (timeout_ms > 0) {
+                timer = new Http2WaitTimer(m_stream, false);
+                m_stream->m_recv_timer = timer;
+            }
             m_stream->m_recv_lock.unlock();
+            if (timer)
+                timer->arm(timeout_ms);
             return result_t::pending();
         }
 
@@ -2004,9 +1991,14 @@ result_t Http2Stream::waitHeaders(AsyncHandle ac)
     }
 
     m_headers_ac = std::move(ac);
-    if (m_timeout_ms > 0)
-        m_headers_timer = new Http2WaitTimer(this, m_timeout_ms, true);
+    obj_ptr<Http2WaitTimer> timer;
+    if (m_timeout_ms > 0) {
+        timer = new Http2WaitTimer(this, true);
+        m_headers_timer = timer;
+    }
     m_headers_lock.unlock();
+    if (timer)
+        timer->arm(m_timeout_ms);
     return result_t::pending();
 }
 

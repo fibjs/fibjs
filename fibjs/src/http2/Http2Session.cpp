@@ -25,107 +25,63 @@ namespace fibjs {
 static constexpr int32_t kSessionCloseDeadlineMs = 5000;
 static constexpr int32_t kSessionFlushSafetyMs = 1000;
 
-class Http2SessionTimer : public obj_base, public exlib::Task_base {
+class Http2SessionTimer : public Http2Timer {
 public:
     Http2SessionTimer(Http2Session* session, uint64_t seq,
-        Http2SessionState::TimerKind kind, int32_t timeout_ms)
+        Http2SessionState::TimerKind kind)
         : m_session(session)
         , m_seq(seq)
         , m_kind(kind)
     {
-        Ref();
-        exlib::Fiber::sleep(timeout_ms, this);
     }
 
-    ~Http2SessionTimer() { }
-
-    void cancel()
+protected:
+    virtual void onTimeout() override
     {
-        if (m_cancelled.exchange(true, std::memory_order_acq_rel))
-            return;
-        exlib::Fiber::cancel_sleep(this);
-    }
-
-    virtual void resume() override
-    {
-        if (!m_cancelled.load(std::memory_order_acquire) && m_session) {
+        if (m_session) {
             if (m_kind == Http2SessionState::TimerKind::SettingsWait)
                 m_session->onSettingsWaiterTimeout(m_seq);
             else
                 m_session->onSessionTimer(m_seq, m_kind);
         }
-        Unref();
     }
 
 private:
     obj_ptr<Http2Session> m_session;
     uint64_t m_seq;
     Http2SessionState::TimerKind m_kind;
-    std::atomic<bool> m_cancelled { false };
 };
 
-Http2WriteDrainTimer::Http2WriteDrainTimer(Http2Session* session, uint64_t id, int32_t timeout_ms)
+Http2WriteDrainTimer::Http2WriteDrainTimer(Http2Session* session, uint64_t id)
     : m_session(session)
     , m_id(id)
 {
-    Ref();
-    exlib::Fiber::sleep(timeout_ms, this);
 }
 
-Http2WriteDrainTimer::~Http2WriteDrainTimer()
+void Http2WriteDrainTimer::onTimeout()
 {
-}
-
-void Http2WriteDrainTimer::cancel()
-{
-    if (m_cancelled.exchange(true, std::memory_order_acq_rel))
-        return;
-    exlib::Fiber::cancel_sleep(this);
-}
-
-void Http2WriteDrainTimer::resume()
-{
-    if (!m_cancelled.load(std::memory_order_acquire) && m_session)
+    if (m_session)
         m_session->onWriteDrainTimeout(m_id);
-    Unref();
 }
 
-class PingTimer : public obj_base, public exlib::Task_base {
+class PingTimer : public Http2Timer {
 public:
-    PingTimer(Http2Session* session, const uint8_t payload[8], int32_t timeout)
+    PingTimer(Http2Session* session, const uint8_t payload[8])
         : m_session(session)
     {
         memcpy(m_payload, payload, 8);
-        Ref();
-        exlib::Fiber::sleep(timeout, this);
     }
 
-    void cancel()
+protected:
+    virtual void onTimeout() override
     {
-        if (m_finished.exchange(true))
-            return;
-        if (m_cancelled.exchange(true))
-            return;
-        exlib::Fiber::cancel_sleep(this);
-    }
-
-    virtual void resume() override
-    {
-        bool already_finished = m_finished.exchange(true);
-        if (already_finished && m_cancelled.load()) {
-            Unref();
-            return;
-        }
-        if (!m_cancelled.load() && m_session)
+        if (m_session)
             m_session->onPingTimeout(m_payload);
-        Unref();
     }
 
 private:
     obj_ptr<Http2Session> m_session;
     uint8_t m_payload[8];
-    std::atomic<bool> m_cancelled { false };
-    std::atomic<bool> m_finished { false };
 };
 
 static void abort_transport_raw(Stream_base* conn)
@@ -1321,7 +1277,7 @@ void Http2Session::scheduleTimer(Http2SessionState::TimerKind kind, int32_t time
     if (old_timer)
         static_cast<Http2SessionTimer*>(old_timer.get())->cancel();
 
-    obj_ptr<obj_base> timer = new Http2SessionTimer(this, seq, kind, timeout_ms);
+    obj_ptr<Http2SessionTimer> timer = new Http2SessionTimer(this, seq, kind);
     bool stored = false;
     {
         std::lock_guard<std::mutex> state_lock(m_state.lock);
@@ -1336,8 +1292,8 @@ void Http2Session::scheduleTimer(Http2SessionState::TimerKind kind, int32_t time
             stored = true;
         }
     }
-    if (!stored)
-        static_cast<Http2SessionTimer*>(timer.get())->cancel();
+    if (stored)
+        timer->arm(timeout_ms);
 }
 
 void Http2Session::onSessionTimer(uint64_t seq, Http2SessionState::TimerKind kind)
@@ -1559,8 +1515,8 @@ result_t Http2Session::waitForRemoteSettings(int32_t timeout_ms, AsyncHandle ac)
     }
 
     if (timeout_ms >= 0) {
-        obj_ptr<obj_base> timer = new Http2SessionTimer(this, id,
-            Http2SessionState::TimerKind::SettingsWait, timeout_ms);
+        obj_ptr<Http2SessionTimer> timer = new Http2SessionTimer(this, id,
+            Http2SessionState::TimerKind::SettingsWait);
         bool attached = false;
         {
             std::lock_guard<std::mutex> state_lock(m_state.lock);
@@ -1572,8 +1528,8 @@ result_t Http2Session::waitForRemoteSettings(int32_t timeout_ms, AsyncHandle ac)
                 }
             }
         }
-        if (!attached)
-            static_cast<Http2SessionTimer*>(timer.get())->cancel();
+        if (attached)
+            timer->arm(timeout_ms);
     }
     return result_t::pending();
 }
@@ -1724,10 +1680,15 @@ result_t Http2Session::waitWriteDrain(int32_t timeout_ms, AsyncHandle ac)
     WriteDrainWaiter waiter;
     waiter.id = ++m_write_waiter_seq;
     waiter.ac = std::move(ac);
-    if (timeout_ms >= 0)
-        waiter.timer = new Http2WriteDrainTimer(this, waiter.id, timeout_ms);
+    obj_ptr<Http2WriteDrainTimer> timer;
+    if (timeout_ms >= 0) {
+        timer = new Http2WriteDrainTimer(this, waiter.id);
+        waiter.timer = timer;
+    }
     m_write_waiters.push_back(std::move(waiter));
     m_write_spinlock.unlock();
+    if (timer)
+        timer->arm(timeout_ms);
     return result_t::pending();
 }
 
@@ -2528,15 +2489,17 @@ result_t Http2Session::ping(int32_t& retVal, AsyncHandle ac)
     entry.ac = std::move(ac);
     entry.retVal = &retVal;
     entry.sent = std::chrono::steady_clock::now();
-    entry.timer = new PingTimer(this, payload, 10000);
+    obj_ptr<PingTimer> timer = new PingTimer(this, payload);
+    entry.timer = timer;
 
     result_t hr = drainOutputLocked();
     if (hr.failed()) {
-        static_cast<PingTimer*>(entry.timer.get())->cancel();
+        timer->cancel();
         return hr;
     }
 
     m_ping_waiters.push_back(std::move(entry));
+    timer->arm(10000);
     retVal = 0;
     return result_t::pending();
 }

@@ -12,6 +12,7 @@
 #include "SimpleObject.h"
 #include "Buffer.h"
 #include "Fiber.h"
+#include "Http2Timer.h"
 #include <list>
 #include <atomic>
 #include <memory>
@@ -245,17 +246,20 @@ public:
     result_t ensureResponseLocked();
 };
 
-class Http2WaitTimer : public obj_base, public exlib::Task_base {
+class Http2WaitTimer : public Http2Timer {
 public:
-    Http2WaitTimer(Http2Stream* stream, int32_t ms, bool headers);
-    void cancel();
-    virtual void resume() override;
+    Http2WaitTimer(Http2Stream* stream, bool headers)
+        : m_stream(stream)
+        , m_headers(headers)
+    {
+    }
+
+protected:
+    virtual void onTimeout() override;
 
 private:
     obj_ptr<Http2Stream> m_stream;
     bool m_headers;
-    std::atomic<bool> m_cancelled { false };
-    std::atomic<bool> m_finished { false };
 };
 
 } /* namespace fibjs */
