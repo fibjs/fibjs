@@ -426,7 +426,7 @@ public:
 
 private:
     result_t submitPreparedRequest(std::unique_ptr<Http2HeaderArena> arena,
-        bool endStream, exlib::string* body, bool wrap_stream, bool emit_finish,
+        bool endStream, exlib::string* body, bool wrap_stream,
         obj_ptr<Http2Stream>& retVal);
 
     // 中断：abort 底层传输 socket，使 readLoop 的 pending read 立刻返回。

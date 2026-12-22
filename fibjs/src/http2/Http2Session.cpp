@@ -2361,17 +2361,16 @@ result_t Http2Session::request(HeaderMap& headers,
 
     obj_ptr<Http2Stream> stream;
     result_t hr = submitPreparedRequest(std::move(arena), endStream, nullptr,
-        true, true, stream);
+        true, stream);
     if (stream)
         retVal = stream;
     return hr;
 }
 
 result_t Http2Session::submitPreparedRequest(std::unique_ptr<Http2HeaderArena> arena,
-    bool endStream, exlib::string* body, bool wrap_stream, bool emit_finish,
+    bool endStream, exlib::string* body, bool wrap_stream,
     obj_ptr<Http2Stream>& retVal)
 {
-    (void)emit_finish;
     nghttp2_data_provider data_prd;
     data_prd.source.ptr = nullptr;
     data_prd.read_callback = data_source_read_callback;
@@ -2437,7 +2436,7 @@ result_t Http2Session::request(const std::vector<std::pair<exlib::string, exlib:
         return vhr;
 
     return submitPreparedRequest(std::move(arena), endStream, nullptr,
-        false, false, retVal);
+        false, retVal);
 }
 
 result_t Http2Session::requestWithBody(const std::vector<std::pair<exlib::string, exlib::string>>& headers,
@@ -2455,7 +2454,7 @@ result_t Http2Session::requestWithBody(const std::vector<std::pair<exlib::string
         return vhr;
 
     return submitPreparedRequest(std::move(arena), true, &body,
-        false, false, retVal);
+        false, retVal);
 }
 
 result_t Http2Session::goaway(int32_t code, int32_t lastStreamId)

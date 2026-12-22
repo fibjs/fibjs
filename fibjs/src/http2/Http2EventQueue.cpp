@@ -336,7 +336,7 @@ void Http2EventQueue::drain_on_js()
         }
 
         // The close event is the last event for a target: release its wrapper
-        // root after close listeners (and onCloseEmitted) have finished.
+        // root after close listeners have finished.
         if (is_close && target)
             release_root(target);
 
