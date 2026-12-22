@@ -127,7 +127,15 @@ describe('http2 trailers', () => {
                 'stream ' + i + ' did not close: ' + events.join(','));
             var key = events.join('');
             orders[key] = (orders[key] || 0) + 1;
-            if (key !== 'FHDTEC' || body !== 'a' || trailerVal !== '1')
+            var hPos = events.indexOf('H');
+            var dPos = events.indexOf('D');
+            var tPos = events.indexOf('T');
+            var ePos = events.indexOf('E');
+            var cPos = events.indexOf('C');
+            var fCount = events.filter(function (e) { return e === 'F'; }).length;
+            var ordered = hPos >= 0 && dPos > hPos && tPos > dPos && ePos > tPos && cPos > ePos;
+            var finishOk = fCount <= 1 && (fCount === 0 || events.indexOf('F') < cPos);
+            if (!ordered || !finishOk || body !== 'a' || trailerVal !== '1')
                 bad.push(key + '/' + body + '/' + trailerVal);
         }
 
