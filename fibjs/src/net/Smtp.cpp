@@ -176,7 +176,9 @@ result_t Smtp::connect(exlib::string url, AsyncHandle ac)
             obj_ptr<TLSSocket> ss = new TLSSocket();
             m_new_conn = ss;
 
-            ss->init(isolate()->m_ctx);
+            result_t init_hr = ss->init(isolate()->m_ctx);
+            if (init_hr.failed())
+                return init_hr;
 
             return ss->connect(conn, m_u->hostname(), next(ssl_connected));
         }
@@ -288,7 +290,9 @@ result_t Smtp::hello(exlib::string hostname, AsyncHandle ac)
             obj_ptr<TLSSocket> ss = new TLSSocket();
             m_new_conn = ss;
 
-            ss->init(isolate()->m_ctx);
+            result_t init_hr = ss->init(isolate()->m_ctx);
+            if (init_hr.failed())
+                return init_hr;
 
             return ss->connect(conn, "", next(ssl_connected));
         }

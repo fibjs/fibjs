@@ -248,6 +248,8 @@ private:
 
 public:
     obj_ptr<SecureContext_base> m_context;
+    exlib::string m_servername;
+    bool m_hasServername = false;
     std::vector<obj_ptr<HttpCookie_base>> m_cookies;
     exlib::spinlock m_lock;
     bool m_keepAlive;

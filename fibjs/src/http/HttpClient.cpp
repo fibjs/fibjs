@@ -725,6 +725,11 @@ result_t HttpClient::init(HttpClientOptions* options)
     if (hr.failed())
         return hr;
 
+    if (options->servername.has_value()) {
+        m_hasServername = true;
+        m_servername = options->servername.value();
+    }
+
     if (options->keepAlive.has_value())
         m_keepAlive = options->keepAlive.value();
 
@@ -2134,6 +2139,7 @@ public:
             m_sslhost = m_o->u->hostname();
         else
             m_sslhost.clear();
+        m_serverName = m_ssl && m_hc->m_hasServername ? m_hc->m_servername : m_sslhost;
 
         m_reuse = false;
         m_h2PoolKey.clear();
@@ -2141,7 +2147,7 @@ public:
 
         // Check for existing H2 session before creating a new TCP connection
         if (m_ssl && m_hc->m_enableH2) {
-            m_h2PoolKey = build_h2_pool_key(m_connUrl, m_http_proxy, m_sslhost, m_hc->m_context.get(), m_hc->m_enableH2);
+            m_h2PoolKey = build_h2_pool_key(m_connUrl, m_http_proxy, m_serverName, m_hc->m_context.get(), m_hc->m_enableH2);
             obj_ptr<Http2Session> reusedSession = m_hc->get_h2session(m_h2PoolKey);
             set_h2session(reusedSession.get());
             if (reusedSession && !reusedSession->isDestroyed() && !reusedSession->isClosed()) {
@@ -2497,7 +2503,9 @@ public:
         request->_set_socket(conn);
 
         obj_ptr<TLSSocket> ss = new TLSSocket();
-        ss->init(m_hc->m_context);
+        result_t init_hr = ss->init(m_hc->m_context);
+        if (init_hr.failed())
+            return init_hr;
 
         // Auto-negotiate ALPN: if user hasn't set ALPN on the context,
         // set ["h2", "http/1.1"] or ["http/1.1"] based on enableH2
@@ -2521,6 +2529,13 @@ public:
         request->_set_socket(ss);
         m_cancel->publishConn(shared_ptr<Stream_base>((Stream_base*)ss));
 
+        if (!m_hc->m_enableH2)
+            ss->set_session_extra("alpn:http/1.1");
+        else if (ctx->hasAlpn())
+            ss->set_session_extra("alpn:context");
+        else
+            ss->set_session_extra("alpn:h2,http/1.1");
+
         int32_t t = timeout();
         if (t > 0) {
             Socket_base* raw = Socket_base::getInstance(conn);
@@ -2529,7 +2544,7 @@ public:
             ss->set_timeout(t);
         }
 
-        return ss->connect(conn, m_sslhost, next(connected));
+        return ss->connect(conn, m_serverName, next(connected));
     }
 
     ON_STATE(asyncRequest, connected)
@@ -3352,6 +3367,7 @@ private:
     obj_ptr<HttpRequest::Options> m_o;
     exlib::string m_url;
     exlib::string m_sslhost;
+    exlib::string m_serverName;
     bool m_ssl;
     exlib::string m_http_proxy;
     obj_ptr<HttpMessage_base> m_tempRetVal;

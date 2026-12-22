@@ -92,7 +92,12 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
 
         // Create TLS socket
         obj_ptr<TLSSocket> ssl_sock = new TLSSocket();
-        ssl_sock->init(ctx);
+        hr = ssl_sock->init(ctx);
+        if (hr.failed())
+            return hr;
+        ssl_sock->set_session_target(hostname, port);
+        ssl_sock->set_session_extra("alpn:h2");
+        ssl_sock->m_timeout = options->timeout.value_or(0);
 
         // Create session on V8 thread where wrap() is safe
         obj_ptr<Http2Session> session = new Http2Session(false);
@@ -102,13 +107,14 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
         if (port != 443)
             session->m_authority.append(1, ':').append(port_str);
 
-        ac.ctxv().resize(6);
+        ac.ctxv().resize(7);
         ac.ctxv()[0] = ssl_sock;
         ac.ctxv()[1] = hostname;
         ac.ctxv()[2] = port;
         ac.ctxv()[3] = u->isIPv6();
         ac.ctxv()[4] = session;
         ac.ctxv()[5] = options->timeout.value_or(0);
+        ac.ctxv()[6] = options->servername.has_value() ? options->servername.value() : hostname;
 
         return result_t::nosync();
     }
@@ -131,6 +137,9 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
     ctx_hr = ac.ctx(5);
     if (ctx_hr.failed())
         return ctx_hr;
+    ctx_hr = ac.ctx(6);
+    if (ctx_hr.failed())
+        return ctx_hr;
 
     obj_ptr<TLSSocket> ssl_sock = (TLSSocket*)(object_base*)ac.ctxv()[0].object();
     exlib::string hostname = ac.ctxv()[1].string();
@@ -138,14 +147,17 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
     bool ipv6 = ac.ctxv()[3].boolVal();
     obj_ptr<Http2Session> session = (Http2Session*)(object_base*)ac.ctxv()[4].object();
     int32_t timeout = ac.ctxv()[5].intVal();
+    exlib::string server_name = ac.ctxv()[6].string();
 
     class asyncConnect : public AsyncState {
     public:
-        asyncConnect(TLSSocket* ssl_sock, const exlib::string& host, int32_t port,
-            bool ipv6, Http2Session* session, int32_t timeout, obj_ptr<Http2Session_base>& retVal, AsyncHandle ac)
+        asyncConnect(TLSSocket* ssl_sock, const exlib::string& host, const exlib::string& server_name,
+            int32_t port, bool ipv6, Http2Session* session, int32_t timeout,
+            obj_ptr<Http2Session_base>& retVal, AsyncHandle ac)
             : AsyncState(ac)
             , m_ssl_sock(ssl_sock)
             , m_host(host)
+            , m_server_name(server_name)
             , m_port(port)
             , m_timeout(timeout)
             , m_ipv6(ipv6)
@@ -158,22 +170,25 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
     public:
         ON_STATE(asyncConnect, tcp_connect)
         {
-            Socket_base::_new(m_ipv6 ? net_base::C_AF_INET6 : net_base::C_AF_INET, m_sock);
+            result_t hr = Socket_base::_new(m_ipv6 ? net_base::C_AF_INET6 : net_base::C_AF_INET, m_sock);
+            if (hr.failed())
+                return hr;
+            m_stream = m_sock;
             return m_sock->connect(m_port, m_host, m_timeout,
-                reinterpret_cast<obj_ptr<Stream_base>&>(m_sock), next(tls_handshake));
+                m_stream, next(tls_handshake));
         }
 
         ON_STATE(asyncConnect, tls_handshake)
         {
-            if (m_timeout > 0)
-                m_sock->set_timeout(m_timeout);
-            return m_ssl_sock->connect(m_sock, m_host, next(init_session));
+            return m_ssl_sock->connect(m_sock, m_server_name, next(init_session));
         }
 
         ON_STATE(asyncConnect, init_session)
         {
-            if (m_timeout > 0)
-                m_sock->set_timeout(0);
+            // HTTP/2 multiplexes many streams on one TLS connection: the
+            // connect/handshake timeout must not stay armed on the shared
+            // socket after the handshake completes.
+            m_ssl_sock->set_timeout(0);
             exlib::string alpn;
             result_t alpn_hr = m_ssl_sock->get_alpnProtocol(alpn);
             if (alpn_hr.failed() || alpn_hr.is_return_undefined() || alpn != "h2") {
@@ -213,16 +228,18 @@ result_t http2_base::connect(exlib::string authority, TlsConnectOptions* options
     private:
         obj_ptr<TLSSocket> m_ssl_sock;
         exlib::string m_host;
+        exlib::string m_server_name;
         int32_t m_port;
         int32_t m_timeout;
         bool m_ipv6;
         obj_ptr<Http2Session> m_session;
         obj_ptr<Http2Session_base>& m_retVal;
         obj_ptr<Socket_base> m_sock;
+        obj_ptr<Stream_base> m_stream;
         obj_ptr<Buffer_base> m_pending_buf;
     };
 
-    return (new asyncConnect(ssl_sock, hostname, port, ipv6, session, timeout, retVal, std::move(ac)))->post(result_t());
+    return (new asyncConnect(ssl_sock, hostname, server_name, port, ipv6, session, timeout, retVal, std::move(ac)))->post(result_t());
 }
 
 result_t http2_base::getDefaultSettings(obj_ptr<GetDefaultSettingsType>& retVal)

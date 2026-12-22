@@ -584,7 +584,9 @@ Isolate::Isolate(exlib::string jsFilename, exlib::string jsCode)
     m_idleFibers++;
 
     SecureContext* ctx = new SecureContext();
-    ctx->SetRootCerts();
+    result_t ctx_hr = ctx->SetRootCerts();
+    if (ctx_hr.failed())
+        errorLog("Isolate: failed to initialize the default TLS context: " + getResultMessage(ctx_hr));
     m_ctx = ctx;
 
     m_httpclient = new HttpClient(m_ctx);

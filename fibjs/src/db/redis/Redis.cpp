@@ -116,7 +116,8 @@ result_t Redis::connect(const char* host, int32_t port, AsyncHandle ac)
 
     m_subMode = 0;
 
-    return m_sock->connect(port, host, 0, reinterpret_cast<obj_ptr<Stream_base>&>(m_sock), std::move(ac));
+    obj_ptr<Stream_base> stream = m_sock;
+    return m_sock->connect(port, host, 0, stream, std::move(ac));
 }
 
 #define REDIS_MAX_LINE 1024
