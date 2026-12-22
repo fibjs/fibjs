@@ -241,8 +241,15 @@ describe('http2 trailers', () => {
             stream.on('headers', function () { ev.push('H'); });
             stream.on('trailers', function () { ev.push('T'); });
             stream.on('close', function () { ev.push('C'); });
+            assert.ok(waitUntil(function () { return ev.indexOf('T') >= 0; }, 1000),
+                'passive stream did not receive trailers: ' + ev.join(','));
+            // Unread buffered body keeps the stream open until consumed.
+            assert.ok(ev.indexOf('C') < 0,
+                'passive stream closed before consumption: ' + ev.join(','));
+            var chunk;
+            while ((chunk = stream.read()) !== null) { }
             assert.ok(waitUntil(function () { return ev.indexOf('C') >= 0; }, 1000),
-                'passive stream did not close: ' + ev.join(','));
+                'passive stream did not close after consumption: ' + ev.join(','));
             if (ev.join('') !== 'HTC')
                 bad++;
         }

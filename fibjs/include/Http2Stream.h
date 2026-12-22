@@ -38,6 +38,9 @@ public:
     virtual void emitCloseAfterEnd(Stream_base* stream, bool hadError) override;
     virtual bool shouldEmitCloseAfterEndHadError() override;
     virtual void onCloseEmitted() override;
+    virtual void beforeQueueStreamEvent(Stream_base* stream) override;
+    virtual bool postDataEvent(Stream_base* stream, Variant& data,
+        std::function<void()> on_done) override;
 
     // Per-request timeout support used by HttpClient internal streams.
     void set_request_timeout(int32_t timeout_ms)
@@ -129,6 +132,7 @@ public:
     std::atomic<bool> m_memory_reset_sent { false };
     std::atomic<bool> m_session_close_tracked { false };
     std::atomic<bool> m_local_destroy { false };
+    std::atomic<bool> m_auto_drained { false };
     result_t m_close_error;
     exlib::string m_request_method;
 
@@ -198,6 +202,9 @@ public:
     void cancelReadTimer();
     void cancelHeadersTimer();
     void tryEmitCloseAfterRead(bool hadError = false);
+    // Drop queued request payload for an unread server request and queue the
+    // matching 'end' event before its close (Node auto-drains unread bodies).
+    void autoDrainUnreadRequest();
     // Local hard teardown shared by destroy() sync/async paths (idempotent).
     void destroyInternal(uint32_t rst_code = 0, bool had_error = false);
 

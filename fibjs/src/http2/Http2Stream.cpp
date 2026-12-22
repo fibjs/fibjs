@@ -94,6 +94,7 @@ Http2Stream::Http2Stream(Http2Session* session, int32_t stream_id)
     // autoDestroy would call close() (and cancel the stream) as soon as
     // end() drains with no active reader, so lifecycle is owned here.
     m_autoDestroy = false;
+    m_allowHalfOpen = true;
 }
 
 static size_t http2_exact_buffer_limit(Http2Session* session)
@@ -265,10 +266,51 @@ bool Http2Stream::shouldEmitCloseAfterEnd()
 
 void Http2Stream::emitCloseAfterEnd(Stream_base* stream, bool hadError)
 {
+    if (!reader) {
+        bool has_data;
+        m_recv_lock.lock();
+        has_data = !m_recv_queue.empty();
+        m_recv_lock.unlock();
+        if (has_data) {
+            if (m_session && m_session->m_is_server
+                && !m_read_started.load(std::memory_order_acquire)) {
+                // A server request whose body nobody read is drained instead of
+                // keeping the closed stream alive forever.
+                autoDrainUnreadRequest();
+            } else if (!m_destroyed.load(std::memory_order_acquire)) {
+                // Buffered response data keeps the close pending until the
+                // readable side consumes it (Node passive semantics).
+                return;
+            }
+        }
+    }
     // A queued headers/trailers event may still be pending on the session
     // event queue; route close through the ordered path so it cannot finish
     // the EventScope ahead of those events.
     emitCloseOrdered(hadError);
+}
+
+void Http2Stream::autoDrainUnreadRequest()
+{
+    if (m_auto_drained.exchange(true, std::memory_order_acq_rel))
+        return;
+    drainRecvQueue();
+    postEvent("end");
+}
+
+void Http2Stream::beforeQueueStreamEvent(Stream_base* stream)
+{
+    if (m_session)
+        m_session->flushPendingEvents();
+}
+
+bool Http2Stream::postDataEvent(Stream_base* stream, Variant& data,
+    std::function<void()> on_done)
+{
+    obj_ptr<EventScope> scope = m_streamScope.load();
+    if (!scope || scope->closed())
+        return false;
+    return scope->post("data", &data, 1, std::move(on_done)).ok();
 }
 
 bool Http2Stream::shouldEmitCloseAfterEndHadError()
@@ -410,7 +452,7 @@ void Http2Stream::tryEmitCloseAfterRead(bool hadError)
     m_recv_lock.lock();
     has_data = !m_recv_queue.empty();
     m_recv_lock.unlock();
-    if (has_data && m_read_started.load(std::memory_order_acquire))
+    if (has_data && !m_destroyed.load(std::memory_order_acquire))
         return;
 
     bool err = hadError
@@ -1624,6 +1666,9 @@ void Http2Stream::onClose(uint32_t error_code)
             m_error_code = error_code;
     }
     uint32_t code = error_code != 0 ? error_code : m_error_code.load();
+    // Capture before waking any waiter: a reader may run inline and detach
+    // itself during rac.apost(), and must not change the close decision below.
+    bool has_reader = reader.value() != nullptr;
 
     bool has_term_error = false;
     bool drop_unread_request = false;
@@ -1638,7 +1683,7 @@ void Http2Stream::onClose(uint32_t error_code)
         term_error = m_close_error;
     has_data = !m_recv_queue.empty();
     if (code == 0 && has_data && m_session && m_session->m_is_server
-        && !rac && !reader
+        && !rac && !has_reader
         && !m_read_started.load(std::memory_order_acquire)) {
         // A server request stream closed normally without any consumer ever
         // reading its body (for example, an early response). Nobody can drain
@@ -1657,7 +1702,7 @@ void Http2Stream::onClose(uint32_t error_code)
     m_recv_lock.unlock();
 
     if (drop_unread_request)
-        drainRecvQueue();
+        autoDrainUnreadRequest();
 
     m_headers_lock.lock();
     hac = std::move(m_headers_ac);
@@ -1708,7 +1753,7 @@ void Http2Stream::onClose(uint32_t error_code)
     if (m_session)
         m_session->removeStream(m_stream_id);
 
-    if (!reader && !had_rac)
+    if (!has_reader && !had_rac)
         tryEmitCloseAfterRead(had_error);
 }
 
@@ -1721,6 +1766,10 @@ void Http2Stream::onCloseError(const result_t& err)
     m_closed = true;
     m_destroyed = true;
     m_has_close_error.store(true, std::memory_order_release);
+    // Capture before waking rac: a reader may run inline and detach itself in
+    // rac.apost(), which would otherwise look like a non-reader stream and
+    // emit a duplicate stream error event.
+    bool has_reader = reader.value() != nullptr;
 
     bool has_data = false;
     m_recv_lock.lock();
@@ -1775,7 +1824,7 @@ void Http2Stream::onCloseError(const result_t& err)
     if (m_session)
         m_session->removeStream(m_stream_id);
 
-    if (!reader) {
+    if (!has_reader) {
         // While nghttp2 callbacks are running inside recv(), emitting JS
         // error listeners directly would run under the session/io locks.
         // Queue the error behind pending events instead (flush outside recv).
@@ -1785,7 +1834,7 @@ void Http2Stream::onCloseError(const result_t& err)
             emitStreamError(wake_err);
     }
 
-    if (!reader && !had_rac)
+    if (!has_reader && !had_rac)
         tryEmitCloseAfterRead(true);
 }
 

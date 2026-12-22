@@ -196,6 +196,9 @@ result_t Http2Session::onEventChange(exlib::string type, exlib::string ev, v8::L
     if (m_internal)
         return result_t();
 
+    if (type == "newListener")
+        ensureSessionEventScope();
+
     std::lock_guard<std::mutex> lock(m_listener_lock);
     // Event listeners live on the JS wrapper's event table, while the native
     // session is kept alive by its I/O loops. Root the wrapper for as long as
@@ -719,8 +722,45 @@ void Http2Session::scheduleFlushPendingEvents()
     flushPendingEvents();
 }
 
+void Http2Session::ensureSessionEventScope()
+{
+    if (m_eventScope.load())
+        return;
+    Isolate* isolate = get_holder();
+    if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
+        return;
+    if (!hasJSHandle())
+        return;
+    obj_ptr<EventScope> scope = EventScope::start(this, EventScope::DeliveryMode::Emit);
+    if (scope)
+        m_eventScope = scope;
+}
+
+result_t Http2Session::postSessionEvent(exlib::string ev, Variant* args, int32_t argCount)
+{
+    obj_ptr<EventScope> scope = m_eventScope.load();
+    if (scope && !scope->closed() && !scope->cancelled()) {
+        result_t hr = scope->post(ev, args, argCount);
+        if (hr.ok() || scope->cancelled())
+            return hr;
+    }
+    return post(std::move(ev), args, argCount);
+}
+
+result_t Http2Session::postSessionError(result_t err)
+{
+    obj_ptr<EventScope> scope = m_eventScope.load();
+    if (scope && !scope->closed() && !scope->cancelled()) {
+        result_t hr = scope->post_error(err, true);
+        if (hr.ok() || scope->cancelled())
+            return hr;
+    }
+    return post_error(err, true);
+}
+
 void Http2Session::flushPendingEvents()
 {
+    std::lock_guard<std::recursive_mutex> flush_lock(m_flush_lock);
     std::list<PendingEvent> events;
 
     m_pending_event_lock.lock();
@@ -754,11 +794,11 @@ void Http2Session::flushPendingEvents()
             args[1] = ev.last_stream_id;
             if (ev.buffer)
                 args[2] = ev.buffer;
-            post("goaway", args, 3);
+            postSessionEvent("goaway", args, 3);
             break;
         }
         case PendingEvent::kError: {
-            post_error(ev.error, true);
+            postSessionError(ev.error);
             break;
         }
         case PendingEvent::kPing: {
@@ -778,10 +818,14 @@ void Http2Session::flushPendingEvents()
             if (ev.stream)
                 ev.stream->emitFinishEvent();
             break;
-        case PendingEvent::kClose:
-            post("close");
+        case PendingEvent::kClose: {
+            postSessionEvent("close");
+            obj_ptr<EventScope> scope = m_eventScope.load();
+            if (scope && !scope->closed())
+                scope->finish();
             scheduleListenerUnpin();
             break;
+        }
         }
     }
 }

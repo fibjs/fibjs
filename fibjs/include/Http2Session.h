@@ -8,6 +8,7 @@
 #pragma once
 
 #include "ifs/Http2Session.h"
+#include "EventScope.h"
 #include "ifs/Stream.h"
 #include "ifs/TLSSocket.h"
 #include "Http2Stream.h"
@@ -444,6 +445,9 @@ public:
     void enqueueCloseEvent();
     void flushPendingEvents();
     void scheduleFlushPendingEvents();
+    void ensureSessionEventScope();
+    result_t postSessionEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
+    result_t postSessionError(result_t err);
 
     struct PendingEvent {
         enum Type {
@@ -622,6 +626,14 @@ public:
 
     exlib::spinlock m_pending_event_lock;
     std::list<PendingEvent> m_pending_events;
+    // Session-level lifecycle events (goaway/error/close) are pumped through
+    // one FIFO scope so a later event cannot overtake an earlier one while an
+    // EventEmitter listener dispatch yields between listener fibers.
+    shared_ptr<EventScope> m_eventScope;
+    // Serializes flushPendingEvents() across threads (the read loop and a
+    // stream reader may both flush) and allows same-thread reentry from a
+    // close event's onCloseEmitted() hook so event posting order is stable.
+    std::recursive_mutex m_flush_lock;
 
     // Keep JS wrapper alive while there are active session-level listeners.
     obj_ptr<ValueHolder> m_listener_holder;
