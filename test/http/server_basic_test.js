@@ -647,7 +647,6 @@ describe("server basic", () => {
 
     // HttpsServer inherits HttpServer which inherits TcpServer (EventEmitter)
     describe("HttpsServer EventEmitter events", () => {
-        var port = 8906 + base_port;
         var svr;
 
         after(() => {
@@ -659,7 +658,7 @@ describe("server basic", () => {
 
         it("server emits 'listening' on start()", () => {
             var fired = false;
-            svr = new http.HttpsServer({ cert: crt, key: pk1.privateKey, port: port }, (req) => { req.response.write('ok'); });
+            svr = new http.HttpsServer({ cert: crt, key: pk1.privateKey, port: 0 }, (req) => { req.response.write('ok'); });
             svr.on('listening', () => { fired = true; });
             svr.start();
             track(svr);
@@ -670,14 +669,14 @@ describe("server basic", () => {
 
         it("server emits 'connection' for each accepted connection", () => {
             var conns = 0;
-            svr = new http.HttpsServer({ cert: crt, key: pk1.privateKey, port: port + 1 }, (req) => { req.response.write('ok'); });
+            svr = new http.HttpsServer({ cert: crt, key: pk1.privateKey, port: 0 }, (req) => { req.response.write('ok'); });
             svr.on('connection', () => { conns++; });
             svr.start();
             track(svr);
             test_util.push(svr.socket);
 
             var hc = new http.Client({ ca: ca });
-            hc.getSync('https://localhost:' + (port + 1) + '/');
+            hc.getSync('https://localhost:' + svr.socket.localPort + '/');
             for (var i = 0; i < 10 && conns < 1; i++)
                 test_util.waitUntil(() => conns >= 1);
             assert.ok(conns >= 1);
@@ -685,7 +684,7 @@ describe("server basic", () => {
 
         it("server emits 'close' after stop()", () => {
             var closed = false;
-            svr = new http.HttpsServer({ cert: crt, key: pk1.privateKey, port: port + 2 }, (req) => { req.response.write('ok'); });
+            svr = new http.HttpsServer({ cert: crt, key: pk1.privateKey, port: 0 }, (req) => { req.response.write('ok'); });
             svr.on('close', () => { closed = true; });
             svr.start();
             track(svr);
@@ -698,7 +697,7 @@ describe("server basic", () => {
 
         it("onlistening shorthand property works", () => {
             var fired = false;
-            svr = new http.HttpsServer({ cert: crt, key: pk1.privateKey, port: port + 3 }, (req) => { req.response.write('ok'); });
+            svr = new http.HttpsServer({ cert: crt, key: pk1.privateKey, port: 0 }, (req) => { req.response.write('ok'); });
             svr.onlistening = () => { fired = true; };
             svr.start();
             track(svr);
