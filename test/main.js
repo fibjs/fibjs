@@ -72,6 +72,7 @@ run("./querystring/index.js");
 run("./mime/index.js");
 run("./http/index.js");
 run("./http2/index.js");
+run("./http2-contract/index.js");
 run("./fetch/index.js");
 run("./sse/index.js");
 run("./mq/index.js");
