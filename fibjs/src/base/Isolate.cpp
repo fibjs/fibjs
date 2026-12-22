@@ -468,11 +468,20 @@ void Isolate::sync_urgent(std::function<void(void)> func)
 
 void Isolate::register_event_scope(IsolateEventSink* scope)
 {
+    (void)try_register_event_scope(scope);
+}
+
+bool Isolate::try_register_event_scope(IsolateEventSink* scope)
+{
     if (!scope)
-        return;
+        return false;
 
     std::lock_guard<exlib::spinlock> lock(m_eventScopeLock);
+    if (m_eventScopesClosed || !m_isolate || is_stopping() || is_terminating()
+        || is_v8_disposed())
+        return false;
     m_eventScopes.insert(scope);
+    return true;
 }
 
 void Isolate::unregister_event_scope(IsolateEventSink* scope)
@@ -489,6 +498,7 @@ void Isolate::cancel_active_event_scopes()
     std::vector<IsolateEventSink*> scopes;
     {
         std::lock_guard<exlib::spinlock> lock(m_eventScopeLock);
+        m_eventScopesClosed = true;
         scopes.reserve(m_eventScopes.size());
         scopes.assign(m_eventScopes.begin(), m_eventScopes.end());
         m_eventScopes.clear();

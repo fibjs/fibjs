@@ -259,6 +259,10 @@ public:
     // thread, and cancel_active_event_scopes() runs during teardown while V8 is
     // alive.
     void register_event_scope(IsolateEventSink* scope);
+    // Register only while the isolate still accepts event scopes. Returns
+    // false once cancel_active_event_scopes() has started teardown, or when
+    // the isolate is not running. Linearized with cancel_active_event_scopes().
+    bool try_register_event_scope(IsolateEventSink* scope);
     void unregister_event_scope(IsolateEventSink* scope);
     void cancel_active_event_scopes();
 
@@ -658,6 +662,7 @@ public:
     exlib::LockedList<exlib::linkitem> m_jobs;
     exlib::spinlock m_eventScopeLock;
     std::unordered_set<IsolateEventSink*> m_eventScopes;
+    bool m_eventScopesClosed = false;
     int32_t m_microtaskDepth = 0;
     std::atomic<int32_t> m_pending_microtasks { 0 };
     std::atomic_bool m_need_task_pump { false };
