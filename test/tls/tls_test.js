@@ -93,12 +93,12 @@ describe('protocol and socket', () => {
                     assert.equal(ctx.requestCert, true);
                     assert.equal(ctx.rejectUnverified, true);
                     assert.equal(ctx.rejectUnauthorized, true);
-                    assert.isUndefined(ctx.minVersion);
+                    assert.equal(ctx.minVersion, 'TLSv1.2');
                     assert.isUndefined(ctx.maxVersion);
                     assert.isUndefined(ctx.key);
 
                     var ctx = tls.createSecureContext(true);
-                    assert.equal(ctx.requestCert, true);
+                    assert.equal(ctx.requestCert, false);
                     assert.equal(ctx.rejectUnauthorized, false);
                 });
 
@@ -107,12 +107,12 @@ describe('protocol and socket', () => {
                     assert.equal(plain.sessionTimeout, 7200);
                     assert.equal(plain.requestCert, true);
                     assert.equal(plain.rejectUnauthorized, true);
-                    assert.isUndefined(plain.minVersion);
+                    assert.equal(plain.minVersion, 'TLSv1.2');
                     assert.ok(plain instanceof tls.SecureContext);
 
                     const server = new tls.SecureContext(true);
                     assert.equal(server.rejectUnauthorized, false);
-                    assert.equal(server.requestCert, true);
+                    assert.equal(server.requestCert, false);
 
                     const versioned = new tls.SecureContext({ minVersion: 'TLSv1.2' }, true);
                     assert.equal(versioned.minVersion, 'TLSv1.2');
@@ -725,7 +725,7 @@ describe('protocol and socket', () => {
                 it("read specific bytes from nonclosed end", () => {
                     var ss = connect();
                     ss.write("no_close");
-                    assert.equal(null, ss.read(100));
+                    assert.throws(() => ss.read(100), { code: "ERR_SSL_UNEXPECTED_EOF" });
                 });
 
                 it("read from end", () => {
@@ -738,7 +738,7 @@ describe('protocol and socket', () => {
                 it("read from nonclosed end", () => {
                     var ss = connect();
                     ss.write("no_close");
-                    assert.equal(null, ss.read());
+                    assert.throws(() => ss.read(), { code: "ERR_SSL_UNEXPECTED_EOF" });
                 });
 
                 it("write return value validation", () => {

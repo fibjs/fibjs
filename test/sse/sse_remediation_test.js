@@ -7,7 +7,29 @@ var http2 = require('http2');
 var net = require('net');
 var mq = require('mq');
 var coroutine = require('coroutine');
-var h2helpers = require('../http2/_http2_helpers');
+var crypto = require('crypto');
+var tls = require('tls');
+var signCertificate = require('../_helpers/certificate').signCertificate;
+
+var pk = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
+var pk1 = crypto.generateKeyPair('rsa', { modulusLength: 2048 });
+var crt = signCertificate(crypto.createCertificateRequest({
+    key: pk1.privateKey,
+    subject: { CN: 'localhost' }
+}), {
+    key: pk.privateKey,
+    issuer: { CN: 'fibjs.org' }
+});
+var connectOpts = { rejectUnauthorized: false, rejectUnverified: false };
+
+function makeServerContext(alpn) {
+    return tls.createSecureContext({
+        key: pk1.privateKey.export(),
+        cert: crt.toString(),
+        requestCert: false,
+        alpnProtocols: alpn || ['h2']
+    }, true);
+}
 
 const H = 'HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n';
 
@@ -93,7 +115,7 @@ async function stopRecord(rec) {
 
 describe('sse remediation', () => {
     it('closes an HTTP/2 EventSource without crashing', async () => {
-        const ctx = h2helpers.makeServerContext();
+        const ctx = makeServerContext();
         const svr = new http2.Server(ctx, 0, function () { });
         const streams = [];
         let release = false;
@@ -114,7 +136,7 @@ describe('sse remediation', () => {
         });
         svr.start();
         const port = svr.address().port;
-        const agent = new http.Client(h2helpers.connectOpts);
+        const agent = new http.Client(connectOpts);
         const rec = record('https://localhost:' + port + '/sse', { httpClient: agent });
         try {
             assert.ok(await waitUntil(() => rec.events.length >= 1, 3000), 'H2 message not received');

@@ -207,9 +207,12 @@ describe('http2 regression', () => {
         var badSvr = new http2.Server(badCtx, 0, function () { });
         badSvr.start();
         try {
+            // The server advertises only http/1.1 and now rejects the
+            // no-overlap ClientHello with the fatal no_application_protocol
+            // TLS alert, so the failure surfaces from the handshake.
             assert.throws(() => {
                 http2.connect(`https://localhost:${badSvr.address().port}`, connectOpts);
-            }, { code: 'ERR_HTTP2_INVALID_PROTOCOL' });
+            }, { code: 'ERR_OSSL_TLSV1_ALERT_NO_APPLICATION_PROTOCOL' });
         } finally {
             badSvr.stop();
         }
