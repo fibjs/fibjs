@@ -447,9 +447,20 @@ int Http2Session::on_begin_headers_callback(nghttp2_session* session,
         // Server-side: create stream for incoming request.
         // Do not use sync() here because it's non-blocking and the stream
         // must exist before on_frame_recv_callback calls findStream().
+        if (!self->acceptsNewRequests()) {
+            // Session is closing/closed or has sent GOAWAY: refuse the new
+            // stream like Node (submit RST_STREAM then fail the header block).
+            nghttp2_submit_rst_stream(session, NGHTTP2_FLAG_NONE,
+                stream_id, NGHTTP2_REFUSED_STREAM);
+            return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
+        }
         obj_ptr<Http2Stream> stream = new Http2Stream(self, stream_id);
         stream->holder(self->get_holder());
-        self->addStream(stream_id, stream);
+        if (!self->addStream(stream_id, stream)) {
+            nghttp2_submit_rst_stream(session, NGHTTP2_FLAG_NONE,
+                stream_id, NGHTTP2_REFUSED_STREAM);
+            return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
+        }
     } else if (frame->headers.cat == NGHTTP2_HCAT_PUSH_RESPONSE) {
         // Pushed stream was already refused in PUSH_PROMISE handling (or the
         // peer violated ENABLE_PUSH=0). Refuse/ignore its response headers.
@@ -479,7 +490,10 @@ int Http2Session::on_header_callback(nghttp2_session* session,
     int32_t stream_id = frame->hd.stream_id;
 
     // All header callbacks run while m_io_lock is held around recv().
-    auto& block = self->m_pending_headers[stream_id];
+    auto it = self->m_pending_headers.find(stream_id);
+    if (it == self->m_pending_headers.end())
+        return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
+    auto& block = it->second;
     if (block.lines.size() >= 128
         || block.total_len + namelen + valuelen + HTTP2_HEADER_FIELD_OVERHEAD > 65535) {
         // Let nghttp2 turn this into a stream error instead of growing memory.
@@ -1032,7 +1046,7 @@ void Http2Session::removeStream(int32_t stream_id)
         scheduleReconcile();
 }
 
-void Http2Session::addStream(int32_t stream_id, Http2Stream* stream)
+bool Http2Session::addStream(int32_t stream_id, Http2Stream* stream)
 {
     bool dead;
     {
@@ -1049,7 +1063,9 @@ void Http2Session::addStream(int32_t stream_id, Http2Stream* stream)
                 .with_type_name(errtype::kError)
                 .with_code("ERR_HTTP2_INVALID_STREAM")
                 .with_message("Http2Stream: session is closed"));
+        return false;
     }
+    return true;
 }
 
 void Http2Session::addInboundBytes(size_t n)

@@ -793,4 +793,82 @@ describe('http2 session lifecycle', () => {
         gSession.destroy();
         gSvr.stop();
     });
+
+    it('refuses inbound request headers after the session stops accepting streams', () => {
+        function reqHdrs(path) {
+            return Buffer.concat([
+                hpackLiteral(':method', 'GET'),
+                hpackLiteral(':path', path),
+                hpackLiteral(':scheme', 'https'),
+                hpackLiteral(':authority', 'localhost')
+            ]);
+        }
+
+        var localSvr = new http2.Server(makeServerContext(), 0, function () { });
+        var localStreams = [];
+        var localSession = null;
+        var localClosed = false;
+        localSvr.on('session', function (s) {
+            localSession = s;
+            s.on('error', function () { });
+            s.on('close', function () { localClosed = true; });
+            s.on('stream', function (stream, headers) {
+                stream.on('error', function () { });
+                localStreams.push(headers[':path']);
+                if (headers[':path'] === '/hold') {
+                    stream.respond({ ':status': 200 });
+                    stream.write('part');
+                }
+            });
+        });
+        localSvr.start();
+        extraServers.push(localSvr);
+        var localPort = localSvr.address().port;
+        var clientCtx = tls.createSecureContext({
+            alpnProtocols: ['h2'],
+            rejectUnauthorized: false,
+            rejectUnverified: false
+        }, false);
+        var sock = tls.connect(`ssl://localhost:${localPort}`, clientCtx);
+        rawConns.push(sock);
+        var rawData = Buffer.alloc(0);
+        sock.on('data', function (d) { rawData = Buffer.concat([rawData, d]); });
+        try {
+            sock.write(Buffer.concat([
+                PREFACE,
+                settingsFrame([]),
+                beFrame(1, 0x05, 1, reqHdrs('/hold'))
+            ]));
+            assert.ok(waitUntil(function () {
+                return localStreams.indexOf('/hold') >= 0;
+            }, 1000), 'initial request was not accepted');
+
+            // Received GOAWAY makes the server stop accepting new streams; a
+            // request already in flight in the same receive buffer must be
+            // refused without creating a JS stream.
+            sock.write(Buffer.concat([
+                goawayFrame(0, 0),
+                beFrame(1, 0x05, 3, reqHdrs('/new'))
+            ]));
+            assert.ok(waitUntil(function () {
+                return parseFrames(rawData).some(function (f) { return f.type === 7; });
+            }, 1000), 'server did not reply to GOAWAY');
+            assert.strictEqual(localStreams.indexOf('/new'), -1,
+                'new stream was accepted after GOAWAY: ' + localStreams.join(','));
+            var rsts = parseFrames(rawData).filter(function (f) { return f.type === 3; });
+            for (var i = 0; i < rsts.length; i++) {
+                if (rsts[i].streamId === 3) {
+                    assert.strictEqual(rsts[i].payload.readUInt32BE(0),
+                        http2.constants.NGHTTP2_REFUSED_STREAM,
+                        'refused stream error code mismatch');
+                }
+            }
+        } finally {
+            try { sock.close(); } catch (_) { }
+            assert.ok(waitUntil(function () {
+                return localClosed || (localSession && localSession.closed);
+            }, 1000), 'local server session did not close after transport end');
+            localSvr.stop();
+        }
+    });
 });

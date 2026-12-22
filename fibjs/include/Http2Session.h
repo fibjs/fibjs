@@ -584,8 +584,9 @@ public:
     // Remove stream from map
     void removeStream(int32_t stream_id);
 
-    // Add stream to map
-    void addStream(int32_t stream_id, Http2Stream* stream);
+    // Add stream to map; returns false when the session is no longer ready
+    // (the caller must refuse the stream at the protocol layer).
+    bool addStream(int32_t stream_id, Http2Stream* stream);
 
     // Close all streams (notify waiting readers)
     void closeAllStreams(const result_t& session_err = result_t());
