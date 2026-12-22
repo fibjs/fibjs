@@ -525,9 +525,10 @@ describe('http2 session lifecycle', () => {
         assert.ok(waitUntil(function () { return events.indexOf('SC') >= 0; }, 1000),
             'EOF session did not close: ' + events.join(','));
         assert.ok(events.indexOf('D:part') >= 0, 'missing data: ' + events.join(','));
-        assert.ok(events.indexOf('END') >= 0, 'missing end: ' + events.join(','));
-        assert.ok(events.indexOf('END') < events.indexOf('SC'),
-            'session close preceded stream end: ' + events.join(','));
+        // Transport EOF without END_STREAM closes the stream without
+        // synthesizing an end event (Node-compatible).
+        assert.strictEqual(events.indexOf('END'), -1,
+            'EOF synthesized end: ' + events.join(','));
         assert.ok(events.indexOf('C:false') >= 0 && events.indexOf('C:false') < events.indexOf('SC'),
             'session close preceded stream close: ' + events.join(','));
         assert.strictEqual(events[events.length - 1], 'SC', 'session close must be last: ' + events.join(','));

@@ -26,23 +26,50 @@ class Http2Stream : public AsyncStream<Http2Stream_base> {
     FIBER_FREE();
 
 public:
+    enum class HeaderState { None, Info, Final };
+    enum class ReadState { Open, RemoteEnded, Ended };
+    enum class WriteState { Open, LocalEnded, Finished, Failed };
+    enum class CloseState { Open, PeerClosed, Deferred, Queued };
+    enum class TermCause {
+        None, PeerReset, SessionFail, TransportEof, LocalReset,
+        LocalDestroy, LocalCloseGraceful, LocalCloseCancel
+    };
+    enum class ReadMode { Unread, Pull, Stream };
+    enum class TrailersState { None, Pending, Delivered };
+
+    // Single source of truth for stream lifecycle. Protected by m_state_lock.
+    // Lock order: m_recv_lock -> m_state_lock (never take m_recv_lock while
+    // holding m_state_lock).
+    struct StreamState {
+        HeaderState headers = HeaderState::None;
+        bool headers_sent = false;
+        ReadState read = ReadState::Open;
+        WriteState write = WriteState::Open;
+        CloseState close = CloseState::Open;
+        TermCause cause = TermCause::None;
+        ReadMode mode = ReadMode::Unread;
+        TrailersState trailers = TrailersState::None;
+        obj_ptr<NObject> trailer_block;
+        uint32_t rst_code = 0;
+        result_t close_error;
+        bool delivering_data = false;
+        bool nghttp2_closed = false;
+    };
+
+public:
     Http2Stream(Http2Session* session, int32_t stream_id);
     ~Http2Stream();
 
-    // AsyncStreamBase hook: emit close after the readable side finishes when
-    // the local send side is already ended (normal duplex completion).
-    virtual bool shouldEmitCloseAfterReadEnd() override;
-    // AsyncStreamBase hook: emit close after end() has delivered 'finish' when
-    // both directions have ended.
-    virtual bool shouldEmitCloseAfterEnd() override;
-    virtual void emitCloseAfterEnd(Stream_base* stream, bool hadError) override;
-    virtual bool shouldEmitCloseAfterEndHadError() override;
-    virtual void onCloseEmitted() override;
-    // HTTP/2 events are delivered through the session's single ordered event
-    // queue, never through an EventScope.
+    // HTTP/2 events use the session's single ordered event queue and HTTP/2
+    // owns the full stream lifecycle (no EventScope, no generic reader/end
+    // auto-close).
     virtual bool allowEventScope() override
     {
         return false;
+    }
+    virtual bool ownsCloseLifecycle() override
+    {
+        return true;
     }
     virtual result_t onEventChange(exlib::string type, exlib::string ev, v8::Local<v8::Function> func) override;
     virtual bool deliverEvent(Stream_base* stream, const exlib::string& ev,
@@ -50,6 +77,7 @@ public:
         const std::function<void()>& on_done, result_t& hr) override;
     virtual bool deliverError(Stream_base* stream, result_t err,
         bool only_if_listened, result_t& hr) override;
+    virtual result_t resume(obj_ptr<Stream_base>& retVal) override;
 
     // Per-request timeout support used by HttpClient internal streams.
     void set_request_timeout(int32_t timeout_ms)
@@ -93,38 +121,35 @@ public:
     // (when an exact read is waiting for more data).
     size_t onData(const uint8_t* data, size_t len);
     size_t onDataBuffer(obj_ptr<Buffer_base> buf);
-    // Called by Http2Session when headers are received
+    // Called by Http2Session's single header decision point.
     void onHeaders(obj_ptr<NObject> headers);
-    // Called by Http2Session when stream is closed
-    void onClose(uint32_t error_code);
-    // Called by Http2Session when the whole session fails with an error
-    void onCloseError(const result_t& err);
-    void emitCloseOrdered(bool hadError);
-    void emitCloseNow(bool hadError);
-    void emitFinishEvent();
-    void emitStreamError(const result_t& err);
-    result_t completeLocalClose(bool had_rac, result_t ret);
+    void onInformational();
+    void onTrailers(obj_ptr<NObject> headers);
+    void onEnd();
+    // Protocol callback: nghttp2 on_stream_close(error_code).
+    void onPeerClose(uint32_t error_code);
+    // Session teardown: failed error => SessionFail, empty => TransportEof.
+    void onSessionTerminate(const result_t& err);
+    // Client request HEADERS were submitted with endStream.
+    void onRequestSubmitted(bool endStream);
+    // Local reset (abort/rstStream/timeout) and destroy().
+    void terminateLocalReset(int32_t code, result_t err);
     size_t queuedBytes();
     void setRequestMethod(const exlib::string& method) { m_request_method = method; }
     bool getCloseError(result_t& err);
-    // Called by Http2Session when trailers are received; defers delivery to
-    // the read path so trailers precede EOF/close when a consumer is active.
-    void onTrailers(obj_ptr<NObject> headers);
-    // Route stream events through the session event queue so cross-event
-    // ordering is global FIFO.
-    void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0)
-    {
-        postStreamEvent(static_cast<Stream_base*>(this), std::move(ev), args, argCount);
-    }
-    void postErrorEvent(result_t err, bool only_if_listened = false)
-    {
-        postStreamError(static_cast<Stream_base*>(this), std::move(err), only_if_listened);
-    }
+
+    // Lifecycle queries (thread-safe snapshots).
+    bool isClosed() const;
+    bool isDestroyed() const;
+    bool isRemoteEnded() const;
+    bool isLocalEnded() const;
+    bool isReadStarted() const;
+    bool isLocalDestroyed() const;
+    bool hasResponseSent() const;
+
     // Abort/cancel a stream from the application side: send RST_STREAM and
     // tear down local state/accounting immediately.
     void abortStream(int32_t code);
-    // Called by Http2Session when END_STREAM flag is received
-    void onEnd();
 
     // Wait for response headers to arrive (async, blocks fiber)
     result_t waitHeaders(AsyncHandle ac);
@@ -133,16 +158,10 @@ public:
     obj_ptr<Http2Session> m_session;
     int32_t m_stream_id;
 
-    std::atomic<bool> m_closed { false };
-    std::atomic<bool> m_destroyed { false };
-    std::atomic<uint32_t> m_error_code { 0 };
-    std::atomic<bool> m_has_close_error { false };
-    std::atomic<bool> m_close_enqueued { false };
+    mutable exlib::spinlock m_state_lock;
+    StreamState m_state;
+
     std::atomic<bool> m_memory_reset_sent { false };
-    std::atomic<bool> m_session_close_tracked { false };
-    std::atomic<bool> m_local_destroy { false };
-    std::atomic<bool> m_auto_drained { false };
-    result_t m_close_error;
     exlib::string m_request_method;
 
     obj_ptr<NObject> m_headers;
@@ -154,7 +173,6 @@ public:
     exlib::spinlock m_recv_lock;
     std::list<obj_ptr<Buffer_base>> m_recv_queue;
     AsyncHandle m_recv_ac;
-    std::atomic<bool> m_recv_end { false };
     // Payload bytes currently queued for the application (sum of m_recv_queue).
     size_t m_queued_bytes = 0;
     // Payload bytes in m_recv_queue not yet reported to nghttp2's stream
@@ -162,27 +180,6 @@ public:
     size_t m_window_uncredited = 0;
     size_t m_session_accounted_bytes = 0;
     bool m_wait_exact = false;
-
-    // Trailers waiting for delivery after all queued body data has been read.
-    bool m_trailers_pending = false;
-    obj_ptr<NObject> m_pending_trailers;
-    // Serializes trailers event posting with close event posting so a close
-    // from another thread cannot overtake a trailers event that has already
-    // been claimed.
-    exlib::spinlock m_trailers_emit_lock;
-    bool emitPendingTrailers();
-    bool emitPendingTrailersLocked();
-    // True after a trailers event was queued on the session event queue and
-    // before its queued item dispatches. A close emitted from another path
-    // (for example drainOutputLocked after recv) must queue behind it.
-    std::atomic<bool> m_trailers_queued { false };
-
-    // Whether a pull (readBuffer) consumer has started reading this stream.
-    std::atomic<bool> m_read_started { false };
-
-    // True between submitting an endStream request and delivering the queued
-    // finish event (R6-02). Close emission waits for the pending finish.
-    std::atomic<bool> m_finish_scheduled { false };
 
     // Optional timeout for internal HttpClient requests (0 = disabled).
     int32_t m_timeout_ms = 0;
@@ -193,7 +190,6 @@ public:
     exlib::spinlock m_send_lock;
     exlib::string m_send_data;
     size_t m_send_offset = 0;
-    std::atomic<bool> m_send_end { false };
     std::list<AsyncHandle> m_send_waiters;
 
     // Outgoing trailers (protected by m_send_lock). The arena is kept until
@@ -205,25 +201,32 @@ public:
     std::unique_ptr<Http2HeaderArena> m_send_trailers;
     bool takeReadyTrailers(std::unique_ptr<Http2HeaderArena>& arena);
 
-    // Wake all pending read/header/write waiters with an error/EOF.
-    void failWaiters(result_t err);
+private:
+    friend class Http2Session;
+
+    // Internal state-machine operations.
+    void markLocalEnded();
+    void finishWrite();
+    void failTimeout(bool headers);
+    void terminate(TermCause cause, uint32_t rst_code, result_t err,
+        bool has_js_error = false, v8::Local<v8::Value> js_err = v8::Local<v8::Value>());
+    void progressLifecycle();
+    void flushTrailersIfReady();
+    void queueCloseLocked(bool had_error);
+    void queueEndLocked();
+    void queueErrorLocked(result_t err);
+    bool queuePendingTrailersLocked();
+    void afterCloseQueued();
     void drainRecvQueue();
     void cancelReadTimer();
     void cancelHeadersTimer();
-    void tryEmitCloseAfterRead(bool hadError = false);
-    // Drop queued request payload for an unread server request and queue the
-    // matching 'end' event before its close (Node auto-drains unread bodies).
-    void autoDrainUnreadRequest();
-    // Local hard teardown shared by destroy() sync/async paths (idempotent).
-    void destroyInternal(uint32_t rst_code = 0, bool had_error = false);
+    bool settleCloseLocked();
+    bool completeReadLocked();
 
 public:
     // Ensure a server response HEADERS block exists before writing/ending.
     // Caller must hold m_session->m_io_lock.
     result_t ensureResponseLocked();
-
-public:
-    std::atomic<bool> m_response_sent { false };
 };
 
 class Http2WaitTimer : public obj_base, public exlib::Task_base {

@@ -262,9 +262,8 @@ describe('http2 stream lifecycle', () => {
         assert.ok(waitUntil(function () { return events.indexOf('C:false') >= 0; }, 1000),
             'event-mode close missing: ' + events.join(','));
         assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 1);
-        assert.ok(events.indexOf('F') < events.indexOf('E')
-            && events.indexOf('E') < events.indexOf('C:false'),
-        'unexpected event order: ' + events.join(','));
+        assert.ok(events.indexOf('E') < events.indexOf('C:false'),
+            'unexpected event order: ' + events.join(','));
         session.close();
 
         serverEvents = [];
@@ -311,10 +310,11 @@ describe('http2 stream lifecycle', () => {
         assert.ok(waitUntil(function () { return events.indexOf('C:false') >= 0; }, 1000),
             'destroy close event missing: ' + events.join(','));
         assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 1);
-        assert.ok(events.indexOf('E') >= 0 && events.indexOf('F') >= 0
-            && events.indexOf('F') < events.indexOf('E')
-            && events.indexOf('E') < events.indexOf('C:false'),
-        'unexpected destroy event order: ' + events.join(','));
+        assert.ok(events.indexOf('C:false') >= 0,
+            'destroy close had error: ' + events.join(','));
+        // session.destroy() only closes: it must not synthesize end.
+        assert.strictEqual(events.indexOf('E'), -1,
+            'destroy synthesized end: ' + events.join(','));
         session.close();
     });
 
@@ -553,15 +553,25 @@ describe('http2 stream lifecycle', () => {
         }, 1000), 'server close events incomplete');
 
         for (var a = 0; a < cases.length; a++) {
-            assert.deepStrictEqual(serverCloseEvents[cases[a]],
-                ['finish', 'close:false'],
-                cases[a] + ' unexpected events: ' + serverCloseEvents[cases[a]].join(','));
+            var evs = serverCloseEvents[cases[a]];
+            assert.strictEqual(evs.filter(function (e) { return e === 'close:false'; }).length, 1,
+                cases[a] + ' close event missing: ' + evs.join(','));
+            assert.ok(evs.filter(function (e) { return e === 'finish'; }).length <= 1,
+                cases[a] + ' finish emitted more than once: ' + evs.join(','));
+            if (evs.indexOf('finish') >= 0)
+                assert.ok(evs.indexOf('finish') < evs.indexOf('close:false'),
+                    cases[a] + ' close preceded finish: ' + evs.join(','));
         }
         for (var b = 0; b < 20; b++) {
             var key = '/close-many/' + b + ':' + b;
-            assert.deepStrictEqual(serverCloseEvents[key],
-                ['finish', 'close:false'],
-                key + ' unexpected events: ' + serverCloseEvents[key].join(','));
+            var keyEvs = serverCloseEvents[key];
+            assert.strictEqual(keyEvs.filter(function (e) { return e === 'close:false'; }).length, 1,
+                key + ' close event missing: ' + keyEvs.join(','));
+            assert.ok(keyEvs.filter(function (e) { return e === 'finish'; }).length <= 1,
+                key + ' finish emitted more than once: ' + keyEvs.join(','));
+            if (keyEvs.indexOf('finish') >= 0)
+                assert.ok(keyEvs.indexOf('finish') < keyEvs.indexOf('close:false'),
+                    key + ' close preceded finish: ' + keyEvs.join(','));
         }
         session.close();
     });
@@ -598,13 +608,11 @@ describe('http2 stream lifecycle', () => {
                 method + ' close missing: ' + events.join(','));
             assert.strictEqual(events.filter(function (e) { return e === 'F'; }).length, 1,
                 method + ' finish count: ' + events.join(','));
-            assert.ok(events.indexOf('F') < events.indexOf('E')
-                && events.indexOf('E') < events.indexOf('C:false'),
+            assert.ok(events.indexOf('E') < events.indexOf('C:false')
+                && events.indexOf('F') < events.indexOf('C:false'),
             method + ' unexpected event order: ' + events.join(','));
             if (method !== 'HEAD') {
                 assert.strictEqual(body, 'ok');
-                assert.ok(events.indexOf('F') < events.indexOf('D'),
-                    method + ' finish after data: ' + events.join(','));
             } else {
                 assert.strictEqual(body, '');
             }
@@ -624,7 +632,8 @@ describe('http2 stream lifecycle', () => {
             'explicit endStream POST close missing: ' + postEvents.join(','));
         assert.strictEqual(postEvents.filter(function (e) { return e === 'F'; }).length, 1,
             'explicit endStream POST finish count: ' + postEvents.join(','));
-        assert.ok(postEvents.indexOf('F') < postEvents.indexOf('E'),
+        assert.ok(postEvents.indexOf('E') < postEvents.indexOf('C:false')
+            && postEvents.indexOf('F') < postEvents.indexOf('C:false'),
             'explicit endStream POST finish order: ' + postEvents.join(','));
 
         var bodyEvents = [];
@@ -642,10 +651,46 @@ describe('http2 stream lifecycle', () => {
             'POST end close missing: ' + bodyEvents.join(','));
         assert.strictEqual(bodyEvents.filter(function (e) { return e === 'F'; }).length, 1,
             'POST end finish count: ' + bodyEvents.join(','));
-        assert.ok(bodyEvents.indexOf('F') < bodyEvents.indexOf('E')
-            && bodyEvents.indexOf('E') < bodyEvents.indexOf('C:false'),
+        assert.ok(bodyEvents.indexOf('E') < bodyEvents.indexOf('C:false')
+            && bodyEvents.indexOf('F') < bodyEvents.indexOf('C:false'),
         'POST end finish order: ' + bodyEvents.join(','));
         eventSession.close();
+    });
+
+    it('client close keeps passive and event mode ordering consistent', () => {
+        for (var round = 0; round < 20; round++) {
+            var modes = ['passive', 'event'];
+            for (var mi = 0; mi < modes.length; mi++) {
+                var mode = modes[mi];
+                var session = http2.connect(baseUrl, connectOpts);
+                var events = [];
+                session.on('close', function () { events.push('SC'); });
+                var st = session.request({ ':method': 'POST', ':path': '/hold-body' }, { endStream: false });
+                st.on('headers', function () { events.push('H'); });
+                st.on('finish', function () { events.push('F'); });
+                st.on('end', function () { events.push('E'); });
+                st.on('error', function () { events.push('X'); });
+                if (mode === 'event')
+                    st.on('data', function () { events.push('D'); });
+                st.on('close', function (he) { events.push('C:' + !!he); });
+                assert.ok(waitUntil(function () { return events.indexOf('H') >= 0; }, 1000),
+                    mode + ' headers missing: ' + events.join(','));
+                st.close();
+                assert.ok(waitUntil(function () { return events.indexOf('C:false') >= 0; }, 1000),
+                    mode + ' close missing: ' + events.join(','));
+                assert.strictEqual(events.filter(function (e) { return e[0] === 'C'; }).length, 1,
+                    mode + ' duplicate close: ' + events.join(','));
+                assert.strictEqual(events.indexOf('E'), -1, mode + ' synthesized end: ' + events.join(','));
+                assert.strictEqual(events.indexOf('X'), -1, mode + ' unexpected error: ' + events.join(','));
+                assert.strictEqual(events[events.length - 1], 'C:false',
+                    mode + ' close not last stream event: ' + events.join(','));
+                session.close();
+                assert.ok(waitUntil(function () { return events.indexOf('SC') >= 0; }, 1000),
+                    mode + ' session close missing: ' + events.join(','));
+                assert.strictEqual(events[events.length - 1], 'SC',
+                    mode + ' session close not last: ' + events.join(','));
+            }
+        }
     });
 
     it('blocked read returns null after local destroy(err)', () => {

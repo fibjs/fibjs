@@ -46,6 +46,14 @@ public:
         return true;
     }
 
+    // Stream implementations that own their full event/lifecycle state machine
+    // (HTTP/2) turn off the generic reader/end lifecycle branches; the base
+    // class then only performs transport glue (read queue, shutdownWrite).
+    virtual bool ownsCloseLifecycle()
+    {
+        return false;
+    }
+
     // Background open transaction state. A stream returned before its open
     // completes marks itself pending so listener registration does not probe
     // get_fd()/emit 'open' early; the open completion reports the result
@@ -231,20 +239,8 @@ public:
         // is closed because of an error). The Variant overload marshals the
         // argument across threads on its own.
         Variant arg = hadError;
-        AsyncStreamBase* self = this;
-        obj_ptr<Stream_base> keep(stream);
-        result_t hr = postStreamEvent(stream, "close", &arg, 1, [self, keep]() {
-            self->onCloseEmitted();
-        });
+        postStreamEvent(stream, "close", &arg, 1);
         finishStreamScope();
-        if (hr.failed())
-            onCloseEmitted();
-    }
-
-    // Hook for stream implementations that defer a container/session close
-    // until every contained stream has queued its close event.
-    virtual void onCloseEmitted()
-    {
     }
 
     // Ends the liveness an explicit .ref() asked for, on the object the stream
@@ -267,35 +263,6 @@ public:
             return;
 
         postStreamEvent(stream, "finish");
-    }
-
-    // A stream implementation that disables generic autoDestroy (for example a
-    // duplex HTTP/2 stream) can still request the normal end-of-readable
-    // 'close' notification once both directions are finished.
-    virtual bool shouldEmitCloseAfterReadEnd()
-    {
-        return false;
-    }
-
-    // Emit close after the write side's end() machine delivered 'finish' when
-    // the stream considers both directions complete.
-    virtual bool shouldEmitCloseAfterEnd()
-    {
-        return false;
-    }
-
-    // Close emission for the end() completion path. Streams that defer close
-    // behind queued events (for example HTTP/2 headers/trailers) override this
-    // instead of calling emitClose() directly.
-    virtual void emitCloseAfterEnd(Stream_base* stream, bool hadError)
-    {
-        emitClose(stream, hadError);
-    }
-
-    // Whether the one-shot close emitted after end() should report hadError.
-    virtual bool shouldEmitCloseAfterEndHadError()
-    {
-        return false;
     }
 
     // Half-close the write side (a FIN on a socket, a close_notify on TLS and
@@ -574,6 +541,10 @@ public:
         if (n.is_return_null()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
+            if (m_base->ownsCloseLifecycle()) {
+                detach();
+                return next();
+            }
             m_base->postStreamEvent(m_this, "end");
 
             // allowHalfOpen == false means the peer's EOF finishes the write
@@ -591,8 +562,6 @@ public:
 
             if (m_base->m_autoDestroy && m_base->m_writeFinished && m_base->claimDestroyed())
                 return m_this->close(next(auto_destroy_done));
-            if (m_base->shouldEmitCloseAfterReadEnd())
-                m_base->emitClose(m_this);
             detach();
             return next();
         }
@@ -663,6 +632,13 @@ public:
 
     virtual result_t error(result_t v)
     {
+        if (m_base->ownsCloseLifecycle()) {
+            m_base->m_readEnded = true;
+            m_base->m_ended = true;
+            detach();
+            return v;
+        }
+
         if (m_isolate->is_terminating()) {
             m_base->m_readEnded = true;
             m_base->m_ended = true;
@@ -1443,10 +1419,10 @@ public:
 
         ON_STATE(AsyncEndEmitter, emitFinish)
         {
-            m_pThis->emitFinish(m_pThis);
+            if (m_pThis->ownsCloseLifecycle())
+                return next(0);
 
-            if (m_pThis->shouldEmitCloseAfterEnd())
-                m_pThis->emitCloseAfterEnd(m_pThis, m_pThis->shouldEmitCloseAfterEndHadError());
+            m_pThis->emitFinish(m_pThis);
 
             // autoDestroy: if read side also ended (or no reader exists), close and emit close
             if (m_pThis->m_autoDestroy && (m_pThis->m_readEnded || !m_pThis->reader)

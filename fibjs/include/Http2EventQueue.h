@@ -51,8 +51,10 @@ public:
         bool only_if_listened = false);
 
     // Owning JS thread only: enqueue an "error" event carrying an existing JS
-    // value (used by Http2Stream::destroy(err)).
-    result_t post_error_value(object_base* target, v8::Local<v8::Value> err);
+    // value (used by Http2Stream::destroy(err)). With only_if_listened the
+    // event is skipped when the target has no "error" listener at dispatch.
+    result_t post_error_value(object_base* target, v8::Local<v8::Value> err,
+        bool only_if_listened = false);
 
     // Stop accepting new events and drain already queued items in FIFO order.
     // Wrapper roots are released on the owning JS thread once pending reaches

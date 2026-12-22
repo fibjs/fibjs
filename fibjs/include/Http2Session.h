@@ -440,19 +440,20 @@ public:
         const std::function<void()>& on_done = nullptr);
     result_t queueError(object_base* target, result_t err,
         bool only_if_listened = false);
-    result_t queueJsError(object_base* target, v8::Local<v8::Value> err);
+    result_t queueJsError(object_base* target, v8::Local<v8::Value> err,
+        bool only_if_listened = false);
 
     // Queue JS event emissions from nghttp2 callbacks and local state
     // transitions into the session's ordered event queue.
     void enqueueHeaderEvent(Http2Stream* stream, NObject* headers);
     void enqueueStreamEvent(Http2Stream* stream, NObject* headers);
-    void enqueueTrailerEvent(Http2Stream* stream, NObject* headers);
     void enqueueGoawayEvent(int32_t code, int32_t last_stream_id, obj_ptr<Buffer_base> opaque);
     void enqueueErrorEvent(result_t err);
     void enqueuePingEvent(obj_ptr<Buffer_base> payload);
-    void enqueueStreamCloseEvent(Http2Stream* stream, bool hadError);
-    void enqueueStreamFinishEvent(Http2Stream* stream);
     void enqueueCloseEvent();
+    void onSessionHeaders(Http2Stream* stream, nghttp2_headers_category cat,
+        uint8_t flags, obj_ptr<NObject> hdrs);
+    void maybeEnqueueSessionClose();
 
     struct PingEntry {
         uint8_t payload[8] = { 0 };
@@ -479,9 +480,6 @@ public:
 
     // Close all streams (notify waiting readers)
     void closeAllStreams(const result_t& session_err = result_t());
-    // Called by Http2Stream once its close event has been queued; the session
-    // close event waits until every tracked stream has reached this point.
-    void onStreamCloseEmitted();
 
     bool overMemoryBudget() const
     {
@@ -576,9 +574,7 @@ public:
     std::atomic<bool> m_goaway_sent { false };
     std::atomic<bool> m_close_started { false };
     std::atomic<bool> m_close_event_enqueued { false };
-    std::atomic<bool> m_close_deferred { false };
     std::atomic<bool> m_graceful_abort_scheduled { false };
-    std::atomic<int> m_pending_stream_closes { 0 };
     std::atomic<bool> m_transport_close_started { false };
     std::atomic<bool> m_pending_fail { false };
     result_t m_pending_fail_error;
@@ -592,7 +588,7 @@ public:
     // Inbound memory accounting (bytes queued in stream receive queues).
     std::atomic<uint64_t> m_inbound_queued_bytes { 0 };
     uint64_t m_max_session_memory = 10ULL * 1024 * 1024;
-    bool m_teardown_done = false;
+    std::atomic<bool> m_teardown_done { false };
     bool m_failed = false;
 
     // Serialize all writes to the connection via write queue

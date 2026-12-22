@@ -243,11 +243,12 @@ result_t Http2Session::queueError(object_base* target, result_t err,
     return m_eventQueue->post_error(target, std::move(err), only_if_listened);
 }
 
-result_t Http2Session::queueJsError(object_base* target, v8::Local<v8::Value> err)
+result_t Http2Session::queueJsError(object_base* target, v8::Local<v8::Value> err,
+    bool only_if_listened)
 {
     if (!m_eventQueue)
         return result_t::invalid_call();
-    return m_eventQueue->post_error_value(target, err);
+    return m_eventQueue->post_error_value(target, err, only_if_listened);
 }
 
 void Http2Session::setupCallbacks(nghttp2_session_callbacks* callbacks)
@@ -262,17 +263,6 @@ void Http2Session::setupCallbacks(nghttp2_session_callbacks* callbacks)
 }
 
 // -- nghttp2 callbacks --
-
-static bool get_header_status(const std::vector<std::pair<exlib::string, exlib::string>>& hs, int32_t& status)
-{
-    for (auto& p : hs) {
-        if (p.first == ":status") {
-            status = atoi(p.second.c_str());
-            return true;
-        }
-    }
-    return false;
-}
 
 template <typename GetName, typename GetValue>
 static result_t validate_request_lines_gen(size_t count, GetName get_name, GetValue get_value)
@@ -496,41 +486,7 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
         for (auto& p : header_lines)
             hdrs->add(p.first, p.second);
 
-        int32_t status = 0;
-        bool has_status = get_header_status(header_lines, status);
-        auto cat = frame->headers.cat;
-
-        bool informational = has_status && status >= 100 && status < 200 && status != 101
-            && !(frame->hd.flags & NGHTTP2_FLAG_END_STREAM);
-        bool final_response = has_status && !informational;
-        bool trailers = !has_status && cat == NGHTTP2_HCAT_HEADERS;
-
-        if (cat == NGHTTP2_HCAT_REQUEST) {
-            Variant method_var;
-            if (hdrs->get(":method", method_var).has_value())
-                stream->setRequestMethod(method_var.string());
-            stream->onHeaders(hdrs);
-            if (!self->m_internal) {
-                // For server requests, emit 'stream' first so a listener
-                // registered there can also observe the headers event.
-                self->enqueueStreamEvent(stream, hdrs);
-                self->enqueueHeaderEvent(stream, hdrs);
-            }
-        } else if (trailers) {
-            if (!self->m_internal)
-                stream->onTrailers(hdrs);
-        } else if (informational) {
-            if (!self->m_internal)
-                self->enqueueHeaderEvent(stream, hdrs);
-        } else if (final_response || cat == NGHTTP2_HCAT_RESPONSE) {
-            stream->onHeaders(hdrs);
-            if (!self->m_internal)
-                self->enqueueHeaderEvent(stream, hdrs);
-        } else {
-            // Fallback: any other header block is treated as an event only.
-            if (!self->m_internal)
-                self->enqueueHeaderEvent(stream, hdrs);
-        }
+        self->onSessionHeaders(stream, frame->headers.cat, frame->hd.flags, hdrs);
     } else if (frame->hd.type == NGHTTP2_SETTINGS) {
         // Signal that the remote SETTINGS have been received so that
         // nghttp2 now knows the peer's MAX_CONCURRENT_STREAMS limit.
@@ -612,8 +568,9 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
         }
     }
 
-    // END_STREAM signals no more data from the remote side
-    if ((frame->hd.type == NGHTTP2_HEADERS || frame->hd.type == NGHTTP2_DATA)
+    // DATA END_STREAM (HEADERS END_STREAM is handled by onSessionHeaders so
+    // the frame and its events are decided in one place).
+    if (frame->hd.type == NGHTTP2_DATA
         && (frame->hd.flags & NGHTTP2_FLAG_END_STREAM)) {
         obj_ptr<Http2Stream> stream = self->getStream(frame->hd.stream_id);
         if (stream)
@@ -621,6 +578,65 @@ int Http2Session::on_frame_recv_callback(nghttp2_session* session,
     }
 
     return 0;
+}
+
+void Http2Session::onSessionHeaders(Http2Stream* stream, nghttp2_headers_category cat,
+    uint8_t flags, obj_ptr<NObject> hdrs)
+{
+    if (!stream || !hdrs)
+        return;
+
+    int32_t status = 0;
+    bool has_status = false;
+    for (auto& item : hdrs->m_values) {
+        if (item.m_pos->first != ":status")
+            continue;
+        exlib::string s;
+        Variant status_var = item.m_val;
+        if (status_var.object()) {
+            obj_ptr<NArray> list = NArray::getInstance(status_var.object());
+            if (list && list->length() > 0) {
+                Variant first;
+                list->_indexed_getter(0, first);
+                first.toString(s);
+            }
+        } else {
+            status_var.toString(s);
+        }
+        if (http2_parse_status(s, status))
+            has_status = true;
+        break;
+    }
+
+    bool informational = has_status && status >= 100 && status < 200 && status != 101
+        && !(flags & NGHTTP2_FLAG_END_STREAM);
+    bool final_response = has_status && !informational;
+    bool trailers = !has_status && cat == NGHTTP2_HCAT_HEADERS;
+
+    if (cat == NGHTTP2_HCAT_REQUEST) {
+        Variant method_var;
+        if (hdrs->get(":method", method_var).has_value())
+            stream->setRequestMethod(method_var.string());
+        stream->onHeaders(hdrs);
+        // For server requests, emit 'stream' first so a listener
+        // registered there can also observe the headers event.
+        enqueueStreamEvent(stream, hdrs);
+        enqueueHeaderEvent(stream, hdrs);
+    } else if (trailers) {
+        stream->onTrailers(hdrs);
+    } else if (informational) {
+        stream->onInformational();
+        enqueueHeaderEvent(stream, hdrs);
+    } else if (final_response || cat == NGHTTP2_HCAT_RESPONSE) {
+        stream->onHeaders(hdrs);
+        enqueueHeaderEvent(stream, hdrs);
+    } else {
+        // Fallback: any other header block is treated as an event only.
+        enqueueHeaderEvent(stream, hdrs);
+    }
+
+    if (flags & NGHTTP2_FLAG_END_STREAM)
+        stream->onEnd();
 }
 
 void Http2Session::enqueueHeaderEvent(Http2Stream* stream, NObject* headers)
@@ -635,17 +651,6 @@ void Http2Session::enqueueStreamEvent(Http2Stream* stream, NObject* headers)
     args[0] = stream;
     args[1] = headers;
     queueEvent(this, "stream", args, 2);
-}
-
-void Http2Session::enqueueTrailerEvent(Http2Stream* stream, NObject* headers)
-{
-    obj_ptr<Http2Stream> keep(stream);
-    Variant v = headers;
-    result_t hr = queueEvent(stream, "trailers", &v, 1, [keep]() {
-        keep->m_trailers_queued.store(false, std::memory_order_release);
-    });
-    if (hr.failed())
-        stream->m_trailers_queued.store(false, std::memory_order_release);
 }
 
 void Http2Session::enqueueGoawayEvent(int32_t code, int32_t last_stream_id, obj_ptr<Buffer_base> opaque)
@@ -669,18 +674,6 @@ void Http2Session::enqueuePingEvent(obj_ptr<Buffer_base> payload)
     queueEvent(this, "ping", &arg, 1);
 }
 
-void Http2Session::enqueueStreamCloseEvent(Http2Stream* stream, bool hadError)
-{
-    if (stream)
-        stream->emitCloseNow(hadError);
-}
-
-void Http2Session::enqueueStreamFinishEvent(Http2Stream* stream)
-{
-    if (stream)
-        stream->emitFinishEvent();
-}
-
 void Http2Session::enqueueCloseEvent()
 {
     if (m_close_event_enqueued.exchange(true))
@@ -689,6 +682,18 @@ void Http2Session::enqueueCloseEvent()
         m_eventQueue->post(this, "close");
         m_eventQueue->finish();
     }
+}
+
+void Http2Session::maybeEnqueueSessionClose()
+{
+    if (!m_teardown_done.load(std::memory_order_acquire))
+        return;
+    bool empty;
+    m_stream_lock.lock();
+    empty = m_streams.empty();
+    m_stream_lock.unlock();
+    if (empty)
+        enqueueCloseEvent();
 }
 
 int Http2Session::on_data_chunk_recv_callback(nghttp2_session* session,
@@ -711,7 +716,7 @@ int Http2Session::on_data_chunk_recv_callback(nghttp2_session* session,
         if (stream->m_memory_reset_sent.load(std::memory_order_acquire)) {
             // Stream is being reset for exceeding the session memory budget;
             // drop further chunks without charging or granting window credit.
-        } else if (stream->m_closed || stream->m_destroyed) {
+        } else if (stream->isClosed() || stream->isDestroyed()) {
             // The application side is already closed; consume the stream
             // window immediately instead of retaining data nobody can read.
             nghttp2_session_consume_stream(session, stream_id, len);
@@ -759,7 +764,7 @@ int Http2Session::on_data_chunk_recv_callback(nghttp2_session* session,
             // small residual instead of allowing unbounded buffering. Active
             // readers and small streams are left alone so unrelated streams
             // (R-01) keep making progress.
-            if (!stream->m_read_started.load(std::memory_order_acquire)
+            if (!stream->isReadStarted()
                 && self->overMemoryBudget()
                 && stream->queuedBytes() > 16 * 1024) {
                 if (!stream->m_memory_reset_sent.exchange(true, std::memory_order_acq_rel))
@@ -781,7 +786,7 @@ int Http2Session::on_stream_close_callback(nghttp2_session* session,
 
     obj_ptr<Http2Stream> stream = self->getStream(stream_id);
     if (stream)
-        stream->onClose(error_code);
+        stream->onPeerClose(error_code);
 
     return 0;
 }
@@ -890,6 +895,7 @@ ssize_t Http2Session::data_source_read_callback(nghttp2_session* session,
     }
 
     std::list<AsyncHandle> wake_send;
+    bool send_ended = stream->isLocalEnded() || stream->isClosed() || stream->isDestroyed();
     stream->m_send_lock.lock();
 
     if (stream->m_send_offset > stream->m_send_data.length())
@@ -904,7 +910,7 @@ ssize_t Http2Session::data_source_read_callback(nghttp2_session* session,
         stream->m_send_offset += to_copy;
 
         bool consumed_all = (stream->m_send_offset >= stream->m_send_data.length());
-        bool eof = (consumed_all && stream->m_send_end);
+        bool eof = (consumed_all && send_ended);
         if (eof) {
             if (has_trailers) {
                 // Trailer HEADERS will be submitted by drainOutputLocked()
@@ -940,7 +946,7 @@ ssize_t Http2Session::data_source_read_callback(nghttp2_session* session,
         return (ssize_t)to_copy;
     }
 
-    if (stream->m_send_end) {
+    if (send_ended) {
         stream->m_send_data.clear();
         stream->m_send_offset = 0;
         if (has_trailers) {
@@ -1034,6 +1040,8 @@ void Http2Session::removeStream(int32_t stream_id)
         };
         (new asyncGracefulAbort(this))->apost(result_t());
     }
+
+    maybeEnqueueSessionClose();
 }
 
 void Http2Session::addStream(int32_t stream_id, Http2Stream* stream)
@@ -1042,32 +1050,18 @@ void Http2Session::addStream(int32_t stream_id, Http2Stream* stream)
     {
         m_stream_lock.lock();
         dead = m_closed.load() || m_destroyed.load();
-        if (!dead) {
-            stream->m_session_close_tracked.store(true, std::memory_order_release);
+        if (!dead)
             m_streams[stream_id] = stream;
-            m_pending_stream_closes.fetch_add(1, std::memory_order_acq_rel);
-        }
         m_stream_lock.unlock();
     }
 
     if (dead) {
         // Do not insert a stream into a dead session (avoids map retention / ref
-        // cycles). Wake its waiters immediately with a closed error.
-        stream->failWaiters(result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: session is closed"));
-    }
-}
-
-void Http2Session::onStreamCloseEmitted()
-{
-    int cur = m_pending_stream_closes.load(std::memory_order_acquire);
-    while (cur > 0) {
-        if (m_pending_stream_closes.compare_exchange_weak(cur, cur - 1,
-                std::memory_order_acq_rel, std::memory_order_acquire)) {
-            if (cur == 1 && m_close_deferred.exchange(false, std::memory_order_acq_rel)) {
-                enqueueCloseEvent();
-            }
-            return;
-        }
+        // cycles). Queue its terminal error/close immediately.
+        stream->onSessionTerminate(result_t::make(CALL_E_CLOSED)
+                .with_type_name(errtype::kError)
+                .with_code("ERR_HTTP2_INVALID_STREAM")
+                .with_message("Http2Stream: session is closed"));
     }
 }
 
@@ -1111,14 +1105,8 @@ void Http2Session::closeAllStreams(const result_t& session_err)
         streams.push_back(pair.second);
     m_stream_lock.unlock();
 
-    for (auto& stream : streams) {
-        if (session_err.failed())
-            stream->onCloseError(session_err);
-        else {
-            stream->m_destroyed = true;
-            stream->onClose(0);
-        }
-    }
+    for (auto& stream : streams)
+        stream->onSessionTerminate(session_err);
 }
 
 void Http2Session::failAllPings(result_t err)
@@ -1175,23 +1163,14 @@ void Http2Session::terminateStreamsBeyond(int32_t last_stream_id, result_t err)
     std::vector<obj_ptr<Http2Stream>> streams;
 
     m_stream_lock.lock();
-    for (auto it = m_streams.begin(); it != m_streams.end();) {
-        if (it->first > last_stream_id) {
-            streams.push_back(it->second);
-            it = m_streams.erase(it);
-        } else {
-            ++it;
-        }
+    for (auto& pair : m_streams) {
+        if (pair.first > last_stream_id)
+            streams.push_back(pair.second);
     }
     m_stream_lock.unlock();
 
-    for (auto& stream : streams) {
-        stream->m_error_code = NGHTTP2_REFUSED_STREAM;
-        // Use the full error teardown so passive listeners receive an error
-        // and close event (failWaiters alone leaves them hanging), while
-        // active readers/waiters get ERR_HTTP2_STREAM_ERROR.
-        stream->onCloseError(err);
-    }
+    for (auto& stream : streams)
+        stream->onSessionTerminate(err);
 }
 
 bool Http2Session::takePendingFail(result_t& err)
@@ -1232,8 +1211,8 @@ void Http2Session::finishTeardown(bool destroyed, const result_t& session_err)
         std::lock_guard<std::mutex> lock(m_io_lock);
         m_closed.store(true);
         m_destroyed.store(true);
-        if (!m_teardown_done) {
-            m_teardown_done = true;
+        if (!m_teardown_done.load(std::memory_order_acquire)) {
+            m_teardown_done.store(true, std::memory_order_release);
             run = true;
             m_nghttp2.del();
             m_pending_headers.clear();
@@ -1244,28 +1223,12 @@ void Http2Session::finishTeardown(bool destroyed, const result_t& session_err)
         return;
 
     failAllPings(result_t());
-    // Session close must follow every active stream's close event (and any
-    // end/finish events queued before it). Streams notify onStreamCloseEmitted()
-    // from AsyncStreamBase::emitClose(); if all streams are already closed the
-    // close event is enqueued right away, otherwise the last stream does it.
-    m_close_deferred.store(true, std::memory_order_release);
+    // Session close must follow every active stream's close event. Streams
+    // remove themselves from m_streams once their close event is queued
+    // (afterCloseQueued); deferred streams stay in the map until the active
+    // reader drains received DATA and finalizes the terminal close.
     closeAllStreams(close_err);
-    std::vector<obj_ptr<Http2Stream>> stale_streams;
-    {
-        m_stream_lock.lock();
-        stale_streams.reserve(m_streams.size());
-        for (auto& pair : m_streams)
-            stale_streams.push_back(pair.second);
-        m_streams.clear();
-        m_stream_lock.unlock();
-    }
-    // Snapshot first and drop the references after the lock: clearing the map
-    // under m_stream_lock must not run Http2Stream destructors inline.
-    stale_streams.clear();
-    if (m_pending_stream_closes.load(std::memory_order_acquire) == 0) {
-        if (m_close_deferred.exchange(false, std::memory_order_acq_rel))
-            enqueueCloseEvent();
-    }
+    maybeEnqueueSessionClose();
 }
 
 // -- I/O loops --
@@ -2026,6 +1989,7 @@ result_t Http2Session::submitPreparedRequest(std::unique_ptr<Http2HeaderArena> a
     bool endStream, exlib::string* body, bool wrap_stream, bool emit_finish,
     obj_ptr<Http2Stream>& retVal)
 {
+    (void)emit_finish;
     nghttp2_data_provider data_prd;
     data_prd.source.ptr = nullptr;
     data_prd.read_callback = data_source_read_callback;
@@ -2056,26 +2020,15 @@ result_t Http2Session::submitPreparedRequest(std::unique_ptr<Http2HeaderArena> a
             stream->m_send_lock.lock();
             if (body && !body->empty())
                 stream->m_send_data = std::move(*body);
-            stream->m_send_end.store(true, std::memory_order_release);
             stream->m_send_lock.unlock();
-        } else {
-            stream->m_send_end.store(endStream, std::memory_order_release);
         }
         if (wrap_stream)
             stream->wrap();
         addStream(stream_id, stream);
 
-        // R6-02: a client request submitted with endStream=true finishes its
-        // write side immediately. Queue 'finish' before draining headers so
-        // it is delivered after request() returns (listeners can attach) and
-        // before response data/end/close. Internal HttpClient sessions have no
-        // JS listeners and skip this path.
-        if (emit_finish && endStream && !m_internal) {
-            stream->m_writeFinished = true;
-            stream->m_finished = true;
-            stream->m_finish_scheduled.store(true, std::memory_order_release);
-            enqueueStreamFinishEvent(stream);
-        }
+        // Record headers_sent and settle the write side in one place. A
+        // request with an inline body always ends its write side too.
+        stream->onRequestSubmitted(endStream || has_body);
 
         if (has_body)
             m_nghttp2.resume_data(stream_id);

@@ -89,12 +89,6 @@ Http2Stream::Http2Stream(Http2Session* session, int32_t stream_id)
     : m_session(session)
     , m_stream_id(stream_id)
 {
-    // HTTP/2 streams are duplex: end() half-closes the local send side but
-    // the response/request read side must stay open. AsyncStream's generic
-    // autoDestroy would call close() (and cancel the stream) as soon as
-    // end() drains with no active reader, so lifecycle is owned here.
-    m_autoDestroy = false;
-    m_allowHalfOpen = true;
 }
 
 static size_t http2_exact_buffer_limit(Http2Session* session)
@@ -253,56 +247,18 @@ Http2Stream::~Http2Stream()
         drainRecvQueue();
 }
 
-bool Http2Stream::shouldEmitCloseAfterReadEnd()
-{
-    return m_send_end.load(std::memory_order_acquire);
-}
-
-bool Http2Stream::shouldEmitCloseAfterEnd()
-{
-    return m_send_end.load(std::memory_order_acquire)
-        && (m_recv_end.load(std::memory_order_acquire) || m_closed.load(std::memory_order_acquire));
-}
-
-void Http2Stream::emitCloseAfterEnd(Stream_base* stream, bool hadError)
-{
-    if (!reader) {
-        bool has_data;
-        m_recv_lock.lock();
-        has_data = !m_recv_queue.empty();
-        m_recv_lock.unlock();
-        if (has_data) {
-            if (m_session && m_session->m_is_server
-                && !m_read_started.load(std::memory_order_acquire)) {
-                // A server request whose body nobody read is drained instead of
-                // keeping the closed stream alive forever.
-                autoDrainUnreadRequest();
-            } else if (!m_destroyed.load(std::memory_order_acquire)) {
-                // Buffered response data keeps the close pending until the
-                // readable side consumes it (Node passive semantics).
-                return;
-            }
-        }
-    }
-    // A queued headers/trailers event may still be pending on the session
-    // event queue; route close through the ordered path so it cannot finish
-    // the queue ahead of those events.
-    emitCloseOrdered(hadError);
-}
-
-void Http2Stream::autoDrainUnreadRequest()
-{
-    if (m_auto_drained.exchange(true, std::memory_order_acq_rel))
-        return;
-    drainRecvQueue();
-    postEvent("end");
-}
 
 result_t Http2Stream::onEventChange(exlib::string type, exlib::string ev,
     v8::Local<v8::Function> func)
 {
-    if (type == "newListener" && m_session)
-        m_session->ensureEventTargetRoot(this);
+    if (type == "newListener") {
+        if (m_session)
+            m_session->ensureEventTargetRoot(this);
+        if (ev == "data" || ev == "readable") {
+            std::lock_guard<exlib::spinlock> slock(m_state_lock);
+            m_state.mode = ReadMode::Stream;
+        }
+    }
 
     return AsyncStream<Http2Stream_base>::onEventChange(std::move(type), ev, func);
 }
@@ -314,6 +270,18 @@ bool Http2Stream::deliverEvent(Stream_base* stream, const exlib::string& ev,
     (void)stream;
     if (!m_session || !m_session->hasEventQueue())
         return false;
+
+    if (ev == "data" || ev == "readable") {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.close == CloseState::Queued) {
+            m_state.delivering_data = false;
+            hr = result_t::invalid_call();
+            return true;
+        }
+        hr = m_session->queueEvent(this, ev, args, argCount, on_done);
+        m_state.delivering_data = false;
+        return true;
+    }
 
     hr = m_session->queueEvent(this, ev, args, argCount, on_done);
     return true;
@@ -330,19 +298,568 @@ bool Http2Stream::deliverError(Stream_base* stream, result_t err,
     return true;
 }
 
-bool Http2Stream::shouldEmitCloseAfterEndHadError()
+result_t Http2Stream::resume(obj_ptr<Stream_base>& retVal)
 {
-    return m_has_close_error.load(std::memory_order_acquire)
-        || m_error_code.load(std::memory_order_acquire) != 0;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        m_state.mode = ReadMode::Stream;
+    }
+    return AsyncStream<Http2Stream_base>::resume(retVal);
 }
 
-void Http2Stream::onCloseEmitted()
+static result_t http2_closed_error()
 {
-    if (m_session_close_tracked.exchange(false, std::memory_order_acq_rel)) {
-        obj_ptr<Http2Session> session = m_session;
-        if (session)
-            session->onStreamCloseEmitted();
+    return result_t::make(CALL_E_CLOSED)
+        .with_type_name(errtype::kError)
+        .with_code("ERR_HTTP2_INVALID_STREAM")
+        .with_message("Http2Stream: stream is closed.");
+}
+
+static result_t http2_reset_error()
+{
+    return result_t::make(CALL_E_CLOSED)
+        .with_type_name(errtype::kError)
+        .with_code("ERR_HTTP2_STREAM_ERROR")
+        .with_message("Http2Stream: stream reset");
+}
+
+bool Http2Stream::isClosed() const
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    return m_state.cause != TermCause::None || m_state.close != CloseState::Open;
+}
+
+bool Http2Stream::isDestroyed() const
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    switch (m_state.cause) {
+    case TermCause::PeerReset:
+    case TermCause::SessionFail:
+    case TermCause::TransportEof:
+    case TermCause::LocalReset:
+    case TermCause::LocalDestroy:
+        return true;
+    default:
+        return false;
     }
+}
+
+bool Http2Stream::isRemoteEnded() const
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    return m_state.read != ReadState::Open;
+}
+
+bool Http2Stream::isLocalEnded() const
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    return m_state.write == WriteState::LocalEnded || m_state.write == WriteState::Finished;
+}
+
+bool Http2Stream::isReadStarted() const
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    return m_state.mode != ReadMode::Unread;
+}
+
+bool Http2Stream::isLocalDestroyed() const
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    return m_state.cause == TermCause::LocalDestroy;
+}
+
+bool Http2Stream::hasResponseSent() const
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    return m_state.headers_sent;
+}
+
+bool Http2Stream::getCloseError(result_t& err)
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    if (m_state.close_error.failed()) {
+        err = m_state.close_error;
+        return true;
+    }
+    return false;
+}
+
+void Http2Stream::queueCloseLocked(bool had_error)
+{
+    if (!m_session || !m_session->hasEventQueue())
+        return;
+    Variant arg = had_error;
+    m_session->queueEvent(this, "close", &arg, 1);
+}
+
+void Http2Stream::queueEndLocked()
+{
+    if (m_session && m_session->hasEventQueue())
+        m_session->queueEvent(this, "end");
+}
+
+void Http2Stream::queueErrorLocked(result_t err)
+{
+    if (m_session && m_session->hasEventQueue())
+        m_session->queueError(this, std::move(err), true);
+}
+
+void Http2Stream::afterCloseQueued()
+{
+    bool wait_nghttp2 = false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.close == CloseState::Queued && !m_state.nghttp2_closed
+            && (m_state.cause == TermCause::None
+                || m_state.cause == TermCause::LocalCloseGraceful))
+            wait_nghttp2 = true;
+    }
+    if (wait_nghttp2)
+        return;
+    if (m_session)
+        m_session->removeStream(m_stream_id);
+    releaseKeepAlive();
+}
+
+bool Http2Stream::settleCloseLocked()
+{
+    if (m_state.cause != TermCause::None)
+        return false;
+    if (m_state.close != CloseState::Open && m_state.close != CloseState::PeerClosed)
+        return false;
+    if (m_state.read != ReadState::Ended || m_state.write != WriteState::Finished)
+        return false;
+
+    m_state.close = CloseState::Queued;
+    queueCloseLocked(false);
+    return true;
+}
+
+bool Http2Stream::queuePendingTrailersLocked()
+{
+    if (m_state.trailers != TrailersState::Pending || !m_state.trailer_block)
+        return false;
+    Variant v = m_state.trailer_block;
+    m_state.trailer_block.Release();
+    m_state.trailers = TrailersState::Delivered;
+    if (m_session && m_session->hasEventQueue())
+        m_session->queueEvent(this, "trailers", &v, 1);
+    return true;
+}
+
+bool Http2Stream::completeReadLocked()
+{
+    if (m_state.cause != TermCause::None)
+        return false;
+    if (m_state.read == ReadState::Ended)
+        return false;
+
+    m_state.read = ReadState::Ended;
+    m_state.delivering_data = false;
+    queuePendingTrailersLocked();
+    queueEndLocked();
+    return settleCloseLocked();
+}
+
+void Http2Stream::flushTrailersIfReady()
+{
+    m_recv_lock.lock();
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.cause == TermCause::None && m_recv_queue.empty())
+            queuePendingTrailersLocked();
+    }
+    m_recv_lock.unlock();
+}
+
+void Http2Stream::progressLifecycle()
+{
+    bool close_queued = false;
+    size_t released = 0;
+
+    m_recv_lock.lock();
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.cause == TermCause::None
+            && m_state.close != CloseState::Queued
+            && m_state.write == WriteState::Finished
+            && m_state.read == ReadState::Ended) {
+            close_queued = settleCloseLocked();
+        } else if (m_state.cause == TermCause::None
+            && m_state.close != CloseState::Queued
+            && m_state.read == ReadState::RemoteEnded
+            && m_state.write == WriteState::Finished
+            && m_state.mode != ReadMode::Stream) {
+            if (m_session && m_session->m_is_server && m_state.mode == ReadMode::Unread) {
+                // Server never read the request body: discard it and settle
+                // the readable side with an end event (Node auto-drain).
+                if (!m_recv_queue.empty()) {
+                    m_recv_queue.clear();
+                    m_queued_bytes = 0;
+                    m_window_uncredited = 0;
+                    released = m_session_accounted_bytes;
+                    m_session_accounted_bytes = 0;
+                }
+                m_wait_exact = false;
+                close_queued = completeReadLocked();
+            } else if (m_session && !m_session->m_is_server
+                && m_state.mode == ReadMode::Unread) {
+                // Passive client with an empty body: nothing to consume.
+                if (m_recv_queue.empty())
+                    close_queued = completeReadLocked();
+            } else if (m_state.mode == ReadMode::Pull && m_recv_queue.empty()) {
+                // Pull reader consumed the last buffered chunk (or is between
+                // reads): settle trailers/end/close now that remote ended.
+                m_wait_exact = false;
+                close_queued = completeReadLocked();
+            }
+        }
+    }
+    m_recv_lock.unlock();
+
+    if (released && m_session)
+        m_session->subInboundBytes(released);
+    if (close_queued)
+        afterCloseQueued();
+}
+
+void Http2Stream::markLocalEnded()
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    if (m_state.cause == TermCause::None && m_state.write == WriteState::Open)
+        m_state.write = WriteState::LocalEnded;
+}
+
+void Http2Stream::finishWrite()
+{
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.cause != TermCause::None)
+            return;
+        if (m_state.write == WriteState::Finished || m_state.write == WriteState::Failed)
+            return;
+        m_state.write = WriteState::Finished;
+        if (m_session && m_session->hasEventQueue())
+            m_session->queueEvent(this, "finish");
+    }
+    progressLifecycle();
+}
+
+void Http2Stream::onRequestSubmitted(bool endStream)
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    m_state.headers_sent = true;
+    if (endStream && m_state.cause == TermCause::None && m_state.write == WriteState::Open) {
+        m_state.write = WriteState::Finished;
+        if (m_session && m_session->hasEventQueue())
+            m_session->queueEvent(this, "finish");
+    }
+}
+
+void Http2Stream::terminate(TermCause cause, uint32_t rst_code, result_t err,
+    bool has_js_error, v8::Local<v8::Value> js_err)
+{
+    if (cause == TermCause::None)
+        return;
+
+    bool close_queued = false;
+    bool wake_rac = false;
+    bool finish_event = false;
+    bool skip = false;
+    size_t released = 0;
+    AsyncHandle rac;
+    obj_ptr<Http2WaitTimer> recv_timer;
+
+    result_t rac_ok = result_t::return_null();
+    result_t closed_err = http2_closed_error();
+
+    m_recv_lock.lock();
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+
+        if (m_state.cause != TermCause::None || m_state.close == CloseState::Queued) {
+            skip = true;
+        } else {
+            m_state.cause = cause;
+            if (rst_code != 0 || cause == TermCause::PeerReset || cause == TermCause::LocalReset)
+                m_state.rst_code = rst_code;
+            if (err.failed())
+                m_state.close_error = err;
+
+            if (cause == TermCause::LocalCloseGraceful && m_state.write != WriteState::Finished) {
+                m_state.write = WriteState::Finished;
+                finish_event = true;
+            } else if (m_state.write != WriteState::Finished) {
+                m_state.write = WriteState::Failed;
+            }
+
+            bool clean_eof_end = (cause == TermCause::TransportEof
+                && m_state.read == ReadState::RemoteEnded
+                && m_state.mode == ReadMode::Stream);
+            bool preserve = clean_eof_end
+                || ((cause == TermCause::PeerReset
+                        || cause == TermCause::SessionFail
+                        || cause == TermCause::TransportEof)
+                    && m_state.mode == ReadMode::Stream
+                    && (!m_recv_queue.empty() || m_state.delivering_data));
+
+            if (!clean_eof_end) {
+                m_state.trailers = TrailersState::None;
+                m_state.trailer_block.Release();
+            }
+
+            if (preserve) {
+                m_state.close = CloseState::Deferred;
+                m_wait_exact = false;
+                m_window_uncredited = 0;
+                rac = std::move(m_recv_ac);
+                if (rac) {
+                    wake_rac = true;
+                    rac_ok = result_t();
+                }
+            } else {
+                m_state.close = CloseState::Queued;
+                m_state.delivering_data = false;
+                // A clean transport EOF after END_STREAM already arrived is a
+                // completed response: keep already buffered payload readable
+                // for pull/passive consumers while queueing close now.
+                bool keep_eof_data = (cause == TermCause::TransportEof
+                    && m_state.read == ReadState::RemoteEnded
+                    && !m_recv_queue.empty());
+                bool had_recv_data = !m_recv_queue.empty();
+                if (!keep_eof_data && had_recv_data) {
+                    m_recv_queue.clear();
+                    m_queued_bytes = 0;
+                }
+                if (had_recv_data) {
+                    m_window_uncredited = 0;
+                    released = m_session_accounted_bytes;
+                    m_session_accounted_bytes = 0;
+                }
+                m_wait_exact = false;
+
+                if (finish_event && m_session && m_session->hasEventQueue())
+                    m_session->queueEvent(this, "finish");
+
+                if (m_state.close_error.failed()
+                    && (cause == TermCause::PeerReset
+                        || cause == TermCause::SessionFail
+                        || cause == TermCause::LocalReset))
+                    queueErrorLocked(m_state.close_error);
+                if (cause == TermCause::LocalDestroy && has_js_error && m_session)
+                    m_session->queueJsError(this, js_err, true);
+
+                queueCloseLocked(m_state.close_error.failed());
+                close_queued = true;
+
+                rac = std::move(m_recv_ac);
+                if (rac) {
+                    wake_rac = true;
+                    if (cause == TermCause::LocalDestroy
+                        || cause == TermCause::TransportEof
+                        || cause == TermCause::LocalCloseGraceful
+                        || cause == TermCause::LocalCloseCancel)
+                        rac_ok = result_t::return_null();
+                    else if (m_state.close_error.failed()) {
+                        rac_ok = m_state.close_error;
+                    } else {
+                        rac_ok = result_t::return_null();
+                    }
+                }
+            }
+
+            recv_timer = std::move(m_recv_timer);
+        }
+    }
+    m_recv_lock.unlock();
+
+    if (skip)
+        return;
+
+    AsyncHandle hac;
+    obj_ptr<Http2WaitTimer> headers_timer;
+    {
+        std::lock_guard<exlib::spinlock> hlock(m_headers_lock);
+        hac = std::move(m_headers_ac);
+        headers_timer = std::move(m_headers_timer);
+    }
+
+    std::list<AsyncHandle> send_waiters;
+    bool preserve_outgoing = (cause == TermCause::LocalCloseGraceful);
+    {
+        std::lock_guard<exlib::spinlock> slock(m_send_lock);
+        send_waiters.swap(m_send_waiters);
+        if (!preserve_outgoing) {
+            m_send_data.clear();
+            m_send_offset = 0;
+            m_send_trailers.reset();
+            m_trailers_set = false;
+            m_trailers_ready = false;
+            m_trailers_submitted = false;
+        }
+    }
+
+    if (recv_timer)
+        recv_timer->cancel();
+    if (headers_timer)
+        headers_timer->cancel();
+
+    bool ok_send = (cause == TermCause::LocalCloseGraceful
+        || cause == TermCause::LocalCloseCancel);
+    result_t err_obj;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        err_obj = m_state.close_error;
+    }
+    result_t wake_err = err_obj.failed() ? err_obj : closed_err;
+
+    if (wake_rac)
+        rac.apost(rac_ok);
+    if (hac)
+        hac.apost(err_obj.failed() ? err_obj : closed_err);
+    for (auto& w : send_waiters)
+        w.apost(ok_send ? result_t() : wake_err);
+
+    if (released && m_session)
+        m_session->subInboundBytes(released);
+
+    releaseKeepAlive();
+    if (close_queued)
+        afterCloseQueued();
+}
+
+void Http2Stream::onPeerClose(uint32_t error_code)
+{
+    bool cleanup_only = false;
+    bool wait_cleanup = false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        m_state.nghttp2_closed = true;
+        if (m_state.close == CloseState::Queued) {
+            if (m_state.cause == TermCause::None
+                || m_state.cause == TermCause::LocalCloseGraceful)
+                cleanup_only = true;
+            else
+                wait_cleanup = true;
+        } else if (m_state.cause != TermCause::None
+            || m_state.close == CloseState::Deferred)
+            return;
+        else {
+            if (m_state.close == CloseState::Open)
+                m_state.close = CloseState::PeerClosed;
+            if (error_code == 0 && m_state.read == ReadState::Open)
+                m_state.read = ReadState::RemoteEnded;
+        }
+    }
+
+    if (wait_cleanup)
+        return;
+    if (cleanup_only) {
+        afterCloseQueued();
+        return;
+    }
+
+    if (error_code == 0) {
+        progressLifecycle();
+        return;
+    }
+
+    terminate(TermCause::PeerReset, error_code, http2_reset_error());
+}
+
+void Http2Stream::onSessionTerminate(const result_t& err)
+{
+    bool already_queued = false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        m_state.nghttp2_closed = true;
+        already_queued = (m_state.close == CloseState::Queued
+            && (m_state.cause == TermCause::None
+                || m_state.cause == TermCause::LocalCloseGraceful));
+    }
+    if (already_queued) {
+        afterCloseQueued();
+        return;
+    }
+    if (err.failed())
+        terminate(TermCause::SessionFail, 0, err);
+    else
+        terminate(TermCause::TransportEof, 0, result_t());
+}
+
+void Http2Stream::terminateLocalReset(int32_t code, result_t err)
+{
+    if (code == 0 && !err.failed())
+        terminate(TermCause::LocalReset, 0, result_t());
+    else
+        terminate(TermCause::LocalReset, (uint32_t)code,
+            err.failed() ? err : http2_reset_error());
+}
+
+void Http2Stream::onTrailers(obj_ptr<NObject> headers)
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    if (m_state.cause != TermCause::None || m_state.trailers != TrailersState::None)
+        return;
+
+    m_state.trailer_block = headers;
+    m_state.trailers = TrailersState::Pending;
+    if (m_state.mode == ReadMode::Unread)
+        queuePendingTrailersLocked();
+}
+
+void Http2Stream::onHeaders(obj_ptr<NObject> headers)
+{
+    m_headers_lock.lock();
+    m_headers = headers;
+    AsyncHandle ac = std::move(m_headers_ac);
+    obj_ptr<Http2WaitTimer> timer = std::move(m_headers_timer);
+    m_headers_lock.unlock();
+
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.headers != HeaderState::Final)
+            m_state.headers = HeaderState::Final;
+    }
+
+    if (timer)
+        timer->cancel();
+    if (ac)
+        ac.apost(result_t());
+}
+
+void Http2Stream::onInformational()
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    if (m_state.headers == HeaderState::None)
+        m_state.headers = HeaderState::Info;
+}
+
+void Http2Stream::onEnd()
+{
+    bool changed = false;
+    AsyncHandle rac;
+    obj_ptr<Http2WaitTimer> timer;
+
+    m_recv_lock.lock();
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.cause == TermCause::None && m_state.read == ReadState::Open) {
+            m_state.read = ReadState::RemoteEnded;
+            changed = true;
+        }
+    }
+    m_wait_exact = false;
+    rac = std::move(m_recv_ac);
+    timer = std::move(m_recv_timer);
+    m_recv_lock.unlock();
+
+    if (timer)
+        timer->cancel();
+    if (rac)
+        rac.apost(result_t::return_null());
+    if (changed)
+        progressLifecycle();
 }
 
 size_t Http2Stream::queuedBytes()
@@ -353,127 +870,19 @@ size_t Http2Stream::queuedBytes()
     return n;
 }
 
-void Http2Stream::emitCloseNow(bool hadError)
-{
-    emitClose(this, hadError);
-}
-
-result_t Http2Stream::completeLocalClose(bool had_rac, result_t ret)
-{
-    // R6-01: local close() completes the write side, so the stream must emit
-    // 'finish' before 'close'. Explicit end()/no-body respond() already set
-    // the one-shot flag; emitFinish() is a CAS and keeps that single emission.
-    emitFinish(this);
-    if (!reader && !had_rac)
-        emitClose(this, ret.failed());
-    return ret;
-}
-
-void Http2Stream::emitFinishEvent()
-{
-    m_finish_scheduled.store(false, std::memory_order_release);
-    if (m_session && m_session->m_internal)
-        return;
-    emitFinish(this);
-    // A pull/passive consumer may have deferred close while finish was queued
-    // (R6-02). Deliver close now that finish has been emitted once.
-    if (!reader)
-        tryEmitCloseAfterRead(m_has_close_error.load(std::memory_order_acquire)
-            || m_error_code.load(std::memory_order_acquire) != 0);
-}
-
-void Http2Stream::emitStreamError(const result_t& err)
-{
-    if (m_session && m_session->m_internal)
-        return;
-    if (!err.failed())
-        return;
-
-    postErrorEvent(err, true);
-}
-
-bool Http2Stream::getCloseError(result_t& err)
-{
-    m_recv_lock.lock();
-    bool has = m_has_close_error.load(std::memory_order_acquire);
-    if (has)
-        err = m_close_error;
-    m_recv_lock.unlock();
-    return has;
-}
-
-void Http2Stream::emitCloseOrdered(bool hadError)
-{
-    // While nghttp2 callbacks are running inside recv() (or close is emitted
-    // from drainOutputLocked right after recv), headers/trailers events may
-    // still be queued on the session event queue. Queue close behind them so
-    // trailers always precede close for pull and passive listeners (R3-07,
-    // R5-03).
-    bool in_recv = m_session && m_session->m_in_read_recv.load(std::memory_order_acquire);
-    bool trailers_queued = m_trailers_queued.load(std::memory_order_acquire);
-    if (!reader && m_session && (in_recv || trailers_queued)) {
-        std::lock_guard<exlib::spinlock> emit_lock(m_trailers_emit_lock);
-        emitPendingTrailersLocked();
-        if (!m_close_enqueued.exchange(true, std::memory_order_acq_rel)) {
-            m_session->enqueueStreamCloseEvent(this, hadError);
-        }
-        return;
-    }
-    {
-        std::lock_guard<exlib::spinlock> emit_lock(m_trailers_emit_lock);
-        emitPendingTrailersLocked();
-        emitClose(this, hadError);
-    }
-}
-
 bool Http2Stream::hasReadableOrClosed()
 {
     m_recv_lock.lock();
-    bool ready = !m_recv_queue.empty()
-        || m_recv_end.load(std::memory_order_acquire)
-        || m_closed.load(std::memory_order_acquire)
-        || m_destroyed.load(std::memory_order_acquire);
+    bool ready;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        ready = !m_recv_queue.empty()
+            || m_state.read != ReadState::Open
+            || m_state.cause != TermCause::None
+            || m_state.close != CloseState::Open;
+    }
     m_recv_lock.unlock();
     return ready;
-}
-
-void Http2Stream::tryEmitCloseAfterRead(bool hadError)
-{
-    // Event-mode readers emit close after end/finish/error in their own
-    // delivery order; only handle pull/passive consumers here.
-    if (reader)
-        return;
-
-    // A pending trailers block always terminates the received stream. Once
-    // all DATA has been consumed, deliver trailers before any queued
-    // finish/close event (the next read call used to emit them after close).
-    emitPendingTrailers();
-
-    // The write side is in end()'s shutdownWrite() and has not emitted
-    // 'finish' yet, or an endStream request's finish event is still queued.
-    // Let the pending finish (R6-02) or AsyncEndEmitter (R3-07) emit close
-    // after finish.
-    if (m_finishEmitted.value() == 0
-        && (m_writeFinished.value() != 0
-            || m_finish_scheduled.load(std::memory_order_acquire)))
-        return;
-
-    if (!m_closed.load(std::memory_order_acquire)
-        && !(m_send_end.load(std::memory_order_acquire)
-            && m_recv_end.load(std::memory_order_acquire)))
-        return;
-
-    bool has_data;
-    m_recv_lock.lock();
-    has_data = !m_recv_queue.empty();
-    m_recv_lock.unlock();
-    if (has_data && !m_destroyed.load(std::memory_order_acquire))
-        return;
-
-    bool err = hadError
-        || m_has_close_error.load(std::memory_order_acquire)
-        || m_error_code.load(std::memory_order_acquire) != 0;
-    emitCloseOrdered(err);
 }
 
 void Http2Stream::cancelReadTimer()
@@ -496,49 +905,60 @@ void Http2Stream::cancelHeadersTimer()
         timer->cancel();
 }
 
-void Http2Stream::failReadTimeout()
+void Http2Stream::failTimeout(bool headers)
 {
+    result_t err = http2_timeout_error();
     AsyncHandle ac;
     obj_ptr<Http2WaitTimer> timer;
-    m_recv_lock.lock();
-    ac = std::move(m_recv_ac);
-    m_wait_exact = false;
-    timer = std::move(m_recv_timer);
-    m_recv_lock.unlock();
+    if (headers) {
+        m_headers_lock.lock();
+        ac = std::move(m_headers_ac);
+        timer = std::move(m_headers_timer);
+        m_headers_lock.unlock();
+    } else {
+        m_recv_lock.lock();
+        ac = std::move(m_recv_ac);
+        m_wait_exact = false;
+        timer = std::move(m_recv_timer);
+        m_recv_lock.unlock();
+    }
     if (timer)
         timer->cancel();
     if (ac)
-        ac.apost(http2_timeout_error());
-    if (!m_closed.load(std::memory_order_acquire) && !m_destroyed.load(std::memory_order_acquire))
-        abortStream(NGHTTP2_CANCEL);
+        ac.apost(err);
+    if (isClosed())
+        return;
+
+    terminateLocalReset(NGHTTP2_CANCEL, err);
+    if (!m_session)
+        return;
+    std::lock_guard<std::mutex> lock(m_session->m_io_lock);
+    if (!m_session->m_destroyed && m_session->m_nghttp2) {
+        m_session->m_nghttp2.submit_rst_stream(m_stream_id, NGHTTP2_CANCEL);
+        m_session->drainOutputLocked();
+    }
+}
+
+void Http2Stream::failReadTimeout()
+{
+    failTimeout(false);
 }
 
 void Http2Stream::failHeadersTimeout()
 {
-    AsyncHandle ac;
-    obj_ptr<Http2WaitTimer> timer;
-    m_headers_lock.lock();
-    ac = std::move(m_headers_ac);
-    timer = std::move(m_headers_timer);
-    m_headers_lock.unlock();
-    if (timer)
-        timer->cancel();
-    if (ac)
-        ac.apost(http2_timeout_error());
-    if (!m_closed.load(std::memory_order_acquire) && !m_destroyed.load(std::memory_order_acquire))
-        abortStream(NGHTTP2_CANCEL);
+    failTimeout(true);
 }
 
 result_t Http2Stream::ensureResponseLocked()
 {
-    if (m_response_sent.load(std::memory_order_acquire))
+    if (hasResponseSent())
         return result_t();
 
     if (!m_session || !m_session->m_is_server)
         return result_t();
 
-    if (m_closed || m_destroyed || !m_session->m_nghttp2 || m_session->m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+    if (isClosed() || !m_session->m_nghttp2 || m_session->m_destroyed)
+        return http2_closed_error();
 
     std::unique_ptr<Http2HeaderArena> arena(new Http2HeaderArena());
     arena->names.push_back(":status");
@@ -558,12 +978,14 @@ result_t Http2Stream::ensureResponseLocked()
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message(exlib::string("Http2Stream: submit response failed: ") + nghttp2_strerror(rv));
 
     m_session->registerHeaderArena(std::move(arena));
-    m_response_sent.store(true, std::memory_order_release);
-    if (no_body) {
-        m_send_lock.lock();
-        m_send_end.store(true, std::memory_order_release);
-        m_send_lock.unlock();
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        m_state.headers_sent = true;
+        if (no_body && m_state.cause == TermCause::None && m_state.write == WriteState::Open)
+            m_state.write = WriteState::LocalEnded;
     }
+    if (no_body)
+        finishWrite();
     return result_t();
 }
 
@@ -575,13 +997,14 @@ result_t Http2Stream::get_id(int32_t& retVal)
 
 result_t Http2Stream::get_closed(bool& retVal)
 {
-    retVal = m_closed;
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    retVal = m_state.cause != TermCause::None || m_state.close != CloseState::Open;
     return result_t();
 }
 
 result_t Http2Stream::get_destroyed(bool& retVal)
 {
-    retVal = m_destroyed;
+    retVal = isDestroyed();
     return result_t();
 }
 
@@ -637,8 +1060,8 @@ obj_ptr<NObject> Http2Stream::getHeadersSnapshot()
 
 result_t Http2Stream::respond(HeaderMap& headers)
 {
-    if (m_closed || m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+    if (isClosed())
+        return http2_closed_error();
 
     if (!m_session || !m_session->m_nghttp2)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
@@ -646,7 +1069,7 @@ result_t Http2Stream::respond(HeaderMap& headers)
     if (!m_session->m_is_server)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: respond() is only available on server streams.");
 
-    if (m_response_sent.load(std::memory_order_acquire))
+    if (hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_SENT").with_message("Http2Stream: headers already sent.");
 
     std::unique_ptr<Http2HeaderArena> arena(new Http2HeaderArena());
@@ -662,9 +1085,9 @@ result_t Http2Stream::respond(HeaderMap& headers)
     arena->build();
 
     std::unique_lock<std::mutex> lock(m_session->m_io_lock);
-    if (m_closed || m_destroyed || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
-    if (m_response_sent.load(std::memory_order_acquire))
+    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
+        return http2_closed_error();
+    if (hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_SENT").with_message("Http2Stream: headers already sent.");
 
     // Node auto-ends final responses that cannot carry a payload: HEAD, 204,
@@ -688,31 +1111,26 @@ result_t Http2Stream::respond(HeaderMap& headers)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message(exlib::string("Http2Stream: submit response failed: ") + nghttp2_strerror(rv));
 
     m_session->registerHeaderArena(std::move(arena));
-    m_response_sent.store(true, std::memory_order_release);
-    if (no_body) {
-        m_send_lock.lock();
-        m_send_end.store(true, std::memory_order_release);
-        m_send_lock.unlock();
-        // Emit finish outside m_io_lock: a JS listener may re-enter stream
-        // methods that take the same lock.
-        lock.unlock();
-        emitFinish(this);
-        lock.lock();
-        if (m_closed || m_destroyed || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
-            return result_t();
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        m_state.headers_sent = true;
+        if (no_body && m_state.cause == TermCause::None && m_state.write == WriteState::Open)
+            m_state.write = WriteState::LocalEnded;
     }
+    if (no_body)
+        finishWrite();
     return m_session->drainOutputLocked();
 }
 
 result_t Http2Stream::additionalHeaders(HeaderMap& headers)
 {
-    if (m_closed || m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+    if (isClosed())
+        return http2_closed_error();
 
     if (!m_session || !m_session->m_is_server)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: additionalHeaders() is only available on server streams.");
 
-    if (m_response_sent.load(std::memory_order_acquire))
+    if (hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_AFTER_RESPOND").with_message("Http2Stream: informational headers must be sent before respond().");
 
     if (!headers.has(":status"))
@@ -727,9 +1145,9 @@ result_t Http2Stream::additionalHeaders(HeaderMap& headers)
     arena->build();
 
     std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-    if (m_closed || m_destroyed || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
-    if (m_response_sent.load(std::memory_order_acquire))
+    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
+        return http2_closed_error();
+    if (hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_AFTER_RESPOND").with_message("Http2Stream: informational headers must be sent before respond().");
 
     int rv = m_session->m_nghttp2.submit_headers(m_stream_id, arena->nva.data(), arena->nva.size());
@@ -742,14 +1160,20 @@ result_t Http2Stream::additionalHeaders(HeaderMap& headers)
 
 result_t Http2Stream::sendTrailers(HeaderMap& headers)
 {
-    if (m_closed || m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+    {
+        std::lock_guard<exlib::spinlock> send_lock(m_send_lock);
+        if (m_trailers_set)
+            return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_ALREADY_SENT").with_message("Http2Stream: trailers already sent.");
+    }
+
+    if (isClosed())
+        return http2_closed_error();
 
     if (!m_session) return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
 
     // Server streams must have response headers first. Client request streams
     // already submitted request headers, so they can send trailers directly.
-    if (m_session->m_is_server && !m_response_sent.load(std::memory_order_acquire))
+    if (m_session->m_is_server && !hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_NOT_READY").with_message("Http2Stream: trailers require respond() first.");
 
     std::unique_ptr<Http2HeaderArena> arena(new Http2HeaderArena());
@@ -761,44 +1185,29 @@ result_t Http2Stream::sendTrailers(HeaderMap& headers)
     arena->build();
 
     std::unique_lock<std::mutex> lock(m_session->m_io_lock);
-    if (m_closed || m_destroyed || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
-    if (m_session->m_is_server && !m_response_sent.load(std::memory_order_acquire))
+    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->m_destroyed)
+        return http2_closed_error();
+    if (m_session->m_is_server && !hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_NOT_READY").with_message("Http2Stream: trailers require respond() first.");
 
-    bool need_finish = false;
     {
         std::lock_guard<exlib::spinlock> send_lock(m_send_lock);
         if (m_trailers_set)
             return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_ALREADY_SENT").with_message("Http2Stream: trailers already sent.");
-        if (m_send_end.load(std::memory_order_acquire))
+        if (isLocalEnded())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
 
         m_send_trailers = std::move(arena);
         m_trailers_set = true;
         m_trailers_ready = false;
         m_trailers_submitted = false;
-        // Trailers carry END_STREAM: no more body writes are allowed once
-        // they are queued. The data provider flushes queued body bytes with
-        // DATA_FLAG_NO_END_STREAM and the drain loop submits the trailer.
-        m_send_end.store(true, std::memory_order_release);
-
-        // Sending trailers ends the write side (END_STREAM), so queue a
-        // one-shot finish before any close that drainOutputLocked() may
-        // trigger (R6-01).
-        if (!m_session->m_internal
-            && !m_finish_scheduled.exchange(true, std::memory_order_acq_rel)) {
-            m_finished = true;
-            m_writeFinished = true;
-            need_finish = true;
-        }
     }
 
-    if (need_finish)
-        m_session->enqueueStreamFinishEvent(this);
+    markLocalEnded();
     m_session->m_nghttp2.resume_data(m_stream_id);
     result_t hr = m_session->drainOutputLocked();
     lock.unlock();
+    finishWrite();
     return hr;
 }
 
@@ -806,8 +1215,14 @@ bool Http2Stream::takeReadyTrailers(std::unique_ptr<Http2HeaderArena>& arena)
 {
     std::lock_guard<exlib::spinlock> send_lock(m_send_lock);
     if (!m_trailers_ready || m_trailers_submitted || !m_send_trailers
-        || m_closed || m_destroyed || !m_session || m_session->m_destroyed)
+        || !m_session || m_session->m_destroyed)
         return false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.cause != TermCause::None
+            && m_state.cause != TermCause::LocalCloseGraceful)
+            return false;
+    }
 
     arena = std::move(m_send_trailers);
     m_trailers_ready = false;
@@ -817,7 +1232,7 @@ bool Http2Stream::takeReadyTrailers(std::unique_ptr<Http2HeaderArena>& arena)
 
 result_t Http2Stream::rstStream(int32_t code)
 {
-    if (m_destroyed)
+    if (isDestroyed())
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is destroyed.");
 
     if (!m_session)
@@ -833,17 +1248,9 @@ result_t Http2Stream::rstStream(int32_t code)
         if (rv != 0)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP2_ERROR").with_message(exlib::string("Http2Stream: submit rst_stream failed: ") + nghttp2_strerror(rv));
 
-        m_closed = true;
-        m_destroyed = true;
-        m_error_code = code;
+        terminateLocalReset(code, result_t());
         hr = m_session->drainOutputLocked();
     }
-
-    failWaiters(code != 0
-        ? result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_STREAM_ERROR").with_message("Http2Stream: stream reset")
-        : result_t());
-    if (m_session)
-        m_session->removeStream(m_stream_id);
     return hr;
 }
 
@@ -888,13 +1295,9 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                 m_stream->m_read_lock.unlock(this);
                 m_locked = false;
             }
-            bool local_destroy = m_stream->m_local_destroy.load(std::memory_order_acquire);
-            m_stream->tryEmitCloseAfterRead(true);
-            // Local destroy()/destroy(err) ends the readable side with null;
-            // the error (if any) was delivered through the 'error' event. An
-            // in-flight blocked read used to receive the local RST's reset
-            // error instead (R6-05).
-            if (local_destroy)
+            // Local destroy()/close() ends the readable side with null; the
+            // error (if any) was delivered through the stream event queue.
+            if (m_stream->isLocalDestroyed())
                 return result_t::return_null();
             return v;
         }
@@ -909,8 +1312,7 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
         ON_STATE(AsyncRead, read)
         {
             m_stream->cancelReadTimer();
-
-            m_stream->emitPendingTrailers();
+            m_stream->flushTrailersIfReady();
             m_stream->m_recv_lock.lock();
 
             if (!m_stream->m_recv_queue.empty()) {
@@ -918,11 +1320,18 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                 for (auto& b : m_stream->m_recv_queue)
                     total += Buffer::Cast(b)->length();
 
+                bool can_wait_exact = false;
+                {
+                    std::lock_guard<exlib::spinlock> slock(m_stream->m_state_lock);
+                    can_wait_exact = m_stream->m_state.cause == TermCause::None
+                        && m_stream->m_state.read == ReadState::Open
+                        && m_stream->m_state.close == CloseState::Open;
+                }
+
                 // Exact byte read: wait until enough bytes are queued (or EOF)
                 // so read(n) does not return a short chunk while the peer is
                 // still sending.
-                if (m_bytes > 0 && total < (size_t)m_bytes
-                    && !m_stream->m_recv_end && !m_stream->m_closed && !m_stream->m_destroyed) {
+                if (m_bytes > 0 && total < (size_t)m_bytes && can_wait_exact) {
                     // Cap the amount buffered for one exact-read wait. Beyond
                     // the cap return a short read instead of crediting more
                     // stream window, so one reader cannot grow its queue
@@ -1011,13 +1420,28 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                 else
                     m_stream->m_queued_bytes = 0;
 
-                size_t window_credit = std::min(taken, m_stream->m_window_uncredited);
-                m_stream->m_window_uncredited -= window_credit;
+                size_t window_credit = 0;
+                bool close_queued = false;
+                {
+                    std::lock_guard<exlib::spinlock> slock(m_stream->m_state_lock);
+                    StreamState& st = m_stream->m_state;
+                    bool stream_mode = (st.mode == ReadMode::Stream);
+                    if (stream_mode)
+                        st.delivering_data = true;
+                    if (st.cause == TermCause::None) {
+                        window_credit = std::min(taken, m_stream->m_window_uncredited);
+                        m_stream->m_window_uncredited -= window_credit;
+                    } else {
+                        m_stream->m_window_uncredited = 0;
+                    }
+                    if (!stream_mode && m_stream->m_recv_queue.empty()
+                        && st.cause == TermCause::None && st.read != ReadState::Open)
+                        close_queued = m_stream->completeReadLocked();
+                }
 
                 size_t session_release = std::min(charged, m_stream->m_session_accounted_bytes);
                 m_stream->m_session_accounted_bytes -= session_release;
 
-                bool queue_empty = m_stream->m_recv_queue.empty();
                 m_stream->m_recv_lock.unlock();
                 m_stream->m_read_lock.unlock(this);
                 m_locked = false;
@@ -1029,54 +1453,90 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                     if (session_release)
                         m_stream->m_session->subInboundBytes(session_release);
                 }
-                if (queue_empty) {
-                    bool had_err = m_stream->m_has_close_error.load(std::memory_order_acquire)
-                        || m_stream->m_error_code.load(std::memory_order_acquire) != 0;
-                    m_stream->tryEmitCloseAfterRead(had_err);
-                }
+                if (close_queued)
+                    m_stream->afterCloseQueued();
                 return next();
             }
 
             m_stream->m_wait_exact = false;
 
-            if (m_stream->m_recv_end) {
+            bool close_queued = false;
+            bool terminal = false;
+            bool complete_read = false;
+            result_t term_ret = result_t::return_null();
+            {
+                std::lock_guard<exlib::spinlock> slock(m_stream->m_state_lock);
+                StreamState& st = m_stream->m_state;
+                if (st.cause != TermCause::None) {
+                    terminal = true;
+                    if (st.close == CloseState::Deferred) {
+                        // Active event reader drained all already received DATA
+                        // before this terminal error/close.
+                        st.close = CloseState::Queued;
+                        st.delivering_data = false;
+                        bool clean_eof_end = (st.cause == TermCause::TransportEof
+                            && st.read == ReadState::RemoteEnded);
+                        if (!clean_eof_end) {
+                            if (st.trailers != TrailersState::None) {
+                                st.trailers = TrailersState::None;
+                                st.trailer_block.Release();
+                            }
+                        } else if (st.trailers == TrailersState::Pending && st.trailer_block) {
+                            Variant v = st.trailer_block;
+                            st.trailer_block.Release();
+                            st.trailers = TrailersState::Delivered;
+                            if (m_stream->m_session && m_stream->m_session->hasEventQueue())
+                                m_stream->m_session->queueEvent(m_stream, "trailers", &v, 1);
+                        }
+                        if (st.close_error.failed())
+                            m_stream->queueErrorLocked(st.close_error);
+                        if (clean_eof_end) {
+                            st.read = ReadState::Ended;
+                            m_stream->queueEndLocked();
+                        }
+                        m_stream->queueCloseLocked(st.close_error.failed());
+                        close_queued = true;
+                        if (st.cause == TermCause::LocalDestroy
+                            || st.cause == TermCause::TransportEof
+                            || st.cause == TermCause::LocalCloseGraceful
+                            || st.cause == TermCause::LocalCloseCancel)
+                            term_ret = result_t::return_null();
+                        else if (st.close_error.failed())
+                            term_ret = st.close_error;
+                        else
+                            term_ret = result_t::return_null();
+                    } else if (st.close == CloseState::Queued) {
+                        if (st.cause == TermCause::LocalDestroy
+                            || st.cause == TermCause::TransportEof
+                            || st.cause == TermCause::LocalCloseGraceful
+                            || st.cause == TermCause::LocalCloseCancel)
+                            term_ret = result_t::return_null();
+                        else if (st.close_error.failed())
+                            term_ret = st.close_error;
+                        else
+                            term_ret = result_t::return_null();
+                    } else {
+                        term_ret = st.close_error.failed() ? st.close_error : result_t::return_null();
+                    }
+                } else if (st.read != ReadState::Open) {
+                    terminal = true;
+                    complete_read = true;
+                    close_queued = m_stream->completeReadLocked();
+                }
+            }
+
+            if (terminal) {
                 m_stream->m_recv_lock.unlock();
                 m_stream->m_read_lock.unlock(this);
                 m_locked = false;
-                // Trailers may have become pending after the entry check
-                // above (onTrailers + onEnd racing with this read); deliver
-                // them before the reader reports EOF/close.
-                m_stream->emitPendingTrailers();
-                m_stream->tryEmitCloseAfterRead(false);
-                return next(result_t::return_null());
+                if (close_queued)
+                    m_stream->afterCloseQueued();
+                if (complete_read || !term_ret.failed())
+                    return next(term_ret);
+                return term_ret;
             }
 
-            if (m_stream->m_closed || m_stream->m_destroyed) {
-                uint32_t code = m_stream->m_error_code.load();
-                bool has_term_error = m_stream->m_has_close_error.load(std::memory_order_acquire);
-                bool local_destroy = m_stream->m_local_destroy.load(std::memory_order_acquire);
-                result_t term_error = m_stream->m_close_error;
-                m_stream->m_recv_lock.unlock();
-                m_stream->m_read_lock.unlock(this);
-                m_locked = false;
-                // Same race as the EOF branch: pending trailers must precede
-                // the terminal close/error.
-                m_stream->emitPendingTrailers();
-                bool had_error = code != 0 || has_term_error;
-                m_stream->tryEmitCloseAfterRead(had_error);
-                // Node's destroy() ends the readable side with null even when
-                // an error was passed to destroy(err) (the error is delivered
-                // through the stream 'error' event / RST_STREAM).
-                if (local_destroy)
-                    return next(result_t::return_null());
-                if (has_term_error && term_error.failed())
-                    return term_error;
-                if (code != 0)
-                    return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_STREAM_ERROR").with_message("Http2Stream: stream reset");
-                return next(result_t::return_null());
-            }
-
-            // No data available — register as waiter (woken by onData/onEnd/onClose)
+            // No data available — register as waiter (woken by onData/onEnd/terminate)
             m_stream->m_wait_exact = (m_bytes > 0);
             m_stream->m_recv_ac = next(data_ready);
             if (m_stream->m_timeout_ms > 0)
@@ -1093,14 +1553,9 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                 m_stream->m_recv_lock.unlock();
                 m_stream->m_read_lock.unlock(this);
                 m_locked = false;
-                bool local_destroy = m_stream->m_local_destroy.load(std::memory_order_acquire);
-                m_stream->tryEmitCloseAfterRead(true);
                 // destroy()/destroy(err) ends the readable side with null;
                 // the error (if any) was delivered through the 'error' event.
-                // Without this an in-flight blocked read raced with the local
-                // RST callback's onClose() and threw ERR_HTTP2_STREAM_ERROR
-                // instead of returning null (R6-05).
-                if (local_destroy)
+                if (m_stream->isLocalDestroyed())
                     return next(result_t::return_null());
                 return n;
             }
@@ -1123,7 +1578,11 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
     if (bytes == 0)
         return result_t::return_null();
 
-    m_read_started.store(true, std::memory_order_release);
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        if (m_state.mode == ReadMode::Unread)
+            m_state.mode = ReadMode::Pull;
+    }
     return (new AsyncRead(this, bytes, retVal, std::move(ac)))->post(result_t());
 }
 
@@ -1132,11 +1591,11 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_send_end.load(std::memory_order_acquire))
+    if (isLocalEnded())
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
 
-    if (m_closed || m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+    if (isDestroyed())
+        return http2_closed_error();
 
     if (!m_session)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
@@ -1147,17 +1606,17 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
 
     {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (m_send_end.load(std::memory_order_acquire))
+        if (isLocalEnded())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
-        if (m_closed || m_destroyed || m_session->m_destroyed || !m_session->m_nghttp2)
-            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+        if (isDestroyed() || isClosed() || m_session->m_destroyed || !m_session->m_nghttp2)
+            return http2_closed_error();
 
         result_t resp_hr = ensureResponseLocked();
         if (resp_hr.failed())
             return resp_hr;
 
         m_send_lock.lock();
-        if (m_send_end.load(std::memory_order_acquire)) {
+        if (isLocalEnded()) {
             m_send_lock.unlock();
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
         }
@@ -1174,7 +1633,7 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
         // Parking the continuation before that check used to lose the wakeup.
         m_send_lock.lock();
         size_t queued = m_send_data.length() - m_send_offset;
-        if (queued > 1024 * 1024 && !m_send_end.load(std::memory_order_acquire)) {
+        if (queued > 1024 * 1024 && !isLocalEnded()) {
             m_send_waiters.push_back(std::move(ac));
             wait_for_watermark = true;
         }
@@ -1188,25 +1647,28 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
 
 result_t Http2Stream::shutdownWrite(AsyncHandle ac)
 {
-    if (m_destroyed)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is destroyed.");
+    if (isDestroyed())
+        return http2_closed_error();
 
     if (!m_session)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
 
     result_t hr;
+    bool finish_after_drain = false;
     {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (m_destroyed || m_session->m_destroyed || !m_session->m_nghttp2)
-            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+        if (isDestroyed() || m_session->m_destroyed || !m_session->m_nghttp2)
+            return http2_closed_error();
 
-        m_send_lock.lock();
-        if (m_send_end.load(std::memory_order_acquire)) {
-            m_send_lock.unlock();
+        if (isLocalEnded())
             return result_t();
-        }
-        m_send_end.store(true, std::memory_order_release);
-        m_send_lock.unlock();
+
+        // Old close/onClose marked the send side ended; keep end()/shutdownWrite
+        // idempotent once a local close has settled the stream.
+        if (isClosed())
+            return result_t();
+
+        markLocalEnded();
 
         // A server stream that ends without respond() implicitly sends a 200
         // response (Node.js compatible) instead of leaving the peer waiting
@@ -1216,9 +1678,12 @@ result_t Http2Stream::shutdownWrite(AsyncHandle ac)
             // Resume the provider so nghttp2 emits the remaining DATA and END_STREAM.
             m_session->m_nghttp2.resume_data(m_stream_id);
             hr = m_session->drainOutputLocked();
+            finish_after_drain = true;
         }
     }
 
+    if (finish_after_drain)
+        finishWrite();
     return hr;
 }
 
@@ -1238,170 +1703,66 @@ result_t Http2Stream::close(AsyncHandle ac)
     if (ac.isSync())
         return result_t::nosync();
 
-    if (m_closed)
+    bool already_settled = false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        already_settled = m_state.cause != TermCause::None
+            || m_state.close == CloseState::Queued
+            || m_state.close == CloseState::Deferred;
+    }
+    if (already_settled)
         return result_t();
 
-    AsyncHandle rac, hac;
-    std::list<AsyncHandle> send_waiters;
-    obj_ptr<Http2WaitTimer> recv_timer, headers_timer;
     result_t drain_hr;
-    bool cancel = false;
+    if (!m_session) {
+        terminate(TermCause::LocalCloseCancel, 0, result_t());
+        return result_t();
+    }
 
-    {
-        std::unique_lock<std::mutex> lock;
-        if (m_session)
-            lock = std::unique_lock<std::mutex>(m_session->m_io_lock);
-
-        m_recv_lock.lock();
-        m_closed = true;
-        bool was_recv_end = m_recv_end;
-        m_recv_end = true;
-        m_wait_exact = false;
-        rac = std::move(m_recv_ac);
-        recv_timer = std::move(m_recv_timer);
-        m_recv_lock.unlock();
-
-        m_headers_lock.lock();
-        hac = std::move(m_headers_ac);
-        headers_timer = std::move(m_headers_timer);
-        m_headers_lock.unlock();
-
-        m_send_lock.lock();
-        m_send_end.store(true, std::memory_order_release);
-        send_waiters.swap(m_send_waiters);
-        m_send_lock.unlock();
-
+    if (!m_session->m_is_server) {
         // Client-initiated close() before the response finished cancels the
-        // stream; server close() finishes the response write side gracefully
-        // (existing respond(); write(); close() pattern).
-        cancel = m_session && !m_session->m_is_server && !was_recv_end;
-
-        // Mark the write side finished before sending END_STREAM/RST so an
-        // synchronous onClose() triggered by drainOutputLocked() cannot emit
-        // close before close() emits finish (R6-01).
-        if (!cancel) {
-            m_finished = true;
-            m_writeFinished = true;
-        }
-
-        if (m_session && !m_session->m_destroyed && m_session->m_nghttp2) {
-            if (cancel) {
-                m_send_lock.lock();
-                m_send_trailers.reset();
-                m_trailers_ready = false;
-                m_send_lock.unlock();
+        // stream. Decide the terminal cause first so an on_stream_close
+        // callback from drainOutputLocked() cannot settle a different path.
+        terminate(TermCause::LocalCloseCancel, 0, result_t());
+        if (!m_session->m_destroyed && m_session->m_nghttp2) {
+            std::lock_guard<std::mutex> lock(m_session->m_io_lock);
+            if (!m_session->m_destroyed && m_session->m_nghttp2) {
                 m_session->m_nghttp2.submit_rst_stream(m_stream_id, NGHTTP2_NO_ERROR);
                 drain_hr = m_session->drainOutputLocked();
-            } else {
-                drain_hr = ensureResponseLocked();
-                if (drain_hr.ok()) {
-                    m_session->m_nghttp2.resume_data(m_stream_id);
-                    drain_hr = m_session->drainOutputLocked();
-                }
             }
         }
+        if (m_session && !m_session->m_destroyed)
+            return m_session->waitWriteDrain(5000, std::move(ac));
+        return drain_hr;
     }
 
-    if (recv_timer)
-        recv_timer->cancel();
-    if (headers_timer)
-        headers_timer->cancel();
-
-    bool had_rac = false;
-    if (rac) {
-        had_rac = true;
-        rac.apost(result_t::return_null());
-    }
-    if (hac)
-        hac.apost(result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream closed before headers received"));
-    for (auto& w : send_waiters)
-        w.apost(result_t());
-
-    if (cancel && m_session)
-        m_session->removeStream(m_stream_id);
-
-    result_t ret = drain_hr;
-    if (ret.ok() && m_session && !m_session->m_destroyed.load()) {
-        // Flush the final RST/GOAWAY/response bytes cooperatively before
-        // emitting finish/close; the state resumes the original close()
-        // continuation with the resulting status.
-        class asyncCloseFlush : public AsyncState {
-        public:
-            asyncCloseFlush(Http2Stream* stream, AsyncHandle ac, result_t ret, bool had_rac)
-                : AsyncState(ac)
-                , m_stream(stream)
-                , m_ret(ret)
-                , m_had_rac(had_rac)
-            {
-                init(flush);
-            }
-
-            ON_STATE(asyncCloseFlush, flush)
-            {
-                if (!m_stream->m_session || m_stream->m_session->m_destroyed.load())
-                    return next(after_flush);
-                return m_stream->m_session->waitWriteDrain(5000, next(after_flush));
-            }
-
-            ON_STATE(asyncCloseFlush, after_flush)
-            {
-                return next(m_stream->completeLocalClose(m_had_rac, m_ret));
-            }
-
-            virtual result_t error(result_t v) override
-            {
-                if (at(flush)) {
-                    if (v.failed() && m_stream->m_session && !m_stream->m_session->m_destroyed.load())
-                        m_ret = v;
-                    return next(after_flush);
-                }
-                return v;
-            }
-
-        private:
-            obj_ptr<Http2Stream> m_stream;
-            result_t m_ret;
-            bool m_had_rac;
-        };
-
-        (new asyncCloseFlush(this, std::move(ac), ret, had_rac))->apost(result_t());
-        return result_t::pending();
-    }
-
-    return completeLocalClose(had_rac, ret);
-}
-
-void Http2Stream::destroyInternal(uint32_t rst_code, bool had_error)
-{
-    m_local_destroy.store(true, std::memory_order_release);
-    m_closed = true;
-    m_destroyed = true;
-    m_error_code = rst_code;
-
-    if (m_session) {
+    // Server close() finishes the response write side gracefully (existing
+    // respond(); write(); close() pattern). Events are decided synchronously
+    // by terminate(); close() does not wait for network flush before enqueueing.
+    {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
         if (!m_session->m_destroyed && m_session->m_nghttp2) {
-            m_session->m_nghttp2.submit_rst_stream(m_stream_id, rst_code);
-            m_session->drainOutputLocked();
+            if (!isLocalEnded())
+                markLocalEnded();
+            drain_hr = ensureResponseLocked();
+            if (drain_hr.ok()) {
+                m_session->m_nghttp2.resume_data(m_stream_id);
+                drain_hr = m_session->drainOutputLocked();
+            }
         }
     }
-
-    failWaiters(had_error
-        ? result_t::make(CALL_E_CLOSED)
-              .with_type_name(errtype::kError)
-              .with_code("ERR_HTTP2_STREAM_ABORTED")
-              .with_message("Http2Stream: stream destroyed")
-        : result_t());
-
-    if (m_session)
-        m_session->removeStream(m_stream_id);
+    terminate(TermCause::LocalCloseGraceful, 0, drain_hr);
+    if (!m_session->m_destroyed)
+        return m_session->waitWriteDrain(5000, std::move(ac));
+    return drain_hr;
 }
 
 result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& retVal, AsyncHandle ac)
 {
     releaseKeepAlive();
+    retVal = this;
 
-    bool first = !m_destroyed.load();
+    bool first = !isClosed();
     if (first) {
         bool has_err = !err.IsEmpty() && !err->IsUndefined() && !err->IsNull();
         uint32_t rst_code = NGHTTP2_NO_ERROR;
@@ -1414,104 +1775,30 @@ result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& re
                 rst_code = NGHTTP2_INTERNAL_ERROR;
         }
 
-        // Queue the error asynchronously so destroy(err) never throws
-        // synchronously when no 'error' listener is registered. When there is
-        // no listener at destroy() time, skip emission instead of raising an
-        // unhandled exception from the async event job.
-        //
-        // Snapshot the JS value into a queue-owned Global on the owning JS
-        // thread; a Variant carrying a JS value only holds the raw handle
-        // slot, invalidated before delivery.
+        result_t marker;
         if (has_err) {
-            Isolate* isolate = holder();
-            int32_t count = 0;
-            if (isolate && !isolate->is_terminating())
-                listenerCount(isolate->NewString("error"), count);
-            if (count > 0 && m_session)
-                m_session->queueJsError(this, err);
+            marker = result_t::make(CALL_E_CLOSED)
+                         .with_type_name(errtype::kError)
+                         .with_code("ERR_HTTP2_STREAM_ABORTED")
+                         .with_message("Http2Stream: stream destroyed");
         }
 
-        destroyInternal(rst_code, has_err);
+        // queueJsError only_if_listened=true: destroy(err) never throws when no
+        // 'error' listener is registered.
+        terminate(TermCause::LocalDestroy, rst_code, marker, has_err, err);
+
+        if (m_session) {
+            std::lock_guard<std::mutex> lock(m_session->m_io_lock);
+            if (!m_session->m_destroyed && m_session->m_nghttp2) {
+                m_session->m_nghttp2.submit_rst_stream(m_stream_id, rst_code);
+                m_session->drainOutputLocked();
+            }
+        }
     }
 
-    if (ac.isSync()) {
-        retVal = this;
+    if (ac.isSync())
         return result_t::nosync();
-    }
-
-    class AsyncDestroyEmitter : public AsyncState {
-    public:
-        AsyncDestroyEmitter(Http2Stream* stream, AsyncHandle ac)
-            : AsyncState(ac)
-            , m_stream(stream)
-        {
-            init(done);
-        }
-
-        ON_STATE(AsyncDestroyEmitter, done)
-        {
-            if (m_stream->m_finish_scheduled.load(std::memory_order_acquire))
-                m_stream->emitFinishEvent();
-            bool hadError = m_stream->m_has_close_error.load(std::memory_order_acquire)
-                || m_stream->m_error_code.load(std::memory_order_acquire) != 0;
-            m_stream->emitCloseNow(hadError);
-            return next(0);
-        }
-
-    private:
-        obj_ptr<Http2Stream> m_stream;
-    };
-
-    retVal = this;
-    (new AsyncDestroyEmitter(this, std::move(ac)))->apost(result_t());
-    return result_t::pending();
-}
-
-void Http2Stream::failWaiters(result_t err)
-{
-    AsyncHandle rac, hac;
-    std::list<AsyncHandle> send_waiters;
-    obj_ptr<Http2WaitTimer> recv_timer, headers_timer;
-    result_t closed_err = result_t::make(CALL_E_CLOSED)
-        .with_type_name(errtype::kError)
-        .with_code("ERR_HTTP2_INVALID_STREAM")
-        .with_message("Http2Stream: stream closed");
-
-    m_recv_lock.lock();
-    m_closed = true;
-    m_wait_exact = false;
-    rac = std::move(m_recv_ac);
-    recv_timer = std::move(m_recv_timer);
-    m_recv_lock.unlock();
-
-    m_headers_lock.lock();
-    hac = std::move(m_headers_ac);
-    headers_timer = std::move(m_headers_timer);
-    m_headers_lock.unlock();
-
-    if (recv_timer)
-        recv_timer->cancel();
-    if (headers_timer)
-        headers_timer->cancel();
-
-    m_send_lock.lock();
-    send_waiters.swap(m_send_waiters);
-    m_send_data.clear();
-    m_send_offset = 0;
-    m_send_end.store(true, std::memory_order_release);
-    m_send_trailers.reset();
-    m_trailers_ready = false;
-    m_send_lock.unlock();
-
-    if (rac)
-        rac.apost(err.failed() ? err : result_t::return_null());
-    if (hac)
-        hac.apost(err.failed() ? err : closed_err);
-    for (auto& ac : send_waiters)
-        ac.apost(err.failed() ? err : closed_err);
-
-    drainRecvQueue();
-    releaseKeepAlive();
+    return result_t();
 }
 
 void Http2Stream::drainRecvQueue()
@@ -1523,8 +1810,12 @@ void Http2Stream::drainRecvQueue()
     m_queued_bytes = 0;
     m_window_uncredited = 0;
     m_wait_exact = false;
-    m_pending_trailers.Release();
-    m_trailers_pending = false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        m_state.trailer_block.Release();
+        m_state.trailers = TrailersState::None;
+        m_state.delivering_data = false;
+    }
     timer = std::move(m_recv_timer);
     released = m_session_accounted_bytes;
     m_session_accounted_bytes = 0;
@@ -1549,6 +1840,17 @@ size_t Http2Stream::onDataBuffer(obj_ptr<Buffer_base> buf)
     size_t len = Buffer::Cast(buf)->length();
 
     m_recv_lock.lock();
+    bool discard = false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        discard = m_state.cause != TermCause::None
+            || m_state.close == CloseState::Queued
+            || m_state.read == ReadState::Ended;
+    }
+    if (discard) {
+        m_recv_lock.unlock();
+        return 0;
+    }
     m_session_accounted_bytes += len + 128;
     m_queued_bytes += len;
     m_window_uncredited += len;
@@ -1569,59 +1871,6 @@ size_t Http2Stream::onDataBuffer(obj_ptr<Buffer_base> buf)
     return credit;
 }
 
-void Http2Stream::onHeaders(obj_ptr<NObject> headers)
-{
-    m_headers_lock.lock();
-    m_headers = headers;
-    AsyncHandle ac = std::move(m_headers_ac);
-    obj_ptr<Http2WaitTimer> timer = std::move(m_headers_timer);
-    m_headers_lock.unlock();
-
-    if (timer)
-        timer->cancel();
-    if (ac)
-        ac.apost(result_t());
-}
-
-void Http2Stream::onTrailers(obj_ptr<NObject> headers)
-{
-    if (reader || m_read_started.load(std::memory_order_acquire)) {
-        m_recv_lock.lock();
-        m_pending_trailers = headers;
-        m_trailers_pending = true;
-        m_recv_lock.unlock();
-        return;
-    }
-
-    if (m_session) {
-        m_trailers_queued.store(true, std::memory_order_release);
-        m_session->enqueueTrailerEvent(this, headers);
-    }
-}
-
-bool Http2Stream::emitPendingTrailers()
-{
-    std::lock_guard<exlib::spinlock> emit_lock(m_trailers_emit_lock);
-    return emitPendingTrailersLocked();
-}
-
-bool Http2Stream::emitPendingTrailersLocked()
-{
-    obj_ptr<NObject> trailers;
-    m_recv_lock.lock();
-    if (m_recv_queue.empty() && m_trailers_pending) {
-        trailers = m_pending_trailers;
-        m_pending_trailers.Release();
-        m_trailers_pending = false;
-    }
-    m_recv_lock.unlock();
-    if (!trailers)
-        return false;
-    Variant v = trailers;
-    postEvent("trailers", &v, 1);
-    return true;
-}
-
 result_t Http2Stream::waitHeaders(AsyncHandle ac)
 {
     if (ac.isSync())
@@ -1634,7 +1883,7 @@ result_t Http2Stream::waitHeaders(AsyncHandle ac)
         return result_t();
     }
 
-    if (m_closed || m_destroyed || (m_session && m_session->m_destroyed)) {
+    if (isClosed() || isDestroyed() || (m_session && m_session->m_destroyed)) {
         m_headers_lock.unlock();
         result_t term_error;
         if (getCloseError(term_error) && term_error.failed())
@@ -1651,214 +1900,30 @@ result_t Http2Stream::waitHeaders(AsyncHandle ac)
 
 void Http2Stream::abortStream(int32_t code)
 {
-    if (m_destroyed.load(std::memory_order_acquire))
+    if (isDestroyed())
         return;
     if (code == 0)
         code = NGHTTP2_CANCEL;
 
-    if (m_session && !m_closed.load(std::memory_order_acquire)) {
+    bool settled = false;
+    {
+        std::lock_guard<exlib::spinlock> slock(m_state_lock);
+        settled = m_state.cause != TermCause::None
+            || m_state.close == CloseState::Queued
+            || m_state.close == CloseState::Deferred;
+    }
+    if (settled)
+        return;
+
+    terminateLocalReset(code, http2_reset_error());
+
+    if (m_session) {
         std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (!m_session->m_destroyed && m_session->m_nghttp2 && !m_closed.load(std::memory_order_acquire))
+        if (!m_session->m_destroyed && m_session->m_nghttp2) {
             m_session->m_nghttp2.submit_rst_stream(m_stream_id, code);
-        m_session->drainOutputLocked();
+            m_session->drainOutputLocked();
+        }
     }
-
-    onClose((uint32_t)code);
-}
-
-void Http2Stream::onClose(uint32_t error_code)
-{
-    AsyncHandle rac, hac;
-    std::list<AsyncHandle> send_waiters;
-    obj_ptr<Http2WaitTimer> recv_timer, headers_timer;
-
-    m_closed = true;
-    if (error_code != 0) {
-        m_destroyed = true;
-        if (m_error_code.load() == 0)
-            m_error_code = error_code;
-    }
-    uint32_t code = error_code != 0 ? error_code : m_error_code.load();
-    // Capture before waking any waiter: a reader may run inline and detach
-    // itself during rac.apost(), and must not change the close decision below.
-    bool has_reader = reader.value() != nullptr;
-
-    bool has_term_error = false;
-    bool drop_unread_request = false;
-    result_t term_error;
-    bool has_data = false;
-    m_recv_lock.lock();
-    m_wait_exact = false;
-    rac = std::move(m_recv_ac);
-    recv_timer = std::move(m_recv_timer);
-    has_term_error = m_has_close_error.load(std::memory_order_acquire);
-    if (has_term_error)
-        term_error = m_close_error;
-    has_data = !m_recv_queue.empty();
-    if (code == 0 && has_data && m_session && m_session->m_is_server
-        && !rac && !has_reader
-        && !m_read_started.load(std::memory_order_acquire)) {
-        // A server request stream closed normally without any consumer ever
-        // reading its body (for example, an early response). Nobody can drain
-        // the buffered request payload now, so release it deterministically
-        // instead of waiting for GC to destroy the stream object.
-        drop_unread_request = true;
-    }
-    if (code != 0) {
-        // Keep already received DATA for delivery before the error (R3-08);
-        // only trailers/window credit are discarded on an error close. The
-        // queued bytes stay charged to the session budget until drained.
-        m_window_uncredited = 0;
-        m_pending_trailers.Release();
-        m_trailers_pending = false;
-    }
-    m_recv_lock.unlock();
-
-    if (drop_unread_request)
-        autoDrainUnreadRequest();
-
-    m_headers_lock.lock();
-    hac = std::move(m_headers_ac);
-    headers_timer = std::move(m_headers_timer);
-    m_headers_lock.unlock();
-
-    if (recv_timer)
-        recv_timer->cancel();
-    if (headers_timer)
-        headers_timer->cancel();
-
-    bool had_error = code != 0 || has_term_error;
-    result_t reset_err = has_term_error && term_error.failed()
-        ? term_error
-        : result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_STREAM_ERROR").with_message("Http2Stream: stream reset");
-
-    bool had_rac = false;
-    if (rac) {
-        had_rac = true;
-        if (had_error && !has_data)
-            rac.apost(reset_err);
-        else
-            rac.apost(result_t::return_null());
-    }
-
-    if (hac)
-        hac.apost(had_error ? reset_err
-            : result_t::make(CALL_E_CLOSED)
-                  .with_type_name(errtype::kError)
-                  .with_code("ERR_HTTP2_INVALID_STREAM")
-                  .with_message("Http2Stream: stream closed before headers received"));
-
-    m_send_lock.lock();
-    send_waiters.swap(m_send_waiters);
-    if (code != 0) {
-        m_send_data.clear();
-        m_send_offset = 0;
-    }
-    m_send_end.store(true, std::memory_order_release);
-    m_send_trailers.reset();
-    m_trailers_ready = false;
-    m_send_lock.unlock();
-    for (auto& ac : send_waiters)
-        ac.apost(had_error ? reset_err : result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream closed"));
-
-    releaseKeepAlive();
-
-    if (m_session)
-        m_session->removeStream(m_stream_id);
-
-    if (!has_reader && !had_rac)
-        tryEmitCloseAfterRead(had_error);
-}
-
-void Http2Stream::onCloseError(const result_t& err)
-{
-    AsyncHandle rac, hac;
-    std::list<AsyncHandle> send_waiters;
-    obj_ptr<Http2WaitTimer> recv_timer, headers_timer;
-
-    m_closed = true;
-    m_destroyed = true;
-    m_has_close_error.store(true, std::memory_order_release);
-    // Capture before waking rac: a reader may run inline and detach itself in
-    // rac.apost(), which would otherwise look like a non-reader stream and
-    // emit a duplicate stream error event.
-    bool has_reader = reader.value() != nullptr;
-
-    bool has_data = false;
-    m_recv_lock.lock();
-    m_close_error = err;
-    m_wait_exact = false;
-    rac = std::move(m_recv_ac);
-    recv_timer = std::move(m_recv_timer);
-    has_data = !m_recv_queue.empty();
-    m_window_uncredited = 0;
-    m_pending_trailers.Release();
-    m_trailers_pending = false;
-    m_recv_lock.unlock();
-
-    m_headers_lock.lock();
-    hac = std::move(m_headers_ac);
-    headers_timer = std::move(m_headers_timer);
-    m_headers_lock.unlock();
-
-    if (recv_timer)
-        recv_timer->cancel();
-    if (headers_timer)
-        headers_timer->cancel();
-
-    result_t wake_err = err.failed() ? err
-        : result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream closed");
-
-    bool had_rac = false;
-    if (rac) {
-        had_rac = true;
-        if (has_data)
-            rac.apost(result_t());
-        else
-            rac.apost(wake_err);
-    }
-
-    if (hac)
-        hac.apost(wake_err);
-
-    m_send_lock.lock();
-    send_waiters.swap(m_send_waiters);
-    m_send_data.clear();
-    m_send_offset = 0;
-    m_send_end.store(true, std::memory_order_release);
-    m_send_trailers.reset();
-    m_trailers_ready = false;
-    m_send_lock.unlock();
-    for (auto& ac : send_waiters)
-        ac.apost(wake_err);
-
-    releaseKeepAlive();
-
-    if (m_session)
-        m_session->removeStream(m_stream_id);
-
-    if (!has_reader) {
-        emitStreamError(wake_err);
-    }
-
-    if (!has_reader && !had_rac)
-        tryEmitCloseAfterRead(true);
-}
-
-void Http2Stream::onEnd()
-{
-    AsyncHandle rac;
-    obj_ptr<Http2WaitTimer> timer;
-    m_recv_lock.lock();
-    m_recv_end = true;
-    m_wait_exact = false;
-    rac = std::move(m_recv_ac);
-    timer = std::move(m_recv_timer);
-    m_recv_lock.unlock();
-    if (timer)
-        timer->cancel();
-    if (rac)
-        rac.apost(result_t::return_null());
 }
 
 } /* namespace fibjs */

@@ -199,7 +199,7 @@ static void register_h2_stream_abort(AbortSignal_base* signal, Http2Stream_base*
     obj_ptr<Http2Stream_base> h2ref(h2s);
     static_cast<AbortSignal*>(signal)->addAbortCallback([h2ref]() {
         Http2Stream* stream = (Http2Stream*)h2ref.get();
-        if (!stream->m_closed.load() && !stream->m_destroyed.load())
+        if (!stream->isClosed() && !stream->isDestroyed())
             stream->abortStream(NGHTTP2_CANCEL);
     });
 }
@@ -364,10 +364,10 @@ private:
         obj_ptr<Http2Stream> stream = m_stream;
         if (!stream)
             return true;
-        if (stream->m_recv_end.load(std::memory_order_acquire))
+        if (stream->isRemoteEnded())
             return false;
-        if (stream->m_closed.load(std::memory_order_acquire)
-            || stream->m_destroyed.load(std::memory_order_acquire))
+        if (stream->isClosed()
+            || stream->isDestroyed())
             return true;
         obj_ptr<Http2Session> session = m_session;
         return session && (session->m_closed.load() || session->m_destroyed.load());
@@ -2908,8 +2908,8 @@ public:
         obj_ptr<Http2Stream> stream = m_h2stream.load();
         obj_ptr<Http2Session> session = m_h2session.load();
         if (n.failed() || n.is_return_null()) {
-            bool stream_lost_after_headers = !stream->m_recv_end
-                && (stream->m_closed || stream->m_destroyed
+            bool stream_lost_after_headers = !stream->isRemoteEnded()
+                && (stream->isClosed() || stream->isDestroyed()
                     || (session && (session->m_closed || session->m_destroyed)));
 
             if (stream_lost_after_headers && m_h2_retry_count == 0
@@ -3080,7 +3080,7 @@ public:
         // block the server's send side for large bodies (R3-09).
         obj_ptr<Http2Stream> stream = m_h2stream.load();
         if (stream) {
-            if (!stream->m_closed.load() && !stream->m_destroyed.load())
+            if (!stream->isClosed() && !stream->isDestroyed())
                 stream->abortStream(NGHTTP2_CANCEL);
             clear_h2stream();
         }

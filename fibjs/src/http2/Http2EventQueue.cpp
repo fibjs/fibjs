@@ -191,7 +191,7 @@ result_t Http2EventQueue::post_error(object_base* target, result_t err,
 }
 
 result_t Http2EventQueue::post_error_value(object_base* target,
-    v8::Local<v8::Value> err)
+    v8::Local<v8::Value> err, bool only_if_listened)
 {
     if (!target || err.IsEmpty())
         return result_t::invalid_arg();
@@ -207,6 +207,7 @@ result_t Http2EventQueue::post_error_value(object_base* target,
     item.target = target;
     item.ev = "error";
     item.is_error = true;
+    item.only_if_listened = only_if_listened;
     item.js_error = std::make_unique<v8::Global<v8::Value>>();
     item.js_error->Reset(m_isolate->m_isolate, err);
     return enqueue(std::move(item));
