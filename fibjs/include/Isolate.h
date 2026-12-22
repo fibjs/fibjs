@@ -71,7 +71,7 @@ class PerformanceMark;
 class PerformanceObserver;
 class Timer_base;
 class object_base;
-class EventScope;
+class IsolateEventSink;
 
 class Isolate : public exlib::linkitem {
 public:
@@ -254,11 +254,12 @@ public:
     // resumes a fiber created on a freed service; see Worker::onIsolateIdle.
     bool post_job(exlib::linkitem* task, exlib::LockedList<exlib::linkitem>& queue);
 
-    // Native async EventScope registry and teardown hooks. The registry does
-    // not own the scope: EventScope unregisters on the owning JS thread, and
-    // cancel_active_event_scopes() runs during teardown while V8 is alive.
-    void register_event_scope(EventScope* scope);
-    void unregister_event_scope(EventScope* scope);
+    // Native async event sink registry and teardown hooks. The registry does
+    // not own the sink: EventScope/Http2EventQueue unregister on the owning JS
+    // thread, and cancel_active_event_scopes() runs during teardown while V8 is
+    // alive.
+    void register_event_scope(IsolateEventSink* scope);
+    void unregister_event_scope(IsolateEventSink* scope);
     void cancel_active_event_scopes();
 
     enum class MicrotaskCheckpointReason {
@@ -656,7 +657,7 @@ public:
     exlib::LockedList<exlib::linkitem> m_urgentJobs;
     exlib::LockedList<exlib::linkitem> m_jobs;
     exlib::spinlock m_eventScopeLock;
-    std::unordered_set<EventScope*> m_eventScopes;
+    std::unordered_set<IsolateEventSink*> m_eventScopes;
     int32_t m_microtaskDepth = 0;
     std::atomic<int32_t> m_pending_microtasks { 0 };
     std::atomic_bool m_need_task_pump { false };

@@ -33,6 +33,7 @@
 #pragma once
 
 #include "object.h"
+#include "IsolateEventSink.h"
 #include <deque>
 #include <functional>
 #include <mutex>
@@ -51,7 +52,7 @@ class Isolate;
 // the queue and releases the wrapper root after all deliveries have completed
 // (pending reaches zero). cancel() drops queued entries and lets already posted
 // AsyncEmitter jobs skip dispatch through their cancelled hook.
-class EventScope : public obj_base {
+class EventScope : public obj_base, public IsolateEventSink {
 public:
     enum class DeliveryMode {
         Post,
@@ -151,7 +152,7 @@ private:
     void on_event_done();
     void maybe_finish_release();
     void release_root_on_js();
-    void cancel_on_isolate_stop();
+    void cancel_on_isolate_stop() override;
     void schedule_idle();
     void trigger_idle();
     void run_idle_on_js();

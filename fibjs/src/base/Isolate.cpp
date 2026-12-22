@@ -466,7 +466,7 @@ void Isolate::sync_urgent(std::function<void(void)> func)
     post_urgent_task(new SyncFunc(func));
 }
 
-void Isolate::register_event_scope(EventScope* scope)
+void Isolate::register_event_scope(IsolateEventSink* scope)
 {
     if (!scope)
         return;
@@ -475,7 +475,7 @@ void Isolate::register_event_scope(EventScope* scope)
     m_eventScopes.insert(scope);
 }
 
-void Isolate::unregister_event_scope(EventScope* scope)
+void Isolate::unregister_event_scope(IsolateEventSink* scope)
 {
     if (!scope)
         return;
@@ -486,7 +486,7 @@ void Isolate::unregister_event_scope(EventScope* scope)
 
 void Isolate::cancel_active_event_scopes()
 {
-    std::vector<EventScope*> scopes;
+    std::vector<IsolateEventSink*> scopes;
     {
         std::lock_guard<exlib::spinlock> lock(m_eventScopeLock);
         scopes.reserve(m_eventScopes.size());
@@ -494,7 +494,7 @@ void Isolate::cancel_active_event_scopes()
         m_eventScopes.clear();
     }
 
-    for (EventScope* scope : scopes)
+    for (IsolateEventSink* scope : scopes)
         scope->cancel_on_isolate_stop();
 }
 
