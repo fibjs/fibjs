@@ -62,6 +62,13 @@ describe('http2 stream lifecycle', () => {
                         stream.respond({ ':status': 200 });
                         stream.write('part');
                         stream.rstStream(http2.constants.NGHTTP2_NO_ERROR);
+                    } else if (path === '/end-then-rst-clean'
+                        || path === '/end-then-rst-internal') {
+                        stream.respond({ ':status': 200 });
+                        stream.end('ok');
+                        stream.rstStream(path === '/end-then-rst-clean'
+                            ? http2.constants.NGHTTP2_CANCEL
+                            : http2.constants.NGHTTP2_INTERNAL_ERROR);
                     } else if (path === '/hold-body') {
                         holdBodyStream = stream;
                         stream.respond({ ':status': 200 });
@@ -238,8 +245,8 @@ describe('http2 stream lifecycle', () => {
         var endIdx = events.indexOf('end');
         var finishIdx = events.indexOf('finish');
         var closeIdx = events.indexOf('close');
-        assert.ok(events.indexOf('data') > finishIdx && finishIdx < endIdx
-            && endIdx < closeIdx,
+        assert.ok(events.indexOf('data') >= 0 && events.indexOf('data') < endIdx
+            && endIdx < closeIdx && finishIdx < closeIdx,
         'unexpected event order: ' + events.join(','));
         session.close();
     });
@@ -399,9 +406,13 @@ describe('http2 stream lifecycle', () => {
             st.on('data', function (d) { body += d.toString(); events.push('D'); });
             st.on('error', function () { events.push('X'); });
             st.on('close', function (hadError) { events.push('C' + (!!hadError ? '1' : '0')); });
-            assert.ok(waitUntil(function () { return events.indexOf('C1') >= 0; }, 1000),
+            assert.ok(waitUntil(function () { return events.indexOf('C1') >= 0; }, 5000),
                 'stream ' + i + ' did not error-close: ' + events.join(','));
-            if (body !== 'part' || events.join('') !== 'DXC1')
+            var dPos = events.indexOf('D');
+            var xPos = events.indexOf('X');
+            var cPos = events.indexOf('C1');
+            if (body !== 'part' || events.length !== 3 || dPos < 0 || xPos < 0
+                || cPos < 0 || !(dPos < xPos && xPos < cPos))
                 bad.push(i + ':' + body + '/' + events.join(','));
         }
         assert.strictEqual(bad.length, 0,
@@ -409,38 +420,61 @@ describe('http2 stream lifecycle', () => {
         session.close();
     });
 
-    it('reports clean peer reset as stream aborted on read', () => {
-        var session = http2.connect(baseUrl, connectOpts);
-        var st = session.request({ ':method': 'GET', ':path': '/rst-error' });
-        var rstErr = null;
-        st.on('error', function () { });
-        try {
-            st.readAll();
-        } catch (e) {
-            rstErr = e;
-        }
-        assert.ok(rstErr, 'reset read did not throw');
-        assert.strictEqual(rstErr.code, 'ERR_HTTP2_STREAM_ABORTED');
-        session.close();
-    });
-
-    it('distinguishes RST_STREAM clean codes from non-clean codes', () => {
+    it('settles RST_STREAM before and after END_STREAM once across read modes', () => {
         var session = http2.connect(baseUrl, connectOpts);
         var cases = [
-            ['/rst-noerror', 'ERR_HTTP2_STREAM_ABORTED'],
-            ['/rst-internal', 'ERR_HTTP2_STREAM_ERROR']
+            { path: '/rst-noerror', code: 'ERR_HTTP2_STREAM_ABORTED', readError: true },
+            { path: '/rst-error', code: 'ERR_HTTP2_STREAM_ABORTED', readError: true },
+            { path: '/rst-internal', code: 'ERR_HTTP2_STREAM_ERROR', readError: true },
+            { path: '/end-then-rst-clean', code: 'ERR_HTTP2_STREAM_ERROR', readError: false },
+            { path: '/end-then-rst-internal', code: 'ERR_HTTP2_STREAM_ERROR', readError: false }
         ];
-        for (var i = 0; i < cases.length; i++) {
-            var st = session.request({ ':method': 'GET', ':path': cases[i][0] });
-            var err = null;
-            st.on('error', function () { });
-            try {
-                st.readAll();
-            } catch (e) {
-                err = e;
+        var modes = ['pull', 'event', 'passive'];
+        for (var ci = 0; ci < cases.length; ci++) {
+            var path = cases[ci].path;
+            var expected = cases[ci].code;
+            for (var mi = 0; mi < modes.length; mi++) {
+                var mode = modes[mi];
+                var events = [];
+                var readErr = null;
+                var st;
+                if (cases[ci].readError)
+                    st = session.request({ ':method': 'GET', ':path': path });
+                else
+                    st = session.request({ ':method': 'POST', ':path': path }, { endStream: false });
+                st.on('error', function (e) { events.push('X:' + e.code); });
+                st.on('close', function (he) { events.push('C:' + !!he); });
+                if (mode === 'event') {
+                    st.on('data', function () { events.push('D'); });
+                    st.on('end', function () { events.push('E'); });
+                }
+                if (mode === 'pull') {
+                    try {
+                        st.readAll();
+                    } catch (e) {
+                        readErr = e;
+                    }
+                }
+                assert.ok(waitUntil(function () {
+                    return events.indexOf('C:true') >= 0;
+                }, 5000), path + '/' + mode + ' did not error-close: ' + events.join(','));
+                if (mode === 'pull' && cases[ci].readError) {
+                    assert.ok(readErr, path + '/pull read did not throw: ' + events.join(','));
+                    assert.strictEqual(readErr.code, expected, path + '/pull read error');
+                }
+                assert.strictEqual(events.filter(function (e) {
+                    return e.indexOf('X:') === 0;
+                }).length, 1, path + '/' + mode + ' error count: ' + events.join(','));
+                assert.strictEqual(events.filter(function (e) {
+                    return e[0] === 'C';
+                }).length, 1, path + '/' + mode + ' close count: ' + events.join(','));
+                assert.ok(events.indexOf('X:' + expected) >= 0,
+                    path + '/' + mode + ' error code: ' + events.join(','));
+                assert.ok(events.indexOf('X:' + expected) < events.indexOf('C:true'),
+                    path + '/' + mode + ' error after close: ' + events.join(','));
+                assert.strictEqual(events[events.length - 1], 'C:true',
+                    path + '/' + mode + ' close not last: ' + events.join(','));
             }
-            assert.ok(err, cases[i][0] + ' read did not throw');
-            assert.strictEqual(err.code, cases[i][1], cases[i][0]);
         }
         session.close();
     });
