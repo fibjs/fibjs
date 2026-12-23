@@ -96,6 +96,7 @@ public:
 
     void post()
     {
+        m_queued.store(true, std::memory_order_release);
         s_evWait.putTail(this);
         ev_async_send(s_loop, &s_evAsyncWatcher);
     }
@@ -109,6 +110,13 @@ public:
     {
         post();
     }
+
+public:
+    // True from post() until as_cb() starts this event. A queued event is
+    // owned by the event-loop job list and must not be deleted by another
+    // event (for example an abort completing a queued AsyncSockProc); its
+    // own start() deletes it once the list reaches it.
+    std::atomic<bool> m_queued { false };
 };
 
 class AsyncSockProc : public evAsyncEvent {
@@ -158,6 +166,15 @@ public:
 
     virtual void start()
     {
+        // An abort/close event processed before this queued task may have
+        // already completed it (but deferred deletion because it was still
+        // linked in the job list). Do not touch the AsyncIO members anymore:
+        // the socket may already be released; just drop the task.
+        if (m_completed.load(std::memory_order_acquire)) {
+            delete this;
+            return;
+        }
+
         if (m_sockfd == SOCKET_ERROR) {
             complete(result_t(SOCKET_ERROR), false);
             return;
@@ -234,7 +251,12 @@ public:
             m_locker.unlock(this);
 
         m_ac.apost(v);
-        delete this;
+
+        // A still-queued task stays owned by the job list (it may sit behind
+        // the event that completed it, e.g. asyncAbort cancelling a queued
+        // AsyncSockProc); start() will delete it when the list reaches it.
+        if (!m_queued.load(std::memory_order_acquire))
+            delete this;
     }
 
     void ready(result_t v)
@@ -330,8 +352,10 @@ private:
 
         s_evWait.getList(jobs);
 
-        while ((p1 = jobs.getHead()) != 0)
+        while ((p1 = jobs.getHead()) != 0) {
+            p1->m_queued.store(false, std::memory_order_release);
             p1->start();
+        }
     }
 
 public:
