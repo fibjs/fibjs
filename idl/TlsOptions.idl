@@ -111,8 +111,20 @@ struct TlsOptions {
     /*! @brief protocols offered through ALPN */
     String[] alpnProtocols;
 
-    /*! @brief server-side SNI resolver */
-    Function(String servername) => SecureContext SNIResolver;
+    /*! @brief server-side SNI callback, called as (servername, callback)
+
+     The callback uses an error-first signature: `callback(err, context)` selects the
+     SecureContext for the name, passes an Error to fail the handshake, or keeps the
+     default context with an undefined/null context. It may be invoked asynchronously.
+     With SNICache enabled a successfully resolved context is cached by server name and
+     the callback only runs on a cache miss; undefined results, errors and results for a
+     table entry removed during the callback are not cached. With SNICache false the
+     callback runs for every handshake.
+     */
+    Function(String servername, Function(Error|Null error, SecureContext|Undefined context) callback) SNICallback;
+
+    /*! @brief enable the SNI context cache, default true; false resolves on every handshake and keeps no SNI entries */
+    Boolean SNICache;
 
     /*! @brief number of cached SNI contexts */
     Integer SNICacheSize;

@@ -25,7 +25,7 @@ namespace fibjs {
 
 class HttpClientOptions : public obj_base {
 public:
-    LOAD_OPTIONS(HttpClientOptions, (secureContext)(ca)(cert)(key)(format)(type)(passphrase)(encoding)(namedCurve)(asymmetricKeyType)(toX25519)(requestCert)(rejectUnverified)(rejectUnauthorized)(allowUnexpectedEOF)(minVersion)(maxVersion)(secureProtocol)(ecdhCurve)(sessionTimeout)(alpnProtocols)(SNIResolver)(SNICacheSize)(SNICacheTimeout)(SNICacheIdleTimeout)(servername)(keepAlive)(timeout)(enableCookie)(autoRedirect)(enableEncoding)(enableH2)(maxHeadersCount)(maxHeaderSize)(maxBodySize)(userAgent)(poolTimeout)(maxFreeSockets)(proxyEnv));
+    LOAD_OPTIONS(HttpClientOptions, (secureContext)(ca)(cert)(key)(format)(type)(passphrase)(encoding)(namedCurve)(asymmetricKeyType)(toX25519)(requestCert)(rejectUnverified)(rejectUnauthorized)(allowUnexpectedEOF)(minVersion)(maxVersion)(secureProtocol)(ecdhCurve)(sessionTimeout)(alpnProtocols)(SNICallback)(SNICache)(SNICacheSize)(SNICacheTimeout)(SNICacheIdleTimeout)(servername)(keepAlive)(timeout)(enableCookie)(autoRedirect)(enableEncoding)(enableH2)(maxHeadersCount)(maxHeaderSize)(maxBodySize)(userAgent)(poolTimeout)(maxFreeSockets)(proxyEnv));
 
 public:
     std::optional<obj_ptr<SecureContext_base>> secureContext;
@@ -49,7 +49,8 @@ public:
     std::optional<exlib::string> ecdhCurve;
     std::optional<int32_t> sessionTimeout;
     std::optional<std::vector<exlib::string>> alpnProtocols;
-    std::optional<v8::Local<v8::Function>> SNIResolver;
+    std::optional<v8::Local<v8::Function>> SNICallback;
+    std::optional<bool> SNICache;
     std::optional<int32_t> SNICacheSize;
     std::optional<int32_t> SNICacheTimeout;
     std::optional<int32_t> SNICacheIdleTimeout;

@@ -242,7 +242,8 @@ declare class Class_Http2Server extends Class_TcpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -285,7 +286,8 @@ declare class Class_Http2Server extends Class_TcpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -415,7 +417,8 @@ declare class Class_Http2Server extends Class_TcpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -520,7 +523,8 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -563,7 +567,8 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -693,7 +698,8 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;

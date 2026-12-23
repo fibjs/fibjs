@@ -15,6 +15,8 @@
 #include "X509Certificate.h"
 #include "crypto_util.h"
 #include "Fiber.h"
+#include <atomic>
+#include <chrono>
 #include <ctime>
 #include <memory>
 
@@ -165,7 +167,8 @@ static bool tls_options_has_tls_fields(const TlsOptions* options)
         || options->sessionTimeout.has_value()
         || options->handshakeTimeout.has_value()
         || options->alpnProtocols.has_value()
-        || options->SNIResolver.has_value()
+        || options->SNICallback.has_value()
+        || options->SNICache.has_value()
         || options->SNICacheSize.has_value()
         || options->SNICacheTimeout.has_value()
         || options->SNICacheIdleTimeout.has_value();
@@ -234,7 +237,8 @@ static void copy_tls_fields(const HttpClientOptions* src, TlsOptions* dst)
     dst->ecdhCurve = src->ecdhCurve;
     dst->sessionTimeout = src->sessionTimeout;
     dst->alpnProtocols = src->alpnProtocols;
-    dst->SNIResolver = src->SNIResolver;
+    dst->SNICallback = src->SNICallback;
+    dst->SNICache = src->SNICache;
     dst->SNICacheSize = src->SNICacheSize;
     dst->SNICacheTimeout = src->SNICacheTimeout;
     dst->SNICacheIdleTimeout = src->SNICacheIdleTimeout;
@@ -967,9 +971,157 @@ result_t SecureContext::apply_sni_policy(SSL* ssl, uint64_t main_options) const
     return result_t();
 }
 
+struct SniPending {
+    uint64_t id = 0;
+    std::mutex lock;
+    std::atomic<bool> finished { false };
+    std::atomic<bool> abandoned { false };
+    obj_ptr<SecureContext> context;
+    result_t error;
+    std::vector<std::shared_ptr<exlib::Semaphore>> waiters;
+};
+
+static std::mutex s_sniPendingsLock;
+static std::unordered_map<uint64_t, std::weak_ptr<SniPending>> s_sniPendings;
+static std::atomic<uint64_t> s_sniPendingNextId { 1 };
+
+static result_t sni_aborted_error()
+{
+    return result_t::make(CALL_E_ABORT).with_type_name(errtype::kError).with_code("ERR_TLS_SNI_CALLBACK_ABORTED").with_message("SNICallback aborted.");
+}
+
+static result_t sni_timeout_error()
+{
+    return result_t::make(CALL_E_TIMEOUT).with_type_name(errtype::kError).with_code("ERR_TLS_SNI_CALLBACK_TIMEOUT").with_message("SNICallback timed out.");
+}
+
+static result_t sni_closed_error()
+{
+    return result_t::make(CALL_E_ABORT).with_type_name(errtype::kError).with_code("ERR_TLS_SNI_CALLBACK_CLOSED").with_message("SNICallback aborted by socket close.");
+}
+
+static uint64_t register_sni_pending(const std::shared_ptr<SniPending>& pending)
+{
+    std::lock_guard<std::mutex> lock(s_sniPendingsLock);
+    uint64_t id = s_sniPendingNextId.fetch_add(1);
+    pending->id = id;
+    s_sniPendings[id] = pending;
+    return id;
+}
+
+static std::shared_ptr<SniPending> find_sni_pending(uint64_t id)
+{
+    std::lock_guard<std::mutex> lock(s_sniPendingsLock);
+    auto it = s_sniPendings.find(id);
+    if (it == s_sniPendings.end())
+        return nullptr;
+    return it->second.lock();
+}
+
+static void erase_sni_pending(uint64_t id)
+{
+    std::lock_guard<std::mutex> lock(s_sniPendingsLock);
+    s_sniPendings.erase(id);
+}
+
+static void finish_sni_pending(uint64_t id, const result_t& error, SecureContext* context)
+{
+    std::shared_ptr<SniPending> pending = find_sni_pending(id);
+    if (!pending)
+        return;
+
+    std::vector<std::shared_ptr<exlib::Semaphore>> waiters;
+    {
+        std::lock_guard<std::mutex> lock(pending->lock);
+        if (pending->finished.load() || pending->abandoned.load())
+            return;
+        pending->error = error;
+        pending->context = context;
+        pending->finished.store(true);
+        waiters.swap(pending->waiters);
+    }
+    for (auto& waiter : waiters)
+        waiter->post();
+}
+
+static result_t js_sni_error_to_result(Isolate* isolate, v8::Local<v8::Value> err)
+{
+    v8::Local<v8::Context> context = isolate->context();
+    exlib::string name;
+    exlib::string message;
+    exlib::string code;
+
+    if (!err.IsEmpty() && err->IsObject()) {
+        v8::Local<v8::Object> obj = err.As<v8::Object>();
+        auto read = [&](const char* key) -> exlib::string {
+            v8::Local<v8::Value> value;
+            if (obj->Get(context, isolate->NewString(key)).ToLocal(&value)
+                && !value.IsEmpty() && !value->IsUndefined() && !value->IsNull())
+                return isolate->toString(value);
+            return exlib::string();
+        };
+        name = read("name");
+        message = read("message");
+        code = read("code");
+    }
+
+    if (message.empty() && !err.IsEmpty())
+        message = isolate->toString(err);
+    if (message.empty())
+        message = "SNICallback failed.";
+
+    exlib::string type_name = name.empty() ? exlib::string(errtype::kError) : name;
+    exlib::string final_code = code.empty() ? exlib::string("ERR_TLS_SNI_CALLBACK") : code;
+
+    result_t::builder b = result_t::make(CALL_E_INVALID_DATA)
+        .with_type_name(type_name)
+        .with_code(final_code)
+        .with_message(message);
+    return result_t(std::move(b));
+}
+
+static void sni_callback_done(const v8::FunctionCallbackInfo<v8::Value>& info)
+{
+    Isolate* isolate = Isolate::current(info);
+    if (info.Data().IsEmpty() || !info.Data()->IsNumber())
+        return;
+
+    v8::Local<v8::Context> context = isolate->context();
+    int64_t raw_id = info.Data().As<v8::Number>()->IntegerValue(context).FromMaybe(0);
+    if (raw_id <= 0)
+        return;
+    uint64_t id = (uint64_t)raw_id;
+
+    v8::Local<v8::Value> err_val = info.Length() > 0
+        ? info[0]
+        : v8::Local<v8::Value>(v8::Undefined(isolate->m_isolate));
+    v8::Local<v8::Value> ctx_val = info.Length() > 1
+        ? info[1]
+        : v8::Local<v8::Value>(v8::Undefined(isolate->m_isolate));
+
+    result_t hr;
+    obj_ptr<SecureContext> ctx;
+    if (!err_val->IsNull() && !err_val->IsUndefined() && err_val->BooleanValue(isolate->m_isolate)) {
+        hr = js_sni_error_to_result(isolate, err_val);
+    } else if (!ctx_val->IsUndefined() && !ctx_val->IsNull()) {
+        obj_ptr<SecureContext_base> base = SecureContext_base::getInstance(ctx_val);
+        SecureContext* c = base ? dynamic_cast<SecureContext*>(base.get()) : nullptr;
+        if (!c) {
+            hr = result_t::make(CALL_E_INVALID_DATA)
+                .with_type_name(errtype::kTypeError)
+                .with_code("ERR_TLS_INVALID_CONTEXT")
+                .with_message("SNICallback: context must be a SecureContext.");
+        } else
+            ctx = c;
+    }
+    finish_sni_pending(id, hr, ctx.get());
+}
+
 struct SniConnectionState {
     obj_ptr<SecureContext> context;
     bool resolved = false;
+    bool has_error = false;
+    result_t error;
 };
 
 static int sni_ctx_ex_index()
@@ -1005,6 +1157,15 @@ static SniConnectionState* get_or_create_sni_state(SSL* ssl)
         return nullptr;
     }
     return state;
+}
+
+result_t tls_take_sni_error(SSL* ssl)
+{
+    SniConnectionState* state = get_sni_state(ssl);
+    if (!state || !state->has_error)
+        return result_t();
+    state->has_error = false;
+    return state->error;
 }
 
 int SecureContext::client_hello_callback(SSL* ssl, int* al)
@@ -1046,20 +1207,26 @@ int SecureContext::client_hello_callback(SSL* ssl, int* al)
     if (servername.empty())
         return SSL_CLIENT_HELLO_SUCCESS;
 
-    obj_ptr<SecureContext> ctx;
-    bool found = m_sniContexts.lookup(servername, ctx);
-
     SniConnectionState* state = get_or_create_sni_state(ssl);
     if (!state) {
         *al = SSL_AD_INTERNAL_ERROR;
         return SSL_CLIENT_HELLO_ERROR;
     }
-    state->resolved = true;
-    state->context = found ? ctx : nullptr;
 
-    if (found) {
-        result_t hr = ctx->apply_sni_policy(ssl, SSL_CTX_get_options(m_ctx));
-        if (hr.failed()) {
+    obj_ptr<SecureContext> ctx;
+    result_t hr = lookup_sni(ssl, servername, ctx);
+    state->resolved = true;
+    state->context = ctx;
+    if (hr.failed()) {
+        state->has_error = true;
+        state->error = hr;
+        *al = SSL_AD_INTERNAL_ERROR;
+        return SSL_CLIENT_HELLO_ERROR;
+    }
+
+    if (ctx) {
+        result_t apply_hr = ctx->apply_sni_policy(ssl, SSL_CTX_get_options(m_ctx));
+        if (apply_hr.failed()) {
             ERR_clear_error();
             *al = SSL_AD_INTERNAL_ERROR;
             return SSL_CLIENT_HELLO_ERROR;
@@ -1080,6 +1247,8 @@ int SecureContext::sn_callback(SSL* ssl, int* ad)
     SniConnectionState* state = get_sni_state(ssl);
 
     if (state && state->resolved) {
+        if (state->has_error)
+            return SSL_TLSEXT_ERR_ALERT_FATAL;
         ctx = state->context;
         if (!ctx)
             return SSL_TLSEXT_ERR_NOACK;
@@ -1088,16 +1257,20 @@ int SecureContext::sn_callback(SSL* ssl, int* ad)
         if (!servername)
             return SSL_TLSEXT_ERR_NOACK;
 
-        if (!m_sniContexts.lookup(servername, ctx))
-            return SSL_TLSEXT_ERR_NOACK;
-    }
-
-    if (!state) {
         state = get_or_create_sni_state(ssl);
         if (!state)
             return SSL_TLSEXT_ERR_ALERT_FATAL;
+
+        result_t hr = lookup_sni(ssl, servername, ctx);
         state->resolved = true;
         state->context = ctx;
+        if (hr.failed()) {
+            state->has_error = true;
+            state->error = hr;
+            return SSL_TLSEXT_ERR_ALERT_FATAL;
+        }
+        if (!ctx)
+            return SSL_TLSEXT_ERR_NOACK;
     }
 
     if (SSL_set_SSL_CTX(ssl, ctx->m_ctx) == nullptr)
@@ -1125,8 +1298,18 @@ result_t SecureContext::set_sn_callback(TlsOptions* options)
 {
     Isolate* isolate = holder();
 
-    if (options && options->SNICacheSize.has_value())
-        m_sniContexts.resize(options->SNICacheSize.value());
+    bool cacheEnabled = true;
+    int32_t cacheSize = 1024;
+    if (options) {
+        if (options->SNICache.has_value())
+            cacheEnabled = options->SNICache.value();
+        if (options->SNICacheSize.has_value())
+            cacheSize = options->SNICacheSize.value();
+    }
+    if (!cacheEnabled)
+        cacheSize = 0;
+    m_sniCacheEnabled = cacheSize > 0;
+    m_sniContexts.resize(cacheSize);
 
     int64_t SNICacheIdleTimeout = 300;
     int64_t SNICacheTimeout = 300;
@@ -1139,72 +1322,215 @@ result_t SecureContext::set_sn_callback(TlsOptions* options)
 
     m_sniContexts.set_timeout(SNICacheIdleTimeout, SNICacheTimeout);
 
-    if (options && options->SNIResolver.has_value()) {
-        m_sn_callback.Reset(isolate->m_isolate, options->SNIResolver.value());
-        m_sniContexts.set_resolver([this](exlib::string key, obj_ptr<SecureContext>& ctx) -> bool {
-            struct Param {
-                obj_ptr<SecureContext> self;
-                exlib::string key;
-                obj_ptr<SecureContext_base> retVal;
-                exlib::Semaphore ready;
-            };
-
-            std::shared_ptr<Param> param = std::make_shared<Param>();
-            param->self = this;
-            param->key = key;
-
-            Isolate* isolate = holder();
-            bool posted = isolate && isolate->sync([param]() {
-                JSFiber::EnterJsScope s;
-                Isolate* isolate = param->self->holder();
-                if (!isolate || !isolate->m_isolate || isolate->is_stopping()) {
-                    param->ready.post();
-                    return;
-                }
-
-                v8::Local<v8::Context> context = isolate->context();
-                v8::Local<v8::Function> js_sn_resolver = param->self->m_sn_callback.Get(isolate->m_isolate);
-                if (js_sn_resolver.IsEmpty()) {
-                    param->ready.post();
-                    return;
-                }
-
-                v8::Local<v8::Value> argv[] = { isolate->NewString(param->key) };
-                v8::Local<v8::Object> receiver = param->self->wrap();
-                if (receiver.IsEmpty())
-                    receiver = context->Global();
-
-                v8::TryCatch tc(isolate->m_isolate);
-                v8::Local<v8::Value> retVal;
-                v8::MaybeLocal<v8::Value> maybe = js_sn_resolver->Call(context, receiver, 1, argv);
-                if (!tc.HasCaught() && maybe.ToLocal(&retVal)) {
-                    obj_ptr<SecureContext_base> base = SecureContext_base::getInstance(retVal);
-                    if (base && dynamic_cast<SecureContext*>(base.get()))
-                        param->retVal = base;
-                }
-
-                param->ready.post();
-            });
-
-            if (!posted)
-                return false;
-
-            while (!param->ready.wait(50)) {
-                if (!isolate || isolate->is_stopping())
-                    return false;
-            }
-
-            if (!param->retVal)
-                return false;
-
-            ctx = param->retVal.As<SecureContext>();
-            return true;
-        });
+    m_sn_callback.Reset();
+    m_hasSniCallback = false;
+    if (options && options->SNICallback.has_value()) {
+        m_sn_callback.Reset(isolate->m_isolate, options->SNICallback.value());
+        m_hasSniCallback = true;
     }
 
     SSL_CTX_set_tlsext_servername_arg(m_ctx, this);
     SSL_CTX_set_tlsext_servername_callback(m_ctx, s_sn_callback);
     SSL_CTX_set_client_hello_cb(m_ctx, s_client_hello_callback, this);
+
+    return result_t();
+}
+
+result_t SecureContext::invoke_sni_callback(const exlib::string& servername, uint64_t pending_id)
+{
+    Isolate* isolate = holder();
+    if (!isolate || !isolate->m_isolate || isolate->is_stopping())
+        return sni_aborted_error();
+
+    obj_ptr<SecureContext> self = this;
+    bool posted = isolate->sync([self, servername, pending_id]() {
+        JSFiber::EnterJsScope s;
+        Isolate* isolate = self->holder();
+        if (!isolate || !isolate->m_isolate || isolate->is_stopping()) {
+            finish_sni_pending(pending_id, sni_aborted_error(), nullptr);
+            return;
+        }
+
+        v8::Local<v8::Context> context = isolate->context();
+        v8::Local<v8::Function> js_sn_callback = self->m_sn_callback.Get(isolate->m_isolate);
+        if (js_sn_callback.IsEmpty()) {
+            finish_sni_pending(pending_id, sni_aborted_error(), nullptr);
+            return;
+        }
+
+        v8::Local<v8::Function> cb;
+        v8::Local<v8::Value> data = v8::Number::New(isolate->m_isolate, (double)pending_id);
+        if (v8::Function::New(context, sni_callback_done, data).ToLocal(&cb) == false || cb.IsEmpty()) {
+            finish_sni_pending(pending_id,
+                result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_code("ERR_TLS_SNI_CALLBACK").with_message("SNICallback: could not create callback."),
+                nullptr);
+            return;
+        }
+
+        v8::Local<v8::Object> receiver = self->wrap();
+        if (receiver.IsEmpty())
+            receiver = context->Global();
+
+        v8::Local<v8::Value> argv[] = { isolate->NewString(servername), cb };
+        v8::TryCatch tc(isolate->m_isolate);
+        js_sn_callback->Call(context, receiver, 2, argv);
+        if (tc.HasCaught()) {
+            v8::Local<v8::Value> ex = tc.Exception();
+            result_t hr = ex.IsEmpty() ? sni_aborted_error() : js_sni_error_to_result(isolate, ex);
+            tc.Reset();
+            finish_sni_pending(pending_id, hr, nullptr);
+        }
+    });
+
+    if (!posted)
+        return sni_aborted_error();
+    return result_t();
+}
+
+result_t SecureContext::resolve_sni(SSL* ssl, const exlib::string& servername, obj_ptr<SecureContext>& retVal)
+{
+    retVal = nullptr;
+    std::shared_ptr<SniPending> pending;
+    uint64_t pending_id = 0;
+    bool initiator = false;
+    bool dedupe = m_sniCacheEnabled;
+
+    if (dedupe) {
+        std::lock_guard<std::mutex> lock(m_sniResolveLock);
+        auto it = m_sniResolving.find(servername);
+        if (it != m_sniResolving.end()
+            && !it->second->finished.load() && !it->second->abandoned.load()) {
+            pending = it->second;
+            pending_id = pending->id;
+        } else {
+            if (it != m_sniResolving.end()) {
+                erase_sni_pending(it->second->id);
+                m_sniResolving.erase(it);
+            }
+            pending = std::make_shared<SniPending>();
+            pending_id = register_sni_pending(pending);
+            m_sniResolving.emplace(servername, pending);
+            initiator = true;
+        }
+    } else {
+        pending = std::make_shared<SniPending>();
+        pending_id = register_sni_pending(pending);
+        initiator = true;
+    }
+
+    auto waiter = std::make_shared<exlib::Semaphore>();
+    {
+        std::lock_guard<std::mutex> lock(pending->lock);
+        if (!pending->finished.load() && !pending->abandoned.load())
+            pending->waiters.push_back(waiter);
+    }
+
+    if (initiator) {
+        result_t hr = invoke_sni_callback(servername, pending_id);
+        if (hr.failed())
+            finish_sni_pending(pending_id, hr, nullptr);
+    }
+
+    result_t result;
+    bool resolved = false;
+    auto start = std::chrono::steady_clock::now();
+    int64_t timeout = m_handshakeTimeout;
+
+    while (true) {
+        {
+            std::lock_guard<std::mutex> lock(pending->lock);
+            if (pending->finished.load()) {
+                result = pending->error;
+                if (result.ok())
+                    retVal = pending->context;
+                resolved = true;
+                break;
+            }
+            if (pending->abandoned.load()) {
+                result = sni_aborted_error();
+                break;
+            }
+        }
+
+        Isolate* isolate = holder();
+        if (!isolate || !isolate->m_isolate || isolate->is_stopping()) {
+            result = sni_aborted_error();
+            break;
+        }
+        if (ssl && tls_socket_is_closing(ssl)) {
+            result = sni_closed_error();
+            break;
+        }
+
+        if (timeout > 0) {
+            int64_t elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - start).count();
+            if (elapsed >= timeout) {
+                result = sni_timeout_error();
+                break;
+            }
+            int64_t wait_ms = timeout - elapsed;
+            if (wait_ms > 50)
+                wait_ms = 50;
+            waiter->wait((int32_t)wait_ms);
+        } else
+            waiter->wait(50);
+    }
+
+    bool abandon = false;
+    {
+        std::lock_guard<std::mutex> lock(pending->lock);
+        auto& waiters = pending->waiters;
+        for (auto it = waiters.begin(); it != waiters.end(); ++it) {
+            if (*it == waiter) {
+                waiters.erase(it);
+                break;
+            }
+        }
+        if (!resolved && pending->finished.load()) {
+            result = pending->error;
+            if (result.ok())
+                retVal = pending->context;
+            resolved = true;
+        } else if (!resolved && waiters.empty() && !pending->abandoned.load()) {
+            pending->abandoned.store(true);
+            abandon = true;
+        }
+    }
+
+    if (resolved || abandon) {
+        if (dedupe) {
+            std::lock_guard<std::mutex> lock(m_sniResolveLock);
+            auto it = m_sniResolving.find(servername);
+            if (it != m_sniResolving.end() && it->second == pending)
+                m_sniResolving.erase(it);
+        }
+        erase_sni_pending(pending_id);
+    }
+
+    return result;
+}
+
+result_t SecureContext::lookup_sni(SSL* ssl, const exlib::string& servername, obj_ptr<SecureContext>& retVal)
+{
+    retVal = nullptr;
+    obj_ptr<SecureContext> ctx;
+    if (m_sniContexts.lookup(servername, ctx, false)) {
+        retVal = ctx;
+        return result_t();
+    }
+
+    if (!m_hasSniCallback)
+        return result_t();
+
+    uint64_t epoch = m_sniTableEpoch.load();
+    result_t hr = resolve_sni(ssl, servername, ctx);
+    if (hr.failed())
+        return hr;
+
+    retVal = ctx;
+    if (ctx && m_sniCacheEnabled && m_sniTableEpoch.load() == epoch)
+        m_sniContexts.set(servername, ctx);
 
     return result_t();
 }
@@ -1254,6 +1580,7 @@ result_t SecureContext::setSNIContext(exlib::string servername, SecureContext_ba
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("SecureContext: SNI context must be a SecureContext.");
 
     m_sniContexts.set(servername, ctx);
+    m_sniTableEpoch.fetch_add(1);
     return result_t();
 }
 
@@ -1274,7 +1601,14 @@ result_t SecureContext::getSNIContext(exlib::string servername, bool auto_resolv
         return result_t::nosync();
 
     obj_ptr<SecureContext> ctx;
-    if (!m_sniContexts.lookup(servername, ctx, auto_resolve))
+    if (auto_resolve) {
+        result_t hr = lookup_sni(nullptr, servername, ctx);
+        if (hr.failed())
+            return hr;
+    } else if (!m_sniContexts.lookup(servername, ctx, false))
+        return result_t::return_undefined();
+
+    if (!ctx)
         return result_t::return_undefined();
 
     obj_ptr<SecureContext_base> base = ctx;
@@ -1286,12 +1620,14 @@ result_t SecureContext::getSNIContext(exlib::string servername, bool auto_resolv
 result_t SecureContext::removeSNIContext(exlib::string servername)
 {
     m_sniContexts.erase(servername);
+    m_sniTableEpoch.fetch_add(1);
     return result_t();
 }
 
 result_t SecureContext::clearSNIContexts()
 {
     m_sniContexts.clear();
+    m_sniTableEpoch.fetch_add(1);
     return result_t();
 }
 

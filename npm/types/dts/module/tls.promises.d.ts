@@ -109,7 +109,8 @@ declare module 'tls/promises' {
      *          "sessionTimeout": 7200,     // session lifetime in seconds
      *          "handshakeTimeout": 120000, // server-side handshake timeout in ms, 0 disables
      *          "alpnProtocols": [],        // protocol names offered through ALPN
-     *          "SNIResolver": null,        // (servername) => SecureContext, server only
+     *          "SNICallback": null,        // (servername, cb) => cb(err, context), server only
+     *          "SNICache": true,           // cache the resolved SNI contexts
      *          "SNICacheSize": 1024,       // number of cached SNI contexts
      *          "SNICacheTimeout": 300,     // lifetime of a cached SNI context in seconds
      *          "SNICacheIdleTimeout": 300, // idle lifetime of a cached SNI context in seconds
@@ -158,7 +159,8 @@ declare module 'tls/promises' {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;

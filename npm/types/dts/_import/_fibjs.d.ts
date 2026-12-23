@@ -2609,7 +2609,7 @@ declare namespace FIBJS {
      *      and certificate verification name used for TLS requests; it defaults to
      *      the request URL host and an empty string disables both. `timeout` is the
      *      request timeout in milliseconds. `handshakeTimeout` is a server-only
-     *      `TlsOptions` field and is not part of this record; `SNIResolver` and the
+     *      `TlsOptions` field and is not part of this record; `SNICallback` and the
      *      SNI cache fields are accepted for record compatibility but are not used by
      *      `HttpClient`. An absent field keeps the `HttpClient` default.",
      *
@@ -2727,9 +2727,13 @@ declare namespace FIBJS {
          */
         alpnProtocols?: string[];
         /**
-         * @description server-side SNI resolver
+         * @description server-side SNI callback, accepted for record compatibility
          */
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        /**
+         * @description enable the SNI context cache, default true; accepted for record compatibility
+         */
+        SNICache?: boolean;
         /**
          * @description number of cached SNI contexts
          */
@@ -5278,7 +5282,7 @@ declare namespace FIBJS {
      *      defaults to 'localhost', `port` to 0 and `timeout` to 0 (no limit).
      *
      *      The server-only fields are not part of this record: `sessionTimeout`, the
-     *      SNI cache configuration and `SNIResolver` only apply to a server context.
+     *      SNI cache configuration and `SNICallback` only apply to a server context.
      *
      *      Example — connect to a local server with a generated certificate:
      *      ```JavaScript
@@ -5569,9 +5573,22 @@ declare namespace FIBJS {
          */
         alpnProtocols?: string[];
         /**
-         * @description server-side SNI resolver
+         * @description server-side SNI callback, called as (servername, callback)
+         *
+         *      The callback uses an error-first signature: `callback(err, context)` selects the
+         *      SecureContext for the name, passes an Error to fail the handshake, or keeps the
+         *      default context with an undefined/null context. It may be invoked asynchronously.
+         *      With SNICache enabled a successfully resolved context is cached by server name and
+         *      the callback only runs on a cache miss; undefined results, errors and results for a
+         *      table entry removed during the callback are not cached. With SNICache false the
+         *      callback runs for every handshake.
+         *
          */
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        /**
+         * @description enable the SNI context cache, default true; false resolves on every handshake and keeps no SNI entries
+         */
+        SNICache?: boolean;
         /**
          * @description number of cached SNI contexts
          */

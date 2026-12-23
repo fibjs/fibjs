@@ -7,7 +7,7 @@
      and certificate verification name used for TLS requests; it defaults to
      the request URL host and an empty string disables both. `timeout` is the
      request timeout in milliseconds. `handshakeTimeout` is a server-only
-     `TlsOptions` field and is not part of this record; `SNIResolver` and the
+     `TlsOptions` field and is not part of this record; `SNICallback` and the
      SNI cache fields are accepted for record compatibility but are not used by
      `HttpClient`. An absent field keeps the `HttpClient` default.",
 
@@ -102,8 +102,11 @@ struct HttpClientOptions {
     /*! @brief protocols offered through ALPN */
     String[] alpnProtocols;
 
-    /*! @brief server-side SNI resolver */
-    Function(String servername) => SecureContext SNIResolver;
+    /*! @brief server-side SNI callback, accepted for record compatibility */
+    Function(String servername, Function(Error|Null error, SecureContext|Undefined context) callback) SNICallback;
+
+    /*! @brief enable the SNI context cache, default true; accepted for record compatibility */
+    Boolean SNICache;
 
     /*! @brief number of cached SNI contexts */
     Integer SNICacheSize;

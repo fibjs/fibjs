@@ -47,11 +47,12 @@
    against IP SANs and do not send SNI. `servername: ''` disables both SNI and hostname
    verification while the CA chain is still checked. A name mismatch reports
    `HOSTNAME_MISMATCH` and an IP mismatch reports `IP_ADDRESS_MISMATCH`. A server resolves the
-   name through `SNIResolver` or the contexts registered with `SecureContext#setSNIContext`,
+   name through `SNICallback` or the contexts registered with `SecureContext#setSNIContext`,
    applies the selected context's full policy (verification, options, protocol range, TLS 1.3
    ciphersuites, groups and ALPN) and keeps it alive for the connection lifetime; sessions are
    isolated by each context's session id context, while the server session cache/ticket storage
-   and `sessionTimeout` remain on the main server context.
+   and `sessionTimeout` remain on the main server context. `SNICache` (default true) caches
+   successful callback results by server name; set it to false to resolve every handshake.
    `TLSSocket#connect(socket, server_name)` sets the name explicitly for connections that
    bypass `connect`.
  - **ALPN**: `alpnProtocols` lists the protocols a context offers (for example `['h2',
@@ -295,7 +296,8 @@ module tls
          "sessionTimeout": 7200,     // session lifetime in seconds
          "handshakeTimeout": 120000, // server-side handshake timeout in ms, 0 disables
          "alpnProtocols": [],        // protocol names offered through ALPN
-         "SNIResolver": null,        // (servername) => SecureContext, server only
+         "SNICallback": null,        // (servername, cb) => cb(err, context), server only
+         "SNICache": true,           // cache the resolved SNI contexts
          "SNICacheSize": 1024,       // number of cached SNI contexts
          "SNICacheTimeout": 300,     // lifetime of a cached SNI context in seconds
          "SNICacheIdleTimeout": 300, // idle lifetime of a cached SNI context in seconds

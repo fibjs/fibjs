@@ -16,6 +16,10 @@ namespace fibjs {
 
 class SecureContext;
 
+// Whether the TLSSocket owning this SSL connection is no longer connecting
+// (close/abort requested); matches the SNI callback cancellation check.
+bool tls_socket_is_closing(SSL* ssl);
+
 enum TLSSocketState {
     tls_state_init = 0,
     tls_state_connecting = 1,

@@ -25,6 +25,14 @@ static int tls_socket_ex_index()
     return idx;
 }
 
+bool tls_socket_is_closing(SSL* ssl)
+{
+    if (!ssl)
+        return false;
+    TLSSocket* sock = static_cast<TLSSocket*>(SSL_get_ex_data(ssl, tls_socket_ex_index()));
+    return sock && sock->tls_state() != tls_state_connecting;
+}
+
 SecureContext* TLSSocket::session_context()
 {
     return dynamic_cast<SecureContext*>(m_ctx.get());
@@ -453,6 +461,14 @@ static result_t tls_handshake_error(SSL* ssl, const exlib::string& server_name)
     return openssl_error("servername", server_name);
 }
 
+static result_t tls_handshake_failure(SSL* ssl, const exlib::string& server_name)
+{
+    result_t sni_error = tls_take_sni_error(ssl);
+    if (sni_error.failed())
+        return sni_error;
+    return tls_handshake_error(ssl, server_name);
+}
+
 class AsyncTLSFailCleanup : public AsyncState {
 public:
     AsyncTLSFailCleanup(TLSSocket* sock, Stream_base* stream, result_t err, Isolate* isolate)
@@ -701,7 +717,7 @@ public:
             return cancel_error();
         if (m_state == SSL_ERROR_SSL || m_state == SSL_ERROR_SYSCALL) {
             result_t err = m_state == SSL_ERROR_SSL
-                ? tls_handshake_error(m_sock->m_tls, m_server_name)
+                ? tls_handshake_failure(m_sock->m_tls, m_server_name)
                 : openssl_error("servername", m_server_name);
             m_pendingError = err;
 
@@ -790,7 +806,7 @@ public:
         case SSL_ERROR_WANT_WRITE:
             return next(handshake);
         case SSL_ERROR_SSL:
-            return tls_handshake_error(m_sock->m_tls, m_server_name);
+            return tls_handshake_failure(m_sock->m_tls, m_server_name);
         }
 
         // The handshake's own failure: the layer builds the servername into the

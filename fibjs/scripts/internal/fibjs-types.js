@@ -2633,7 +2633,7 @@ declare namespace FIBJS {
      *      and certificate verification name used for TLS requests; it defaults to
      *      the request URL host and an empty string disables both. \`timeout\` is the
      *      request timeout in milliseconds. \`handshakeTimeout\` is a server-only
-     *      \`TlsOptions\` field and is not part of this record; \`SNIResolver\` and the
+     *      \`TlsOptions\` field and is not part of this record; \`SNICallback\` and the
      *      SNI cache fields are accepted for record compatibility but are not used by
      *      \`HttpClient\`. An absent field keeps the \`HttpClient\` default.",
      *
@@ -2751,9 +2751,13 @@ declare namespace FIBJS {
          */
         alpnProtocols?: string[];
         /**
-         * @description server-side SNI resolver
+         * @description server-side SNI callback, accepted for record compatibility
          */
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        /**
+         * @description enable the SNI context cache, default true; accepted for record compatibility
+         */
+        SNICache?: boolean;
         /**
          * @description number of cached SNI contexts
          */
@@ -5302,7 +5306,7 @@ declare namespace FIBJS {
      *      defaults to 'localhost', \`port\` to 0 and \`timeout\` to 0 (no limit).
      *
      *      The server-only fields are not part of this record: \`sessionTimeout\`, the
-     *      SNI cache configuration and \`SNIResolver\` only apply to a server context.
+     *      SNI cache configuration and \`SNICallback\` only apply to a server context.
      *
      *      Example — connect to a local server with a generated certificate:
      *      \`\`\`JavaScript
@@ -5593,9 +5597,22 @@ declare namespace FIBJS {
          */
         alpnProtocols?: string[];
         /**
-         * @description server-side SNI resolver
+         * @description server-side SNI callback, called as (servername, callback)
+         *
+         *      The callback uses an error-first signature: \`callback(err, context)\` selects the
+         *      SecureContext for the name, passes an Error to fail the handshake, or keeps the
+         *      default context with an undefined/null context. It may be invoked asynchronously.
+         *      With SNICache enabled a successfully resolved context is cached by server name and
+         *      the callback only runs on a cache miss; undefined results, errors and results for a
+         *      table entry removed during the callback are not cached. With SNICache false the
+         *      callback runs for every handshake.
+         *
          */
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        /**
+         * @description enable the SNI context cache, default true; false resolves on every handshake and keeps no SNI entries
+         */
+        SNICache?: boolean;
         /**
          * @description number of cached SNI contexts
          */
@@ -30816,7 +30833,8 @@ declare class Class_Http2Server extends Class_TcpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -30859,7 +30877,8 @@ declare class Class_Http2Server extends Class_TcpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -30989,7 +31008,8 @@ declare class Class_Http2Server extends Class_TcpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -31094,7 +31114,8 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -31137,7 +31158,8 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -31267,7 +31289,8 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -45223,7 +45246,8 @@ declare class Class_HttpsServer extends Class_HttpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -45265,7 +45289,8 @@ declare class Class_HttpsServer extends Class_HttpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -45394,7 +45419,8 @@ declare class Class_HttpsServer extends Class_HttpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -45468,7 +45494,8 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -45510,7 +45537,8 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -45639,7 +45667,8 @@ declare class Class_HttpsServerPromise extends Class_HttpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -61710,11 +61739,17 @@ declare class Class_Script extends Class_object {
  *    connection. Because rejectUnauthorized false or rejectUnverified false installs the
  *    accept-all callback, both getters can report false at the same time on such a context; the
  *    handshake still has to succeed for the connection to be usable.
- *  - **SNI**: a server context resolves the names sent by clients through SNIResolver or the
- *    entries registered with setSNIContext. getSNIContext(servername, auto_resolve) consults the
- *    cache and, with auto_resolve true, runs the resolver; the cache is bounded by SNICacheSize
- *    and expired by SNICacheTimeout/SNICacheIdleTimeout. SNICacheSize 0 disables retention: a
- *    resolver still runs for every handshake and static entries are not kept. The selected SNI
+ *  - **SNI**: a server context resolves the names sent by clients through SNICallback or the
+ *    entries registered with setSNIContext. With SNICache enabled (the default) a successful
+ *    resolved context is cached by server name and the callback only runs on a cache miss
+ *    (undefined results, errors and results for a removed entry are not cached); with
+ *    SNICache false (or SNICacheSize 0) the callback runs for every handshake and no SNI
+ *    entries are retained. SNICallback is called as \`(servername, callback)\` with an
+ *    error-first callback: \`callback(err, context)\` selects the SecureContext, an Error
+ *    fails the handshake, and an undefined/null context keeps the default context; the
+ *    callback may be invoked asynchronously. getSNIContext(servername, auto_resolve) consults
+ *    the cache and, with auto_resolve true, runs SNICallback; the cache is bounded by
+ *    SNICacheSize and expired by SNICacheTimeout/SNICacheIdleTimeout. The selected SNI
  *    context stays alive for the connection lifetime even after cache removal; its full policy is
  *    applied to that handshake: verify mode/callback and X509 verify parameters, options, protocol
  *    range, TLS 1.3 ciphersuites, ECDH group list and ALPN list. Each context has a unique session
@@ -61787,15 +61822,15 @@ declare class Class_Script extends Class_object {
  *      });
  *  }
  *
- *  // the resolver builds a context for every server name the client asks for;
+ *  // the callback builds a context for every server name the client asks for;
  *  // the server then presents the matching certificate
  *  const server = tls.createServer({
  *      key: pk.privateKey,
  *      cert: certFor('default.local'),
- *      SNIResolver: (name) => tls.createSecureContext({
+ *      SNICallback: (name, cb) => cb(null, tls.createSecureContext({
  *          key: pk.privateKey,
  *          cert: certFor(name)
- *      }, true)
+ *      }, true))
  *  }, (conn) => {
  *      conn.write(conn.read());
  *      conn.close();
@@ -61903,7 +61938,8 @@ declare class Class_SecureContext extends Class_object {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -62019,7 +62055,7 @@ declare class Class_SecureContext extends Class_object {
      * @description Registers a SecureContext for a server name
      *
      *      Server contexts only. The entry is used when a client sends the name as SNI and replaces
-     *      any previous entry for the same name; it is not resolved through SNIResolver. The context
+     *      any previous entry for the same name; it is not resolved through SNICallback. The context
      *      is used by handshakes immediately, so provide a fully configured one.
      *
      *      Example — registering, looking up and removing SNI contexts:
@@ -62099,7 +62135,8 @@ declare class Class_SecureContext extends Class_object {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -62111,12 +62148,13 @@ declare class Class_SecureContext extends Class_object {
      * @description Looks up the SecureContext registered for a server name
      *
      *      Returns the cached context, or undefined when the name is unknown. With auto_resolve false
-     *      only explicitly registered entries are returned; with true the SNIResolver runs when the
-     *      name is not cached (and may register the resulting context). That path is asynchronous, so
-     *      the call yields the fiber while the resolver runs and the returned value is undefined when
-     *      the resolver returns nothing or throws. Server-side only.
+     *      only explicitly registered entries are returned; with true SNICallback runs when the
+     *      name is not cached (and a resolved context is cached when SNICache is enabled). That path
+     *      is asynchronous, so the call yields the fiber while the callback runs; it returns
+     *      undefined when the callback supplies no context and propagates a callback error.
+     *      Server-side only.
      *
-     *      Example — a resolver consulted through auto_resolve, then the cached entry:
+     *      Example — a callback consulted through auto_resolve, then the cached entry:
      *      \`\`\`JavaScript
      *      const tls = require('tls');
      *      const crypto = require('crypto');
@@ -62131,14 +62169,14 @@ declare class Class_SecureContext extends Class_object {
      *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
-     *      // SNIResolver is called for names that are not in the cache; auto_resolve
+     *      // SNICallback is called for names that are not in the cache; auto_resolve
      *      // asks getSNIContext() to run it, otherwise only cached entries are returned
      *      const ctx = tls.createSecureContext({
      *          key: pk.privateKey,
      *          cert,
-     *          SNIResolver: (name) => name === 'known.local'
+     *          SNICallback: (name, cb) => cb(null, name === 'known.local'
      *              ? tls.createSecureContext({ key: pk.privateKey, cert }, true)
-     *              : undefined
+     *              : undefined)
      *      }, true);
      *
      *      console.log(ctx.getSNIContext('known.local', true).cert.subject); // CN=localhost
@@ -62160,12 +62198,13 @@ declare class Class_SecureContext extends Class_object {
      * @description Looks up the SecureContext registered for a server name
      *
      *      Returns the cached context, or undefined when the name is unknown. With auto_resolve false
-     *      only explicitly registered entries are returned; with true the SNIResolver runs when the
-     *      name is not cached (and may register the resulting context). That path is asynchronous, so
-     *      the call yields the fiber while the resolver runs and the returned value is undefined when
-     *      the resolver returns nothing or throws. Server-side only.
+     *      only explicitly registered entries are returned; with true SNICallback runs when the
+     *      name is not cached (and a resolved context is cached when SNICache is enabled). That path
+     *      is asynchronous, so the call yields the fiber while the callback runs; it returns
+     *      undefined when the callback supplies no context and propagates a callback error.
+     *      Server-side only.
      *
-     *      Example — a resolver consulted through auto_resolve, then the cached entry:
+     *      Example — a callback consulted through auto_resolve, then the cached entry:
      *      \`\`\`JavaScript
      *      const tls = require('tls');
      *      const crypto = require('crypto');
@@ -62180,14 +62219,14 @@ declare class Class_SecureContext extends Class_object {
      *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
-     *      // SNIResolver is called for names that are not in the cache; auto_resolve
+     *      // SNICallback is called for names that are not in the cache; auto_resolve
      *      // asks getSNIContext() to run it, otherwise only cached entries are returned
      *      const ctx = tls.createSecureContext({
      *          key: pk.privateKey,
      *          cert,
-     *          SNIResolver: (name) => name === 'known.local'
+     *          SNICallback: (name, cb) => cb(null, name === 'known.local'
      *              ? tls.createSecureContext({ key: pk.privateKey, cert }, true)
-     *              : undefined
+     *              : undefined)
      *      }, true);
      *
      *      console.log(ctx.getSNIContext('known.local', true).cert.subject); // CN=localhost
@@ -62205,12 +62244,13 @@ declare class Class_SecureContext extends Class_object {
      * @description Looks up the SecureContext registered for a server name
      *
      *      Returns the cached context, or undefined when the name is unknown. With auto_resolve false
-     *      only explicitly registered entries are returned; with true the SNIResolver runs when the
-     *      name is not cached (and may register the resulting context). That path is asynchronous, so
-     *      the call yields the fiber while the resolver runs and the returned value is undefined when
-     *      the resolver returns nothing or throws. Server-side only.
+     *      only explicitly registered entries are returned; with true SNICallback runs when the
+     *      name is not cached (and a resolved context is cached when SNICache is enabled). That path
+     *      is asynchronous, so the call yields the fiber while the callback runs; it returns
+     *      undefined when the callback supplies no context and propagates a callback error.
+     *      Server-side only.
      *
-     *      Example — a resolver consulted through auto_resolve, then the cached entry:
+     *      Example — a callback consulted through auto_resolve, then the cached entry:
      *      \`\`\`JavaScript
      *      const tls = require('tls');
      *      const crypto = require('crypto');
@@ -62225,14 +62265,14 @@ declare class Class_SecureContext extends Class_object {
      *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
-     *      // SNIResolver is called for names that are not in the cache; auto_resolve
+     *      // SNICallback is called for names that are not in the cache; auto_resolve
      *      // asks getSNIContext() to run it, otherwise only cached entries are returned
      *      const ctx = tls.createSecureContext({
      *          key: pk.privateKey,
      *          cert,
-     *          SNIResolver: (name) => name === 'known.local'
+     *          SNICallback: (name, cb) => cb(null, name === 'known.local'
      *              ? tls.createSecureContext({ key: pk.privateKey, cert }, true)
-     *              : undefined
+     *              : undefined)
      *      }, true);
      *
      *      console.log(ctx.getSNIContext('known.local', true).cert.subject); // CN=localhost
@@ -62259,8 +62299,8 @@ declare class Class_SecureContext extends Class_object {
     /**
      * @description Removes all contexts registered for server names
      *
-     *      Only the SNI table is emptied; the resolver, the cache limits and the default certificate of
-     *      the context are unaffected, so the next lookup of an unknown name is resolved again.
+     *      Only the SNI table is emptied; the callback, the cache limits and the default certificate of
+     *      the context are unaffected, so the next lookup of an unknown name calls SNICallback again.
      *
      */
     clearSNIContexts(): void;
@@ -62362,7 +62402,8 @@ declare class Class_SecureContextPromise extends Class_object {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -62478,7 +62519,7 @@ declare class Class_SecureContextPromise extends Class_object {
      * @description Registers a SecureContext for a server name
      *
      *      Server contexts only. The entry is used when a client sends the name as SNI and replaces
-     *      any previous entry for the same name; it is not resolved through SNIResolver. The context
+     *      any previous entry for the same name; it is not resolved through SNICallback. The context
      *      is used by handshakes immediately, so provide a fully configured one.
      *
      *      Example — registering, looking up and removing SNI contexts:
@@ -62558,7 +62599,8 @@ declare class Class_SecureContextPromise extends Class_object {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -62570,12 +62612,13 @@ declare class Class_SecureContextPromise extends Class_object {
      * @description Looks up the SecureContext registered for a server name
      *
      *      Returns the cached context, or undefined when the name is unknown. With auto_resolve false
-     *      only explicitly registered entries are returned; with true the SNIResolver runs when the
-     *      name is not cached (and may register the resulting context). That path is asynchronous, so
-     *      the call yields the fiber while the resolver runs and the returned value is undefined when
-     *      the resolver returns nothing or throws. Server-side only.
+     *      only explicitly registered entries are returned; with true SNICallback runs when the
+     *      name is not cached (and a resolved context is cached when SNICache is enabled). That path
+     *      is asynchronous, so the call yields the fiber while the callback runs; it returns
+     *      undefined when the callback supplies no context and propagates a callback error.
+     *      Server-side only.
      *
-     *      Example — a resolver consulted through auto_resolve, then the cached entry:
+     *      Example — a callback consulted through auto_resolve, then the cached entry:
      *      \`\`\`JavaScript
      *      const tls = require('tls');
      *      const crypto = require('crypto');
@@ -62590,14 +62633,14 @@ declare class Class_SecureContextPromise extends Class_object {
      *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
-     *      // SNIResolver is called for names that are not in the cache; auto_resolve
+     *      // SNICallback is called for names that are not in the cache; auto_resolve
      *      // asks getSNIContext() to run it, otherwise only cached entries are returned
      *      const ctx = tls.createSecureContext({
      *          key: pk.privateKey,
      *          cert,
-     *          SNIResolver: (name) => name === 'known.local'
+     *          SNICallback: (name, cb) => cb(null, name === 'known.local'
      *              ? tls.createSecureContext({ key: pk.privateKey, cert }, true)
-     *              : undefined
+     *              : undefined)
      *      }, true);
      *
      *      console.log(ctx.getSNIContext('known.local', true).cert.subject); // CN=localhost
@@ -62615,12 +62658,13 @@ declare class Class_SecureContextPromise extends Class_object {
      * @description Looks up the SecureContext registered for a server name
      *
      *      Returns the cached context, or undefined when the name is unknown. With auto_resolve false
-     *      only explicitly registered entries are returned; with true the SNIResolver runs when the
-     *      name is not cached (and may register the resulting context). That path is asynchronous, so
-     *      the call yields the fiber while the resolver runs and the returned value is undefined when
-     *      the resolver returns nothing or throws. Server-side only.
+     *      only explicitly registered entries are returned; with true SNICallback runs when the
+     *      name is not cached (and a resolved context is cached when SNICache is enabled). That path
+     *      is asynchronous, so the call yields the fiber while the callback runs; it returns
+     *      undefined when the callback supplies no context and propagates a callback error.
+     *      Server-side only.
      *
-     *      Example — a resolver consulted through auto_resolve, then the cached entry:
+     *      Example — a callback consulted through auto_resolve, then the cached entry:
      *      \`\`\`JavaScript
      *      const tls = require('tls');
      *      const crypto = require('crypto');
@@ -62635,14 +62679,14 @@ declare class Class_SecureContextPromise extends Class_object {
      *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
-     *      // SNIResolver is called for names that are not in the cache; auto_resolve
+     *      // SNICallback is called for names that are not in the cache; auto_resolve
      *      // asks getSNIContext() to run it, otherwise only cached entries are returned
      *      const ctx = tls.createSecureContext({
      *          key: pk.privateKey,
      *          cert,
-     *          SNIResolver: (name) => name === 'known.local'
+     *          SNICallback: (name, cb) => cb(null, name === 'known.local'
      *              ? tls.createSecureContext({ key: pk.privateKey, cert }, true)
-     *              : undefined
+     *              : undefined)
      *      }, true);
      *
      *      console.log(ctx.getSNIContext('known.local', true).cert.subject); // CN=localhost
@@ -62660,12 +62704,13 @@ declare class Class_SecureContextPromise extends Class_object {
      * @description Looks up the SecureContext registered for a server name
      *
      *      Returns the cached context, or undefined when the name is unknown. With auto_resolve false
-     *      only explicitly registered entries are returned; with true the SNIResolver runs when the
-     *      name is not cached (and may register the resulting context). That path is asynchronous, so
-     *      the call yields the fiber while the resolver runs and the returned value is undefined when
-     *      the resolver returns nothing or throws. Server-side only.
+     *      only explicitly registered entries are returned; with true SNICallback runs when the
+     *      name is not cached (and a resolved context is cached when SNICache is enabled). That path
+     *      is asynchronous, so the call yields the fiber while the callback runs; it returns
+     *      undefined when the callback supplies no context and propagates a callback error.
+     *      Server-side only.
      *
-     *      Example — a resolver consulted through auto_resolve, then the cached entry:
+     *      Example — a callback consulted through auto_resolve, then the cached entry:
      *      \`\`\`JavaScript
      *      const tls = require('tls');
      *      const crypto = require('crypto');
@@ -62680,14 +62725,14 @@ declare class Class_SecureContextPromise extends Class_object {
      *          signature: { digest: 'sha256', key: pk.privateKey }
      *      });
      *
-     *      // SNIResolver is called for names that are not in the cache; auto_resolve
+     *      // SNICallback is called for names that are not in the cache; auto_resolve
      *      // asks getSNIContext() to run it, otherwise only cached entries are returned
      *      const ctx = tls.createSecureContext({
      *          key: pk.privateKey,
      *          cert,
-     *          SNIResolver: (name) => name === 'known.local'
+     *          SNICallback: (name, cb) => cb(null, name === 'known.local'
      *              ? tls.createSecureContext({ key: pk.privateKey, cert }, true)
-     *              : undefined
+     *              : undefined)
      *      }, true);
      *
      *      console.log(ctx.getSNIContext('known.local', true).cert.subject); // CN=localhost
@@ -62714,8 +62759,8 @@ declare class Class_SecureContextPromise extends Class_object {
     /**
      * @description Removes all contexts registered for server names
      *
-     *      Only the SNI table is emptied; the resolver, the cache limits and the default certificate of
-     *      the context are unaffected, so the next lookup of an unknown name is resolved again.
+     *      Only the SNI table is emptied; the callback, the cache limits and the default certificate of
+     *      the context are unaffected, so the next lookup of an unknown name calls SNICallback again.
      *
      */
     clearSNIContexts(): void;
@@ -73442,7 +73487,8 @@ declare class Class_TLSHandler extends Class_Handler {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -73502,7 +73548,8 @@ declare class Class_TLSHandler extends Class_Handler {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -73617,7 +73664,8 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -73677,7 +73725,8 @@ declare class Class_TLSHandlerPromise extends Class_HandlerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -73923,7 +73972,8 @@ declare class Class_TLSServer extends Class_TcpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -74036,7 +74086,8 @@ declare class Class_TLSServer extends Class_TcpServer {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -74116,7 +74167,8 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -74229,7 +74281,8 @@ declare class Class_TLSServerPromise extends Class_TcpServerPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -74473,7 +74526,8 @@ declare class Class_TLSSocket extends Class_Stream {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -75026,7 +75080,8 @@ declare class Class_TLSSocketPromise extends Class_StreamPromise {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -152529,11 +152584,12 @@ declare module 'timers/promises' {
  *    against IP SANs and do not send SNI. \`servername: ''\` disables both SNI and hostname
  *    verification while the CA chain is still checked. A name mismatch reports
  *    \`HOSTNAME_MISMATCH\` and an IP mismatch reports \`IP_ADDRESS_MISMATCH\`. A server resolves the
- *    name through \`SNIResolver\` or the contexts registered with \`SecureContext#setSNIContext\`,
+ *    name through \`SNICallback\` or the contexts registered with \`SecureContext#setSNIContext\`,
  *    applies the selected context's full policy (verification, options, protocol range, TLS 1.3
  *    ciphersuites, groups and ALPN) and keeps it alive for the connection lifetime; sessions are
  *    isolated by each context's session id context, while the server session cache/ticket storage
- *    and \`sessionTimeout\` remain on the main server context.
+ *    and \`sessionTimeout\` remain on the main server context. \`SNICache\` (default true) caches
+ *    successful callback results by server name; set it to false to resolve every handshake.
  *    \`TLSSocket#connect(socket, server_name)\` sets the name explicitly for connections that
  *    bypass \`connect\`.
  *  - **ALPN**: \`alpnProtocols\` lists the protocols a context offers (for example \`['h2',
@@ -152796,7 +152852,8 @@ declare module 'tls' {
      *          "sessionTimeout": 7200,     // session lifetime in seconds
      *          "handshakeTimeout": 120000, // server-side handshake timeout in ms, 0 disables
      *          "alpnProtocols": [],        // protocol names offered through ALPN
-     *          "SNIResolver": null,        // (servername) => SecureContext, server only
+     *          "SNICallback": null,        // (servername, cb) => cb(err, context), server only
+     *          "SNICache": true,           // cache the resolved SNI contexts
      *          "SNICacheSize": 1024,       // number of cached SNI contexts
      *          "SNICacheTimeout": 300,     // lifetime of a cached SNI context in seconds
      *          "SNICacheIdleTimeout": 300, // idle lifetime of a cached SNI context in seconds
@@ -152845,7 +152902,8 @@ declare module 'tls' {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;
@@ -154039,7 +154097,8 @@ declare module 'tls/promises' {
      *          "sessionTimeout": 7200,     // session lifetime in seconds
      *          "handshakeTimeout": 120000, // server-side handshake timeout in ms, 0 disables
      *          "alpnProtocols": [],        // protocol names offered through ALPN
-     *          "SNIResolver": null,        // (servername) => SecureContext, server only
+     *          "SNICallback": null,        // (servername, cb) => cb(err, context), server only
+     *          "SNICache": true,           // cache the resolved SNI contexts
      *          "SNICacheSize": 1024,       // number of cached SNI contexts
      *          "SNICacheTimeout": 300,     // lifetime of a cached SNI context in seconds
      *          "SNICacheIdleTimeout": 300, // idle lifetime of a cached SNI context in seconds
@@ -154088,7 +154147,8 @@ declare module 'tls/promises' {
         sessionTimeout?: number;
         handshakeTimeout?: number;
         alpnProtocols?: string[];
-        SNIResolver?: (servername: string)=>Class_SecureContext | Class_SecureContextPromise;
+        SNICallback?: (servername: string, callback: (error: Error | null, context: Class_SecureContext | undefined)=>void)=>void;
+        SNICache?: boolean;
         SNICacheSize?: number;
         SNICacheTimeout?: number;
         SNICacheIdleTimeout?: number;

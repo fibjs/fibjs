@@ -10,8 +10,12 @@
 #include "ifs/SecureContext.h"
 #include "crypto_util.h"
 #include "LruCache.h"
+#include <atomic>
 #include <map>
+#include <memory>
 #include <mutex>
+#include <unordered_map>
+#include <vector>
 
 namespace fibjs {
 
@@ -19,6 +23,10 @@ class X509Certificate_base;
 class TlsOptions;
 class TlsConnectOptions;
 class HttpClientOptions;
+struct SniPending;
+
+// Returns the error recorded by the SNI callback for this handshake, if any.
+result_t tls_take_sni_error(SSL* ssl);
 
 // The client records carry the subset of the TLS fields a client context uses;
 // copy them into TlsOptions so the parser stays single-sourced.
@@ -80,6 +88,12 @@ private:
     result_t set_sn_callback(TlsOptions* options);
     result_t set_alpnProtocols(TlsOptions* options, bool isServer);
 
+    // Resolve a server name through the static table, the cache or SNICallback.
+    // retVal is null when no context applies (the default context stays).
+    result_t lookup_sni(SSL* ssl, const exlib::string& servername, obj_ptr<SecureContext>& retVal);
+    result_t resolve_sni(SSL* ssl, const exlib::string& servername, obj_ptr<SecureContext>& retVal);
+    result_t invoke_sni_callback(const exlib::string& servername, uint64_t pending_id);
+
     static int s_sn_callback(SSL* ssl, int* ad, void* arg);
     int sn_callback(SSL* ssl, int* ad);
     static int s_client_hello_callback(SSL* ssl, int* al, void* arg);
@@ -96,6 +110,11 @@ private:
 
     LruCache<obj_ptr<SecureContext>> m_sniContexts;
     v8::Global<v8::Function> m_sn_callback;
+    bool m_hasSniCallback = false;
+    bool m_sniCacheEnabled = true;
+    std::atomic<uint64_t> m_sniTableEpoch { 0 };
+    mutable std::mutex m_sniResolveLock;
+    std::unordered_map<exlib::string, std::shared_ptr<SniPending>> m_sniResolving;
     std::vector<unsigned char> m_alpnProtos;
     exlib::string m_tls13Ciphersuites;
     exlib::string m_groups;
