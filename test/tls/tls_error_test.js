@@ -135,6 +135,19 @@ describe('TLS error and event delivery', () => {
 
     it('handshake EOF before any record reports ERR_SSL_UNEXPECTED_EOF with servername', () => {
         var raw = h.rawServer(function (s) {
+            try {
+                // Drain the ClientHello before closing: closing a socket with
+                // unread data in its receive queue makes Windows send RST
+                // (surfacing as ECONNRESET) instead of the FIN this handshake
+                // EOF case is about. The record length sits at bytes 3-4 of
+                // the 5-byte TLS record header.
+                var hdr = s.read(5);
+                if (hdr && hdr.length === 5) {
+                    var len = (hdr[3] << 8) | hdr[4];
+                    if (len > 0)
+                        s.read(len);
+                }
+            } catch (_) { }
             s.close();
         });
         try {
