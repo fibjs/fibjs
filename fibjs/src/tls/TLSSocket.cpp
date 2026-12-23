@@ -1437,12 +1437,15 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
 
 result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
 {
+    // A completed end() must win over a later auto-destroy: writing after end
+    // is ERR_STREAM_WRITE_AFTER_END even when the read side's EOF closed the
+    // socket before this call ran.
+    if (m_writeEnded.value() != 0)
+        return tls_write_after_end_error();
+
     result_t hr = is_ready();
     if (hr.failed())
         return hr;
-
-    if (m_writeShutdown.value() != 0)
-        return tls_write_after_end_error();
 
     class AsyncWrite : public AsyncState {
     public:
@@ -1470,19 +1473,19 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
         ON_STATE(AsyncWrite, locked)
         {
             m_writeLocked = true;
+            if (m_sock->m_writeEnded.value() != 0)
+                return tls_write_after_end_error();
             if (!m_sock->is_connected_state())
                 return closed_error();
-            if (m_sock->m_writeShutdown.value() != 0)
-                return tls_write_after_end_error();
             return next(write);
         }
 
         ON_STATE(AsyncWrite, write)
         {
+            if (m_sock->m_writeEnded.value() != 0)
+                return tls_write_after_end_error();
             if (!m_sock->is_connected_state())
                 return closed_error();
-            if (m_sock->m_writeShutdown.value() != 0)
-                return tls_write_after_end_error();
 
             int32_t len = m_data.As<Buffer>()->length();
             if (len == 0) {
@@ -1841,6 +1844,7 @@ result_t TLSSocket::shutdownWrite(AsyncHandle ac)
         return result_t();
     if (m_writeShutdown.CompareAndSwap(0, 1) != 0)
         return result_t();
+    m_writeEnded = 1;
 
     class AsyncShutdown : public AsyncState {
     public:

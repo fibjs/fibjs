@@ -174,6 +174,10 @@ public:
     exlib::atomic m_state = tls_state_init;
     exlib::atomic m_connectSyncToken = 0;
     exlib::atomic m_writeShutdown = 0;
+    // Set only when end() shuts the write side down; close() reuses
+    // m_writeShutdown as a shutdown guard, so write() cannot treat that guard
+    // as end() once the socket has closed.
+    exlib::atomic m_writeEnded = 0;
 
     // Retired BIO buffers, protected by m_write_lock.
     std::vector<obj_ptr<Buffer_base>> m_retired;
