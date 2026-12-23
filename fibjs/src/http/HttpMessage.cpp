@@ -22,6 +22,35 @@
 
 namespace fibjs {
 
+static bool http_header_has_token(const exlib::string& value, const char* token)
+{
+    size_t start = 0;
+
+    while (start <= value.length()) {
+        size_t end = value.find(',', start);
+        size_t e = end == exlib::string::npos ? value.length() : end;
+        size_t s = start;
+
+        while (s < e && (value[s] == ' ' || value[s] == '\t'))
+            s++;
+        while (e > s && (value[e - 1] == ' ' || value[e - 1] == '\t'))
+            e--;
+
+        if (e > s) {
+            exlib::string item = value.substr(s, e - s);
+            if (!qstricmp(item.c_str(), token))
+                return true;
+        }
+
+        if (end == exlib::string::npos)
+            break;
+
+        start = end + 1;
+    }
+
+    return false;
+}
+
 // The object behind `new http.OutgoingMessage()`: the IDL HttpMessage surface
 // over the internal HttpMessage helper. HttpRequest and HttpResponse implement
 // the same surface with their request/response behavior; this one keeps the
@@ -1102,11 +1131,11 @@ result_t HttpMessage::readHeader(Stream_base* stm, AsyncHandle ac, bool read_bod
 
         void applyConnectionValue(const exlib::string& value)
         {
-            if (qstristr(value.c_str(), "upgrade")) {
+            if (http_header_has_token(value, "upgrade")) {
                 m_upgrade = true;
                 m_keepAlive = true;
             } else
-                m_keepAlive = !!qstristr(value.c_str(), "keep-alive");
+                m_keepAlive = http_header_has_token(value, "keep-alive");
         }
 
         void appendHeaderValue(const char* name, int32_t szName, const char* value,
@@ -1437,11 +1466,11 @@ void HttpMessage::appendHeader(const char* name, int32_t szName, const char* val
 // setHeader('Connection', 'close') would be silently ignored.
 void HttpMessage::apply_connection_value(const exlib::string& value)
 {
-    if (qstristr(value.c_str(), "upgrade")) {
+    if (http_header_has_token(value, "upgrade")) {
         m_upgrade = true;
         m_keepAlive = true;
     } else
-        m_keepAlive = !!qstristr(value.c_str(), "keep-alive");
+        m_keepAlive = http_header_has_token(value, "keep-alive");
 }
 
 result_t HttpMessage::appendHeader(exlib::string& strLine)
