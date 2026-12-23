@@ -37,9 +37,11 @@
  *    frame automatically and PONG frames are consumed silently; there is no
  *    manual ping API.
  *  - Closing: `close(code, reason)` sends a CLOSE frame; close codes are
- *    limited to 1000 or 3000-4999. When the peer drops the connection without
- *    a close handshake, the `close` event reports code 1006, "Abnormal
- *    Closure".
+ *    limited to 1000 or 3000-4999 and the reason to 123 bytes. A valid CLOSE
+ *    frame received from the peer is echoed and reported by the `close` event
+ *    (code 1005 when the peer sent an empty CLOSE frame). When the peer drops
+ *    the connection without a close handshake, the `close` event reports code
+ *    1006, "Abnormal Closure".
  *  - permessage-deflate: compression is negotiated only when the client
  *    enables the `perMessageDeflate` option and the server enables it in
  *    `WebSocket.upgrade`; on a compressed connection a compressed message
@@ -325,8 +327,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
      * @description Closes the connection by sending a CLOSE frame to the peer
      *
      *      The close code must be 1000 or a value between 3000 and 4999; any other
-     *      value throws. The call returns immediately and the socket is released in
-     *      the background, then the `close` event reports the code and the reason.
+     *      value throws. The UTF-8 encoded close reason must not exceed 123 bytes.
+     *      The call returns immediately and the socket is released in the
+     *      background, then the `close` event reports the code and the reason.
      *
      *      Calling close() when the socket is not OPEN is a no-op: in particular a
      *      close() during CONNECTING does not cancel the handshake, and calling
@@ -346,7 +349,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
      *      TEXT frame, so `send(123)` sends the text "123", `send(null)` sends
      *      "null" and `send(['a', 'b'])` sends "a,b". Frames are queued and sent
      *      in call order; there is no per-message completion callback and failures
-     *      of the local state (for example when the socket is not OPEN) throw.
+     *      of the local state (for example when the socket is not OPEN) throw. A
+     *      large backlog of queued outgoing payload is bounded and sending beyond
+     *      that limit throws an `ERR_FIBJS_WS_BUFFER_FULL` error.
      *
      *      Sending while the socket is CONNECTING, CLOSING or CLOSED throws, the
      *      same restriction the DOM WebSocket has.
@@ -461,8 +466,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
      * @description Queries and binds the close event, equivalent to on("close", func)
      *
      *      The listener receives a CloseEvent: `ev.type` is "close", `ev.target` is
-     *      this WebSocket, `ev.code` is the close code reported by the peer (1000 or
-     *      3000-4999) or 1006 when the connection was lost without a closing
+     *      this WebSocket, `ev.code` is the valid close code reported by the peer
+     *      (1000-1003, 1007-1014 or 3000-4999), 1005 when the peer sent an empty
+     *      CLOSE frame, or 1006 when the connection was lost without a closing
      *      handshake, `ev.reason` is the close reason or "Abnormal Closure", and
      *      `ev.wasClean` is true for a clean handshake and false for an abnormal
      *      closure. readyState is CLOSED when the event fires.
@@ -492,8 +498,9 @@ declare class Class_WebSocket extends Class_EventEmitter {
      * @description Queries and binds the close event, equivalent to on("close", func)
      *
      *      The listener receives a CloseEvent: `ev.type` is "close", `ev.target` is
-     *      this WebSocket, `ev.code` is the close code reported by the peer (1000 or
-     *      3000-4999) or 1006 when the connection was lost without a closing
+     *      this WebSocket, `ev.code` is the valid close code reported by the peer
+     *      (1000-1003, 1007-1014 or 3000-4999), 1005 when the peer sent an empty
+     *      CLOSE frame, or 1006 when the connection was lost without a closing
      *      handshake, `ev.reason` is the close reason or "Abnormal Closure", and
      *      `ev.wasClean` is true for a clean handshake and false for an abnormal
      *      closure. readyState is CLOSED when the event fires.
