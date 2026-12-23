@@ -177,8 +177,8 @@ describe('http2 flow control', () => {
 
         // The probe can wait behind the session reading ~11 MiB of unread
         // DATA through TLS; emulated CI targets need a much larger budget
-        // than the local run.
-        assert.ok(waitUntil(function () { return done; }, 20000),
+        // than the local run (loong64ow qemu takes ~10-15s).
+        assert.ok(waitUntil(function () { return done; }, 60000),
             'probe stream stalled behind unread streams');
         assert.ifError(failure);
         assert.strictEqual(result, 'warm');
@@ -198,15 +198,15 @@ describe('http2 flow control', () => {
         for (var i = 0; i < streamCount; i++)
             streams.push(session.request({ ':method': 'GET', ':path': '/bytes/1048576' }));
         // Filling the 10 MiB session budget (and the resets that follow it)
-        // moves ~10 MiB+ through TLS before enough streams are reset; allow
-        // for emulated CI targets.
+        // moves ~10 MiB+ through TLS before enough streams are reset; the
+        // slowest emulated CI target (loong64ow under qemu) needs ~17-25s.
         assert.ok(waitUntil(function () {
             var reset = 0;
             for (var j = 0; j < streams.length; j++)
                 if (streams[j].destroyed)
                     reset++;
             return reset >= minReset;
-        }, 20000), 'unread streams were not bounded/reset by session memory budget');
+        }, 90000), 'unread streams were not bounded/reset by session memory budget');
         var destroyed = 0, closed = 0;
         for (var k = 0; k < streams.length; k++) {
             if (streams[k].destroyed)
