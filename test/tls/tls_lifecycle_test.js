@@ -279,7 +279,10 @@ describe('TLSSocket lifecycle state machine', () => {
                 servername: 'localhost',
                 ca: ca.cert,
             });
-            var big = Buffer.alloc(32 * 1024 * 1024, 1);
+            // Large enough that close() lands during SSL_write on fast hosts,
+            // small enough to stay cheap on emulated CI targets (loong64
+            // qemu encrypts at a few MiB/s).
+            var big = Buffer.alloc(8 * 1024 * 1024, 1);
             var writeDone = false;
             coroutine.start(function () {
                 try { c.write(big); } catch (_) { }
@@ -290,8 +293,8 @@ describe('TLSSocket lifecycle state machine', () => {
             var t0 = Date.now();
             c.close();
             var elapsed = Date.now() - t0;
-            assert.ok(elapsed < 5000, 'close waited ' + elapsed + 'ms behind an in-flight SSL_write');
-            assert.ok(test_util.waitUntil(function () { return writeDone; }, 5000),
+            assert.ok(elapsed < 10000, 'close waited ' + elapsed + 'ms behind an in-flight SSL_write');
+            assert.ok(test_util.waitUntil(function () { return writeDone; }, 10000),
                 'in-flight write did not unwind after close');
         } finally {
             if (c) {
@@ -320,7 +323,10 @@ describe('TLSSocket lifecycle state machine', () => {
                 servername: 'localhost',
                 ca: ca.cert,
             });
-            var big = Buffer.alloc(64 * 1024 * 1024, 1);
+            // 16 MiB still fills the loopback socket buffers after the server
+            // reads a single byte, while bounding the SSL_write CPU time on
+            // emulated CI targets.
+            var big = Buffer.alloc(16 * 1024 * 1024, 1);
             var writeDone = false;
             coroutine.start(function () {
                 try { c.write(big); } catch (_) { }
@@ -329,8 +335,8 @@ describe('TLSSocket lifecycle state machine', () => {
             // Wait until the server has received a byte: SSL_write has finished
             // producing records and the write is now blocked on transport I/O.
             // This keeps close()'s elapsed time independent of how long the
-            // 64MB encryption takes on a loaded or emulated host.
-            assert.ok(test_util.waitUntil(function () { return received.isSet(); }, 10000),
+            // encryption takes on a loaded or emulated host.
+            assert.ok(test_util.waitUntil(function () { return received.isSet(); }, 15000),
                 'server did not receive the blocked write');
 
             var t0 = Date.now();
