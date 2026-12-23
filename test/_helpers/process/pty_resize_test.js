@@ -29,9 +29,10 @@ const interval = setInterval(() => {
     outputSize();
 }, 50);
 
-// Keep the process alive for testing
+// Keep the process alive for testing. The parent kills us once it has seen the
+// resize notification; the timeout only reclaims a helper whose parent died.
 setTimeout(() => {
     clearInterval(interval);
     console.log("EXIT");
     process.exit(0);
-}, 5000);
+}, 30000);

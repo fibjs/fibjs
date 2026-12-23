@@ -333,61 +333,65 @@ describe("spawn, exec and stdio", () => {
                     cols: 80,
                     rows: 24
                 });
-                var stdout = new io.BufferedStream(bs.stdout);
-
-                // Check initial size
-                assert.equal(bs.cols, 80);
-                assert.equal(bs.rows, 24);
-
-                // Read initial size output
-                var initialLine = stdout.readLine();
-                if (isWin32) {
-                    // Strip ANSI sequences for Windows ConPTY
-                    initialLine = initialLine.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '');
-                } else {
-                    // Remove carriage return for Unix PTY
-                    initialLine = initialLine.replace(/\r$/, '');
-                }
-                assert.equal(initialLine, "RESIZE:80x24");
-
-                // Resize the PTY
-                bs.resize(120, 40);
-
-                // Check that resize was successful
-                assert.equal(bs.cols, 120);
-                assert.equal(bs.rows, 40);
-
-                // Read resize notification (may take a moment to appear)
-                var resizeLine;
-                var attempts = 0;
-                while (attempts < 10) {
-                    try {
-                        resizeLine = stdout.readLine();
-                        if (isWin32) {
-                            resizeLine = resizeLine.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '');
-                        } else {
-                            resizeLine = resizeLine.replace(/\r$/, '');
-                        }
-                        if (resizeLine.includes("RESIZE:120x40")) {
-                            break;
-                        }
-                    } catch (e) {
-                        coroutine.sleep(100);
-                        attempts++;
+                try {
+                    var stdout = new io.BufferedStream(bs.stdout);
+                    function cleanLine(line) {
+                        // Strip ANSI sequences for Windows ConPTY; remove
+                        // carriage return for Unix PTY.
+                        return isWin32
+                            ? line.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, '')
+                            : line.replace(/\r$/, '');
                     }
+
+                    // Check initial size
+                    assert.equal(bs.cols, 80);
+                    assert.equal(bs.rows, 24);
+
+                    // Read initial size output
+                    assert.equal(cleanLine(stdout.readLine()), "RESIZE:80x24");
+
+                    // Resize the PTY
+                    bs.resize(120, 40);
+
+                    // Check that resize was successful
+                    assert.equal(bs.cols, 120);
+                    assert.equal(bs.rows, 40);
+
+                    // Read resize notification on a helper fiber so a slow
+                    // emulated CI target cannot leave the main fiber blocked
+                    // in readLine() past the test budget.
+                    var resizeLine = null;
+                    var readerDone = new coroutine.Event();
+                    coroutine.start(function () {
+                        try {
+                            while (true) {
+                                var line = stdout.readLine();
+                                if (line === null)
+                                    break;
+                                line = cleanLine(line);
+                                if (line.includes("RESIZE:120x40")) {
+                                    resizeLine = line;
+                                    break;
+                                }
+                            }
+                        } catch (e) { }
+                        readerDone.set();
+                    });
+
+                    // Should have received resize notification
+                    assert.ok(test_util.waitUntil(function () { return readerDone.isSet(); }, 20000),
+                        'timed out waiting for the resize notification');
+                    assert.ok(resizeLine, `Expected resize notification, got: ${resizeLine}`);
+
+                    // Test another resize
+                    bs.resize(60, 20);
+                    assert.equal(bs.cols, 60);
+                    assert.equal(bs.rows, 20);
+                } finally {
+                    // Clean up
+                    try { bs.kill(); } catch (_) { }
+                    try { bs.join(); } catch (_) { }
                 }
-
-                // Should have received resize notification
-                assert.ok(resizeLine && resizeLine.includes("RESIZE:120x40"), `Expected resize notification, got: ${resizeLine}`);
-
-                // Test another resize
-                bs.resize(60, 20);
-                assert.equal(bs.cols, 60);
-                assert.equal(bs.rows, 20);
-
-                // Clean up
-                bs.kill();
-                bs.join();
             });
 
             it("pty resize with invalid parameters", () => {
