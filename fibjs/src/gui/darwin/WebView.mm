@@ -14,6 +14,7 @@
 #include "ifs/encoding.h"
 #include "WebView.h"
 #import <WebKit/WebKit.h>
+#import "darwin_window.h"
 #include <memory>
 #include <unordered_set>
 
@@ -27,7 +28,7 @@ void WebView::internal_close()
         return;
 
     NSWindow* window = (NSWindow*)m_window;
-    [window close];
+    darwin_window_close(window);
 }
 
 void WebView::internal_minimize()
@@ -354,6 +355,7 @@ result_t WebView::show()
             [[NSApplication sharedApplication] setActivationPolicy:NSApplicationActivationPolicyRegular];
         [(NSWindow*)m_window makeKeyAndOrderFront:nil];
         [[NSApplication sharedApplication] activateIgnoringOtherApps:YES];
+        darwin_window_did_show((NSWindow*)m_window);
     }
 
     return result_t();
@@ -480,7 +482,7 @@ static exlib::string window_state(NSWindow* window)
     if ([window isMiniaturized])
         return "minimized";
 
-    if ([window styleMask] & NSWindowStyleMaskFullScreen)
+    if (darwin_window_is_fullscreen(window))
         return "fullscreen";
 
     if ([window isZoomed])
@@ -512,7 +514,7 @@ result_t WebView::set_state(exlib::string newVal)
         if (cur == "minimized")
             [window deminiaturize:nil];
         else if (cur == "fullscreen")
-            [window toggleFullScreen:nil];
+            darwin_window_exit_fullscreen(window);
         else if (cur == "maximized")
             [window zoom:nil];
     } else if (newVal == "minimized") {
@@ -520,14 +522,14 @@ result_t WebView::set_state(exlib::string newVal)
             [window miniaturize:nil];
     } else if (newVal == "maximized") {
         if (cur == "fullscreen")
-            [window toggleFullScreen:nil];
+            darwin_window_exit_fullscreen(window);
         if ([window isMiniaturized])
             [window deminiaturize:nil];
         if (![window isZoomed])
             [window zoom:nil];
     } else if (newVal == "fullscreen") {
         if (cur != "fullscreen")
-            [window toggleFullScreen:nil];
+            darwin_window_enter_fullscreen(window);
     } else
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebView: state must be 'normal', 'minimized', 'maximized' or 'fullscreen', but got '" + newVal + "'");
 

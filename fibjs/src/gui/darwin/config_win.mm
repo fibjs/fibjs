@@ -17,6 +17,7 @@
 #include "EventInfo.h"
 #include "WebView.h"
 #import <WebKit/WebKit.h>
+#import "darwin_window.h"
 
 int32_t s_window_count = 0;
 
@@ -25,7 +26,36 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     return (fibjs::WebView*)objc_getAssociatedObject(win, "webview");
 }
 
-@interface GuiWindowDelegate : NSObject <NSWindowDelegate>
+// Fullscreen on macOS is a space transition with an animation: it is not
+// applied synchronously, and closing the window before it finished leaves the
+// window and its space behind until the process exits. A close request is
+// therefore remembered and completed once fullscreen has been left.
+enum {
+    GUI_FS_NONE = 0,
+    GUI_FS_ENTERING,
+    GUI_FS_ENTERED,
+    GUI_FS_EXITING
+};
+
+@interface GuiWindowDelegate : NSObject <NSWindowDelegate> {
+    NSWindow* _window;
+    int _fs_state;
+    BOOL _deferred_fullscreen;
+    BOOL _exit_after_enter;
+    BOOL _enter_after_exit;
+    BOOL _close_pending;
+    BOOL _close_started;
+}
+- (void)setWindow:(NSWindow*)window;
+- (void)enterFullScreen;
+- (void)exitFullScreen;
+- (void)applyDeferredFullScreen;
+- (void)requestClose;
+- (void)finishClose;
+- (BOOL)isFullscreen;
+- (void)scheduleExit;
+- (void)scheduleClose;
+- (void)scheduleEnter;
 - (BOOL)windowShouldClose:(id)sender;
 - (void)windowWillClose:(NSNotification*)willCloseNotification;
 - (void)windowDidMove:(NSNotification*)didMoveNotification;
@@ -34,11 +64,120 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
 - (void)windowDidResignMain:(NSNotification*)notification;
 - (void)windowDidMiniaturize:(NSNotification*)notification;
 - (void)windowDidDeminiaturize:(NSNotification*)notification;
+- (void)windowWillEnterFullScreen:(NSNotification*)notification;
 - (void)windowDidEnterFullScreen:(NSNotification*)notification;
+- (void)windowWillExitFullScreen:(NSNotification*)notification;
 - (void)windowDidExitFullScreen:(NSNotification*)notification;
+- (void)windowDidFailToEnterFullScreen:(NSNotification*)notification;
+- (void)windowDidFailToExitFullScreen:(NSNotification*)notification;
 @end
 
 @implementation GuiWindowDelegate
+
+- (void)setWindow:(NSWindow*)window
+{
+    _window = window;
+    _fs_state = GUI_FS_NONE;
+}
+
+- (void)enterFullScreen
+{
+    if (_close_pending || _deferred_fullscreen)
+        return;
+
+    // A window that is not on screen has no fullscreen to enter: remember the
+    // request and apply it from show().
+    if (![_window isVisible]) {
+        _deferred_fullscreen = YES;
+        return;
+    }
+
+    if (_fs_state == GUI_FS_NONE) {
+        _fs_state = GUI_FS_ENTERING;
+        [_window toggleFullScreen:nil];
+    } else if (_fs_state == GUI_FS_ENTERING)
+        _exit_after_enter = NO;
+    else if (_fs_state == GUI_FS_EXITING)
+        _enter_after_exit = YES;
+}
+
+- (void)exitFullScreen
+{
+    _enter_after_exit = NO;
+    _deferred_fullscreen = NO;
+
+    if (_fs_state == GUI_FS_ENTERED) {
+        _fs_state = GUI_FS_EXITING;
+        [_window toggleFullScreen:nil];
+    } else if (_fs_state == GUI_FS_ENTERING)
+        _exit_after_enter = YES;
+}
+
+- (void)applyDeferredFullScreen
+{
+    if (!_deferred_fullscreen)
+        return;
+
+    _deferred_fullscreen = NO;
+    [self enterFullScreen];
+}
+
+- (void)requestClose
+{
+    if (_close_pending)
+        return;
+
+    _close_pending = YES;
+    _enter_after_exit = NO;
+
+    if (_fs_state == GUI_FS_NONE)
+        [self finishClose];
+    else if (_fs_state == GUI_FS_ENTERED) {
+        _fs_state = GUI_FS_EXITING;
+        [_window toggleFullScreen:nil];
+    }
+    // Entering or exiting: the transition callbacks complete the close.
+}
+
+- (void)finishClose
+{
+    if (_close_started)
+        return;
+
+    _close_started = YES;
+    [_window close];
+}
+
+- (BOOL)isFullscreen
+{
+    return _deferred_fullscreen || _fs_state != GUI_FS_NONE;
+}
+
+- (void)scheduleExit
+{
+    // AppKit ignores toggleFullScreen: when it is called back into AppKit from
+    // a transition completion callback; run the exit on the next turn of the
+    // host loop instead.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!self->_close_started && self->_fs_state == GUI_FS_EXITING)
+            [self->_window toggleFullScreen:nil];
+    });
+}
+
+- (void)scheduleClose
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self finishClose];
+    });
+}
+
+- (void)scheduleEnter
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!self->_close_pending && !self->_close_started)
+            [self enterFullScreen];
+    });
+}
 
 - (BOOL)windowShouldClose:(id)sender
 {
@@ -180,26 +319,132 @@ static fibjs::WebView* getWebViewFromNSWindow(NSWindow* win)
     wv->postEvent("restore", fibjs::Variant(ei));
 }
 
+- (void)windowWillEnterFullScreen:(NSNotification*)notification
+{
+    _fs_state = GUI_FS_ENTERING;
+}
+
 - (void)windowDidEnterFullScreen:(NSNotification*)notification
 {
-    fibjs::WebView* wv = getWebViewFromNSWindow(notification.object);
-    if (wv == NULL || wv->m_closed || !wv->m_window)
-        return;
+    _fs_state = GUI_FS_ENTERED;
 
-    fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "enter-fullscreen");
-    wv->postEvent("enter-fullscreen", fibjs::Variant(ei));
+    // A window that is being closed is going away: its remaining transition
+    // events describe a window the caller is already disposing of (and their
+    // listeners would run once the window is no longer usable).
+    fibjs::WebView* wv = getWebViewFromNSWindow(notification.object);
+    if (wv != NULL && !wv->m_closed && wv->m_window && !_close_pending) {
+        fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "enter-fullscreen");
+        wv->postEvent("enter-fullscreen", fibjs::Variant(ei));
+    }
+
+    if (_close_pending || _exit_after_enter) {
+        _exit_after_enter = NO;
+        _fs_state = GUI_FS_EXITING;
+        [self scheduleExit];
+    }
+}
+
+- (void)windowWillExitFullScreen:(NSNotification*)notification
+{
+    _fs_state = GUI_FS_EXITING;
 }
 
 - (void)windowDidExitFullScreen:(NSNotification*)notification
 {
-    fibjs::WebView* wv = getWebViewFromNSWindow(notification.object);
-    if (wv == NULL || wv->m_closed || !wv->m_window)
-        return;
+    _fs_state = GUI_FS_NONE;
 
-    fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "leave-fullscreen");
-    wv->postEvent("leave-fullscreen", fibjs::Variant(ei));
+    fibjs::WebView* wv = getWebViewFromNSWindow(notification.object);
+    if (wv != NULL && !wv->m_closed && wv->m_window && !_close_pending) {
+        fibjs::obj_ptr<fibjs::EventInfo> ei = new fibjs::EventInfo(wv, "leave-fullscreen");
+        wv->postEvent("leave-fullscreen", fibjs::Variant(ei));
+    }
+
+    // The close goes last: closing destroys the window and finishes the event
+    // scope, so any leave-fullscreen event has to be queued first.
+    if (_close_pending)
+        [self scheduleClose];
+    else if (_enter_after_exit) {
+        _enter_after_exit = NO;
+        [self scheduleEnter];
+    }
+}
+
+- (void)windowDidFailToEnterFullScreen:(NSNotification*)notification
+{
+    _fs_state = GUI_FS_NONE;
+    _exit_after_enter = NO;
+
+    if (_close_pending)
+        [self scheduleClose];
+    else if (_enter_after_exit) {
+        _enter_after_exit = NO;
+        [self scheduleEnter];
+    }
+}
+
+- (void)windowDidFailToExitFullScreen:(NSNotification*)notification
+{
+    // The window is still fullscreen. Closing is the only remaining way out of
+    // a failed exit, and a pending close must not block forever.
+    _fs_state = GUI_FS_ENTERED;
+    _enter_after_exit = NO;
+
+    if (_close_pending)
+        [self scheduleClose];
 }
 @end
+
+static GuiWindowDelegate* window_delegate(NSWindow* window)
+{
+    id delegate = [window delegate];
+    if (delegate && [delegate isKindOfClass:[GuiWindowDelegate class]])
+        return (GuiWindowDelegate*)delegate;
+
+    return nil;
+}
+
+void darwin_window_close(NSWindow* window)
+{
+    GuiWindowDelegate* delegate = window_delegate(window);
+    if (delegate)
+        [delegate requestClose];
+    else
+        [window close];
+}
+
+void darwin_window_enter_fullscreen(NSWindow* window)
+{
+    GuiWindowDelegate* delegate = window_delegate(window);
+    if (delegate)
+        [delegate enterFullScreen];
+    else if (!([window styleMask] & NSWindowStyleMaskFullScreen))
+        [window toggleFullScreen:nil];
+}
+
+void darwin_window_exit_fullscreen(NSWindow* window)
+{
+    GuiWindowDelegate* delegate = window_delegate(window);
+    if (delegate)
+        [delegate exitFullScreen];
+    else if ([window styleMask] & NSWindowStyleMaskFullScreen)
+        [window toggleFullScreen:nil];
+}
+
+void darwin_window_did_show(NSWindow* window)
+{
+    GuiWindowDelegate* delegate = window_delegate(window);
+    if (delegate)
+        [delegate applyDeferredFullScreen];
+}
+
+bool darwin_window_is_fullscreen(NSWindow* window)
+{
+    GuiWindowDelegate* delegate = window_delegate(window);
+    if (delegate)
+        return [delegate isFullscreen] ? true : false;
+
+    return ([window styleMask] & NSWindowStyleMaskFullScreen) != 0;
+}
 
 @interface GuiApplication : NSApplication
 @end
@@ -468,14 +713,15 @@ void WebView::config()
     if (m_options->fullscreen.value()) {
         [window setFrame:[[NSScreen mainScreen] visibleFrame] display:YES];
         [window setCollectionBehavior:NSWindowCollectionBehaviorFullScreenPrimary];
-        [window toggleFullScreen:nil];
     } else if (m_options->maximize.value())
         [window setFrame:[[NSScreen mainScreen] visibleFrame] display:YES];
     else
         [window setFrame:CGRectMake(x, y, nWidth, nHeight) display:YES];
 
     objc_setAssociatedObject(window, "webview", (id)this, OBJC_ASSOCIATION_ASSIGN);
-    [window setDelegate:[GuiWindowDelegate new]];
+    GuiWindowDelegate* delegate = [GuiWindowDelegate new];
+    [delegate setWindow:window];
+    [window setDelegate:delegate];
 
     if (m_options->menu.has_value()) {
         NSMenu* menu = (NSMenu*)((fibjs::Menu*)m_options->menu.value().get())->create_os_menu(false);
@@ -491,6 +737,13 @@ void WebView::config()
         [window makeKeyAndOrderFront:window];
         [[GuiApplication sharedApplication] activateIgnoringOtherApps:YES];
     }
+
+    // Fullscreen needs the window on screen: requesting the transition before
+    // the window is shown leaves an unfinished one behind, and closing such a
+    // window strands it (with its fullscreen space) until the process exits.
+    // A hidden window remembers the request and applies it from show().
+    if (m_options->fullscreen.value())
+        [delegate enterFullScreen];
 
     if (m_icon) {
         NSImage* icon = [[NSImage alloc]
