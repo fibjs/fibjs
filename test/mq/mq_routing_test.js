@@ -1138,6 +1138,12 @@ describe("routing", () => {
             assert.equal(no2 + 1, test_util.countObject('Routing'));
             assert.equal(no3 + 1, test_util.countObject('Event'));
 
+            // The timer callback connects, stops the server and only then
+            // sets closed. test_util.gc() bounds its loop by wall-clock time:
+            // on slow emulated CI a single gc() call can consume the whole
+            // budget before the callback fiber finishes, leaving closed
+            // false. Wait for the callback, then force GC for the counts.
+            assert.ok(waitUntil(() => closed, 10000), "server stop did not complete");
             test_util.gc();
             assert.equal(closed, true);
             assert.equal(no1 + 1, test_util.countObject('Chain'));
