@@ -115,6 +115,8 @@ describe('TLS performance and session reuse', () => {
     });
 
     it('sequential handshakes and a 1 MiB echo complete within budget', () => {
+        var ctx = tls.createSecureContext({ ca: ca.cert });
+
         var server = h.tlsServer({ key: serverCert.keyPem, cert: serverCert.chain }, function (s) {
             try {
                 while (true) {
@@ -127,7 +129,6 @@ describe('TLS performance and session reuse', () => {
             try { s.end(); } catch (e) { }
         });
         try {
-            var ctx = tls.createSecureContext({ ca: ca.cert });
             var t0 = Date.now();
             for (var i = 0; i < 40; i++) {
                 var c = tls.connect({
@@ -143,15 +144,33 @@ describe('TLS performance and session reuse', () => {
             }
             var handshakeElapsed = Date.now() - t0;
             assert.ok(handshakeElapsed < 5000, '40 handshakes took ' + handshakeElapsed + 'ms');
+        } finally {
+            server.stop();
+        }
 
-            var N = 1024 * 1024;
-            var payload = Buffer.alloc(N);
-            for (var j = 0; j < N; j++)
-                payload[j] = j % 251;
+        var N = 1024 * 1024;
+        var payload = Buffer.alloc(N);
+        for (var j = 0; j < N; j++)
+            payload[j] = j % 251;
 
+        // Read the whole payload before writing it back. A synchronous
+        // write() larger than the socket buffers blocks until the peer drains
+        // it; if the peer echoed each chunk while the client was still blocked
+        // in write(), the peer's own write() would block on the client's full
+        // receive buffer and both sides would wait forever. Hosts with small
+        // TCP buffers (windows-latest) hit that well below 1 MiB.
+        var echoServer = h.tlsServer({ key: serverCert.keyPem, cert: serverCert.chain }, function (s) {
+            try {
+                var b = s.read(N);
+                if (b)
+                    s.write(b);
+            } catch (e) { }
+            try { s.end(); } catch (e) { }
+        });
+        try {
             var big = tls.connect({
                 host: '127.0.0.1',
-                port: server.address().port,
+                port: echoServer.address().port,
                 servername: 'localhost',
                 secureContext: ctx,
             });
@@ -164,7 +183,7 @@ describe('TLS performance and session reuse', () => {
             assert.ok(elapsed < 3000, '1 MiB echo took ' + elapsed + 'ms');
             big.close();
         } finally {
-            server.stop();
+            echoServer.stop();
         }
     });
 
