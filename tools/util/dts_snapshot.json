@@ -135,7 +135,7 @@
     "interface/UrlObject.d.ts": "edd940d45116afefc4ee8110ee1ed4678042fd9655c9b64afa2949efcd56e5de",
     "interface/Verify.d.ts": "3883d49aec667611f8c5f5f64ff2eb28e4b58961719d8ffe8f8fa80e342b859c",
     "interface/WASIHost.d.ts": "725b5923b30ef61de3c3589c61f45087ec8b492088bda4d3ba36e949730db696",
-    "interface/WebSocket.d.ts": "8aef4a7fe318059ee000c312b0e82797374212ee7137931ed31f4b521d781cb2",
+    "interface/WebSocket.d.ts": "41e45a4c9cbd34217b525f584552454ba86ceaa721bb84808ffbf1d3432946d5",
     "interface/WebSocketMessage.d.ts": "01bf51b9cd2d22e18b706aa72a5f107ff27e6147a0ab6ae4ec375ce19ddb0209",
     "interface/WebView.d.ts": "324d71810006f616b8edf2e236e40d95baa0e5784c03555317548bfab2881b53",
     "interface/Worker.d.ts": "518d9c867e1f7e785e1c1a2db99fd39013dce93c9d2c1add24619edaf81265fd",
