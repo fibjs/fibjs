@@ -752,11 +752,16 @@ void Http2Stream::onPeerClose(uint32_t error_code)
     {
         std::lock_guard<exlib::spinlock> slock(m_state_lock);
         m_state.nghttp2_closed = true;
+        peer_reset = m_state.peer_reset;
         if (m_state.close == CloseState::Queued) {
             if (m_state.cause == TermCause::None
-                || m_state.cause == TermCause::LocalCloseGraceful)
+                || m_state.cause == TermCause::LocalCloseGraceful) {
+                // A peer RST_STREAM other than NO_ERROR cancels the stream even
+                // when the local lifecycle already queued a clean close.
+                if (peer_reset && error_code != NGHTTP2_NO_ERROR)
+                    m_state.cause = TermCause::PeerReset;
                 cleanup_only = true;
-            else
+            } else
                 wait_cleanup = true;
         } else if (m_state.cause != TermCause::None
             || m_state.close == CloseState::Deferred)
@@ -764,7 +769,6 @@ void Http2Stream::onPeerClose(uint32_t error_code)
         else {
             if (m_state.close == CloseState::Open)
                 m_state.close = CloseState::PeerClosed;
-            peer_reset = m_state.peer_reset;
             readable_ended = m_state.read != ReadState::Open;
             // A peer RST_STREAM(NO_ERROR) is not a clean END_STREAM.
             if (!peer_reset && error_code == 0 && m_state.read == ReadState::Open)
