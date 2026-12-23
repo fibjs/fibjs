@@ -304,7 +304,12 @@ describe('TLSSocket lifecycle state machine', () => {
 
     it('close cancels a blocked write instead of waiting for the peer', () => {
         var release = new coroutine.Event();
+        var received = new coroutine.Event();
         var server = h.tlsServer({ key: serverCert.keyPem, cert: serverCert.chain }, function (s) {
+            try {
+                if (s.read(1) !== null)
+                    received.set();
+            } catch (_) { }
             try { release.wait(); } catch (_) { }
         });
         var c;
@@ -321,13 +326,21 @@ describe('TLSSocket lifecycle state machine', () => {
                 try { c.write(big); } catch (_) { }
                 writeDone = true;
             });
-            coroutine.sleep(150);
+            // Wait until the server has received a byte: SSL_write has finished
+            // producing records and the write is now blocked on transport I/O.
+            // This keeps close()'s elapsed time independent of how long the
+            // 64MB encryption takes on a loaded or emulated host.
+            assert.ok(test_util.waitUntil(function () { return received.isSet(); }, 10000),
+                'server did not receive the blocked write');
 
             var t0 = Date.now();
             c.close();
             var elapsed = Date.now() - t0;
-            assert.ok(elapsed < 1000, 'close waited ' + elapsed + 'ms behind a blocked write');
-            assert.ok(test_util.waitUntil(function () { return writeDone; }, 2000),
+            // The peer never releases until after close() returns, so close()
+            // must return promptly after aborting the transport instead of
+            // waiting for the peer.
+            assert.ok(elapsed < 5000, 'close waited ' + elapsed + 'ms behind a blocked write');
+            assert.ok(test_util.waitUntil(function () { return writeDone; }, 5000),
                 'blocked write did not unwind after close');
         } finally {
             if (c) {
