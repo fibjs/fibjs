@@ -1829,8 +1829,12 @@ result_t Http2Stream::close(AsyncHandle ac)
                 drain_hr = m_session->drainOutputLocked();
             }
         }
-        if (m_session && !m_session->isDestroyed())
-            return m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
+        if (m_session && !m_session->isDestroyed()) {
+            result_t wr = m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
+            if (wr.failed() && drain_hr.ok() && m_session->isDestroyed())
+                return result_t();
+            return wr;
+        }
         return drain_hr;
     }
 
@@ -1850,8 +1854,14 @@ result_t Http2Stream::close(AsyncHandle ac)
         }
     }
     terminate(TermCause::LocalCloseGraceful, drain_hr);
-    if (!m_session->isDestroyed())
-        return m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
+    if (!m_session->isDestroyed()) {
+        result_t wr = m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
+        // Closing the last stream of a GOAWAY-closing session can tear the
+        // session down concurrently; the close itself already succeeded.
+        if (wr.failed() && drain_hr.ok() && m_session->isDestroyed())
+            return result_t();
+        return wr;
+    }
     return drain_hr;
 }
 
