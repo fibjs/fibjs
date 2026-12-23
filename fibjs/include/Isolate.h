@@ -723,7 +723,10 @@ public:
     std::unordered_set<object_base*> m_holdingObjects;
 
     exlib::spinlock m_handleLock;
-    std::unordered_set<object_base*> m_handleObjects;
+    // Intrusive list of wrappers that own a v8::Global (m_handle_link).
+    // Registration is on the native->JS wrap path, so it must stay allocation
+    // free: a hash set allocates a node per wrapper.
+    exlib::List<exlib::linkitem> m_handleObjects;
 
     // See addSleepTask: the timer thread erases concurrently, so every access
     // to the registry is under the lock. The same table holds every other

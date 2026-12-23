@@ -44,6 +44,7 @@ public:
     object_base()
         : m_isolate(NULL)
         , m_isJSObject(0)
+        , m_handle_linked(false)
         , m_nExtMemory(sizeof(object_base) * 2)
         , m_nExtMemoryDelay(0)
     {
@@ -146,8 +147,13 @@ public:
     }
 
 private:
+    friend class Isolate;
+
     Isolate* m_isolate;
     int32_t m_isJSObject;
+    // Registered in Isolate::m_handleObjects (protected by m_handleLock).
+    exlib::linkitem m_handle_link;
+    bool m_handle_linked;
 
 public:
     Isolate* holder(Isolate* _isolate = NULL)

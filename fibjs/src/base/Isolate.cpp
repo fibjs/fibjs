@@ -251,7 +251,7 @@ bool Isolate::dispose_v8()
         size_t handles, holding;
         {
             std::lock_guard<exlib::spinlock> lock(m_handleLock);
-            handles = m_handleObjects.size();
+            handles = m_handleObjects.count();
         }
         {
             std::lock_guard<exlib::spinlock> lock(m_holdingLock);
@@ -885,13 +885,19 @@ void Isolate::unregisterHoldingObject(object_base* obj)
 void Isolate::registerHandleObject(object_base* obj)
 {
     std::lock_guard<exlib::spinlock> lock(m_handleLock);
-    m_handleObjects.insert(obj);
+    if (obj->m_handle_linked)
+        return;
+    m_handleObjects.putTail(&obj->m_handle_link);
+    obj->m_handle_linked = true;
 }
 
 void Isolate::unregisterHandleObject(object_base* obj)
 {
     std::lock_guard<exlib::spinlock> lock(m_handleLock);
-    m_handleObjects.erase(obj);
+    if (obj->m_handle_linked) {
+        m_handleObjects.remove(&obj->m_handle_link);
+        obj->m_handle_linked = false;
+    }
 }
 
 void Isolate::unlink_from_global_list()
@@ -913,12 +919,13 @@ void Isolate::detachHandleObjects()
 
         {
             std::lock_guard<exlib::spinlock> lock(m_handleLock);
-            if (m_handleObjects.empty())
+            exlib::linkitem* node = m_handleObjects.getHead();
+            if (!node)
                 break;
 
-            auto it = m_handleObjects.begin();
-            obj = *it;
-            m_handleObjects.erase(it);
+            obj = (object_base*)((char*)node
+                - ((char*)&obj->m_handle_link - (char*)0));
+            obj->m_handle_linked = false;
         }
 
         obj->detach_v8();
@@ -991,7 +998,7 @@ int32_t Isolate::wait_count()
 int32_t Isolate::handle_object_count()
 {
     std::lock_guard<exlib::spinlock> lock(m_handleLock);
-    return (int32_t)m_handleObjects.size();
+    return m_handleObjects.count();
 }
 
 int32_t Isolate::weak_object_count()

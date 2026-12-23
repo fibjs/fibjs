@@ -86,6 +86,7 @@ typedef int32_t SOCKET;
 #include <Isolate.h>
 #include <JSType.h>
 
+#include <atomic>
 #include <cmath>
 #include <vector>
 #include <variant>
@@ -152,8 +153,12 @@ enum {
 };
 
 #if 1
-#define V8_SCOPE(isolate) v8::EscapableHandleScope handle_scope(isolate)
-#define V8_RETURN(v) handle_scope.Escape(v)
+// Callback wrappers only hand values to args.GetReturnValue().Set(), which
+// copies the tagged value immediately; no handle escapes the scope, so a
+// plain HandleScope avoids the extra escape-slot handle allocation that every
+// EscapableHandleScope pays on the JS->native call path.
+#define V8_SCOPE(isolate) v8::HandleScope handle_scope(isolate)
+#define V8_RETURN(v) (v)
 #else
 #define V8_SCOPE(isolate) (isolate = isolate)
 #define V8_RETURN(v) (v)
@@ -489,13 +494,23 @@ enum {
 #define DECLARE_CLASSINFO(c)                                   \
 public:                                                        \
     static ClassInfo& class_info();                            \
+    static ClassInfo& fast_class_info()                        \
+    {                                                          \
+        static std::atomic<ClassInfo*> s_ci { nullptr };       \
+        ClassInfo* ci = s_ci.load(std::memory_order_acquire);  \
+        if (!ci) {                                             \
+            ci = &class_info();                                \
+            s_ci.store(ci, std::memory_order_release);         \
+        }                                                      \
+        return *ci;                                            \
+    }                                                          \
     virtual ClassInfo& Classinfo()                             \
     {                                                          \
-        return class_info();                                   \
+        return fast_class_info();                              \
     }                                                          \
     static c* getInstance(object_base* o)                      \
     {                                                          \
-        if (!o || !c::class_info().isInstance(o->Classinfo())) \
+        if (!o || !c::fast_class_info().isInstance(o->Classinfo())) \
             return NULL;                                       \
         return (c*)o;                                          \
     }                                                          \
