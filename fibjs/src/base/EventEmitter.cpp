@@ -283,7 +283,13 @@ result_t object_base::post(exlib::string ev, Variant* args, int32_t argCount)
         return result_t::invalid_arg();
 
     Isolate* isolate = get_holder();
-    if (isolate && !isolate->is_terminating()) {
+    // A worker isolate emits 'exit' before its teardown finishes; a native
+    // callback (e.g. SIGWINCH from the shared uv loop) can post while the
+    // isolate is already stopping.  Scheduling on a stopping isolate fails and
+    // drops this AsyncEmitter's reference on the calling thread, which may run
+    // the target destructor on the uv loop thread.  Drop the event instead.
+    if (isolate && isolate->m_isolate && !isolate->is_stopping()
+        && !isolate->is_terminating()) {
         (new JSTrigger::AsyncEmitter(isolate, this))->emit(ev, args, argCount);
     }
 
@@ -333,7 +339,8 @@ result_t object_base::post_error(result_t err, std::function<void(object_base*)>
     bool only_if_listened)
 {
     Isolate* isolate = get_holder();
-    if (isolate && !isolate->is_terminating())
+    if (isolate && isolate->m_isolate && !isolate->is_stopping()
+        && !isolate->is_terminating())
         (new JSTrigger::AsyncEmitter(isolate, this))->post_error(err, std::move(before), only_if_listened);
     return result_t();
 }

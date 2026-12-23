@@ -10,6 +10,11 @@ namespace fibjs {
 uv_loop_t* s_uv_loop;
 exlib::LockedList<AsyncEvent> s_uv_tasks;
 
+// True while running on the dedicated uv loop thread. uv_call posts a task
+// to this thread and waits for it, so calling it from the loop thread itself
+// (for example from a destructor reached by a uv callback) would deadlock.
+static thread_local bool t_is_uv_loop_thread = false;
+
 uv_loop_s* Isolate::event_loop()
 {
     return s_uv_loop;
@@ -34,6 +39,7 @@ public:
 
         m_init.set();
 
+        t_is_uv_loop_thread = true;
         uv_run(s_uv_loop, UV_RUN_DEFAULT);
     }
 
@@ -95,6 +101,11 @@ void uv_post(std::function<void(void)> proc)
 
 result_t uv_call(std::function<int32_t(void)> proc)
 {
+    if (t_is_uv_loop_thread) {
+        int32_t ret = proc();
+        return ret < 0 ? result_t::from_system(ret) : result_t();
+    }
+
     class UVCall : public AsyncEvent {
     public:
         UVCall(std::function<int32_t(void)>& proc)

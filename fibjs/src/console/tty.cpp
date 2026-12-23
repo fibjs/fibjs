@@ -270,10 +270,21 @@ void TTYOutputStream::cancelEventScope()
 void TTYOutputStream::on_sigwinch(uv_signal_t* handle, int signum)
 {
     TTYOutputStream* pThis = (TTYOutputStream*)handle->data;
-    if (pThis) {
-        // Emit 'resize' event
-        pThis->postEvent("resize");
+    if (!pThis)
+        return;
+
+    Isolate* isolate = pThis->get_holder();
+    if (!isolate || isolate->is_stopping() || isolate->is_terminating()) {
+        // The owning isolate is being torn down (a worker isolate can be
+        // stopped while its stdout/stderr stream is still registered on the
+        // shared uv loop).  Nobody can receive the resize event anymore, so
+        // stop watching instead of posting into a dead isolate.
+        uv_signal_stop(handle);
+        return;
     }
+
+    // Emit 'resize' event
+    pThis->postEvent("resize");
 }
 
 }
