@@ -54,6 +54,10 @@ describe('TLSSocket lifecycle state machine', () => {
 
     it('a connected socket rejects a second connect with ERR_SOCKET_ALREADY_CONNECTED', () => {
         var server = echoServer();
+        // A raw quiet listener for the second socket: connecting it to the TLS
+        // echo server just to close it without a handshake would make the
+        // server log an expected "unexpected eof while reading" error.
+        var raw = h.rawServer(h.holdQuietly);
         try {
             var s1 = new net.Socket();
             s1.connect(server.address().port, '127.0.0.1');
@@ -63,7 +67,7 @@ describe('TLSSocket lifecycle state machine', () => {
             assert.equal(ss.getProtocol(), 'TLSv1.3');
 
             var s2 = new net.Socket();
-            s2.connect(server.address().port, '127.0.0.1');
+            s2.connect(raw.address().port, '127.0.0.1');
             test_util.push(s2);
             assert.throws(() => ss.connect(s2, 'localhost'), {
                 code: 'ERR_SOCKET_ALREADY_CONNECTED',
@@ -75,6 +79,7 @@ describe('TLSSocket lifecycle state machine', () => {
             s2.close();
         } finally {
             server.stop();
+            raw.stop();
         }
     });
 
@@ -254,6 +259,45 @@ describe('TLSSocket lifecycle state machine', () => {
             assert.equal(c.read().toString(), 'still-alive');
             c.close();
         } finally {
+            server.stop();
+        }
+    });
+
+    it('close during a large write cancels the write before its transport I/O exists', () => {
+        // The close lands while SSL_write is still producing records, i.e.
+        // before the write has registered any transport I/O. close() must
+        // still unwind the write instead of waiting on the write lock forever.
+        var release = new coroutine.Event();
+        var server = h.tlsServer({ key: serverCert.keyPem, cert: serverCert.chain }, function (s) {
+            try { release.wait(); } catch (_) { }
+        });
+        var c;
+        try {
+            c = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'localhost',
+                ca: ca.cert,
+            });
+            var big = Buffer.alloc(32 * 1024 * 1024, 1);
+            var writeDone = false;
+            coroutine.start(function () {
+                try { c.write(big); } catch (_) { }
+                writeDone = true;
+            });
+            coroutine.sleep(1);
+
+            var t0 = Date.now();
+            c.close();
+            var elapsed = Date.now() - t0;
+            assert.ok(elapsed < 5000, 'close waited ' + elapsed + 'ms behind an in-flight SSL_write');
+            assert.ok(test_util.waitUntil(function () { return writeDone; }, 5000),
+                'in-flight write did not unwind after close');
+        } finally {
+            if (c) {
+                try { c.close(); } catch (_) { }
+            }
+            release.set();
             server.stop();
         }
     });

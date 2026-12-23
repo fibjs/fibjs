@@ -127,6 +127,34 @@ static result_t tls_write_after_end_error()
         .with_message("write after end.");
 }
 
+// close() transitions the socket to tls_state_closing before it aborts the
+// transport and waits for m_write_lock. A state machine that holds the write
+// lock can run SSL_read/SSL_write/SSL_shutdown for a while before it issues
+// the next transport operation, so the single abort() from close() may happen
+// before that operation exists and would be lost (the new transport operation
+// captures the already-incremented abort version). State machines therefore
+// check the closing state before every transport I/O and abort once more if
+// the socket started closing while the operation was being registered.
+static result_t tls_abort_if_closing(TLSSocket* sock, Stream_base* stream, result_t hr)
+{
+    if (hr.is_pending() && !sock->is_connected_state()) {
+        obj_ptr<Socket_base> transport = Socket_base::getInstance(stream);
+        if (transport)
+            transport->abort();
+    }
+    return hr;
+}
+
+template <typename Op>
+static result_t tls_transport_io(TLSSocket* sock, Stream_base* stream, Op&& op)
+{
+    if (!sock->is_connected_state())
+        return tls_socket_closed_error();
+
+    result_t hr = op();
+    return tls_abort_if_closing(sock, stream, hr);
+}
+
 template <typename Owner>
 static void unlock_write_locked(TLSSocket* sock, exlib::Locker& lock, bool& locked,
     Owner* owner, obj_ptr<Buffer_base>& out)
@@ -669,6 +697,8 @@ public:
         ERR_clear_error();
         int32_t ret = SSL_do_handshake(m_sock->m_tls);
         m_state = SSL_get_error(m_sock->m_tls, ret);
+        if (m_sock->tls_state() != tls_state_connecting)
+            return cancel_error();
         if (m_state == SSL_ERROR_SSL || m_state == SSL_ERROR_SYSCALL) {
             result_t err = m_state == SSL_ERROR_SSL
                 ? tls_handshake_error(m_sock->m_tls, m_server_name)
@@ -1174,6 +1204,12 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
             int32_t size = SSL_read(m_sock->m_tls, m_data->data() + m_pos, m_data->length() - m_pos);
             m_ssl_err = size <= 0 ? SSL_get_error(m_sock->m_tls, size) : SSL_ERROR_NONE;
 
+            if (!m_sock->is_connected_state()) {
+                m_sock->retire_out_locked();
+                unlock_write();
+                return tls_socket_closed_error();
+            }
+
             if (m_ssl_err == SSL_ERROR_SSL || m_ssl_err == SSL_ERROR_SYSCALL) {
                 result_t err;
                 unsigned long last = ERR_peek_last_error();
@@ -1193,8 +1229,11 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
                 }
 
                 obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
-                if (m_out && stream)
-                    return stream->writeBuffer(m_out, next(fail_flush));
+                if (m_out && stream) {
+                    return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                        return stream->writeBuffer(m_out, next(fail_flush));
+                    });
+                }
 
                 unlock_write();
                 return err;
@@ -1232,8 +1271,11 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
 
             if (!done) {
                 if (m_out) {
-                    if (stream)
-                        return stream->writeBuffer(m_out, next(flush_more));
+                    if (stream) {
+                        return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                            return stream->writeBuffer(m_out, next(flush_more));
+                        });
+                    }
                     unlock_write();
                     return tls_socket_closed_error();
                 }
@@ -1247,14 +1289,19 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
                 unlock_write();
                 if (stream) {
                     m_input.Release();
-                    return stream->readBuffer(-1, m_input, next(read));
+                    return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                        return stream->readBuffer(-1, m_input, next(read));
+                    });
                 }
                 return tls_socket_closed_error();
             }
 
             if (m_pos == 0) {
-                if (m_out && stream)
-                    return stream->writeBuffer(m_out, next(finish_null));
+                if (m_out && stream) {
+                    return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                        return stream->writeBuffer(m_out, next(finish_null));
+                    });
+                }
                 unlock_write();
                 return next(result_t::return_null());
             }
@@ -1266,8 +1313,11 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
                 outLog(console_base::C_NOTICE, clean_string((const char*)m_data->data(), m_data->length()));
 
             if (m_out) {
-                if (stream)
-                    return stream->writeBuffer(m_out, next(finish_flush));
+                if (stream) {
+                    return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                        return stream->writeBuffer(m_out, next(finish_flush));
+                    });
+                }
                 unlock_write();
                 return tls_socket_closed_error();
             }
@@ -1307,7 +1357,9 @@ result_t TLSSocket::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, Asyn
             unlock_write();
             if (stream) {
                 m_input.Release();
-                return stream->readBuffer(-1, m_input, next(read));
+                return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                    return stream->readBuffer(-1, m_input, next(read));
+                });
             }
             return tls_socket_closed_error();
         }
@@ -1447,14 +1499,22 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
             int32_t ret = SSL_write(m_sock->m_tls, m_data.As<Buffer>()->data(), len);
             m_sslErr = ret <= 0 ? SSL_get_error(m_sock->m_tls, ret) : SSL_ERROR_NONE;
 
+            if (!m_sock->is_connected_state()) {
+                m_sock->retire_out_locked();
+                return closed_error();
+            }
+
             if (m_sslErr == SSL_ERROR_SSL || m_sslErr == SSL_ERROR_SYSCALL) {
                 m_pendingError = openssl_error();
                 obj_ptr<Buffer_base> out = m_sock->take_out_locked();
                 if (out) {
                     m_out = out;
                     obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
-                    if (stream)
-                        return stream->writeBuffer(m_out, next(fail_flush));
+                    if (stream) {
+                        return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                            return stream->writeBuffer(m_out, next(fail_flush));
+                        });
+                    }
                 }
                 unlock_all();
                 return m_pendingError;
@@ -1475,8 +1535,11 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
                     outLog(console_base::C_WARN, clean_string((const char*)m_data.As<Buffer>()->data(), len));
                 if (m_out) {
                     obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
-                    if (stream)
-                        return stream->writeBuffer(m_out, next(finish));
+                    if (stream) {
+                        return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                            return stream->writeBuffer(m_out, next(finish));
+                        });
+                    }
                     unlock_all();
                     return closed_error();
                 }
@@ -1490,7 +1553,9 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
                     unlock_all();
                     return closed_error();
                 }
-                return stream->writeBuffer(m_out, next(after_flush));
+                return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                    return stream->writeBuffer(m_out, next(after_flush));
+                });
             }
 
             if (m_sslErr == SSL_ERROR_WANT_READ)
@@ -1545,7 +1610,9 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
             if (!stream)
                 return closed_error();
             m_input.Release();
-            return stream->readBuffer(-1, m_input, next(want_read_ok));
+            return tls_transport_io(m_sock.get(), stream.get(), [&]() {
+                return stream->readBuffer(-1, m_input, next(want_read_ok));
+            });
         }
 
         ON_STATE(AsyncWrite, want_read_ok)
@@ -1814,12 +1881,18 @@ result_t TLSSocket::shutdownWrite(AsyncHandle ac)
             ERR_clear_error();
             int32_t ret = SSL_shutdown(m_sock->m_tls);
             m_state = ret < 0 ? SSL_get_error(m_sock->m_tls, ret) : SSL_ERROR_NONE;
+            if (!m_sock->is_connected_state())
+                return next();
             obj_ptr<Buffer_base> out = m_sock->take_out_locked();
             if (out) {
                 m_out = out;
                 obj_ptr<Stream_base> stream = m_sock->stream_snapshot();
-                if (stream)
-                    return stream->writeBuffer(m_out, next(write));
+                if (stream) {
+                    if (!m_sock->is_connected_state())
+                        return next();
+                    result_t hr = stream->writeBuffer(m_out, next(write));
+                    return tls_abort_if_closing(m_sock.get(), stream.get(), hr);
+                }
             }
 
             return next(shutdown_transport);
