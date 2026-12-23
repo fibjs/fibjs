@@ -6,6 +6,7 @@ var assert = require('assert');
 var tls = require('tls');
 var http = require('http');
 var crypto = require('crypto');
+var coroutine = require('coroutine');
 var test_util = require('../test_util');
 var h = require('./tls_test_helpers');
 
@@ -288,6 +289,34 @@ describe('TLS hostname, IP and SNI selection', () => {
         }
     }
 
+    function parallelEcho(server, count) {
+        var results = [];
+        var errors = [];
+        var done = 0;
+        for (var i = 0; i < count; i++) {
+            coroutine.start(function () {
+                try {
+                    var c = tls.connect({
+                        host: '127.0.0.1',
+                        port: server.address().port,
+                        servername: 'localhost',
+                        ca: ca.cert,
+                    });
+                    var body = c.readAll().toString();
+                    var subject = c.getPeerX509Certificate().subject;
+                    c.close();
+                    results.push(subject + ':' + body);
+                } catch (e) {
+                    errors.push(e.message || String(e));
+                }
+                done++;
+            });
+        }
+        assert.ok(test_util.waitUntil(function () { return done === count; }, 3000));
+        assert.equal(errors.length, 0);
+        return results;
+    }
+
     it('IP literals verify the IP SAN and skip SNI', () => {
         assert.equal(withServer(serverCert, {}), 'ok');
         assert.equal(withServer(serverCert, { servername: '' }), 'ok');
@@ -326,17 +355,20 @@ describe('TLS hostname, IP and SNI selection', () => {
         assert.equal(withServer(serverCert, { servername: '127.0.0.1' }), 'ok');
     });
 
-    it('servername option drives SNI and can be observed by the server resolver', () => {
+    it('servername option drives SNI and can be observed by the server callback', () => {
         var seen = [];
+        var callbackArgs = null;
         var server = h.tlsServer({
             key: serverCert.keyPem,
             cert: serverCert.chain,
-            SNIResolver: function (name) {
+            SNICallback: function (name, cb) {
                 seen.push(name);
-                return tls.createSecureContext({
+                if (!callbackArgs)
+                    callbackArgs = [arguments.length, typeof cb];
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');
@@ -351,6 +383,7 @@ describe('TLS hostname, IP and SNI selection', () => {
             assert.equal(c.readAll().toString(), 'ok');
             c.close();
             assert.deepEqual(seen, ['localhost']);
+            assert.deepEqual(callbackArgs, [2, 'function']);
         } finally {
             server.stop();
         }
@@ -359,12 +392,12 @@ describe('TLS hostname, IP and SNI selection', () => {
         var server2 = h.tlsServer({
             key: serverCert.keyPem,
             cert: serverCert.chain,
-            SNIResolver: function (name) {
+            SNICallback: function (name, cb) {
                 seenEmpty.push(name);
-                return tls.createSecureContext({
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');
@@ -422,18 +455,18 @@ describe('TLS hostname, IP and SNI selection', () => {
         }
     });
 
-    it('SNICacheSize:0 disables retention', () => {
+    it('SNICache:false disables retention', () => {
         var calls = 0;
         var server = h.tlsServer({
             key: serverCert.keyPem,
             cert: serverCert.chain,
-            SNICacheSize: 0,
-            SNIResolver: function () {
+            SNICache: false,
+            SNICallback: function (name, cb) {
                 calls++;
-                return tls.createSecureContext({
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');
@@ -454,34 +487,630 @@ describe('TLS hostname, IP and SNI selection', () => {
             var disabled = tls.createSecureContext({
                 key: serverCert.keyPem,
                 cert: serverCert.chain,
-                SNICacheSize: 0,
+                SNICache: false,
             }, true);
             disabled.setSNIContext('static.local', tls.createSecureContext({
                 key: serverCert.keyPem,
                 cert: serverCert.chain,
             }, true));
             assert.isUndefined(disabled.getSNIContext('static.local'));
+
+            var zero = tls.createSecureContext({
+                key: serverCert.keyPem,
+                cert: serverCert.chain,
+                SNICacheSize: 0,
+            }, true);
+            zero.setSNIContext('static.local', tls.createSecureContext({
+                key: serverCert.keyPem,
+                cert: serverCert.chain,
+            }, true));
+            assert.isUndefined(zero.getSNIContext('static.local'));
         } finally {
             server.stop();
         }
     });
 
-    it('SNI selected context verify policy is applied to the connection', () => {
+    it('SNICallback may resolve asynchronously and respects the default cache', () => {
+        var calls = 0;
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                calls++;
+                setTimeout(function () {
+                    cb(null, tls.createSecureContext({
+                        key: serverCert.keyPem,
+                        cert: serverCert.chain,
+                    }, true));
+                }, 20);
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            for (var i = 0; i < 2; i++) {
+                var c = tls.connect({
+                    host: '127.0.0.1',
+                    port: server.address().port,
+                    servername: 'localhost',
+                    ca: ca.cert,
+                });
+                assert.equal(c.readAll().toString(), 'ok');
+                c.close();
+            }
+            assert.equal(calls, 1);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback error fails the handshake instead of falling back', () => {
         var mainCert = h.makeSelfSigned({ cn: 'main', dns: ['main.local'] });
-        var resolverCalls = [];
+        var handled = 0;
         var server = h.tlsServer({
             key: mainCert.keyPem,
             cert: mainCert.cert,
-            SNIResolver: function (name) {
-                resolverCalls.push(name);
-                return tls.createSecureContext({
+            SNICallback: function (name, cb) {
+                cb(new Error('missing certificate for ' + name));
+            },
+        }, function (s) {
+            handled++;
+            s.end('ok');
+        });
+        try {
+            assert.throws(function () {
+                var c = tls.connect({
+                    host: '127.0.0.1',
+                    port: server.address().port,
+                    servername: 'localhost',
+                    rejectUnverified: false,
+                });
+                c.close();
+            });
+            assert.equal(handled, 0);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback returning undefined keeps the default context and is not cached', () => {
+        var mainCert = h.makeLeaf(ca, { cn: 'main', dns: ['localhost'] });
+        var calls = 0;
+        var server = h.tlsServer({
+            key: mainCert.keyPem,
+            cert: mainCert.cert,
+            SNICallback: function (name, cb) {
+                calls++;
+                if (calls === 1)
+                    cb(null, undefined);
+                else
+                    cb(null, tls.createSecureContext({
+                        key: serverCert.keyPem,
+                        cert: serverCert.chain,
+                    }, true));
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            var c = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'localhost',
+                ca: ca.cert,
+            });
+            assert.equal(c.getPeerX509Certificate().subject, 'CN=main');
+            assert.equal(c.readAll().toString(), 'ok');
+            c.close();
+
+            // The undefined result was not cached; the next handshake asks
+            // the callback again and adopts its context.
+            var c2 = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'localhost',
+                ca: ca.cert,
+            });
+            assert.equal(c2.getPeerX509Certificate().subject, 'CN=localhost');
+            assert.equal(c2.readAll().toString(), 'ok');
+            c2.close();
+            assert.equal(calls, 2);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback that never calls back is bounded by handshakeTimeout', () => {
+        var mainCert = h.makeSelfSigned({ cn: 'main', dns: ['main.local'] });
+        var handled = 0;
+        var server = h.tlsServer({
+            key: mainCert.keyPem,
+            cert: mainCert.cert,
+            handshakeTimeout: 100,
+            SNICallback: function (name, cb) {
+                // Deliberately never calls cb; the handshake must time out.
+            },
+        }, function (s) {
+            handled++;
+            s.end('ok');
+        });
+        try {
+            var started = Date.now();
+            assert.throws(function () {
+                var c = tls.connect({
+                    host: '127.0.0.1',
+                    port: server.address().port,
+                    servername: 'localhost',
+                    rejectUnverified: false,
+                });
+                c.close();
+            });
+            assert.ok(Date.now() - started < 2000);
+            assert.equal(handled, 0);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback errors and synchronous throws are not cached', () => {
+        var calls = 0;
+        var handled = 0;
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                calls++;
+                if (calls === 1)
+                    throw new Error('first SNI failure');
+                cb(null, tls.createSecureContext({
+                    key: serverCert.keyPem,
+                    cert: serverCert.chain,
+                }, true));
+            },
+        }, function (s) {
+            handled++;
+            s.end('ok');
+        });
+        try {
+            assert.throws(function () {
+                var c = tls.connect({
+                    host: '127.0.0.1',
+                    port: server.address().port,
+                    servername: 'localhost',
+                    ca: ca.cert,
+                });
+                c.close();
+            });
+            assert.equal(calls, 1);
+            assert.equal(handled, 0);
+
+            var c2 = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'localhost',
+                ca: ca.cert,
+            });
+            assert.equal(c2.getPeerX509Certificate().subject, 'CN=localhost');
+            assert.equal(c2.readAll().toString(), 'ok');
+            c2.close();
+            assert.equal(calls, 2);
+            assert.equal(handled, 1);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback asynchronous and invalid-context errors fail the handshake', () => {
+        var handled = 0;
+        var asyncServer = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                setTimeout(function () {
+                    cb(new Error('async SNI failure'));
+                }, 10);
+            },
+        }, function (s) {
+            handled++;
+            s.end('ok');
+        });
+        try {
+            assert.throws(function () {
+                var c = tls.connect({
+                    host: '127.0.0.1',
+                    port: asyncServer.address().port,
+                    servername: 'localhost',
+                    ca: ca.cert,
+                });
+                c.close();
+            });
+            assert.equal(handled, 0);
+        } finally {
+            asyncServer.stop();
+        }
+
+        var invalidServer = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                cb(null, {});
+            },
+        }, function (s) {
+            handled++;
+            s.end('ok');
+        });
+        try {
+            assert.throws(function () {
+                var c = tls.connect({
+                    host: '127.0.0.1',
+                    port: invalidServer.address().port,
+                    servername: 'localhost',
+                    ca: ca.cert,
+                });
+                c.close();
+            });
+            assert.equal(handled, 0);
+        } finally {
+            invalidServer.stop();
+        }
+    });
+
+    it('SNICallback only uses the first callback invocation', () => {
+        var firstCert = h.makeLeaf(ca, { cn: 'first.local', dns: ['first.local'] });
+        var secondCert = h.makeLeaf(ca, { cn: 'second.local', dns: ['second.local'] });
+        var firstCtx = tls.createSecureContext({ key: firstCert.keyPem, cert: firstCert.chain }, true);
+        var secondCtx = tls.createSecureContext({ key: secondCert.keyPem, cert: secondCert.chain }, true);
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                cb(null, firstCtx);
+                cb(null, secondCtx);
+                cb(new Error('late error'));
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            var c = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'first.local',
+                ca: ca.cert,
+            });
+            assert.equal(c.getPeerX509Certificate().subject, 'CN=first.local');
+            assert.equal(c.readAll().toString(), 'ok');
+            c.close();
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback static table entries take precedence over the callback', () => {
+        var staticCert = h.makeLeaf(ca, { cn: 'static.local', dns: ['static.local'] });
+        var staticCtx = tls.createSecureContext({ key: staticCert.keyPem, cert: staticCert.chain }, true);
+        var calls = 0;
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                calls++;
+                cb(null, tls.createSecureContext({
+                    key: serverCert.keyPem,
+                    cert: serverCert.chain,
+                }, true));
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            server.secureContext.setSNIContext('static.local', staticCtx);
+            var c = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'static.local',
+                ca: ca.cert,
+            });
+            assert.equal(c.getPeerX509Certificate().subject, 'CN=static.local');
+            assert.equal(c.readAll().toString(), 'ok');
+            c.close();
+            assert.equal(calls, 0);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback cache entries can be cleared and removed', () => {
+        var calls = 0;
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                calls++;
+                cb(null, tls.createSecureContext({
+                    key: serverCert.keyPem,
+                    cert: serverCert.chain,
+                }, true));
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        function oneConnect() {
+            var c = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'localhost',
+                ca: ca.cert,
+            });
+            assert.equal(c.getPeerX509Certificate().subject, 'CN=localhost');
+            assert.equal(c.readAll().toString(), 'ok');
+            c.close();
+        }
+        try {
+            oneConnect();
+            oneConnect();
+            assert.equal(calls, 1);
+
+            server.secureContext.clearSNIContexts();
+            oneConnect();
+            assert.equal(calls, 2);
+
+            server.secureContext.removeSNIContext('localhost');
+            oneConnect();
+            assert.equal(calls, 3);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICacheSize:0 resolves on every handshake', () => {
+        var calls = 0;
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICacheSize: 0,
+            SNICallback: function (name, cb) {
+                calls++;
+                cb(null, tls.createSecureContext({
+                    key: serverCert.keyPem,
+                    cert: serverCert.chain,
+                }, true));
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            for (var i = 0; i < 2; i++) {
+                var c = tls.connect({
+                    host: '127.0.0.1',
+                    port: server.address().port,
+                    servername: 'localhost',
+                    ca: ca.cert,
+                });
+                assert.equal(c.readAll().toString(), 'ok');
+                c.close();
+            }
+            assert.equal(calls, 2);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback caches different server names independently', () => {
+        var certA = h.makeLeaf(ca, { cn: 'a.local', dns: ['a.local'] });
+        var certB = h.makeLeaf(ca, { cn: 'b.local', dns: ['b.local'] });
+        var ctxA = tls.createSecureContext({ key: certA.keyPem, cert: certA.chain }, true);
+        var ctxB = tls.createSecureContext({ key: certB.keyPem, cert: certB.chain }, true);
+        var calls = [];
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                calls.push(name);
+                cb(null, name === 'a.local' ? ctxA : name === 'b.local' ? ctxB : undefined);
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            for (var i = 0; i < 2; i++) {
+                ['a.local', 'b.local'].forEach(function (name) {
+                    var c = tls.connect({
+                        host: '127.0.0.1',
+                        port: server.address().port,
+                        servername: name,
+                        ca: ca.cert,
+                    });
+                    assert.equal(c.getPeerX509Certificate().subject, 'CN=' + name);
+                    assert.equal(c.readAll().toString(), 'ok');
+                    c.close();
+                });
+            }
+            assert.deepEqual(calls, ['a.local', 'b.local']);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback concurrent cache misses share one resolution', () => {
+        var calls = 0;
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                calls++;
+                setTimeout(function () {
+                    cb(null, tls.createSecureContext({
+                        key: serverCert.keyPem,
+                        cert: serverCert.chain,
+                    }, true));
+                }, 30);
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            var results = parallelEcho(server, 2);
+            assert.deepEqual(results.sort(), ['CN=localhost:ok', 'CN=localhost:ok']);
+            assert.equal(calls, 1);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICache:false resolves each concurrent handshake', () => {
+        var calls = 0;
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICache: false,
+            SNICallback: function (name, cb) {
+                calls++;
+                setTimeout(function () {
+                    cb(null, tls.createSecureContext({
+                        key: serverCert.keyPem,
+                        cert: serverCert.chain,
+                    }, true));
+                }, 30);
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            var results = parallelEcho(server, 2);
+            assert.equal(results.length, 2);
+            assert.equal(calls, 2);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('SNICallback late callback after timeout does not affect later handshakes', () => {
+        var calls = 0;
+        var mainCert = h.makeLeaf(ca, { cn: 'main', dns: ['localhost'] });
+        var server = h.tlsServer({
+            key: mainCert.keyPem,
+            cert: mainCert.cert,
+            handshakeTimeout: 100,
+            SNICallback: function (name, cb) {
+                calls++;
+                if (calls === 1) {
+                    setTimeout(function () {
+                        cb(null, tls.createSecureContext({
+                            key: serverCert.keyPem,
+                            cert: serverCert.chain,
+                        }, true));
+                    }, 300);
+                } else {
+                    cb(null, tls.createSecureContext({
+                        key: serverCert.keyPem,
+                        cert: serverCert.chain,
+                    }, true));
+                }
+            },
+        }, function (s) {
+            s.end('ok');
+        });
+        try {
+            assert.throws(function () {
+                var c = tls.connect({
+                    host: '127.0.0.1',
+                    port: server.address().port,
+                    servername: 'localhost',
+                    ca: ca.cert,
+                });
+                c.close();
+            });
+            coroutine.sleep(350);
+
+            var c2 = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'localhost',
+                ca: ca.cert,
+            });
+            assert.equal(c2.getPeerX509Certificate().subject, 'CN=localhost');
+            assert.equal(c2.readAll().toString(), 'ok');
+            c2.close();
+            assert.equal(calls, 2);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('close during a pending SNICallback cancels the handshake', () => {
+        var callbackSeen = false;
+        var handled = 0;
+        var server = h.tlsServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            handshakeTimeout: 5000,
+            SNICallback: function (name, cb) {
+                callbackSeen = true;
+                setTimeout(function () {
+                    cb(null, tls.createSecureContext({
+                        key: serverCert.keyPem,
+                        cert: serverCert.chain,
+                    }, true));
+                }, 300);
+            },
+        }, function (s) {
+            handled++;
+            s.end('ok');
+        });
+        try {
+            var c = tls.connect({
+                host: '127.0.0.1',
+                port: server.address().port,
+                servername: 'localhost',
+                ca: ca.cert,
+            }, function () { });
+            c.on('error', function () { });
+            assert.ok(test_util.waitUntil(function () { return callbackSeen; }, 2000));
+            var started = Date.now();
+            c.close();
+            assert.ok(Date.now() - started < 1000);
+            coroutine.sleep(50);
+            assert.equal(handled, 0);
+        } finally {
+            server.stop();
+        }
+    });
+
+    it('getSNIContext auto_resolve honors SNICache:false', () => {
+        var calls = 0;
+        var ctx = tls.createSecureContext({
+            SNICache: false,
+            SNICallback: function (name, cb) {
+                calls++;
+                cb(null, tls.createSecureContext({
+                    key: serverCert.keyPem,
+                    cert: serverCert.chain,
+                }, true));
+            },
+        }, true);
+        assert.equal(ctx.getSNIContext('a.local', true).cert.subject, 'CN=localhost');
+        assert.equal(ctx.getSNIContext('a.local', true).cert.subject, 'CN=localhost');
+        assert.equal(calls, 2);
+        assert.isUndefined(ctx.getSNIContext('a.local', false));
+    });
+
+    it('SNI selected context verify policy is applied to the connection', () => {
+        var mainCert = h.makeSelfSigned({ cn: 'main', dns: ['main.local'] });
+        var callbackCalls = [];
+        var server = h.tlsServer({
+            key: mainCert.keyPem,
+            cert: mainCert.cert,
+            SNICallback: function (name, cb) {
+                callbackCalls.push(name);
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
                     ca: ca.cert,
                     requestCert: true,
                     rejectUnauthorized: true,
                     rejectUnverified: true,
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');
@@ -513,7 +1142,7 @@ describe('TLS hostname, IP and SNI selection', () => {
             });
             assert.equal(ok.readAll().toString(), 'ok');
             ok.close();
-            assert.ok(resolverCalls.length >= 1);
+            assert.ok(callbackCalls.length >= 1);
         } finally {
             server.stop();
         }
@@ -528,13 +1157,13 @@ describe('TLS hostname, IP and SNI selection', () => {
             cert: mainCert.cert,
             minVersion: 'TLSv1.2',
             maxVersion: 'TLSv1.3',
-            SNIResolver: function () {
-                return tls.createSecureContext({
+            SNICallback: function (name, cb) {
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
                     minVersion: 'TLSv1.2',
                     maxVersion: 'TLSv1.2',
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');
@@ -559,13 +1188,13 @@ describe('TLS hostname, IP and SNI selection', () => {
             cert: mainCert.cert,
             minVersion: 'TLSv1.2',
             maxVersion: 'TLSv1.2',
-            SNIResolver: function () {
-                return tls.createSecureContext({
+            SNICallback: function (name, cb) {
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
                     minVersion: 'TLSv1.3',
                     maxVersion: 'TLSv1.3',
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');
@@ -597,11 +1226,11 @@ describe('TLS hostname, IP and SNI selection', () => {
             key: mainCert.keyPem,
             cert: mainCert.cert,
             allowUnexpectedEOF: true,
-            SNIResolver: function () {
-                return tls.createSecureContext({
+            SNICallback: function (name, cb) {
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
-                }, true);
+                }, true));
             },
         }, function (s) {
             try {
@@ -637,12 +1266,12 @@ describe('TLS hostname, IP and SNI selection', () => {
         var server2 = h.tlsServer({
             key: mainCert.keyPem,
             cert: mainCert.cert,
-            SNIResolver: function () {
-                return tls.createSecureContext({
+            SNICallback: function (name, cb) {
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
                     ecdhCurve: 'P-256',
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');
@@ -670,13 +1299,13 @@ describe('TLS hostname, IP and SNI selection', () => {
         var server = h.tlsServer({
             key: mainCert.keyPem,
             cert: mainCert.cert,
-            SNICacheSize: 0,
-            SNIResolver: function () {
+            SNICache: false,
+            SNICallback: function (name, cb) {
                 calls++;
-                return tls.createSecureContext({
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');
@@ -714,7 +1343,7 @@ describe('TLS hostname, IP and SNI selection', () => {
         var server2 = h.tlsServer({
             key: mainCert.keyPem,
             cert: mainCert.cert,
-            SNIResolver: function () { return stable; },
+            SNICallback: function (name, cb) { cb(null, stable); },
         }, function (s) {
             s.end('ok');
         });
@@ -756,6 +1385,36 @@ describe('TLS hostname, IP and SNI selection', () => {
             client = new http.Client({ ca: ca.cert, servername: 'localhost' });
             var resp = client.getSync('https://127.0.0.1:' + server.address().port + '/');
             assert.equal(resp.body.readAll().toString(), 'ok');
+        } finally {
+            if (client) {
+                try { client.destroy(); } catch (_) { }
+            }
+            server.stop();
+        }
+    });
+
+    it('SNICallback is honored by HTTPS servers built from TlsOptions', () => {
+        var certA = h.makeLeaf(ca, { cn: 'a.local', dns: ['a.local'] });
+        var ctxA = tls.createSecureContext({ key: certA.keyPem, cert: certA.chain }, true);
+        var calls = [];
+        var server = http.createServer({
+            key: serverCert.keyPem,
+            cert: serverCert.chain,
+            SNICallback: function (name, cb) {
+                calls.push(name);
+                cb(null, name === 'a.local' ? ctxA : undefined);
+            },
+        }, function (req) {
+            req.response.write('https-sni');
+        });
+        server.listen(0, '127.0.0.1');
+        test_util.push(server.socket);
+        var client;
+        try {
+            client = new http.Client({ ca: ca.cert, servername: 'a.local' });
+            var res = client.getSync('https://127.0.0.1:' + server.address().port + '/');
+            assert.equal(res.text(), 'https-sni');
+            assert.deepEqual(calls, ['a.local']);
         } finally {
             if (client) {
                 try { client.destroy(); } catch (_) { }
@@ -850,12 +1509,12 @@ describe('TLS ALPN', () => {
             key: mainCert.keyPem,
             cert: mainCert.cert,
             alpnProtocols: ['h2'],
-            SNIResolver: function () {
-                return tls.createSecureContext({
+            SNICallback: function (name, cb) {
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
                     alpnProtocols: ['http/1.1'],
-                }, true);
+                }, true));
             },
         }, function (s) {
             s.end('ok');

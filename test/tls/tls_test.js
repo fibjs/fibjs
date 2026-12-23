@@ -260,9 +260,9 @@ describe('protocol and socket', () => {
                         assert.notEqual(ctx.getSNIContext("test1"), undefined);
                     });
 
-                    it('resolver', () => {
+                    it('callback', () => {
                         var ctx = tls.createSecureContext({
-                            "SNIResolver": sni_resolver
+                            "SNICallback": (domain, cb) => cb(null, sni_resolver(domain))
                         }, true);
 
                         assert.notEqual(ctx.getSNIContext("test", true), undefined);
@@ -284,19 +284,30 @@ describe('protocol and socket', () => {
                         assert.notEqual(ctx.getSNIContext("test1"), undefined);
                     });
 
-                    it('throw error in resolver', () => {
+                    it('throw error in callback', () => {
                         var ctx = tls.createSecureContext({
-                            "SNIResolver": (domain) => {
+                            "SNICallback": (domain, cb) => {
                                 throw new Error("test");
                             }
                         }, true);
 
-                        assert.equal(ctx.getSNIContext("test", true), undefined);
+                        assert.throws(() => ctx.getSNIContext("test", true), /test/);
                     });
 
-                    it('return nothing in resolver', () => {
+                    it('callback error', () => {
                         var ctx = tls.createSecureContext({
-                            "SNIResolver": (domain) => {
+                            "SNICallback": (domain, cb) => {
+                                cb(new Error("test"));
+                            }
+                        }, true);
+
+                        assert.throws(() => ctx.getSNIContext("test", true), /test/);
+                    });
+
+                    it('return nothing in callback', () => {
+                        var ctx = tls.createSecureContext({
+                            "SNICallback": (domain, cb) => {
+                                cb(null, undefined);
                             }
                         }, true);
 
@@ -305,9 +316,9 @@ describe('protocol and socket', () => {
 
                     it('deleted during resolve', () => {
                         var ctx = tls.createSecureContext({
-                            "SNIResolver": (domain) => {
+                            "SNICallback": (domain, cb) => {
                                 ctx.removeSNIContext(domain);
-                                return sni_resolver(domain);
+                                cb(null, sni_resolver(domain));
                             }
                         }, true);
 
@@ -317,9 +328,9 @@ describe('protocol and socket', () => {
 
                     it('deleted during resolve return nothing', () => {
                         var ctx = tls.createSecureContext({
-                            "SNIResolver": (domain) => {
+                            "SNICallback": (domain, cb) => {
                                 ctx.removeSNIContext(domain);
-                                return;
+                                cb(null, undefined);
                             }
                         }, true);
 
@@ -370,7 +381,7 @@ describe('protocol and socket', () => {
 
                     it('memory recycling', () => {
                         var ctx = tls.createSecureContext({
-                            "SNIResolver": sni_resolver,
+                            "SNICallback": (domain, cb) => cb(null, sni_resolver(domain)),
                             "SNICacheSize": 2
                         }, true);
 
@@ -1263,7 +1274,7 @@ describe('protocol and socket', () => {
             const ctx_sni = tls.createSecureContext({
                 key: pk1.privateKey,
                 cert: crt,
-                SNIResolver: sni_resolver
+                SNICallback: (domain, cb) => cb(null, sni_resolver(domain))
             }, true);
 
             it("SNI Server", () => {

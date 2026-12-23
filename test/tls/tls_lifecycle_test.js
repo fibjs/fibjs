@@ -225,11 +225,11 @@ describe('TLSSocket lifecycle state machine', () => {
         var server = h.tlsServer({
             key: mainCert.keyPem,
             cert: mainCert.cert,
-            SNIResolver: function () {
-                return tls.createSecureContext({
+            SNICallback: function (name, cb) {
+                cb(null, tls.createSecureContext({
                     key: serverCert.keyPem,
                     cert: serverCert.chain,
-                }, true);
+                }, true));
             },
         }, function (s) {
             try {
