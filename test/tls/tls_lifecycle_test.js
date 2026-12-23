@@ -281,7 +281,10 @@ describe('TLSSocket lifecycle state machine', () => {
             });
             // Large enough that close() lands during SSL_write on fast hosts,
             // small enough to stay cheap on emulated CI targets (loong64
-            // qemu encrypts at a few MiB/s).
+            // qemu encrypts at a few MiB/s). close() has to wait for the
+            // in-flight SSL_write to release the write lock, which takes ~10s
+            // for 8 MiB on the slowest emulated CI target (loong64ow); the
+            // generous budget still catches a close() that never unwinds.
             var big = Buffer.alloc(8 * 1024 * 1024, 1);
             var writeDone = false;
             coroutine.start(function () {
@@ -293,7 +296,7 @@ describe('TLSSocket lifecycle state machine', () => {
             var t0 = Date.now();
             c.close();
             var elapsed = Date.now() - t0;
-            assert.ok(elapsed < 10000, 'close waited ' + elapsed + 'ms behind an in-flight SSL_write');
+            assert.ok(elapsed < 30000, 'close waited ' + elapsed + 'ms behind an in-flight SSL_write');
             assert.ok(test_util.waitUntil(function () { return writeDone; }, 10000),
                 'in-flight write did not unwind after close');
         } finally {
@@ -335,8 +338,10 @@ describe('TLSSocket lifecycle state machine', () => {
             // Wait until the server has received a byte: SSL_write has finished
             // producing records and the write is now blocked on transport I/O.
             // This keeps close()'s elapsed time independent of how long the
-            // encryption takes on a loaded or emulated host.
-            assert.ok(test_util.waitUntil(function () { return received.isSet(); }, 15000),
+            // encryption takes on a loaded or emulated host, but the wait
+            // itself must cover that encryption: 16 MiB takes ~25s on the
+            // slowest emulated CI target (loong64ow).
+            assert.ok(test_util.waitUntil(function () { return received.isSet(); }, 90000),
                 'server did not receive the blocked write');
 
             var t0 = Date.now();
