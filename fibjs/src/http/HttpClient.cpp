@@ -1470,27 +1470,31 @@ public:
     {
     }
 
-    void setCleanup(CleanupFn fn) { m_cleanup = std::move(fn); }
+    void setCleanup(CleanupFn fn)
+    {
+        std::lock_guard<exlib::spinlock> lock(m_cleanupLock);
+        m_cleanup = std::move(fn);
+    }
 
     void setAbortSignal(AbortSignal* signal)
     {
         if (!signal)
             return;
-        m_abort_signal = signal;
+
         auto state = std::make_shared<BodyAbortState>();
-        m_abort_state = state;
-        obj_ptr<Stream_base> socket = m_socket;
+        obj_ptr<Stream_base> socket;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_cleanupLock);
+            if (!m_socket)
+                return;
+            m_abort_signal = signal;
+            m_abort_state = state;
+            socket = m_socket;
+        }
         signal->addAbortCallback([state, socket]() {
             if (state->tryAbort())
                 HttpRequest::abort_socket(socket);
         });
-    }
-
-    bool deactivateAbort()
-    {
-        if (!m_abort_state)
-            return true;
-        return m_abort_state->deactivate();
     }
 
 public:
@@ -1504,10 +1508,19 @@ public:
     {
         // 受控同步快路径（C 类例外，见审计报告 §3-C）：两个廉价前置判断后直通
         // 内层 readBuffer（其自身负责相位），不额外引入等待。
-        if (!m_inner)
-            return result_t::return_null(); // already closed
-        if (!m_cleanup)
-            return m_inner->readBuffer(bytes, retVal, std::move(ac));
+        obj_ptr<Stream_base> inner;
+        bool has_cleanup = false;
+        {
+            std::lock_guard<exlib::spinlock> lock(m_cleanupLock);
+            if (!m_inner)
+                return result_t::return_null(); // already closed
+            if (m_cleanup)
+                has_cleanup = true;
+            else
+                inner = m_inner;
+        }
+        if (!has_cleanup)
+            return inner->readBuffer(bytes, retVal, std::move(ac));
 
         // When cleanup is set, intercept EOF to trigger connection lifecycle.
         class asyncRead : public AsyncState {
@@ -1523,20 +1536,40 @@ public:
 
             ON_STATE(asyncRead, start)
             {
-                return m_bs->m_inner->readBuffer(m_bytes, m_retVal, next(done));
+                {
+                    std::lock_guard<exlib::spinlock> lock(m_bs->m_cleanupLock);
+                    m_inner = m_bs->m_inner;
+                }
+                if (!m_inner)
+                    return next(result_t::return_null());
+                return m_inner->readBuffer(m_bytes, m_retVal, next(done));
             }
 
             ON_STATE(asyncRead, done)
             {
-                if (n.is_return_null() && m_bs->m_cleanup) {
-                    // Release socket before save_conn to prevent double-close.
-                    bool can_pool = m_bs->deactivateAbort();
-                    m_bs->m_socket.Release();
-                    if (can_pool) {
-                        auto fn = std::move(m_bs->m_cleanup);
-                        fn(true); // eof_complete: return connection to pool
-                    } else {
-                        m_bs->m_cleanup = nullptr;
+                if (n.is_return_null()) {
+                    BodyStream::CleanupFn fn;
+                    obj_ptr<Stream_base> socket;
+                    bool claimed = false;
+                    bool can_pool = true;
+
+                    {
+                        std::lock_guard<exlib::spinlock> lock(m_bs->m_cleanupLock);
+                        if (m_bs->m_cleanup) {
+                            claimed = true;
+                            if (m_bs->m_abort_state)
+                                can_pool = m_bs->m_abort_state->deactivate();
+                            // Release socket before save_conn to prevent double-close.
+                            socket = m_bs->m_socket;
+                            m_bs->m_socket.Release();
+                            fn.swap(m_bs->m_cleanup);
+                        }
+                    }
+
+                    if (claimed) {
+                        socket.Release();
+                        if (can_pool)
+                            fn(true); // eof_complete: return connection to pool
                     }
                 }
                 return next(n);
@@ -1544,6 +1577,7 @@ public:
 
         private:
             obj_ptr<BodyStream> m_bs;
+            obj_ptr<Stream_base> m_inner;
             int32_t m_bytes;
             obj_ptr<Buffer_base>& m_retVal;
         };
@@ -1565,21 +1599,35 @@ public:
 
     virtual result_t close(AsyncHandle ac)
     {
-        m_cleanup = nullptr; // abandon: don't return to pool
-        deactivateAbort();
-        obj_ptr<AbortSignal> signal = m_abort_signal;
-        m_abort_signal.Release();
+        CleanupFn abandoned;
+        obj_ptr<Stream_base> socket;
+        obj_ptr<Stream_base> inner;
+        obj_ptr<AbortSignal> signal;
+
+        {
+            std::lock_guard<exlib::spinlock> lock(m_cleanupLock);
+            abandoned.swap(m_cleanup);
+            if (m_abort_state)
+                m_abort_state->deactivate();
+            signal = m_abort_signal;
+            m_abort_signal.Release();
+            socket = m_socket;
+            m_socket.Release();
+            inner = m_inner;
+            m_inner.Release();
+        }
+
+        abandoned = nullptr; // abandon: don't return to pool
         if (signal)
             signal->clearAbort();
-        obj_ptr<Stream_base> socket = m_socket;
-        m_socket.Release();
-        m_inner.Release();
+        inner.Release();
         if (socket)
             return socket->close(std::move(ac));
         return result_t();
     }
 
 private:
+    exlib::spinlock m_cleanupLock;
     obj_ptr<Stream_base> m_inner;
     obj_ptr<Stream_base> m_socket; // kept alive until body is consumed or closed
     CleanupFn m_cleanup;
