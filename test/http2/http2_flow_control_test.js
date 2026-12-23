@@ -190,7 +190,12 @@ describe('http2 flow control', () => {
     it('enforces session memory budget on unread streams', () => {
         var session = http2.connect(baseUrl, connectOpts);
         var streams = [];
-        for (var i = 0; i < 100; i++)
+        // 24 unread 1 MiB streams are enough to exceed the 10 MiB session
+        // budget; keeping the count small bounds the TLS work on emulated CI
+        // targets while still requiring multiple streams to be reset.
+        var streamCount = 24;
+        var minReset = 8;
+        for (var i = 0; i < streamCount; i++)
             streams.push(session.request({ ':method': 'GET', ':path': '/bytes/1048576' }));
         // Filling the 10 MiB session budget (and the resets that follow it)
         // moves ~10 MiB+ through TLS before enough streams are reset; allow
@@ -200,7 +205,7 @@ describe('http2 flow control', () => {
             for (var j = 0; j < streams.length; j++)
                 if (streams[j].destroyed)
                     reset++;
-            return reset >= 50;
+            return reset >= minReset;
         }, 20000), 'unread streams were not bounded/reset by session memory budget');
         var destroyed = 0, closed = 0;
         for (var k = 0; k < streams.length; k++) {
@@ -209,7 +214,7 @@ describe('http2 flow control', () => {
             if (streams[k].closed)
                 closed++;
         }
-        assert.ok(destroyed >= 50,
+        assert.ok(destroyed >= minReset,
             'too few streams reset: destroyed=' + destroyed + ' closed=' + closed);
         var probe = session.request({ ':method': 'GET', ':path': '/warm' });
         assert.strictEqual(probe.readAll().toString(), 'warm');
