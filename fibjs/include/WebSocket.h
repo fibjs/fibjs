@@ -11,11 +11,18 @@
 #include "ifs/Stream.h"
 #include "ZlibStream.h"
 #include "EventScope.h"
+#include <atomic>
+#include <memory>
 #include <vector>
 
 namespace fibjs {
 
 #define WS_DEF_SIZE 67108864
+
+struct WsBackpressureWake {
+    exlib::Semaphore sem;
+    std::atomic<bool> armed { false };
+};
 
 class WebSocket : public WebSocket_base {
 public:
@@ -64,7 +71,7 @@ public:
 
     virtual result_t onEventEmit(exlib::string ev)
     {
-        if (m_closeState == WebSocket_base::C_CLOSED)
+        if (ev == "close" && m_closeState == WebSocket_base::C_CLOSED)
             m_readyState.xchg(WebSocket_base::C_CLOSED);
         return result_t();
     }
@@ -89,6 +96,8 @@ public:
     void startRecv(Isolate* isolate);
     void endConnect(int32_t code, exlib::string reason);
     void endConnect(SeekableStream_base* body);
+    void endClose(int32_t code, exlib::string reason);
+    void finishClose(int32_t code, exlib::string reason, bool clean);
     void enableCompress();
 
     // Lifecycle token protocol for m_ioState/m_scope/free_mem. acquire_io()
@@ -100,6 +109,10 @@ public:
     void cancelEventScope();
     void postEvent(exlib::string ev, Variant* args = nullptr, int32_t argCount = 0);
     void free_mem();
+    void waitScopeCapacity(int64_t bytes);
+    void replyPing(Buffer_base* body);
+    bool reserveSend(int64_t bytes);
+    void releaseSend(int64_t bytes);
 
 public:
     // Written when the HTTP upgrade completes / constructed with a stream;
@@ -132,11 +145,13 @@ public:
     int32_t m_ioState;
     bool m_ioReleased;
     exlib::spinlock m_stateLock;
+    exlib::atomic m_pendingSendBytes;
 
     int32_t m_code;
     exlib::string m_reason;
 
     shared_ptr<EventScope> m_scope;
+    std::shared_ptr<WsBackpressureWake> m_scopeWake;
 };
 
 } /* namespace fibjs */

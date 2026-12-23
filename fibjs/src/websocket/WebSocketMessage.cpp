@@ -7,14 +7,44 @@
 
 #include "object.h"
 #include <stdio.h>
+#include <stdint.h>
+#include <string.h>
 #include "ifs/io.h"
 #include "ifs/zlib.h"
 #include "WebSocketMessage.h"
+#include "WebSocketProtocol.h"
+#include "crypto_util.h"
 #include "Buffer.h"
 #include "MemoryStream.h"
 #include "Isolate.h"
 
 namespace fibjs {
+
+using wsproto::xor_mask;
+
+static bool ws_validate_close_payload(const uint8_t* data, size_t len, int32_t& err)
+{
+    if (len == 0)
+        return true;
+
+    if (len == 1 || len > 125) {
+        err = 1002;
+        return false;
+    }
+
+    uint32_t code = ((uint32_t)data[0] << 8) | data[1];
+    if (!wsproto::is_valid_close_code(code)) {
+        err = 1002;
+        return false;
+    }
+
+    if (!wsproto::validate_utf8((const char*)data + 2, len - 2)) {
+        err = 1007;
+        return false;
+    }
+
+    return true;
+}
 
 result_t WebSocketMessage_base::_new(int32_t type, bool masked, bool compress, int32_t maxSize,
     obj_ptr<WebSocketMessage_base>& retVal,
@@ -203,6 +233,8 @@ result_t WebSocketMessage::clear()
     // clear() rebuilt the inner message, so the frame type went back to the
     // default; keep that behaviour now that the type is owned by this object
     m_type = WebSocket_base::C_BINARY;
+    m_error = 0;
+    m_stm = nullptr;
     return result_t();
 }
 
@@ -245,15 +277,8 @@ result_t WebSocketMessage::copy(Stream_base* from, Stream_base* to, int64_t byte
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
 
             Buffer* buf = Buffer::Cast(m_buf);
-            if (m_mask != 0) {
-                int32_t i, n;
-                uint8_t* mask = (uint8_t*)&m_mask;
-
-                n = (int32_t)buf->length();
-                uint8_t* _strBuffer = buf->data();
-                for (i = 0; i < n; i++)
-                    _strBuffer[i] ^= mask[(m_copyed + i) & 3];
-            }
+            if (m_mask != 0)
+                xor_mask(buf->data(), buf->length(), m_mask, m_copyed);
 
             blen = buf->length();
             m_copyed += blen;
@@ -295,7 +320,7 @@ result_t WebSocketMessage::sendTo(Stream_base* stm, WebSocket* wss, AsyncHandle 
             m_pThis->get_body(_body_stream);
             m_body = _body_stream ? SeekableStream_base::getInstance(_body_stream) : nullptr;
 
-            if (m_pThis->m_compress && m_body) {
+            if (m_pThis->m_compress) {
                 m_data = new MemoryStream();
 
                 if (m_wss && m_wss->m_compress) {
@@ -319,7 +344,7 @@ result_t WebSocketMessage::sendTo(Stream_base* stm, WebSocket* wss, AsyncHandle 
         ON_STATE(asyncSendTo, deflate)
         {
             if (!m_body)
-                return next(head);
+                return next(flush);
             m_body->rewind();
             return m_body->copyTo(m_zip, -1, m_size, next(flush));
         }
@@ -337,53 +362,28 @@ result_t WebSocketMessage::sendTo(Stream_base* stm, WebSocket* wss, AsyncHandle 
             int64_t size = 0;
             if (m_data)
                 m_data->size(size);
-            if (m_pThis->m_compress)
+            if (m_pThis->m_compress) {
+                if (size < 4)
+                    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
                 size -= 4;
+            }
             m_size = size;
 
             uint8_t buf[16];
-            int32_t pos = 0;
-
+            uint8_t maskBytes[4] = { 0, 0, 0, 0 };
             int32_t type;
             m_pThis->get_type(type);
-            if (m_pThis->m_compress)
-                buf[0] = 0xc0 | (type & 0x0f);
-            else
-                buf[0] = 0x80 | (type & 0x0f);
-
-            if (size < 126) {
-                buf[1] = (uint8_t)size;
-                pos = 2;
-            } else if (size < 65536) {
-                buf[1] = 126;
-                buf[2] = (uint8_t)(size >> 8);
-                buf[3] = (uint8_t)(size & 0xff);
-                pos = 4;
-            } else {
-                buf[1] = 127;
-                buf[2] = (uint8_t)((size >> 56) & 0xff);
-                buf[3] = (uint8_t)((size >> 48) & 0xff);
-                buf[4] = (uint8_t)((size >> 40) & 0xff);
-                buf[5] = (uint8_t)((size >> 32) & 0xff);
-                buf[6] = (uint8_t)((size >> 24) & 0xff);
-                buf[7] = (uint8_t)((size >> 16) & 0xff);
-                buf[8] = (uint8_t)((size >> 8) & 0xff);
-                buf[9] = (uint8_t)(size & 0xff);
-                pos = 10;
-            }
 
             if (m_pThis->m_masked) {
-                buf[1] |= 0x80;
+                result_t hr = randomBytes(maskBytes, (int32_t)sizeof(maskBytes));
+                if (hr.failed())
+                    return hr;
+                memcpy(&m_mask, maskBytes, sizeof(m_mask));
+            } else
+                m_mask = 0;
 
-                uint32_t r = 0;
-                while (r == 0)
-                    r = rand();
-
-                m_mask = r;
-
-                memcpy(buf + pos, &r, sizeof(r));
-                pos += 4;
-            }
+            int32_t pos = wsproto::write_frame_header(buf, type, m_pThis->m_masked,
+                m_pThis->m_compress, (uint64_t)size, maskBytes);
 
             m_buffer = new Buffer((const char*)buf, pos);
             return m_stm->writeBuffer(m_buffer, next(sendData));
@@ -446,6 +446,11 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
             , m_fullsize(0)
             , m_mask(0)
             , m_take_over(false)
+            , m_need(0)
+            , m_headerNext(nullptr)
+            , m_ctrlOpcode(0)
+            , m_ctrlLen(0)
+            , m_utf8Checked(false)
         {
             m_body = m_pThis->m_message->ensure_body();
             m_zip = m_body;
@@ -453,26 +458,170 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
             init(head);
         }
 
+    private:
+        result_t fail(int32_t code, const char* msg)
+        {
+            m_pThis->m_error = code;
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message(msg);
+        }
+
+        bool withinMaxSize() const
+        {
+            return !(m_size < 0 || m_pThis->m_maxSize < 0 || m_fullsize < 0
+                || m_fullsize > (int64_t)m_pThis->m_maxSize
+                || m_size > (int64_t)m_pThis->m_maxSize - m_fullsize);
+        }
+
+        result_t payloadFailed()
+        {
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
+        }
+
+        result_t startHeader(int32_t need, result_t (*nextState)(AsyncState*, result_t))
+        {
+            m_header.clear();
+            m_need = need;
+            m_headerNext = nextState;
+            return continueHeader();
+        }
+
+        result_t continueHeader()
+        {
+            int32_t remain = m_need - (int32_t)m_header.length();
+            if (remain <= 0)
+                return m_headerNext(this, result_t());
+
+            m_buffer = obj_ptr<Buffer_base>();
+            return m_stm->readBuffer(remain, m_buffer, next(readHeaderChunk));
+        }
+
+        bool validateBodyUtf8()
+        {
+            MemoryStream* ms = as_memory_stream(m_body.get());
+            if (!ms)
+                return true;
+
+            ms->rewind();
+            char buf[4096];
+            wsproto::Utf8Validator v;
+
+            for (;;) {
+                int64_t n = ms->readInto(buf, sizeof(buf));
+                if (n <= 0)
+                    break;
+                if (!v.feed((const uint8_t*)buf, (size_t)n))
+                    return false;
+            }
+
+            return v.complete();
+        }
+
+    public:
         ON_STATE(asyncReadFrom, head)
         {
-            return m_stm->readBuffer(2, m_buffer, next(extHead));
+            return startHeader(2, extHead);
+        }
+
+        ON_STATE(asyncReadFrom, readHeaderChunk)
+        {
+            if (n.is_return_null()) {
+                if (m_header.empty() && m_need == 2)
+                    return fail(1001, "WebSocketMessage: payload processing failed.");
+                return fail(1001, "WebSocketMessage: truncated frame header.");
+            }
+
+            if (n.failed())
+                return n;
+
+            if (!m_buffer)
+                return fail(1002, "WebSocketMessage: malformed frame header.");
+
+            Buffer* buf = Buffer::Cast(m_buffer);
+            int32_t len = buf ? buf->length() : 0;
+            int32_t remain = m_need - (int32_t)m_header.length();
+
+            if (len <= 0 || len > remain)
+                return fail(1002, "WebSocketMessage: malformed frame header.");
+
+            m_header.append((const char*)buf->data(), len);
+
+            if ((int32_t)m_header.length() < m_need)
+                return continueHeader();
+
+            return m_headerNext(this, result_t());
         }
 
         ON_STATE(asyncReadFrom, extHead)
         {
-            if (n.is_return_null()) {
-                m_pThis->m_error = 1001;
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
+            if (m_header.length() != 2)
+                return fail(1002, "WebSocketMessage: malformed frame header.");
+
+            const uint8_t* data = (const uint8_t*)m_header.data();
+            uint8_t ch = data[0];
+            uint8_t lenByte = data[1];
+            uint8_t opcode = ch & 0x0f;
+            bool isControl = (opcode & 0x08) != 0;
+            bool compressed = (ch & 0x40) != 0;
+
+            m_fin = (ch & 0x80) != 0;
+
+            if (ch & 0x30)
+                return fail(1002, "WebSocketMessage: non-zero RSV values.");
+
+            if (opcode != WebSocket_base::C_CONTINUE
+                && opcode != WebSocket_base::C_TEXT
+                && opcode != WebSocket_base::C_BINARY
+                && !isControl)
+                return fail(1002, "WebSocketMessage: invalid opcode.");
+
+            if (isControl && opcode != WebSocket_base::C_CLOSE
+                && opcode != WebSocket_base::C_PING
+                && opcode != WebSocket_base::C_PONG)
+                return fail(1002, "WebSocketMessage: invalid control opcode.");
+
+            if (isControl) {
+                if (!m_fin)
+                    return fail(1002, "WebSocketMessage: fragmented control frame.");
+                if (compressed)
+                    return fail(1002, "WebSocketMessage: compressed control frame.");
+                if ((lenByte & 0x7f) > 125)
+                    return fail(1002, "WebSocketMessage: control frame too large.");
             }
 
-            uint8_t ch;
-            int32_t sz = 0;
+            if (m_fragmented) {
+                if (!isControl) {
+                    if (opcode != WebSocket_base::C_CONTINUE)
+                        return fail(1002, "WebSocketMessage: unexpected frame during fragmentation.");
+                    if (compressed)
+                        return fail(1002, "WebSocketMessage: compressed continuation frame.");
+                }
+            } else {
+                if (opcode == WebSocket_base::C_CONTINUE)
+                    return fail(1002, "WebSocketMessage: unexpected continuation frame.");
+                m_pThis->set_type(opcode);
+            }
 
-            Buffer* buf = Buffer::Cast(m_buffer);
-            const uint8_t* data = buf->data();
+            bool masked = (lenByte & 0x80) != 0;
+            if (m_fragmented) {
+                if (m_masked != masked)
+                    return fail(1002, "WebSocketMessage: inconsistent masking.");
+                m_pThis->m_masked = masked;
+            } else
+                m_masked = m_pThis->m_masked = masked;
 
-            ch = data[0];
-            if (ch & 0x40) {
+            if (m_fragmented && isControl) {
+                m_ctrlOpcode = opcode;
+                m_ctrlLen = lenByte & 0x7f;
+                if (masked)
+                    return startHeader(4, ctrlMaskReady);
+                m_mask = 0;
+                return startHeader(m_ctrlLen, ctrlBodyReady);
+            }
+
+            if (compressed) {
+                if (m_wss && !m_wss->m_compress)
+                    return fail(1002, "WebSocketMessage: unexpected compressed frame.");
+
                 if (m_wss && m_wss->m_compress) {
                     m_inflate = m_wss->m_inflate.load();
                     if (m_inflate) {
@@ -488,79 +637,260 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
                     m_flush_tail = m_wss->m_flushTail.load();
 
                 m_pThis->m_compress = true;
-            } else if (ch & 0x70) {
-                m_pThis->m_error = 1007;
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: non-zero RSV values.");
             }
 
-            m_fin = (ch & 0x80) != 0;
+            m_size = lenByte & 0x7f;
+            if (!m_fragmented && !isControl && m_fin && (lenByte & 0x7f) < 126) {
+                if (!withinMaxSize())
+                    return fail(1009, "WebSocketMessage: Message Too Big.");
 
-            if (m_fragmented) {
-                if ((ch & 0x0f) != WebSocket_base::C_CONTINUE) {
-                    m_pThis->m_error = 1007;
-                    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
+                if (m_pThis->m_compress) {
+                    if (m_masked)
+                        return m_stm->readBuffer(4 + (int32_t)m_size, m_buffer, next(compressed_combined_payload));
+                    m_mask = 0;
+                    if (m_size == 0)
+                        return next(copy_end);
+                    return m_stm->readBuffer((int32_t)m_size, m_buffer, next(compressed_payload));
                 }
-            } else
-                m_pThis->set_type(ch & 0x0f);
 
-            ch = data[1];
+                if (m_masked)
+                    return m_stm->readBuffer(4 + (int32_t)m_size, m_buffer, next(fast_combined_payload));
 
-            if (m_fragmented) {
-                if (m_masked != (m_pThis->m_masked = (ch & 0x80) != 0)) {
-                    m_pThis->m_error = 1007;
-                    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
+                m_mask = 0;
+                if (m_size == 0) {
+                    if (m_pThis->m_type == WebSocket_base::C_TEXT)
+                        m_utf8Checked = true;
+                    return next(body_end);
                 }
-            } else
-                m_masked = m_pThis->m_masked = (ch & 0x80) != 0;
+                return m_stm->readBuffer((int32_t)m_size, m_buffer, next(fast_payload));
+            }
 
-            if (m_masked)
-                sz += 4;
-
-            m_size = ch & 0x7f;
+            int32_t sz = m_masked ? 4 : 0;
             if (m_size == 126)
                 sz += 2;
             else if (m_size == 127)
                 sz += 8;
 
-            m_buffer = obj_ptr<Buffer_base>();
             if (sz)
-                return m_stm->readBuffer(sz, m_buffer, next(extReady));
+                return startHeader(sz, extReady);
 
+            m_mask = 0;
             return next(copy);
+        }
+
+        ON_STATE(asyncReadFrom, ctrlMaskReady)
+        {
+            if (m_header.length() != 4)
+                return fail(1002, "WebSocketMessage: truncated control frame.");
+            memcpy(&m_mask, m_header.data(), 4);
+            return startHeader(m_ctrlLen, ctrlBodyReady);
+        }
+
+        ON_STATE(asyncReadFrom, ctrlBodyReady)
+        {
+            if ((int32_t)m_header.length() != m_ctrlLen)
+                return fail(1002, "WebSocketMessage: truncated control frame.");
+
+            obj_ptr<Buffer> buf = new Buffer(m_header.c_str(), m_header.length());
+            if (m_mask != 0)
+                xor_mask(buf->data(), buf->length(), m_mask, 0);
+
+            if (m_ctrlOpcode == WebSocket_base::C_PING) {
+                if (m_wss)
+                    m_wss->replyPing(buf.get());
+                return next(head);
+            }
+
+            if (m_ctrlOpcode == WebSocket_base::C_CLOSE) {
+                int32_t err = 1002;
+                if (!ws_validate_close_payload(buf->data(), buf->length(), err))
+                    return fail(err, err == 1007 ? "WebSocketMessage: invalid UTF-8 close reason." : "WebSocketMessage: invalid close frame.");
+
+                if (m_take_over && m_inflate)
+                    m_inflate->attach(NULL);
+
+                obj_ptr<MemoryStream> closeBody = new MemoryStream();
+                if (buf->length())
+                    closeBody->writeBuffer(buf.get(), nullptr);
+
+                m_pThis->m_message->set_body(closeBody.get());
+                m_pThis->set_type(WebSocket_base::C_CLOSE);
+                m_pThis->m_compress = false;
+                m_pThis->m_masked = m_masked;
+                m_body = closeBody;
+                m_zip = m_body;
+                m_fragmented = false;
+                return next();
+            }
+
+            return next(head);
         }
 
         ON_STATE(asyncReadFrom, extReady)
         {
-            if (n.is_return_null()) {
-                m_pThis->m_error = 1007;
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: payload processing failed.");
-            }
-
-            Buffer* buf = Buffer::Cast(m_buffer);
-            const uint8_t* data = buf->data();
+            const uint8_t* data = (const uint8_t*)m_header.data();
+            int32_t len = (int32_t)m_header.length();
             int32_t pos = 0;
 
             if (m_size == 126) {
-                m_size = ((uint32_t)data[0] << 8) + data[1];
-                pos += 2;
+                if (len < 2)
+                    return fail(1002, "WebSocketMessage: truncated frame header.");
+                m_size = ((int32_t)data[0] << 8) | data[1];
+                pos = 2;
             } else if (m_size == 127) {
-                m_size = ((int64_t)data[0] << 56) + ((int64_t)data[1] << 48) + ((int64_t)data[2] << 40) + ((int64_t)data[3] << 32) + ((int64_t)data[4] << 24) + ((int64_t)data[5] << 16) + ((int64_t)data[6] << 8) + (int64_t)data[7];
-                pos += 8;
+                if (len < 8)
+                    return fail(1002, "WebSocketMessage: truncated frame header.");
+
+                uint64_t sz = 0;
+                for (int32_t i = 0; i < 8; i++)
+                    sz = (sz << 8) | data[i];
+
+                if (sz > (uint64_t)0x7fffffffffffffffULL)
+                    return fail(1002, "WebSocketMessage: invalid payload length.");
+
+                m_size = (int64_t)sz;
+                pos = 8;
             }
 
-            if (m_masked)
+            if (m_masked) {
+                if (len - pos < 4)
+                    return fail(1002, "WebSocketMessage: truncated frame header.");
                 memcpy(&m_mask, data + pos, 4);
+                pos += 4;
+            } else
+                m_mask = 0;
 
-            m_buffer = obj_ptr<Buffer_base>();
+            if (pos != len)
+                return fail(1002, "WebSocketMessage: malformed frame header.");
+
+            if (m_fin && !m_fragmented
+                && (m_pThis->m_type == WebSocket_base::C_TEXT
+                    || m_pThis->m_type == WebSocket_base::C_BINARY)
+                && m_size >= 0 && m_size <= STREAM_BUFF_SIZE) {
+                if (!withinMaxSize())
+                    return fail(1009, "WebSocketMessage: Message Too Big.");
+                if (m_pThis->m_compress) {
+                    if (m_size == 0)
+                        return next(copy_end);
+                    return m_stm->readBuffer((int32_t)m_size, m_buffer, next(compressed_payload));
+                }
+                if (m_size == 0) {
+                    if (m_pThis->m_type == WebSocket_base::C_TEXT)
+                        m_utf8Checked = true;
+                    return next(body_end);
+                }
+                return m_stm->readBuffer((int32_t)m_size, m_buffer, next(fast_payload));
+            }
+
             return next(copy);
+        }
+
+        ON_STATE(asyncReadFrom, compressed_combined_payload)
+        {
+            if (n.is_return_null())
+                return payloadFailed();
+            if (n.failed())
+                return n;
+
+            Buffer* buf = Buffer::Cast(m_buffer);
+            int32_t len = buf ? (int32_t)buf->length() : 0;
+            int32_t need = 4 + (int32_t)m_size;
+            if (len <= 0 || len > need)
+                return fail(1002, "WebSocketMessage: malformed frame payload.");
+            if (len < 4)
+                return fail(1001, "WebSocketMessage: truncated frame header.");
+            if (len < need)
+                return payloadFailed();
+
+            memcpy(&m_mask, buf->data(), 4);
+            if (m_size == 0)
+                return next(copy_end);
+
+            obj_ptr<Buffer> payload = new Buffer(buf->backingStore(), 4, (size_t)m_size);
+            if (m_mask != 0)
+                xor_mask(payload->data(), (size_t)m_size, m_mask, 0);
+            return m_zip->writeBuffer(payload.get(), next(copy_end));
+        }
+
+        ON_STATE(asyncReadFrom, compressed_payload)
+        {
+            if (n.is_return_null())
+                return payloadFailed();
+            if (n.failed())
+                return n;
+
+            Buffer* buf = Buffer::Cast(m_buffer);
+            if (!buf || buf->length() != (size_t)m_size)
+                return payloadFailed();
+            if (m_mask != 0)
+                xor_mask(buf->data(), buf->length(), m_mask, 0);
+            return m_zip->writeBuffer(buf, next(copy_end));
+        }
+
+        ON_STATE(asyncReadFrom, fast_combined_payload)
+        {
+            if (n.is_return_null())
+                return payloadFailed();
+            if (n.failed())
+                return n;
+
+            Buffer* buf = Buffer::Cast(m_buffer);
+            int32_t len = buf ? (int32_t)buf->length() : 0;
+            int32_t need = 4 + (int32_t)m_size;
+            if (len <= 0 || len > need)
+                return fail(1002, "WebSocketMessage: malformed frame payload.");
+            if (len < 4)
+                return fail(1001, "WebSocketMessage: truncated frame header.");
+            if (len < need)
+                return payloadFailed();
+
+            memcpy(&m_mask, buf->data(), 4);
+            if (m_size == 0) {
+                if (m_pThis->m_type == WebSocket_base::C_TEXT)
+                    m_utf8Checked = true;
+                return next(body_end);
+            }
+
+            obj_ptr<Buffer> payload = new Buffer(buf->backingStore(), 4, (size_t)m_size);
+            if (m_mask != 0)
+                xor_mask(payload->data(), (size_t)m_size, m_mask, 0);
+            if (m_pThis->m_type == WebSocket_base::C_TEXT) {
+                if (!wsproto::validate_utf8((const char*)payload->data(), (size_t)m_size))
+                    return fail(1007, "WebSocketMessage: invalid UTF-8 payload.");
+                m_utf8Checked = true;
+            }
+            return m_body->writeBuffer(payload.get(), next(fast_payload_done));
+        }
+
+        ON_STATE(asyncReadFrom, fast_payload)
+        {
+            if (n.is_return_null())
+                return payloadFailed();
+            if (n.failed())
+                return n;
+
+            Buffer* buf = Buffer::Cast(m_buffer);
+            if (!buf || buf->length() != (size_t)m_size)
+                return payloadFailed();
+            if (m_mask != 0)
+                xor_mask(buf->data(), buf->length(), m_mask, 0);
+            if (m_pThis->m_type == WebSocket_base::C_TEXT) {
+                if (!wsproto::validate_utf8((const char*)buf->data(), buf->length()))
+                    return fail(1007, "WebSocketMessage: invalid UTF-8 payload.");
+                m_utf8Checked = true;
+            }
+            return m_body->writeBuffer(buf, next(fast_payload_done));
+        }
+
+        ON_STATE(asyncReadFrom, fast_payload_done)
+        {
+            return next(body_end);
         }
 
         ON_STATE(asyncReadFrom, copy)
         {
-            if (m_fullsize + m_size > m_pThis->m_maxSize) {
-                m_pThis->m_error = 1009;
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PAYLOAD").with_message("WebSocketMessage: Message Too Big.");
-            }
+            if (!withinMaxSize())
+                return fail(1009, "WebSocketMessage: Message Too Big.");
 
             return WebSocketMessage::copy(m_stm, m_zip, m_size, m_mask, next(copy_end));
         }
@@ -587,6 +917,29 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
 
         ON_STATE(asyncReadFrom, body_end)
         {
+            if (m_pThis->m_type == WebSocket_base::C_CLOSE) {
+                MemoryStream* ms = as_memory_stream(m_body.get());
+                if (ms) {
+                    int64_t blen = 0;
+                    m_body->size(blen);
+                    m_body->rewind();
+
+                    if (blen > 0) {
+                        if (blen > 125)
+                            return fail(1002, "WebSocketMessage: invalid close frame.");
+
+                        char buf[125];
+                        if (ms->readInto(buf, blen) != blen)
+                            return fail(1002, "WebSocketMessage: invalid close frame.");
+
+                        int32_t err = 1002;
+                        if (!ws_validate_close_payload((const uint8_t*)buf, (size_t)blen, err))
+                            return fail(err, err == 1007 ? "WebSocketMessage: invalid UTF-8 close reason." : "WebSocketMessage: invalid close frame.");
+                    }
+                }
+            } else if (m_pThis->m_type == WebSocket_base::C_TEXT && !m_utf8Checked && !validateBodyUtf8())
+                return fail(1007, "WebSocketMessage: invalid UTF-8 payload.");
+
             if (m_take_over && m_inflate)
                 m_inflate->attach(NULL);
 
@@ -610,6 +963,8 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
         obj_ptr<Buffer_base> m_flush_tail;
         obj_ptr<SeekableStream_base> m_body;
         obj_ptr<Buffer_base> m_buffer;
+        exlib::string m_header;
+        result_t (*m_headerNext)(AsyncState*, result_t);
         bool m_fin;
         bool m_masked;
         bool m_fragmented;
@@ -617,6 +972,10 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
         int64_t m_fullsize;
         uint32_t m_mask;
         bool m_take_over;
+        int32_t m_need;
+        int32_t m_ctrlOpcode;
+        int32_t m_ctrlLen;
+        bool m_utf8Checked;
     };
 
     if (ac.isSync())
@@ -662,17 +1021,38 @@ result_t WebSocketMessage::get_data(Union_get_data_ret& retVal)
     if (!body)
         return result_t::return_null();
 
+    if (type == 1 /* ws.TEXT */) {
+        if (MemoryStream* ms = as_memory_stream(body.get())) {
+            int64_t sz = 0;
+            body->size(sz);
+            if (sz <= 0)
+                return result_t::return_null();
+
+            body->rewind();
+            exlib::string txt;
+            txt.resize((size_t)sz);
+            int64_t got = ms->readInto(txt.data(), sz);
+            if (got < 0)
+                got = 0;
+            if (got < sz)
+                txt.resize((size_t)got);
+            retVal = std::move(txt);
+            return result_t();
+        }
+    }
+
     body->rewind();
 
     obj_ptr<Buffer_base> data;
     obj_ptr<Buffer_base> all;
     result_t hr = body->readAll(all, NULL);
-    if (!hr.is_return_null())
-        data = all;
-    if (hr.is_return_null() || !data)
+    if (hr.is_return_null())
         return result_t::return_null();
     if (hr.failed())
         return hr;
+    data = all;
+    if (!data)
+        return result_t::return_null();
 
     if (type == 1 /* ws.TEXT */) {
         exlib::string txt;

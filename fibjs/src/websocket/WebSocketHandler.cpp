@@ -8,7 +8,7 @@
 #include "object.h"
 #include "ifs/mq.h"
 #include "WebSocketHandler.h"
-#include "WebSocketMessage.h"
+#include "WebSocketProtocol.h"
 #include "WebSocket.h"
 #include "HttpMessage.h"
 #include "ifs/HttpRequest.h"
@@ -17,120 +17,25 @@
 #include "ifs/console.h"
 #include "openssl/sha.h"
 #include "encoding.h"
+#include "MemoryStream.h"
 #include <vector>
 
 namespace fibjs {
 
+using namespace wsproto;
+
 namespace {
-
-inline bool is_protocol_space(char ch)
-{
-    return ch == ' ' || ch == '\t';
-}
-
-inline bool is_protocol_separator(char ch)
-{
-    switch (ch) {
-    case '(': case ')': case '<': case '>': case '@':
-    case ',': case ';': case ':': case '\\': case '"':
-    case '/': case '[': case ']': case '?': case '=':
-    case '{': case '}':
-        return true;
-    default:
-        return ch <= 0x20 || ch >= 0x7f;
-    }
-}
-
-exlib::string trim_protocol(const exlib::string& value)
-{
-    size_t start = 0;
-    size_t end = value.length();
-
-    while (start < end && is_protocol_space(value[start]))
-        start++;
-
-    while (end > start && is_protocol_space(value[end - 1]))
-        end--;
-
-    return value.substr(start, end - start);
-}
-
-void split_protocol_header(const exlib::string& header, std::vector<exlib::string>& protocols)
-{
-    size_t start = 0;
-
-    while (start <= header.length()) {
-        size_t end = header.find(',', start);
-        exlib::string token = trim_protocol(header.substr(start, end == exlib::string::npos ? header.length() - start : end - start));
-
-        if (!token.empty())
-            protocols.push_back(token);
-
-        if (end == exlib::string::npos)
-            break;
-
-        start = end + 1;
-    }
-}
-
-bool select_protocol(const std::vector<exlib::string>& supported, const exlib::string& requestHeader,
-    exlib::string& protocol)
-{
-    if (supported.empty() || requestHeader.empty())
-        return false;
-
-    std::vector<exlib::string> requested;
-    split_protocol_header(requestHeader, requested);
-
-    for (auto& requestedProtocol : requested) {
-        for (auto& supportedProtocol : supported) {
-            if (requestedProtocol == supportedProtocol) {
-                protocol = supportedProtocol;
-                return true;
-            }
-        }
-    }
-
-    return false;
-}
-
-result_t normalize_protocols(std::vector<exlib::string>& protocols)
-{
-    std::vector<exlib::string> normalizedProtocols;
-
-    for (size_t i = 0; i < protocols.size(); i++) {
-        exlib::string protocol = trim_protocol(protocols[i]);
-
-        if (protocol.empty())
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("websocket: protocol must not be empty.");
-
-        for (size_t k = 0; k < protocol.length(); k++) {
-            if (is_protocol_separator(protocol[k]))
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("websocket: invalid protocol.");
-        }
-
-        for (size_t j = 0; j < normalizedProtocols.size(); j++) {
-            if (normalizedProtocols[j] == protocol)
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("websocket: duplicated protocol.");
-
-        }
-
-        normalizedProtocols.push_back(protocol);
-    }
-
-    protocols.swap(normalizedProtocols);
-
-    return result_t();
-}
 
 result_t get_protocols(WebSocketUpgradeOptions* opts, std::vector<exlib::string>& protocols)
 {
-    if (opts != nullptr && opts->protocols)
-        protocols = *opts->protocols;
-    else if (opts != nullptr && opts->protocol && !opts->protocol->empty())
-        protocols.push_back(*opts->protocol);
+    std::vector<exlib::string> input;
 
-    return normalize_protocols(protocols);
+    if (opts != nullptr && opts->protocols)
+        input = *opts->protocols;
+    else if (opts != nullptr && opts->protocol && !opts->protocol->empty())
+        input.push_back(*opts->protocol);
+
+    return normalize_protocols(input, protocols);
 }
 
 } // namespace
@@ -140,6 +45,9 @@ result_t WebSocket_base::upgrade(WebSocketUpgradeOptions* opts, v8::Local<v8::Fu
     bool perMessageDeflate = opts != nullptr && opts->perMessageDeflate.value_or(false);
     int32_t maxPayload = opts != nullptr && opts->maxPayload ? *opts->maxPayload : WS_DEF_SIZE;
     std::vector<exlib::string> protocols;
+
+    if (maxPayload < 0)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_format("maxPayload must be non-negative, received %d.", maxPayload).with_result(result_t::out_of_range());
 
     result_t hr = get_protocols(opts, protocols);
     if (hr.failed())
@@ -188,45 +96,76 @@ result_t WebSocketHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             init(handshake);
         }
 
+        result_t reject(int32_t status, const char* msg, const char* version = nullptr)
+        {
+            obj_ptr<HttpMessage_base> hdrRet;
+            obj_ptr<MemoryStream> body = new MemoryStream();
+            body->writeString(msg);
+
+            m_httprep->clear();
+            m_httprep->set_statusCode(status);
+            m_httprep->set_keepAlive(false);
+            m_httprep->set_upgrade(false);
+            m_httprep->setHeader("Content-Type", "text/plain; charset=utf-8", hdrRet);
+            if (version)
+                m_httprep->setHeader("Sec-WebSocket-Version", version, hdrRet);
+            m_httprep->set_body(body.get());
+
+            return next(result_t::return_null());
+        }
+
         ON_STATE(asyncInvoke, handshake)
         {
             exlib::string v;
+            exlib::string method;
+            exlib::string proto;
             result_t hr;
             // the IDL header setters return the message for chaining; internal
             // callers that ignore it pass a throwaway slot
             obj_ptr<HttpMessage_base> hdrRet;
+
+            m_httpreq->get_method(method);
+            if (qstricmp(method.c_str(), "GET"))
+                return reject(400, "WebSocketHandler: method must be GET.");
+
+            m_httpreq->get_protocol(proto);
+            if (qstricmp(proto.c_str(), "HTTP/1.1"))
+                return reject(400, "WebSocketHandler: HTTP/1.1 required.");
 
             hr = firstHeaderValue(m_httpreq, "Upgrade", v);
             if (hr.failed())
                 return hr;
 
             if (hr.is_return_null())
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("WebSocketHandler: missing Upgrade header.");
+                return reject(400, "WebSocketHandler: missing Upgrade header.");
 
-            if (qstricmp(v.c_str(), "websocket"))
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("WebSocketHandler: invalid Upgrade header.");
+            if (!header_has_token(v, "websocket"))
+                return reject(400, "WebSocketHandler: invalid Upgrade header.");
+
+            bool bUpgrade;
+            m_httpreq->get_upgrade(bUpgrade);
+            if (!bUpgrade)
+                return reject(400, "WebSocketHandler: invalid connection header.");
 
             hr = firstHeaderValue(m_httpreq, "Sec-WebSocket-Version", v);
             if (hr.failed())
                 return hr;
 
             if (hr.is_return_null())
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("WebSocketHandler: missing Sec-WebSocket-Version header.");
+                return reject(400, "WebSocketHandler: missing Sec-WebSocket-Version header.");
 
             if (qstricmp(v.c_str(), "13"))
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("WebSocketHandler: invalid Sec-WebSocket-Version header.");
-
-            bool bUpgrade;
-            m_httpreq->get_upgrade(bUpgrade);
-            if (!bUpgrade)
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("WebSocketHandler: invalid connection header.");
+                return reject(426, "WebSocketHandler: invalid Sec-WebSocket-Version header.", "13");
 
             hr = firstHeaderValue(m_httpreq, "Sec-WebSocket-Key", v);
             if (hr.failed())
                 return hr;
 
             if (hr.is_return_null())
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_FIBJS_WS_PROTOCOL").with_message("WebSocketHandler: missing Sec-WebSocket-Key header.");
+                return reject(400, "WebSocketHandler: missing Sec-WebSocket-Key header.");
+
+            if (!is_valid_key(v))
+                return reject(400, "WebSocketHandler: invalid Sec-WebSocket-Key header.");
 
             exlib::string key(v);
 
@@ -240,8 +179,8 @@ result_t WebSocketHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
             base64Encode((const char*)output, 20, false, out);
 
             m_httprep->set_statusCode(101);
-            m_httprep->appendHeader("Sec-WebSocket-Accept", out, hdrRet);
-            m_httprep->appendHeader("Upgrade", "websocket", hdrRet);
+            m_httprep->setHeader("Sec-WebSocket-Accept", out, hdrRet);
+            m_httprep->setHeader("Upgrade", "websocket", hdrRet);
             m_httprep->set_upgrade(true);
 
             exlib::string protocol;
@@ -250,14 +189,14 @@ result_t WebSocketHandler::invoke(object_base* v, obj_ptr<Handler_base>& retVal,
                 return hr;
 
             if (!hr.is_return_null() && select_protocol(m_pThis->m_protocols, v, protocol))
-                m_httprep->appendHeader("Sec-WebSocket-Protocol", protocol, hdrRet);
+                m_httprep->setHeader("Sec-WebSocket-Protocol", protocol, hdrRet);
 
             hr = firstHeaderValue(m_httpreq, "Sec-WebSocket-Extensions", v);
             if (hr.failed())
                 return hr;
 
-            if (!hr.is_return_null() && m_pThis->m_enableCompress && !qstricmp(v.c_str(), "permessage-deflate", 18)) {
-                m_httprep->appendHeader("Sec-WebSocket-Extensions", "permessage-deflate", hdrRet);
+            if (!hr.is_return_null() && m_pThis->m_enableCompress && match_deflate_offer(v)) {
+                m_httprep->setHeader("Sec-WebSocket-Extensions", "permessage-deflate", hdrRet);
                 m_compress = true;
             }
 
