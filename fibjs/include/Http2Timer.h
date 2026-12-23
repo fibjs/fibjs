@@ -14,21 +14,25 @@ namespace fibjs {
 // One-shot task resumed by the exlib timer thread.
 //
 // The timer does not arm itself in the constructor. Callers must hold an
-// owning reference (e.g. obj_ptr) before calling arm(timeout_ms). arm() takes
-// the timer-thread self-reference and posts the sleep token while holding
-// m_lock; resume() acquires the same lock, so an immediate timeout
-// (timeout_ms == 0) cannot run onTimeout()/Unref() until arm() has released
-// the lock.
+// owning reference (e.g. obj_ptr) before calling armTimer(timeout_ms).
+// armTimer() takes the timer-thread self-reference and posts the sleep token
+// while holding m_lock; resume() acquires the same lock, so an immediate
+// timeout (timeout_ms == 0) cannot run onTimeout()/Unref() until armTimer()
+// has released the lock.
 //
-// arm() and cancel() are serialized by m_lock so an arm token always precedes
-// the matching cancel token. Cancelling before arm() simply marks the timer
-// cancelled; a later arm() then posts nothing and takes no self-reference.
+// armTimer() and cancel() are serialized by m_lock so an arm token always
+// precedes the matching cancel token. Cancelling before armTimer() simply
+// marks the timer cancelled; a later armTimer() then posts nothing and takes
+// no self-reference.
+//
+// Note: the method must not be named `arm`, because exlib's osconfig.h
+// defines an empty `arm` macro when building for 32-bit ARM.
 class Http2Timer : public obj_base, public exlib::Task_base {
 public:
     Http2Timer() = default;
     virtual ~Http2Timer() = default;
 
-    void arm(int32_t timeout_ms)
+    void armTimer(int32_t timeout_ms)
     {
         m_lock.lock();
         if (!m_cancelled && !m_armed) {

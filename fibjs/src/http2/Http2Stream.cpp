@@ -1398,7 +1398,7 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                         }
                         m_stream->m_recv_lock.unlock();
                         if (timer)
-                            timer->arm(timeout_ms);
+                            timer->armTimer(timeout_ms);
                         if (credit && m_stream->m_session)
                             m_stream->m_session->advanceStreamWindow(m_stream->m_stream_id, credit);
                         return result_t::pending();
@@ -1596,7 +1596,7 @@ result_t Http2Stream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
             }
             m_stream->m_recv_lock.unlock();
             if (timer)
-                timer->arm(timeout_ms);
+                timer->armTimer(timeout_ms);
             return result_t::pending();
         }
 
@@ -1998,7 +1998,7 @@ result_t Http2Stream::waitHeaders(AsyncHandle ac)
     }
     m_headers_lock.unlock();
     if (timer)
-        timer->arm(m_timeout_ms);
+        timer->armTimer(m_timeout_ms);
     return result_t::pending();
 }
 

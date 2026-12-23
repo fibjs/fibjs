@@ -1293,7 +1293,7 @@ void Http2Session::scheduleTimer(Http2SessionState::TimerKind kind, int32_t time
         }
     }
     if (stored)
-        timer->arm(timeout_ms);
+        timer->armTimer(timeout_ms);
 }
 
 void Http2Session::onSessionTimer(uint64_t seq, Http2SessionState::TimerKind kind)
@@ -1529,7 +1529,7 @@ result_t Http2Session::waitForRemoteSettings(int32_t timeout_ms, AsyncHandle ac)
             }
         }
         if (attached)
-            timer->arm(timeout_ms);
+            timer->armTimer(timeout_ms);
     }
     return result_t::pending();
 }
@@ -1688,7 +1688,7 @@ result_t Http2Session::waitWriteDrain(int32_t timeout_ms, AsyncHandle ac)
     m_write_waiters.push_back(std::move(waiter));
     m_write_spinlock.unlock();
     if (timer)
-        timer->arm(timeout_ms);
+        timer->armTimer(timeout_ms);
     return result_t::pending();
 }
 
@@ -2499,7 +2499,7 @@ result_t Http2Session::ping(int32_t& retVal, AsyncHandle ac)
     }
 
     m_ping_waiters.push_back(std::move(entry));
-    timer->arm(10000);
+    timer->armTimer(10000);
     retVal = 0;
     return result_t::pending();
 }
