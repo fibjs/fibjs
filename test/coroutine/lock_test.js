@@ -1,7 +1,19 @@
 var { describe, it, before, after, beforeEach, afterEach } = require('node:test');
 var assert = require('assert');
 
+var test_util = require('../test_util');
 var coroutine = require('coroutine');
+
+// A post() only makes the woken fiber runnable: the waiter observes the new
+// value after it is scheduled and (for the async form) after the promise
+// callback job has run.  Poll for the observable state with a bound instead of
+// assuming a fixed 1ms sleep is enough under loaded CI.
+async function waitFor(pred, timeout = 1000) {
+    var t0 = Date.now();
+    while (!pred() && Date.now() - t0 < timeout)
+        await coroutine.sleepAsync(1);
+    return pred();
+}
 
 describe('lock', () => {
     it("Lock", () => {
@@ -65,33 +77,37 @@ describe('lock', () => {
             }
         }
 
-        coroutine.start(f1);
-        coroutine.sleep(1);
-        assert.equal(100, v);
+        var fiber = coroutine.start(f1);
+        try {
+            // coroutine.start() only queues the fiber: wait until it parks, then
+            // until each post is observed by the woken fiber.
+            assert.ok(test_util.waitUntil(() => sem.count() === 1, 1000), 'fiber did not park in semaphore.wait');
+            assert.equal(100, v);
 
-        sem.post();
-        coroutine.sleep(1);
-        assert.equal(101, v);
-
-        for (var i = 0; i < 10; i++)
             sem.post();
-        coroutine.sleep(1);
-        assert.equal(111, v);
-        run = false;
-        sem.post();
+            assert.ok(test_util.waitUntil(() => v === 101, 1000), 'woken waiter did not reach v === 101');
+
+            for (var i = 0; i < 10; i++)
+                sem.post();
+            assert.ok(test_util.waitUntil(() => v === 111, 1000), 'woken waiter did not reach v === 111');
+        } finally {
+            run = false;
+            sem.post();
+            fiber.join();
+        }
 
         var sem1 = new coroutine.Semaphore(0);
 
         setImmediate(() => {
             sem1.post();
         });
-        assert.equal(true, sem1.wait(10));
+        assert.equal(true, sem1.wait(1000));
         assert.equal(false, sem1.wait(10));
 
         setImmediate(() => {
             sem1.post();
         });
-        assert.equal(true, sem1.wait(10));
+        assert.equal(true, sem1.wait(1000));
     });
 
     it("async Semaphore", async () => {
@@ -115,33 +131,37 @@ describe('lock', () => {
             }
         }
 
-        coroutine.start(f1);
-        await coroutine.sleepAsync(10);
-        assert.equal(100, v);
+        var fiber = coroutine.start(f1);
+        try {
+            // coroutine.start() only queues the fiber: wait until it parks, then
+            // until each post is observed by the woken fiber.
+            assert.ok(await waitFor(() => sem.count() === 1), 'fiber did not park in semaphore.waitAsync');
+            assert.equal(100, v);
 
-        sem.post();
-        await coroutine.sleepAsync(1);
-        assert.equal(101, v);
-
-        for (var i = 0; i < 10; i++)
             sem.post();
-        await coroutine.sleepAsync(10);
-        assert.equal(111, v);
-        run = false;
-        sem.post();
+            assert.ok(await waitFor(() => v === 101), 'woken waiter did not reach v === 101');
+
+            for (var i = 0; i < 10; i++)
+                sem.post();
+            assert.ok(await waitFor(() => v === 111), 'woken waiter did not reach v === 111');
+        } finally {
+            run = false;
+            sem.post();
+            fiber.join();
+        }
 
         var sem1 = new coroutine.Semaphore(0);
 
         setImmediate(() => {
             sem1.post();
         });
-        assert.equal(true, await sem1.waitAsync(10));
+        assert.equal(true, await sem1.waitAsync(1000));
         assert.equal(false, await sem1.waitAsync(10));
 
         setImmediate(() => {
             sem1.post();
         });
-        assert.equal(true, await sem1.waitAsync(10));
+        assert.equal(true, await sem1.waitAsync(1000));
     });
 
     it("Condition", () => {
