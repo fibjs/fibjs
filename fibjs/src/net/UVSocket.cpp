@@ -420,6 +420,7 @@ result_t UVSocket::connect(int32_t port, exlib::string host, int32_t timeout, ob
     }
 
     markConnectStarted();
+    ensureConnectEventScope();
 
     if (port != 0 && m_family != net_base::C_AF_UNIX) {
         int32_t requested = m_family == net_base::C_AF_INET6 ? 6
@@ -518,6 +519,7 @@ result_t UVSocket::connect(ConnectOptions* options, obj_ptr<Stream_base>& retVal
     }
 
     markConnectStarted();
+    ensureConnectEventScope();
 
     int32_t family = options->family.value_or(0);
     int32_t current = m_family == net_base::C_AF_INET6 ? 6

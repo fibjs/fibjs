@@ -97,6 +97,12 @@ public:
         Isolate* isolate = target->get_holder();
         if (!isolate || !isolate->m_isolate || Isolate::safe_current() != isolate)
             return;
+        // Emit mode requires the JS wrapper whose event table receives the
+        // events. An async connect phase can run after the caller dropped the
+        // returned socket and the wrapper was collected; there is nobody left
+        // to deliver to, so skip the scope instead of reporting a failed root.
+        if (!target->hasJSHandle())
+            return;
 
         obj_ptr<EventScope> scope = EventScope::start(target, EventScope::DeliveryMode::Emit);
         if (scope)

@@ -903,6 +903,7 @@ result_t TLSSocket::connect(Stream_base* socket, exlib::string server_name, Asyn
     }
 
     markConnectStarted();
+    ensureConnectEventScope();
 
     if (!m_connect_event)
         return (new AsyncHandshake(this, socket, false, server_name, std::move(ac)))->post(result_t());
@@ -950,6 +951,7 @@ result_t TLSSocket::accept(Stream_base* socket, AsyncHandle ac)
     }
 
     markConnectStarted();
+    ensureConnectEventScope();
 
     return (new AsyncHandshake(this, socket, true, "", std::move(ac)))->post(result_t());
 }

@@ -665,6 +665,7 @@ result_t Socket::connect(int32_t port, exlib::string host, int32_t timeout, obj_
     }
 
     markConnectStarted();
+    ensureConnectEventScope();
 
     if (m_aio.m_family != 0) {
         if (port == 0)
@@ -691,6 +692,7 @@ result_t Socket::connect(ConnectOptions* options, obj_ptr<Stream_base>& retVal, 
     }
 
     markConnectStarted();
+    ensureConnectEventScope();
 
     int32_t family = options->family.value_or(0);
     int32_t hints = options->hints.value_or(0);
