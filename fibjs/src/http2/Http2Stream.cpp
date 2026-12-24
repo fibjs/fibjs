@@ -1835,7 +1835,10 @@ result_t Http2Stream::close(AsyncHandle ac)
         }
         if (m_session && !m_session->isDestroyed()) {
             result_t wr = m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
-            if (wr.failed() && drain_hr.ok() && m_session->isDestroyed())
+            // A pending wait has already handed the continuation to the
+            // session's write waiters; failed() is true for CALL_E_PENDDING too,
+            // so only a real teardown error may short-circuit the close.
+            if (wr.failed() && !wr.is_pending() && drain_hr.ok() && m_session->isDestroyed())
                 return result_t();
             return wr;
         }
@@ -1861,8 +1864,11 @@ result_t Http2Stream::close(AsyncHandle ac)
     if (!m_session->isDestroyed()) {
         result_t wr = m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
         // Closing the last stream of a GOAWAY-closing session can tear the
-        // session down concurrently; the close itself already succeeded.
-        if (wr.failed() && drain_hr.ok() && m_session->isDestroyed())
+        // session down concurrently; the close itself already succeeded. A
+        // pending wait keeps its registered waiter (failed() is true for
+        // CALL_E_PENDDING), so it must be delivered by the writer/timeout
+        // rather than abandoned here.
+        if (wr.failed() && !wr.is_pending() && drain_hr.ok() && m_session->isDestroyed())
             return result_t();
         return wr;
     }

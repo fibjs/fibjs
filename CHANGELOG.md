@@ -286,6 +286,11 @@
       release (state, counters, `disposeBlocked` and script), and the
       `handles`/`weak` counts next to the teardown-registry holder list.
 * **fix** :
+    * http2 - closing a stream while session teardown raced no longer treats
+      a pending write-drain result as a teardown failure (`result_t::failed()`
+      is true for `CALL_E_PENDDING`), which abandoned the borrowed close
+      continuation on a returned JS stack frame and crashed later in
+      `wakeWriteWaiters` with SIGSEGV.
     * core - the teardown environment switches (`FIBJS_ISOLATE_TRACE`,
       `FIBJS_DISPOSE_WORKER_ISOLATE`) are parsed as booleans
       (`1`/`true`/`yes`/`on` and `0`/`false`/`off`/`no`, case-insensitive)
