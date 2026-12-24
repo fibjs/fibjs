@@ -105,7 +105,8 @@ Node 23 在若干生命周期细节上与 Node 27 快照不同；冻结用例均
    `finish` 至多一次，存在时必须在 `close` 前。
 3. **GOAWAY(NO_ERROR) 后的 session `close` 事件（C-SES-04）**：Node 23 收到 GOAWAY(0) 后会在
    流结束后把 session 置为 `closed/destroyed`，但不派发 session `close` 事件；Node 27 会派发。
-   用例等待 `session.closed === true`；若派发了 `close` 则校验其在所有流 `close` 之后且仅一次，
+   用例等待 `session.closed === true`；先单调等待两条流的 `close` 监听均已触发（避免可选的
+   session `close` 稍后到达使精确计数条件失效），若派发了 `close` 则校验其在所有流 `close` 之后且仅一次，
    未派发则只要求两条流均已关闭。session `close` 的顺序与唯一性由 C-SES-01/02/03 强制。
 
 ## fibjs 对齐记录（Step 4，仅最小 T1 行为对齐）

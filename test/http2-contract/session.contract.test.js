@@ -230,10 +230,14 @@ describe('T1 session contract', function () {
 
             // Receiving GOAWAY(NO_ERROR) puts the session into closing state.
             await h.waitUntil(function () { return session.closed === true; }, 8000, 'session closed');
+            // Wait monotonically for both stream listeners first: the optional
+            // session close (delivered asynchronously on fibjs) may appear at
+            // any time and a non-monotonic exact count would miss its window.
+            await h.waitUntil(function () {
+                return order.indexOf('first') >= 0 && order.indexOf('second') >= 0;
+            }, 8000, 'close listeners');
             if (srec.indexOf('close') >= 0)
-                await h.waitUntil(function () { return order.length === 3; }, 8000, 'close listeners');
-            else
-                await h.waitUntil(function () { return order.length === 2; }, 8000, 'close listeners');
+                await h.waitUntil(function () { return order.indexOf('session') >= 0; }, 8000, 'close listeners');
 
             // Node v23 marks the session destroyed after GOAWAY(NO_ERROR) but
             // does not dispatch session 'close' (Node 27 does). Require the
