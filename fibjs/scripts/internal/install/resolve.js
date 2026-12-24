@@ -184,8 +184,13 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
                 const git_pkgjson_uri = helpers_pkg.get_git_raw_url('/package.json', pkg_install_typeinfo, { git_origin });
                 const git_r = registry.http_get(git_pkgjson_uri, { quit_if_error: false })
 
-                if (git_r.statusCode !== 200)
-                    throw new Error(`Could not install from "${ctx.new_pkgname || git_pkgjson_uri}" as it does not contain a package.json file.`)
+                if (!git_r || git_r.statusCode !== 200) {
+                    const reason = git_r
+                        ? `HTTP ${git_r.statusCode}`
+                        : 'no response, network unreachable or proxy rejected the request';
+
+                    throw new Error(`Could not install from "${ctx.new_pkgname || git_pkgjson_uri}" as it does not contain a package.json file (${reason}).`)
+                }
 
                 try {
                     install_log('fetch package.json:', m, "=>", git_pkgjson_uri);

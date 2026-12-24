@@ -373,7 +373,9 @@ function fetch_registry_tarball(mvm) {
 }
 
 /**
- * @description fetch a git archive: the same rule as a tarball, a non-200 is final
+ * @description fetch a git archive: a transient gateway/rate-limit answer is retried
+ *              by `http_get` before it is reported here, while a final non-200 (a
+ *              404 for a ref that does not exist) ends the attempt
  * @returns {null|object} — the opened zip, null when it could not be fetched
  */
 function fetch_git_archive(mvm, url) {

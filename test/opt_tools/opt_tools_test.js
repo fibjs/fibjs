@@ -7332,6 +7332,80 @@ if (isFibjs) (function () {
     });
 })(); // end lockfile helper tests
 
+// ---------- registry http retry (fibjs-only) ----------
+//
+// a 5xx/429 from a forge or CDN says "not now", not "no": a transient answer
+// during `--install` of a git package used to fail the run while every request
+// around it succeeded
+
+if (isFibjs) (function () {
+    var http = require('http');
+    var registry = require('internal/install/registry');
+
+    describe('registry helper: transient HTTP retries', function () {
+        var server = null;
+        var port = 0;
+        var hits = 0;
+        var script = [];
+
+        before(function () {
+            for (var attempt = 0; attempt < 20 && !server; attempt++) {
+                var candidate = 41000 + Math.floor(Math.random() * 4000);
+                var candidateServer = http.createServer(function (r) {
+                    var answer = script.length ? script.shift() : 200;
+                    hits++;
+                    r.response.statusCode = answer;
+                    r.response.write(answer === 200 ? 'ok' : 'busy');
+                });
+
+                try {
+                    candidateServer.listen(candidate);
+                    port = candidate;
+                    server = candidateServer;
+                } catch (e) {
+                    try { candidateServer.stop(); } catch (e2) { /* ignore */ }
+                }
+            }
+
+            assert.ok(server, 'no free port for the retry fixture');
+        });
+
+        after(function () {
+            if (server) server.stop();
+        });
+
+        it('retries a transient status until it succeeds', function () {
+            hits = 0;
+            script = [503, 429, 200];
+
+            var res = registry.http_get('http://127.0.0.1:' + port + '/pkg');
+
+            assert.equal(res.statusCode, 200);
+            assert.equal(hits, 3);
+        });
+
+        it('does not retry a status that is the answer', function () {
+            hits = 0;
+            script = [404];
+
+            var res = registry.http_get('http://127.0.0.1:' + port + '/missing');
+
+            assert.equal(res.statusCode, 404);
+            assert.equal(hits, 1);
+        });
+
+        it('classifies the answers that ask to be repeated', function () {
+            assert.equal(registry.is_transient_status(429, {}), true);
+            assert.equal(registry.is_transient_status(503, {}), true);
+            assert.equal(registry.is_transient_status(504, {}), true);
+            assert.equal(registry.is_transient_status(403, { 'x-ratelimit-remaining': '0' }), true);
+            assert.equal(registry.is_transient_status(403, { 'retry-after': '5' }), true);
+            assert.equal(registry.is_transient_status(403, {}), false);
+            assert.equal(registry.is_transient_status(404, {}), false);
+        });
+    });
+})();
+
 after(() => {
     tmp.remove(TMP_DIR);
 });

@@ -15,26 +15,92 @@ const coroutine = require('coroutine');
 
 const { ctx } = require('internal/install/context');
 
-function http_get(u, { quit_if_error = true, headers = null } = {}) {
-    let cnt = 0;
+function header_value(headers, name) {
+    if (!headers)
+        return undefined;
 
-    while (cnt++ < 10)
+    if (headers[name] !== undefined)
+        return headers[name];
+
+    const lower = name.toLowerCase();
+
+    for (let k in headers)
+        if (k.toLowerCase() === lower)
+            return headers[k];
+
+    return undefined;
+}
+
+/**
+ * @description an HTTP answer that says "not now" rather than "no": a gateway
+ *              timeout from a forge or CDN, a 429 from a shared egress IP, or the
+ *              403 GitHub sends for a spent quota / secondary rate limit. Treating
+ *              these as final is how a single 504 from github.com failed an install
+ *              of a git package while every request before and after it succeeded
+ */
+function is_transient_status(statusCode, headers) {
+    if (statusCode === 408 || statusCode === 425 || statusCode === 429 ||
+        (statusCode >= 500 && statusCode <= 599))
+        return true;
+
+    if (statusCode === 403) {
+        if (header_value(headers, 'retry-after') !== undefined)
+            return true;
+
+        if (String(header_value(headers, 'x-ratelimit-remaining')) === '0')
+            return true;
+    }
+
+    return false;
+}
+
+function retry_delay_ms(headers, cnt) {
+    // exponential backoff, capped so a host that keeps answering 5xx does not hold
+    // the install for minutes; a `Retry-After` the server asked for wins, capped too
+    // so several 60s hints still make progress inside the attempt budget
+    const backoff = Math.min(5000, 200 * Math.pow(2, cnt - 1));
+    const asked = parseInt(header_value(headers, 'retry-after'), 10);
+
+    return isNaN(asked) || asked <= 0 ? backoff : Math.max(backoff, Math.min(asked, 15) * 1000);
+}
+
+function http_get(u, { quit_if_error = true, headers = null, retry_status = true, attempts = 10 } = {}) {
+    let cnt = 0;
+    let last = null;
+
+    while (cnt++ < attempts) {
+        let res;
+
         try {
             const opts = headers ? { headers: headers } : undefined;
 
             // `.npmrc` may ask for a private CA or for no verification at all, and
             // those are client options in fibjs: `http.getSync(url, opts)` takes
             // request options, so a client has to be built for them
-            const res = ctx.client ? ctx.client.getSync(u, opts) : http.getSync(u, opts);
+            res = ctx.client ? ctx.client.getSync(u, opts) : http.getSync(u, opts);
             if (!res.body)
                 throw new Error(`[http_get] get nothing from url ${u}`);
-
-            return res
         } catch (e) {
             console.log(e);
             console.warn(`[http_get] retry ${cnt}: ${u}`);
-            coroutine.sleep(100 * cnt);
+            if (cnt < attempts)
+                coroutine.sleep(retry_delay_ms(null, cnt));
+            continue;
         }
+
+        if (!retry_status || !is_transient_status(res.statusCode, res.headers))
+            return res;
+
+        last = res;
+
+        if (cnt < attempts) {
+            console.warn(`[http_get] HTTP ${res.statusCode}, retry ${cnt}: ${u}`);
+            coroutine.sleep(retry_delay_ms(res.headers, cnt));
+        }
+    }
+
+    if (last)
+        return last;
 
     console.error("download error.", u);
     if (quit_if_error)
@@ -289,6 +355,7 @@ function format_dep_failures(level_info, failures) {
     return lines.join('\n');
 }
 exports.http_get = http_get;
+exports.is_transient_status = is_transient_status;
 exports.json_parse_response = json_parse_response;
 exports.node_satisfies = node_satisfies;
 exports.find_version = find_version;
