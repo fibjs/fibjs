@@ -234,7 +234,7 @@ public:
     std::optional<exlib::string> integrity;
     std::optional<exlib::string> duplex;
     std::optional<bool> keepalive;
-    std::optional<obj_ptr<HttpClient_base>> agent;
+    std::optional<v8::Local<v8::Value>> agent;
     std::optional<obj_ptr<HttpClient_base>> httpClient;
     std::optional<int32_t> maxLineSize;
     std::optional<int32_t> maxEventSize;

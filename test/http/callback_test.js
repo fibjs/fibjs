@@ -867,6 +867,59 @@ describe("callback", () => {
                 }).end();
             });
 
+            it("http.request(opts) ignores a non-HttpClient agent object", (ctx, done) => {
+                var oldUA = http.userAgent;
+                http.userAgent = "ignored-agent";
+                http.request({
+                    protocol: 'http:',
+                    hostname: '127.0.0.1',
+                    port: cbPort,
+                    pathname: '/echo-agent',
+                    agent: { addRequest() { }, getName() { return "proxy-like"; } }
+                }, (r) => {
+                    done(() => {
+                        var text = r.text();
+                        http.userAgent = oldUA;
+                        assert.equal(text, "ignored-agent");
+                    });
+                }).end();
+            });
+
+            it("sync requestSync ignores non-HttpClient agent values", () => {
+                var oldUA = http.userAgent;
+                http.userAgent = "ignored-agent";
+                try {
+                    var values = [
+                        {},
+                        { addRequest() { }, getName() { return "proxy-like"; } },
+                        function () { return {}; },
+                        false
+                    ];
+                    values.forEach((agent) => {
+                        var resp = http.requestSync(url("/echo-agent"), { agent: agent });
+                        assert.equal(resp.text(), "ignored-agent");
+                    });
+                } finally {
+                    http.userAgent = oldUA;
+                }
+            });
+
+            it("strict option fields name the expected class", () => {
+                assert.throws(() => http.requestSync(url("/echo-agent"), { signal: {} }), (e) => {
+                    assert.equal(e.name, "TypeError");
+                    assert.equal(e.code, "ERR_INVALID_ARG_TYPE");
+                    assert.match(e.message, /The "signal" argument must be an instance of AbortSignal/);
+                    assert.match(e.message, /Received an instance of Object/);
+                    return true;
+                });
+
+                class FakeSignal { }
+                assert.throws(() => http.requestSync(url("/echo-agent"), { signal: new FakeSignal() }), (e) => {
+                    assert.match(e.message, /Received an instance of FakeSignal/);
+                    return true;
+                });
+            });
+
             it("sync requestSync uses agent from opts", () => {
                 var hc = new http.Client();
                 hc.userAgent = "sync-agent";

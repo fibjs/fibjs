@@ -18,6 +18,7 @@
 /// <reference path="../interface/WebSocket.d.ts" />
 /// <reference path="../interface/WebView.d.ts" />
 /// <reference path="../interface/Handler.d.ts" />
+/// <reference path="../interface/object.d.ts" />
 declare namespace FIBJS {
     type TypedArray = Int8Array | Uint8Array | Int16Array | Uint16Array | Int32Array | Uint32Array | Uint8ClampedArray | Float32Array | Float64Array | BigInt64Array | BigUint64Array;
 
@@ -3049,9 +3050,9 @@ declare namespace FIBJS {
          */
         keepalive?: boolean;
         /**
-         * @description client that sends this request instead of the one receiving the call
+         * @description client that sends this request instead of the one receiving the call; a value that is not an HttpClient is ignored
          */
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         /**
          * @description EventSource client that opens the stream; the request builders use agent
          */
@@ -7259,6 +7260,8 @@ declare namespace FIBJS {
     type EventListenerOrEventListenerObject = (...args: any[]) => void;
 
     type HeadersInit = Class_Headers | FIBJS.HeaderMap | (string[])[];
+
+    type HttpAgent = Class_HttpClient | object | false;
 
     type IOType = 'pipe' | 'ignore' | 'inherit' | 'pty' | 'ipc' | number;
 

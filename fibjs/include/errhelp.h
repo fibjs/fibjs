@@ -179,6 +179,26 @@ template <typename T>
 struct is_object_holder<obj_ptr<T>> : std::true_type {
 };
 
+// The class behind a holder. v8::Local<T> has no native class to name, so it
+// keeps the generic phrase.
+template <typename T>
+struct object_holder_class {
+    using type = void;
+};
+template <typename T>
+struct object_holder_class<obj_ptr<T>> {
+    using type = T;
+};
+
+// Generated IDL classes and object_base expose class_info(); option records
+// and plain holders do not.
+template <typename T, typename = void>
+struct has_class_name : std::false_type {
+};
+template <typename T>
+struct has_class_name<T, std::void_t<decltype(T::class_info().name())>> : std::true_type {
+};
+
 } // namespace detail
 // NOTE: v8::Local<T> cannot be matched here -- errhelp.h does not include
 // v8.h, and a partial specialisation needs the template to be declared. The
@@ -220,9 +240,16 @@ struct expected_of {
             return "must be of type number";
         else if constexpr (std::is_same_v<T, obj_ptr<Buffer_base>>)
             return "must be an instance of Buffer or Uint8Array";
-        else if constexpr (detail::is_object_holder<T>::value)
-            return "must be of type object";
-        else
+        else if constexpr (detail::is_object_holder<T>::value) {
+            using C = typename detail::object_holder_class<T>::type;
+            if constexpr (!std::is_void_v<C> && detail::has_class_name<C>::value) {
+                // A class parameter names the class the caller has to pass;
+                // "must be of type object" hides it.
+                static const exlib::string phrase = describe_expected_object(C::class_info().name());
+                return phrase.c_str();
+            } else
+                return "must be of type object";
+        } else
             return nullptr;
     }
 };

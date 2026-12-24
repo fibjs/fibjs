@@ -197,8 +197,14 @@ result_t HttpRequest::Options::from_opts(exlib::string default_method, exlib::st
     if (options->signal.has_value())
         signal = options->signal.value();
 
-    if (options->agent.has_value())
-        agent = options->agent.value();
+    if (options->agent.has_value()) {
+        v8::Local<v8::Value> agent_val = options->agent.value();
+        if (!agent_val.IsEmpty()) {
+            HttpClient_base* hc = HttpClient_base::getInstance(agent_val);
+            if (hc)
+                agent = hc;
+        }
+    }
 
     // Resolve URL: merge url string with URL-override fields in options
     if (!url.empty()) {

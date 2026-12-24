@@ -587,7 +587,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -669,7 +669,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -751,7 +751,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -795,7 +795,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -839,7 +839,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -883,7 +883,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -927,7 +927,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -971,7 +971,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1015,7 +1015,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1060,7 +1060,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1103,7 +1103,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1160,7 +1160,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1204,7 +1204,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1261,7 +1261,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1306,7 +1306,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1349,7 +1349,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1392,7 +1392,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1435,7 +1435,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1479,7 +1479,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1523,7 +1523,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1579,7 +1579,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1623,7 +1623,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1667,7 +1667,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1711,7 +1711,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1755,7 +1755,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1811,7 +1811,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1855,7 +1855,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1899,7 +1899,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1942,7 +1942,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1985,7 +1985,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2041,7 +2041,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2085,7 +2085,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2129,7 +2129,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2172,7 +2172,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2215,7 +2215,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2271,7 +2271,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2315,7 +2315,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2359,7 +2359,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2402,7 +2402,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2445,7 +2445,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2502,7 +2502,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2547,7 +2547,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2592,7 +2592,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2636,7 +2636,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2680,7 +2680,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2777,7 +2777,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2812,7 +2812,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2897,7 +2897,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2982,7 +2982,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3439,7 +3439,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3521,7 +3521,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3603,7 +3603,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3647,7 +3647,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3691,7 +3691,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3735,7 +3735,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3779,7 +3779,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3823,7 +3823,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3867,7 +3867,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3912,7 +3912,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3955,7 +3955,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4012,7 +4012,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4056,7 +4056,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4113,7 +4113,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4158,7 +4158,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4201,7 +4201,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4244,7 +4244,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4287,7 +4287,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4331,7 +4331,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4375,7 +4375,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4431,7 +4431,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4475,7 +4475,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4519,7 +4519,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4563,7 +4563,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4607,7 +4607,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4663,7 +4663,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4707,7 +4707,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4751,7 +4751,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4794,7 +4794,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4837,7 +4837,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4893,7 +4893,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4937,7 +4937,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -4981,7 +4981,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5024,7 +5024,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5067,7 +5067,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5123,7 +5123,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5167,7 +5167,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5211,7 +5211,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5254,7 +5254,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5297,7 +5297,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5354,7 +5354,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5399,7 +5399,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5444,7 +5444,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5488,7 +5488,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5532,7 +5532,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5629,7 +5629,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5714,7 +5714,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -5799,7 +5799,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;

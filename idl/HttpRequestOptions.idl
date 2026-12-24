@@ -149,8 +149,8 @@ struct HttpRequestOptions {
     /*! @brief fetch init compatibility: the HTML keepalive flag, distinct from keepAlive; accepted and ignored */
     Boolean keepalive;
 
-    /*! @brief client that sends this request instead of the one receiving the call */
-    HttpClient agent;
+    /*! @brief client that sends this request instead of the one receiving the call; a value that is not an HttpClient is ignored */
+    HttpAgent agent;
 
     /*! @brief EventSource client that opens the stream; the request builders use agent */
     HttpClient httpClient;

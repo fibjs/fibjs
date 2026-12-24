@@ -659,7 +659,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -745,7 +745,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -831,7 +831,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -875,7 +875,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -919,7 +919,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -963,7 +963,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1024,7 +1024,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1085,7 +1085,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1146,7 +1146,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1191,7 +1191,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1234,7 +1234,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1291,7 +1291,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1335,7 +1335,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1392,7 +1392,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1437,7 +1437,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1512,7 +1512,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1587,7 +1587,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1662,7 +1662,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1720,7 +1720,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1764,7 +1764,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1856,7 +1856,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -1936,7 +1936,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2016,7 +2016,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2060,7 +2060,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2104,7 +2104,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2160,7 +2160,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2204,7 +2204,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2248,7 +2248,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2291,7 +2291,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2334,7 +2334,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2390,7 +2390,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2434,7 +2434,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2478,7 +2478,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2521,7 +2521,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2564,7 +2564,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2620,7 +2620,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2664,7 +2664,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2708,7 +2708,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2751,7 +2751,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2794,7 +2794,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2851,7 +2851,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2896,7 +2896,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2941,7 +2941,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -2985,7 +2985,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3029,7 +3029,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3161,7 +3161,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3245,7 +3245,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -3329,7 +3329,7 @@ declare module 'http/promises' {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;

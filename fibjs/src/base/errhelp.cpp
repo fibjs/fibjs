@@ -11,6 +11,7 @@
 // Variant.h cannot be included on its own: it needs v8 and fibjs' Isolate.
 // utils.h brings both, and errhelp.h only needs the type for its signatures.
 #include "utils.h"
+#include "object.h"
 
 #include <cmath>
 #include <cstdio>
@@ -51,12 +52,36 @@ exlib::string describe_received(const Variant& value)
         return "type string ('" + value.string() + "')";
     case Variant::VT_Date:
         return std::isnan(value.dateValue()) ? "an invalid Date" : "an instance of Date";
-    case Variant::VT_Object:
+    case Variant::VT_Object: {
+        object_base* obj = value.object();
+        if (obj) {
+            const char* name = obj->Classinfo().name();
+            if (name && *name)
+                return exlib::string("an instance of ") + name;
+        }
+        return "an instance of Object";
+    }
     case Variant::VT_JSValue: {
         v8::Local<v8::Value> jsv = (v8::Local<v8::Value>)value;
 
         if (!jsv.IsEmpty() && jsv->IsArray())
             return "an instance of Array";
+
+        if (!jsv.IsEmpty() && jsv->IsObject()) {
+            v8::Isolate* isolate = v8::Isolate::GetCurrent();
+
+            if (isolate) {
+                v8::Local<v8::String> ctor
+                    = jsv.As<v8::Object>()->GetConstructorName();
+
+                if (!ctor.IsEmpty()) {
+                    v8::String::Utf8Value utf8(isolate, ctor);
+                    if (*utf8 && utf8.length() > 0)
+                        return exlib::string("an instance of ") + *utf8;
+                }
+            }
+        }
+
         return "an instance of Object";
     }
     default:
@@ -234,7 +259,9 @@ exlib::string describe_expected_buffer()
 
 exlib::string describe_expected_object(const char* class_name)
 {
-    if (class_name && *class_name)
+    // The root class reports the name "object"; it is the generic object
+    // form, not a class a caller can pass by name.
+    if (class_name && *class_name && qstrcmp(class_name, "object") != 0)
         return exlib::string("must be an instance of ") + class_name;
     return "must be of type object";
 }

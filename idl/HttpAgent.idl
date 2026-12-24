@@ -1,0 +1,58 @@
+/*! @brief A client value accepted by the `agent` request option
+
+ The value is the `HttpClient` that sends the request instead of the client
+ receiving the call, so a request can use its own connection pool, cookie jar,
+ proxy and TLS settings. Any other value is accepted and ignored: the receiving
+ client sends the request. The C++ side receives the raw value and resolves it
+ with `HttpClient_base::getInstance` during the synchronous phase, so the
+ option never rejects an object of another shape.
+
+ The TypeScript declaration keeps the `HttpClient` form and also names the
+ accepted-but-ignored forms, so callers see what the runtime accepts instead of
+ only the value that changes behaviour.
+
+ Example 1 — route a request through a dedicated client:
+ ```JavaScript
+ const http = require('http');
+
+ const server = new http.Server(0, (req) => {
+     req.response.write(req.firstHeader('user-agent') || '(no-ua)');
+ });
+ server.start();
+ const port = server.socket.localPort;
+
+ const client = new http.Client();
+ client.userAgent = 'custom/1.0';
+ const resp = http.requestSync('http://127.0.0.1:' + port + '/', {
+     agent: client
+ });
+ console.log(resp.text()); // custom/1.0
+
+ server.stop();
+ ```
+
+ Example 2 — a value that is not an `HttpClient` is ignored:
+ ```JavaScript
+ const http = require('http');
+
+ const server = new http.Server(0, (req) => {
+     req.response.write(req.firstHeader('user-agent') || '(no-ua)');
+ });
+ server.start();
+ const port = server.socket.localPort;
+
+ const oldUA = http.userAgent;
+ http.userAgent = 'global/1.0';
+ const resp = http.requestSync('http://127.0.0.1:' + port + '/', {
+     agent: {}
+ });
+ console.log(resp.text()); // global/1.0
+ http.userAgent = oldUA;
+
+ server.stop();
+ ```
+ */
+opaque HttpAgent {
+    cpp = "v8::Local<v8::Value>";
+    ts = "Class_HttpClient | object | false";
+};

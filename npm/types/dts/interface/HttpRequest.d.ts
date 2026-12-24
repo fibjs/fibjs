@@ -174,7 +174,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -221,7 +221,7 @@ declare class Class_HttpRequest extends Class_HttpMessage {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -538,7 +538,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
@@ -585,7 +585,7 @@ declare class Class_HttpRequestPromise extends Class_HttpMessagePromise {
         integrity?: string;
         duplex?: string;
         keepalive?: boolean;
-        agent?: Class_HttpClient;
+        agent?: FIBJS.HttpAgent;
         httpClient?: Class_HttpClient;
         maxLineSize?: number;
         maxEventSize?: number;
