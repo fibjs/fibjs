@@ -8,6 +8,7 @@
 #include <tuple>
 #include <utility>
 #include <exlib/include/fiber.h>
+#include <exlib/include/utils.h>
 #include "utils.h"
 #include "Runtime.h"
 
@@ -1045,15 +1046,7 @@ public:
     }
 
 public:
-    result_t post_result(result_t v)
-    {
-        m_v = v;
-        m_isolate->sync([this]() {
-            syncFunc();
-        });
-
-        return result_t();
-    }
+    result_t post_result(result_t v);
 
     virtual result_t post(result_t v);
 
@@ -1089,6 +1082,10 @@ protected:
 
     void processPromiseResult();
 
+    // End of check_result: release the callback-mode hold and deliver a
+    // completion that arrived while the call was still on the stack.
+    void end_check_result();
+
 protected:
     obj_ptr<object_base> m_pThis;
     v8::Global<v8::Object> m_cb;
@@ -1099,5 +1096,14 @@ private:
     v8::Global<v8::StackTrace> m_stack_trace;
     v8::Global<v8::Value> m_async_ctx;  // Captured async context for AsyncLocalStorage
     result_t m_v;
+
+    // Callback mode only: check_result releases the V8 lock around invoke(),
+    // which lets a waiting job fiber (or another thread posting the
+    // completion) run the callback before the native call returns to JS. Hold
+    // the result until check_result re-locks V8 and returns.
+    exlib::spinlock m_resultLock;
+    result_t m_pendingResult;
+    bool m_resultPending;
+    bool m_checkResultActive;
 };
 }

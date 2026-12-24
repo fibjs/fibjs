@@ -332,6 +332,10 @@ AsyncCallBack::AsyncCallBack(v8::Local<v8::Object> cb, object_base* pThis)
     m_isolate->Ref();
     m_cb.Reset(m_isolate->m_isolate, cb);
     m_is_promise = !cb->IsFunction();
+    m_resultPending = false;
+    // Callback mode starts held: check_result must return to JS before the
+    // callback can be delivered (it may release the V8 lock around invoke()).
+    m_checkResultActive = !m_is_promise;
 
     // Capture current stack trace for error reporting
     v8::Local<v8::StackTrace> stack = v8::StackTrace::CurrentStackTrace(
@@ -358,6 +362,55 @@ result_t AsyncCallBack::post(result_t v)
         m_pThis->leave(this);
     ex_assert(m_isolate);
     return post_result(v);
+}
+
+result_t AsyncCallBack::post_result(result_t v)
+{
+    if (!m_is_promise) {
+        std::lock_guard<exlib::spinlock> lock(m_resultLock);
+        if (m_checkResultActive) {
+            // The calling method is still inside check_result (its async phase
+            // may have released the V8 lock, letting another fiber run): hold
+            // the completion and deliver it once check_result re-locks V8.
+            if (!m_resultPending) {
+                m_pendingResult = v;
+                m_resultPending = true;
+            }
+            return result_t();
+        }
+        m_v = v;
+    } else
+        m_v = v;
+
+    m_isolate->sync([this]() {
+        syncFunc();
+    });
+
+    return result_t();
+}
+
+void AsyncCallBack::end_check_result()
+{
+    if (m_is_promise)
+        return;
+
+    bool deliver = false;
+
+    {
+        std::lock_guard<exlib::spinlock> lock(m_resultLock);
+        m_checkResultActive = false;
+        if (m_resultPending) {
+            m_v = m_pendingResult;
+            m_resultPending = false;
+            deliver = true;
+        }
+    }
+
+    if (deliver) {
+        m_isolate->sync([this]() {
+            syncFunc();
+        });
+    }
 }
 
 void AsyncCallBack::fillRetVal(std::vector<v8::Local<v8::Value>>& args, object_base* obj)
@@ -587,6 +640,7 @@ result_t AsyncCallBack::check_result(result_t hr, const v8::FunctionCallbackInfo
 
         if (!hr.is_nosync() && !hr.is(CALL_E_LONGSYNC) && !hr.is(CALL_E_GUILOOP)) {
             post_result(hr);
+            end_check_result();
             return result_t::return_undefined();
         }
     }
@@ -604,6 +658,7 @@ result_t AsyncCallBack::check_result(result_t hr, const v8::FunctionCallbackInfo
         }
     }
 
+    end_check_result();
     return result_t::return_undefined();
 }
 
