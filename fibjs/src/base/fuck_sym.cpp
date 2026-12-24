@@ -24,6 +24,7 @@ void init_sym()
 #include <string.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <pthread.h>
 #include <time.h>
 #include <errno.h>
@@ -217,22 +218,47 @@ double log2(double x)
 int pthread_cond_clockwait(pthread_cond_t* cond, pthread_mutex_t* mutex,
     clockid_t clock, const struct timespec* abstime)
 {
-    struct timespec now;
-    if (clock_gettime(clock, &now) != 0)
-        return -1;
+    if (clock == CLOCK_REALTIME)
+        return pthread_cond_timedwait(cond, mutex, abstime);
 
-    if ((abstime->tv_sec < now.tv_sec) || (abstime->tv_sec == now.tv_sec && abstime->tv_nsec <= now.tv_nsec))
+    if (clock != CLOCK_MONOTONIC)
+        return EINVAL;
+
+    // pthread_cond_timedwait always interprets abstime as CLOCK_REALTIME.
+    // Convert the caller's CLOCK_MONOTONIC deadline by preserving the remaining
+    // duration and rebasing it on the current CLOCK_REALTIME time.  Passing the
+    // relative duration directly makes the 1970-epoch realtime deadline already
+    // expired, so every timed wait spins with immediate ETIMEDOUT.
+    struct timespec now_mono, now_real;
+    if (clock_gettime(CLOCK_MONOTONIC, &now_mono) != 0)
+        return errno;
+    if (clock_gettime(CLOCK_REALTIME, &now_real) != 0)
+        return errno;
+
+    int64_t sec = (int64_t)abstime->tv_sec - (int64_t)now_mono.tv_sec;
+    int64_t nsec = (int64_t)abstime->tv_nsec - (int64_t)now_mono.tv_nsec;
+    if (nsec < 0) {
+        nsec += 1000000000;
+        sec--;
+    }
+    if (sec < 0 || (sec == 0 && nsec <= 0))
         return ETIMEDOUT;
 
-    struct timespec reltime;
-    reltime.tv_sec = abstime->tv_sec - now.tv_sec;
-    reltime.tv_nsec = abstime->tv_nsec - now.tv_nsec;
-    if (reltime.tv_nsec < 0) {
-        reltime.tv_nsec += 1000000000;
-        reltime.tv_sec--;
+    // Clamp absurdly far deadlines before adding to CLOCK_REALTIME.
+    if (sec > 100000000LL)
+        sec = 100000000LL;
+
+    struct timespec abs_timeout;
+    int64_t real_sec = (int64_t)now_real.tv_sec + sec;
+    int64_t real_nsec = (int64_t)now_real.tv_nsec + nsec;
+    if (real_nsec >= 1000000000) {
+        real_nsec -= 1000000000;
+        real_sec++;
     }
 
-    return pthread_cond_timedwait(cond, mutex, &reltime);
+    abs_timeout.tv_sec = (time_t)real_sec;
+    abs_timeout.tv_nsec = (long)real_nsec;
+    return pthread_cond_timedwait(cond, mutex, &abs_timeout);
 }
 
 }
