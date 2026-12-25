@@ -5374,6 +5374,22 @@ describe('opt_tools install lifecycle', function () {
                 'nothing is installed for a platform this is not');
         });
 
+        // the lifecycle walk visits the tree in memory, and a package of another
+        // platform sits in that tree without a directory on the disk: reading the
+        // package.json of a copy that was never unpacked warned about nothing, and
+        // a healthy install looked full of errors
+        it('says nothing about the scripts of a package this platform skips', function () {
+            var targetDir = makePlatformProject(false);
+            var res = runDay2(targetDir);
+            var out = outputOf(res);
+
+            assert.equal(res.status, 0, diag(targetDir, res));
+            assert.equal(installed(targetDir, 'plat-bin'), null,
+                'the foreign optional is not on the disk: ' + diag(targetDir, res));
+            assert.ok(out.indexOf('is unreadable') === -1,
+                'no lifecycle warning for a package the platform leaves out: ' + out);
+        });
+
         it('marks it dev as well when a dev dependency asks for it', function () {
             var targetDir = makePlatformProject(true);
             var res = runDay2(targetDir);

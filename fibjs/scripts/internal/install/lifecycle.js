@@ -522,6 +522,11 @@ function run_lifecycle_scripts(level_info, base_path, is_root) {
         if (install_util.omitted_by(child))
             continue;
 
+        // an optional package for another platform was never unpacked either: the
+        // lockfile keeps it in the tree, the disk does not have it
+        if (child.platform_mismatch)
+            continue;
+
         run_lifecycle_scripts(child, child_path, false);
     }
 
