@@ -31,10 +31,9 @@ const CST = require('internal/constant');
 
 const pkg_registrytype_module_infos = {};
 const pkg_githubtype_module_infos = {};
-/**
- * @description fetch the snapshot of a dependency, from the registry/git or from disk
- * @param base_dir - directory a relative local path is resolved against, see walkthrough_deps
- */
+const peer_place_locks = new WeakMap();
+let active_walk_state = null;
+
 /**
  * @description the `resolved` npm records for a git dependency:
  *              `git+<origin><repository path>.git#<reference>`
@@ -48,7 +47,12 @@ function git_resolved_of(typeinfo) {
         (repo.endsWith('.git') ? repo : repo + '.git') + ref;
 }
 
-function fetch_leveled_module_info(m, v, parent, base_dir) {
+/**
+ * @description fetch the snapshot of a dependency, from the registry/git or from disk
+ * @param base_dir - directory a relative local path is resolved against, see walkthrough_deps
+ * @param extra_specs - further peer ranges the chosen registry version must also satisfy
+ */
+function fetch_leveled_module_info(m, v, parent, base_dir, extra_specs) {
     const pkg_install_typeinfo = helpers_pkg.parse_pkg_installname(m, v, base_dir);
 
     switch (pkg_install_typeinfo.type) {
@@ -56,7 +60,10 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
             let info = pkg_registrytype_module_infos[m];
             if (info === undefined) {
                 const registry_url = `${target.registry_for_package(m)}${encodeURIComponent(pkg_install_typeinfo.registry_pkg_path)}`
-                install_log('fetch metadata:', m, "=>", registry_url);
+                if (ctx.verbose)
+                    install_log('fetch metadata:', m, "=>", registry_url);
+                else
+                    install_log('resolve:', m + (v && v !== '*' ? '@' + v : ''));
 
                 const res = registry.http_get(registry_url, {
                     quit_if_error: false,
@@ -101,6 +108,17 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
                     filtered_vers.sort(semver.rcompare);
                     break
             }
+
+            if (extra_specs && extra_specs.length)
+                filtered_vers = filtered_vers.filter(ver => extra_specs.every(peer_spec => {
+                    try {
+                        return semver.satisfies(ver, peer_spec);
+                    } catch (e) {
+                        // a non-semver peer edge (a link or an alias) is checked by
+                        // node_satisfies once the node exists
+                        return true;
+                    }
+                }));
 
             const matched_ver = filtered_vers[0];
 
@@ -193,11 +211,13 @@ function fetch_leveled_module_info(m, v, parent, base_dir) {
                 }
 
                 try {
-                    install_log('fetch package.json:', m, "=>", git_pkgjson_uri);
+                    if (ctx.verbose)
+                        install_log('fetch package.json:', m, "=>", git_pkgjson_uri);
+                    else
+                        install_log('resolve:', m);
                     pkg_githubtype_module_infos[m] = pkgjson_info = registry.json_parse_response(git_r);
                 } catch (error) {
-                    console.warn(`error occured when try to fetch package.json from '${git_pkgjson_uri}' for '${m}'`)
-                    throw new Error(`[package/${m}] error detail: \n${error.message}\n${error.stack}`)
+                    throw new Error(`[package/${m}] cannot parse package.json from ${git_pkgjson_uri}: ${error.message}`);
                 }
 
             }
@@ -441,7 +461,8 @@ function locked_module_info(name, spec, level_info) {
     if (!lockfile.spec_satisfied(spec, entry, semver).ok)
         return undefined;
 
-    install_log('lockfile:', name, '@', entry.version);
+    if (ctx.verbose)
+        install_log('lockfile:', name, '@', entry.version);
 
     const tarball = lockfile.apply_registry_replace(entry.resolved, ctx.registry);
 
@@ -491,11 +512,26 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
     // one). Walking the new nodes alone left such a hole alone and then wrote a
     // lockfile that contradicted itself, while `npm install` repairs the tree
 
+    // the walk keeps the physical directory of each level and the levels already
+    // visited so a peer copy placed beside its holder can be walked exactly once
+    const owns_state = !active_walk_state;
+    if (owns_state)
+        active_walk_state = { dirs: new WeakMap(), visited: new WeakSet() };
+
+    const walk_state = active_walk_state;
+
+    if (!walk_state || walk_state.visited.has(level_info))
+        return;
+
+    walk_state.visited.add(level_info);
+    walk_state.dirs.set(level_info, base_dir);
+
     // the specs this level declares, before they are replaced below by the versions
     // that were chosen for them. The tree keeps the latter — it is what `--save`
     // writes into package.json — while a lockfile records the former
     level_info.declared = {
         dep_vs: util.clone(level_info.dep_vs || {}),
+        dev_dep_vs: util.clone(level_info.dev_dep_vs || {}),
         opt_dep_vs: util.clone(level_info.opt_dep_vs || {}),
         peer_dep_vs: util.clone(level_info.peer_dep_vs || {}),
     };
@@ -690,6 +726,22 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                         // peer — and saying "not satisfied" about it is what printed two
                         // hundred and sixty warnings over a healthy install
                         if (!registry.node_satisfies(provided, v)) {
+                            // a transitive peer may be met by a copy beside the
+                            // dependent's holder instead of refusing the whole tree:
+                            // the root's copy stays where it is and the holder gets
+                            // the version its peer asks for. Tried also when the
+                            // ranges overlap: a root copy of the same major that
+                            // happens to be older does not satisfy an exact peer
+                            // (devframe@1.2.6 vs 1.6.0), and leaving it unmet writes
+                            // a lockfile the frozen check refuses
+                            const placed = try_place_peer_copy(level_info, dname, v,
+                                base_dir, walk_state);
+
+                            if (placed) {
+                                _deps[dname] = placed.version;
+                                return;
+                            }
+
                             // The tree already holds a copy that does not meet the peer
                             // range. Two very different situations look like this:
                             //
@@ -732,28 +784,39 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                                 reconcilable = true;
                             }
 
-                            if (!reconcilable && !registry.under_workspace_member(level_info)) {
-                                ctx.peer_conflicts = ctx.peer_conflicts || [];
-                                ctx.peer_conflicts.push({
-                                    name: dname,
-                                    wanted: v,
-                                    found: provided.version,
-                                    from: registry.describe_require_chain(level_info),
-                                });
-                            } else if (!reconcilable) {
-                                // a workspace member is an install root of its own: npm
-                                // lets the project's copy and the member's coexist, and
-                                // nesting the version the member asks for under its
-                                // dependent is how it does that. Refusing here failed a
-                                // project npm installed without complaint, and the two
-                                // copies are on different paths — which is exactly the
-                                // case the singleton warning above is not about
-                                if (ctx.verbose)
-                                    console.warn(`[install] peer ${dname}@${v} of ` +
-                                        `${registry.describe_require_chain(level_info)} is satisfied by neither the ` +
-                                        `project's ${provided.version} nor its declaration - nesting a copy`);
+                            if (!reconcilable) {
+                                if (registry.under_workspace_member(level_info)) {
+                                    // a workspace member is an install root of its own: npm
+                                    // lets the project's copy and the member's coexist, and
+                                    // nesting the version the member asks for under its
+                                    // dependent is how it does that. Refusing here failed a
+                                    // project npm installed without complaint, and the two
+                                    // copies are on different paths — which is exactly the
+                                    // case the singleton warning above is not about
+                                    if (ctx.verbose)
+                                        console.warn(`[install] peer ${dname}@${v} of ` +
+                                            `${registry.describe_require_chain(level_info)} is satisfied by neither the ` +
+                                            `project's ${provided.version} nor its declaration - nesting a copy`);
 
-                                keep_provided = false;
+                                    keep_provided = false;
+                                } else if (is_top_peer_edge(level_info)) {
+                                    ctx.peer_conflicts = ctx.peer_conflicts || [];
+                                    ctx.peer_conflicts.push({
+                                        name: dname,
+                                        wanted: v,
+                                        found: provided.version,
+                                        from: registry.describe_require_chain(level_info),
+                                    });
+                                } else {
+                                    // no place carries the range and this is not an edge
+                                    // the project itself owns: keep the copy the tree
+                                    // answered with rather than refusing an install npm
+                                    // completes with a nested copy
+                                    if (ctx.verbose)
+                                        console.warn(`[install] peer ${dname}@${v} of ` +
+                                            `${registry.describe_require_chain(level_info)} cannot be placed beside its ` +
+                                            `dependent - keeping ${provided.version}`);
+                                }
                             } else if (ctx.verbose) {
                                 console.warn(`[install] peer ${dname}@${v} is not satisfied by the installed ` +
                                     `${provided.version} (${registry.describe_require_chain(level_info)}) - keeping it`);
@@ -761,6 +824,7 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
                         }
 
                         if (keep_provided) {
+                            pin_dependent_to_peer_copy(level_info, dname, v, provided);
                             _deps[dname] = provided.version;
                             return;
                         }
@@ -904,8 +968,42 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
     if (dep_failures.length > 0)
         throw new Error(registry.format_dep_failures(level_info, dep_failures));
 
-    for (let k in level_info.node_modules) {
+    // a peer copy placed beside this level while a child was walked is already in
+    // `node_modules`: read the keys again after every child instead of taking one
+    // snapshot, or that copy is left unwalked with its dependencies unresolved
+    const walked = new Set();
+
+    for (;;) {
+        const keys = Object.keys(level_info.node_modules || {});
+        let k = null;
+
+        for (let i = 0; i < keys.length; i++) {
+            if (!walked.has(keys[i])) {
+                k = keys[i];
+                break;
+            }
+        }
+
+        if (k === null)
+            break;
+
+        walked.add(k);
+
         const child = level_info.node_modules[k];
+
+        if (!child)
+            continue;
+
+        // a package that lives outside node_modules has its own directory: a local
+        // package says so, and so does a workspace member — whose `file:../x` spec
+        // is relative to `packages/member`, not to the `node_modules/member` the
+        // link sits at. Resolving it against the link looked for `node_modules/x`,
+        // which is how a member's own local dependency came to "not be found" on a
+        // fresh tree (the link only exists once the members have been materialized)
+        const child_dir = child.local_path || child.workspace_path ||
+            path.join(base_dir, 'node_modules', k);
+
+        walk_state.dirs.set(child, child_dir);
 
         walkthrough_deps(
             child,
@@ -913,16 +1011,328 @@ function walkthrough_deps(level_info, need_dev_deps = false, base_dir = process.
             // devDependencies of every member of the project, while a dependency's own
             // devDependencies are never installed
             child.workspace_package === true,
-            // a package that lives outside node_modules has its own directory: a local
-            // package says so, and so does a workspace member — whose `file:../x` spec
-            // is relative to `packages/member`, not to the `node_modules/member` the
-            // link sits at. Resolving it against the link looked for
-            // `node_modules/x`, which is how a member's own local dependency came to
-            // "not be found" on a fresh tree (the link only exists once the members
-            // have been materialized)
-            child.local_path || child.workspace_path || path.join(base_dir, 'node_modules', k)
+            child_dir
         );
     }
+
+    if (owns_state)
+        active_walk_state = null;
+}
+
+/**
+ * @description whether a level is an install root of its own (the project, a
+ *              workspace member or a linked package), which is where a peer copy
+ *              is allowed to sit in the level's own node_modules
+ */
+function is_top_level_node(level_info) {
+    if (!level_info)
+        return false;
+
+    if (level_info === ctx.rootsnap || !level_info.parent)
+        return true;
+
+    return level_info.workspace_package === true || level_info.local_package === true;
+}
+
+/**
+ * @description where the copy for a peer edge declared by `level_info` begins
+ *              looking for a slot: beside the dependent (its parent's
+ *              node_modules), or inside an install root of its own
+ */
+function peer_holder_start(level_info) {
+    if (!level_info || level_info === ctx.rootsnap || !level_info.parent)
+        return ctx.rootsnap || level_info;
+
+    if (level_info.workspace_package === true || level_info.local_package === true)
+        return level_info;
+
+    return level_info.parent;
+}
+
+/**
+ * @description whether the peer edge belongs to the project or a workspace
+ *              member itself, where an unsatisfiable peer stays ERESOLVE
+ */
+function is_top_peer_edge(level_info) {
+    return is_top_level_node(level_info) ||
+        is_top_level_node(level_info && level_info.parent);
+}
+
+/**
+ * @description a serialized lock for one (holder, peer name) slot, so two
+ *              sibling fibers cannot both place a copy there
+ */
+function peer_placement_lock(holder, name) {
+    let by_name = peer_place_locks.get(holder);
+
+    if (!by_name) {
+        by_name = new Map();
+        peer_place_locks.set(holder, by_name);
+    }
+
+    let lock = by_name.get(name);
+
+    if (!lock) {
+        lock = new coroutine.Lock();
+        by_name.set(name, lock);
+    }
+
+    return lock;
+}
+
+/**
+ * @description whether any node in this subtree carries a peer-pin marker:
+ *              hoisting or promoting it would move one half of a peer pair away
+ *              from the other
+ */
+function contains_peer_pinned(node) {
+    const children = node && node.node_modules;
+
+    if (!children)
+        return false;
+
+    const keys = Object.keys(children);
+
+    for (let i = 0; i < keys.length; i++) {
+        const child = children[keys[i]];
+
+        if (child && (child.peer_pinned || contains_peer_pinned(child)))
+            return true;
+    }
+
+    return false;
+}
+
+/**
+ * @description the declared specs a level has for a name, from the original
+ *              ranges rather than the versions the walk chose for them
+ */
+function declared_specs_for(level_info, name) {
+    const specs = [];
+    const fields = ['dep_vs', 'dev_dep_vs', 'opt_dep_vs', 'peer_dep_vs'];
+    const declared = level_info && level_info.declared;
+
+    fields.forEach(field => {
+        // devDependencies of an ordinary dependency are not installed, so a
+        // range there does not constrain a copy placed above it; the project's
+        // own and a workspace member's are installed
+        if (field === 'dev_dep_vs' && level_info.parent &&
+            level_info.workspace_package !== true)
+            return;
+
+        const map = declared ? declared[field] : level_info[field];
+        const spec = map && map[name];
+
+        if (typeof spec === 'string' && specs.indexOf(spec) < 0)
+            specs.push(spec);
+    });
+
+    return specs;
+}
+
+/**
+ * @description every declared range that would resolve to a copy placed at
+ *              `holder/node_modules/<name>` right now. A level that already has
+ *              its own nested copy shadows the new one, so its subtree is skipped
+ */
+function peer_subtree_specs(holder, name) {
+    const specs = [];
+
+    function visit(level_info) {
+        if (!level_info)
+            return;
+
+        const children = level_info.node_modules || {};
+
+        if (children[name])
+            return;
+
+        declared_specs_for(level_info, name).forEach(spec => {
+            if (specs.indexOf(spec) < 0)
+                specs.push(spec);
+        });
+
+        Object.keys(children).forEach(k => {
+            if (k !== name)
+                visit(children[k]);
+        });
+    }
+
+    visit(holder);
+
+    return specs;
+}
+
+function has_peer_edge(level_info, name) {
+    if (!level_info)
+        return false;
+
+    if (level_info.peer_dep_vs && level_info.peer_dep_vs[name] !== undefined)
+        return true;
+
+    return !!(level_info.declared && level_info.declared.peer_dep_vs &&
+        level_info.declared.peer_dep_vs[name] !== undefined);
+}
+
+function pin_peer_path(level_info, holder) {
+    for (let cur = level_info; cur && cur !== holder; cur = cur.parent)
+        cur.peer_pinned = true;
+}
+
+/**
+ * @description a later dependent whose peer edge is answered by a peer copy this
+ *              run placed is pinned to that copy as well: hoisting it away would
+ *              leave it resolving the copy above the holder instead
+ */
+function pin_dependent_to_peer_copy(level_info, dname, spec, provided) {
+    if (!provided || !registry.node_satisfies(provided, spec))
+        return;
+
+    // a copy the dependent lives inside travels with it when it hoists
+    for (let up = level_info; up; up = up.parent)
+        if (up === provided)
+            return;
+
+    for (let cur = level_info; cur; cur = cur.parent) {
+        if (cur.node_modules && cur.node_modules[dname] === provided) {
+            // a copy above the project stays visible after any hoist below it
+            if (cur === ctx.rootsnap || !cur.parent)
+                return;
+
+            if (cur !== level_info) {
+                // neither end of the pair may hoist away from the copy between
+                // them; a node inside a linked package already stays put
+                pin_peer_path(level_info, cur);
+                level_info.peer_pinned = true;
+            } else if (provided.peer_pinned) {
+                level_info.peer_pinned = true;
+            }
+
+            return;
+        }
+    }
+}
+
+/**
+ * @description place a copy satisfying a transitive peer range beside its
+ *              holder instead of refusing the tree. Returns the copy (or an
+ *              existing satisfying copy), or null when no slot is safe.
+ */
+function try_place_peer_copy(level_info, dname, spec, base_dir, state) {
+    const own = level_info.node_modules && level_info.node_modules[dname];
+
+    if (own) {
+        if (registry.node_satisfies(own, spec)) {
+            level_info.peer_pinned = true;
+            own.peer_pinned = true;
+            return own;
+        }
+
+        // the copy inside the dependent itself shadows every sibling slot
+        return null;
+    }
+
+    let holder = peer_holder_start(level_info);
+
+    while (holder) {
+        const holder_modules = holder.node_modules || {};
+        const existing = holder_modules[dname];
+
+        if (existing) {
+            if (!registry.node_satisfies(existing, spec))
+                return null;
+
+            pin_peer_path(level_info, holder);
+            level_info.peer_pinned = true;
+            existing.peer_pinned = true;
+            return existing;
+        }
+
+        // a package declaring the same peer would make a copy inside it PEER LOCAL
+        if (!is_top_level_node(holder) && has_peer_edge(holder, dname)) {
+            holder = holder.parent;
+            continue;
+        }
+
+        const specs = peer_subtree_specs(holder, dname);
+
+        if (specs.indexOf(spec) < 0)
+            specs.push(spec);
+
+        const extra_specs = specs.filter(s => s !== spec);
+        let incoming;
+
+        try {
+            incoming = fetch_leveled_module_info(dname, spec, level_info, base_dir,
+                extra_specs.length ? extra_specs : undefined);
+        } catch (e) {
+            // a set of peer ranges with no common published version is a fallback,
+            // not a network failure: the caller keeps the provided copy or reports
+            // ERESOLVE for a top-level edge
+            if (extra_specs.length &&
+                /no published version of/.test(String(e && e.message || ''))) {
+                if (ctx.verbose)
+                    console.warn(`[install] peer ${dname}@${spec} of ` +
+                        `${registry.describe_require_chain(level_info)} has no version satisfying ` +
+                        `${extra_specs.join(', ')} - not nesting a copy`);
+                return null;
+            }
+
+            throw e;
+        }
+
+        if (!specs.every(s => registry.node_satisfies(incoming, s)))
+            return null;
+
+        const lock = peer_placement_lock(holder, dname);
+
+        lock.acquire();
+
+        try {
+            const raced = holder.node_modules && holder.node_modules[dname];
+
+            if (raced) {
+                if (!registry.node_satisfies(raced, spec))
+                    return null;
+
+                pin_peer_path(level_info, holder);
+                level_info.peer_pinned = true;
+                raced.peer_pinned = true;
+                return raced;
+            }
+
+            // a sibling fiber may have added a constraint to this subtree while the
+            // metadata was in flight
+            const final_specs = peer_subtree_specs(holder, dname);
+
+            if (!final_specs.every(s => registry.node_satisfies(incoming, s)))
+                return null;
+
+            if (!holder.node_modules)
+                holder.node_modules = {};
+
+            incoming.parent = holder;
+            holder.node_modules[dname] = incoming;
+
+            pin_peer_path(level_info, holder);
+            level_info.peer_pinned = true;
+            incoming.peer_pinned = true;
+
+            const holder_dir = state.dirs.get(holder);
+
+            state.dirs.set(incoming,
+                path.join(holder_dir || base_dir, 'node_modules', dname));
+
+            if (state.placed)
+                state.placed.push(incoming);
+
+            return incoming;
+        } finally {
+            lock.release();
+        }
+    }
+
+    return null;
 }
 
 /**
@@ -1056,6 +1466,10 @@ function promote_nested_copies(rootsnap) {
             if (!copy || copy.workspace_package || copy.local_package || copy.in_bundle)
                 return;
 
+            // one half of a pinned peer pair is not fair game for a swap
+            if (copy.peer_pinned || contains_peer_pinned(copy))
+                return;
+
             // only a copy this run resolved. A tree that is already on disk was shaped
             // by whoever wrote it, and re-shaping it here would have two installers
             // rewriting each other's answer; a bump is exactly the case where this run
@@ -1086,6 +1500,9 @@ function promote_nested_copies(rootsnap) {
             if (old.workspace_package || old.local_package || old.in_bundle)
                 return;
 
+            if (old.peer_pinned || contains_peer_pinned(old))
+                return;
+
             if (!promotes_into(holder, name, copy))
                 return;
 
@@ -1094,8 +1511,9 @@ function promote_nested_copies(rootsnap) {
 
             delete level_info.node_modules[name];
 
-            install_log('promote:', name, '@', copy.version,
-                '(the shared copy moves up from', old.version + ')');
+            if (ctx.verbose)
+                install_log('promote:', name, '@', copy.version,
+                    '(the shared copy moves up from', old.version + ')');
             promoted++;
         });
     }
@@ -1152,9 +1570,17 @@ function move_up_once(level_info, parent) {
     if (parent !== undefined && !parent_is_link)
         for (let k in level_info.node_modules) {
             const m = level_info.node_modules[k];
-            if (m.new_module && !m.reuse_disk && !m.workspace_package) { // don't move workspace packages, nor a copy `--update` found unchanged where it already was
+            if (m.new_module && !m.reuse_disk && !m.workspace_package &&
+                !m.peer_pinned && !contains_peer_pinned(m)) { // don't move workspace packages, nor a copy `--update` found unchanged where it already was
                 const m1 = parent.node_modules[k];
-                if (m1 === undefined || m1.version === m.version) {
+                const parent_spec = find_declared_spec(parent, k);
+                // moving a copy into a parent whose own declared range does not
+                // accept it shadows the copy the parent needs; the later repair
+                // cannot replace an occupied slot, so the move is not made at all
+                const parent_accepts = parent_spec === undefined ||
+                    registry.node_satisfies(m, parent_spec);
+
+                if (parent_accepts && (m1 === undefined || m1.version === m.version)) {
                     parent.node_modules[k] = m;
                     delete level_info.node_modules[k];
 
@@ -1193,7 +1619,7 @@ function find_installable_node(name, spec) {
             const type = (child.pkg_install_typeinfo || {}).type;
 
             if (keys[i] === name && (type === 'registry' || type === 'git') &&
-                !child.platform_mismatch && registry.node_satisfies(child, spec))
+                registry.node_satisfies(child, spec))
                 found = child;
             else
                 scan(child);
@@ -1222,6 +1648,7 @@ function copy_node_under(donor, parent) {
         peer_dep_vs: util.clone(donor.peer_dep_vs || {}),
         declared: declared ? {
             dep_vs: util.clone(declared.dep_vs || {}),
+            dev_dep_vs: util.clone(declared.dev_dep_vs || {}),
             opt_dep_vs: util.clone(declared.opt_dep_vs || {}),
             peer_dep_vs: util.clone(declared.peer_dep_vs || {}),
         } : undefined,
@@ -1233,6 +1660,8 @@ function copy_node_under(donor, parent) {
         dist: donor.dist,
         pkg_install_typeinfo: donor.pkg_install_typeinfo,
         node_modules: {},
+        peer_pinned: donor.peer_pinned === true,
+        platform_mismatch: donor.platform_mismatch === true,
         parent: parent,
         new_module: true,
     };
@@ -1295,7 +1724,8 @@ function ensure_declared_deps_visible(rootsnap) {
             holder.node_modules[n.name] = copy_node_under(n.donor, holder);
             placed.add(n.at);
 
-            install_log('nest:', n.name, '@', n.donor.version, '(the copy it was resolved against is out of reach)');
+            if (ctx.verbose)
+                install_log('nest:', n.name, '@', n.donor.version, '(the copy it was resolved against is out of reach)');
             inserted++;
         });
 
@@ -1307,6 +1737,94 @@ function ensure_declared_deps_visible(rootsnap) {
     }
 
     return total;
+}
+
+/**
+ * @description hoisting and the visibility repair can leave a peer edge
+ *              unresolved: a package hoisted to the project no longer sees the
+ *              sibling copy that answered its peer, and the repair pass nests a
+ *              dependency copy whose own peers were never walked. Place the
+ *              satisfying copy beside the holder for any such edge and walk
+ *              what was placed, so the tree and its lockfile agree.
+ */
+function repair_peers_after_hoist(rootsnap) {
+    const state = { dirs: new WeakMap(), visited: new WeakSet(), placed: [] };
+    const prev_active = active_walk_state;
+
+    active_walk_state = state;
+
+    try {
+        (function collect(level_info, dir) {
+            state.dirs.set(level_info, dir);
+
+            const children = level_info.node_modules || {};
+
+            Object.keys(children).forEach(k => {
+                const child = children[k];
+
+                collect(child, child.local_path || child.workspace_path ||
+                    path.join(dir, 'node_modules', k));
+            });
+        })(rootsnap, process.cwd());
+
+        for (let round = 0; round < 64; round++) {
+            while (state.placed.length) {
+                const copy = state.placed.shift();
+
+                if (state.visited.has(copy))
+                    continue;
+
+                const dir = state.dirs.get(copy) ||
+                    path.join(process.cwd(), 'node_modules');
+
+                walkthrough_deps(copy, false, dir);
+            }
+
+            const levels = [];
+
+            (function walk(level_info) {
+                levels.push(level_info);
+
+                const children = level_info.node_modules || {};
+
+                Object.keys(children).forEach(k => walk(children[k]));
+            })(rootsnap);
+
+            for (let i = 0; i < levels.length; i++) {
+                const level_info = levels[i];
+                const declared = (level_info.declared && level_info.declared.peer_dep_vs) ||
+                    level_info.peer_dep_vs || {};
+
+                Object.keys(declared).forEach(dname => {
+                    const spec = declared[dname];
+
+                    if (typeof spec !== 'string')
+                        return;
+
+                    const provided = registry.find_provided_node(dname, level_info);
+
+                    if (provided && registry.node_satisfies(provided, spec)) {
+                        pin_dependent_to_peer_copy(level_info, dname, spec, provided);
+                        return;
+                    }
+
+                    if (!provided)
+                        return;
+
+                    const copy = try_place_peer_copy(level_info, dname, spec,
+                        process.cwd(), state);
+
+                    if (copy)
+                        pin_dependent_to_peer_copy(level_info, dname, spec, copy);
+                });
+            }
+
+            if (!state.placed.length)
+                break;
+        }
+    } finally {
+        active_walk_state = prev_active || null;
+    }
 }
 
 /**
@@ -1937,6 +2455,7 @@ exports.walkthrough_deps = walkthrough_deps;
 exports.promote_nested_copies = promote_nested_copies;
 exports.move_up = move_up;
 exports.ensure_declared_deps_visible = ensure_declared_deps_visible;
+exports.repair_peers_after_hoist = repair_peers_after_hoist;
 exports.assert_peers_satisfied = assert_peers_satisfied;
 exports.mark_reachability = mark_reachability;
 exports.shadow_check = shadow_check;

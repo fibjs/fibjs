@@ -367,7 +367,7 @@ function to_path_map(lock) {
  *             local spec is relative to it)
  */
 function spec_satisfied(spec, entry, semver, from) {
-    if (typeof spec !== 'string' || spec === '')
+    if (typeof spec !== 'string')
         return { ok: false, reason: 'empty spec' };
 
     if (spec.indexOf('workspace:') === 0)

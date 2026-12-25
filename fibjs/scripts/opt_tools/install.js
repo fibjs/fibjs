@@ -406,6 +406,7 @@ if (lock && !ctx.new_pkgname && !args.flags.update) {
         // (see `same_unpacked_copy`), and next to a file npm writes it looked like the
         // tree had been tampered with
         hiddenlock.write_hidden_lock(process.cwd(), hiddenlock.entries_on_disk(process.cwd(), hiddenlock.hidden_tree_entries(lock, result)));
+        install_log('\n[install] install complete');
         lifecycle.report_cache_stats();
         process.exit(0);
     }
@@ -527,6 +528,11 @@ if (ctx.platform_warns)
 // checked from where it ended up, and a copy is nested when nothing above can serve it
 resolve.ensure_declared_deps_visible(rootsnap);
 
+// hoisting and that repair can take a peer's sibling copy out of reach, or nest
+// a copy whose own peer edges were never walked: place what is still missing
+// beside its holder before the lockfile is written
+resolve.repair_peers_after_hoist(rootsnap);
+
 resolve.mark_reachability(rootsnap);
 
 resolve.shadow_check(rootsnap);
@@ -640,4 +646,5 @@ lifecycle.run_phase(() => lifecycle.run_lifecycle_scripts(rootsnap, process.cwd(
 if (ctx.verbose)
     dump_snap();
 manifest.update_pkgjson(rootsnap);
+install_log('\n[install] install complete');
 lifecycle.report_cache_stats();
