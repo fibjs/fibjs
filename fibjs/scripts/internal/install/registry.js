@@ -67,6 +67,7 @@ function retry_delay_ms(headers, cnt) {
 function http_get(u, { quit_if_error = true, headers = null, retry_status = true, attempts = 10 } = {}) {
     let cnt = 0;
     let last = null;
+    let last_error = null;
 
     while (cnt++ < attempts) {
         let res;
@@ -81,7 +82,7 @@ function http_get(u, { quit_if_error = true, headers = null, retry_status = true
             if (!res.body)
                 throw new Error(`[http_get] get nothing from url ${u}`);
         } catch (e) {
-            console.log(e);
+            last_error = e;
             console.warn(`[http_get] retry ${cnt}: ${u}`);
             if (cnt < attempts)
                 coroutine.sleep(retry_delay_ms(null, cnt));
@@ -103,6 +104,11 @@ function http_get(u, { quit_if_error = true, headers = null, retry_status = true
         return last;
 
     console.error("download error.", u);
+    if (last_error) {
+        console.error('  reason:', last_error.message || String(last_error));
+        if (last_error.code)
+            console.error('  code:', last_error.code);
+    }
     if (quit_if_error)
         process.exit(-1);
 }

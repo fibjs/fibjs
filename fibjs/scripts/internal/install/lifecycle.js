@@ -16,7 +16,7 @@ const child_process = require('child_process');
 const lockfile = require('internal/helpers/lockfile');
 const install_cache = require('internal/helpers/install-cache');
 
-const { ctx, install_log } = require('internal/install/context');
+const { ctx, install_log, progress_prefix } = require('internal/install/context');
 const install_util = require('internal/install/util');
 const target = require('internal/install/target');
 
@@ -54,10 +54,12 @@ function npm_cache_dir() {
 }
 
 /**
- * @description one line about the package cache, when it was asked to do
- *              anything. The per-package lines stay behind `--verbose`
+ * @description one line about the package cache, under `--verbose` only
  */
 function report_cache_stats() {
+    if (!ctx.verbose)
+        return;
+
     const s = install_cache.stats();
 
     if (!s.hits && !s.misses)
@@ -358,8 +360,9 @@ function rollback_optional_failures() {
  * @description run lifecycle scripts for a single module
  * @param skip events not to run (the root's `preinstall` has already run before the
  *             install started, see `run_root_preinstall()`)
+ * @param progress_pct install progress percentage for the line prefix
  */
-function run_module_scripts(pkg_path, pkg_info, is_root, skip) {
+function run_module_scripts(pkg_path, pkg_info, is_root, skip, progress_pct) {
     var pkgjson;
     try {
         pkgjson = JSON.parse(fs.readTextFile(path.join(pkg_path, 'package.json')));
@@ -395,7 +398,9 @@ function run_module_scripts(pkg_path, pkg_info, is_root, skip) {
         var script = scripts[event];
         if (!script) continue;
 
-        install_log('  ' + event + ' ' + (pkgjson.name || '') + '@' + (pkgjson.version || ''));
+        const label = (pkgjson.name || '') + '@' + (pkgjson.version || '');
+
+        install_log((progress_prefix(progress_pct) || '  ') + event + ' ' + label);
 
         var env = setup_script_env(pkgjson, pkg_path, event);
 
@@ -411,16 +416,18 @@ function run_module_scripts(pkg_path, pkg_info, is_root, skip) {
             result = { error: e, stdout: null, stderr: null, status: null };
         }
 
-        // what a script printed is the operator's business to see, whether it
-        // succeeded or not: a script that fails without a word (or one that
-        // quietly installs nothing) is otherwise invisible
-        if (result.stdout) install_log('  stdout:', result.stdout.toString().trim());
-        if (result.stderr) install_log('  stderr:', result.stderr.toString().trim());
-
         const failure = script_failure_of(result);
+        const stdout_text = result.stdout ? String(result.stdout).trim() : '';
+        const stderr_text = result.stderr ? String(result.stderr).trim() : '';
+
+        // keep the default output quiet for successful dependency scripts; the
+        // failure paths below report stderr, and --verbose shows everything
+        if (stdout_text && (is_root || ctx.verbose || failure))
+            install_log('  stdout:', stdout_text);
+        if (stderr_text && (is_root || ctx.verbose))
+            install_log('  stderr:', stderr_text);
 
         if (failure) {
-            const label = (pkgjson.name || '') + '@' + (pkgjson.version || '');
             const message = '[lifecycle] ' + label + ': ' + event + ' ' + failure;
             const optional = !is_root && is_optional_node(pkg_info);
 
@@ -500,18 +507,24 @@ function run_root_preinstall() {
     });
 
     if (res.status !== 0) {
+        const stdout_text = res.stdout ? String(res.stdout).trim() : '';
+        const stderr_text = res.stderr ? String(res.stderr).trim() : '';
+
         console.error('[lifecycle] ' + (pkgjson.name || '') + ': preinstall exited with code ' + res.status);
-        if (res.stdout) install_log('  stdout:', String(res.stdout).trim());
-        if (res.stderr) install_log('  stderr:', String(res.stderr).trim());
+        if (stdout_text)
+            install_log('  stdout:', stdout_text);
+        if (stderr_text)
+            install_log('  stderr:', stderr_text);
         console.error('[install] nothing was installed');
         process.exit(1);
     }
 }
 
 /**
- * @description recursively run lifecycle scripts in topological order (children first)
+ * @description collect the modules whose lifecycle scripts have to run, in
+ *              topological order (children first)
  */
-function run_lifecycle_scripts(level_info, base_path, is_root) {
+function collect_lifecycle_nodes(level_info, base_path, is_root, out) {
     // process children first (deep-first)
     for (var k in level_info.node_modules) {
         var child = level_info.node_modules[k];
@@ -527,21 +540,37 @@ function run_lifecycle_scripts(level_info, base_path, is_root) {
         if (child.platform_mismatch)
             continue;
 
-        run_lifecycle_scripts(child, child_path, false);
+        collect_lifecycle_nodes(child, child_path, false, out);
     }
 
     // process current module. A node `--update` resolved back to the version that
     // was already unpacked is not new work: its scripts have run before, and what
     // they produced (a prebuilt addon, a downloaded toolchain) is still on the disk
     if (level_info.new_module && !level_info.reuse_disk)
-        run_module_scripts(base_path, level_info, is_root, is_root ? ['preinstall'] : null);
+        out.push({ level_info: level_info, base_path: base_path, is_root: is_root });
 }
 
 /**
- * @description run one lifecycle phase and report what failed in it: the
- *              progress line, the phase itself, and the summary. Nothing runs
- *              when the install skips the scripts (`--ignore-scripts`), and the
- *              summary is printed once, however many phases there were
+ * @description recursively run lifecycle scripts in topological order (children first)
+ */
+function run_lifecycle_scripts(level_info, base_path, is_root) {
+    const nodes = [];
+
+    collect_lifecycle_nodes(level_info, base_path, is_root, nodes);
+
+    nodes.forEach((n, i) => {
+        const progress_pct = ((i + 1) / nodes.length) * 100;
+
+        run_module_scripts(n.base_path, n.level_info, n.is_root,
+            n.is_root ? ['preinstall'] : null, progress_pct);
+    });
+}
+
+/**
+ * @description run one lifecycle phase and report what failed in it: the phase
+ *              itself and the summary. Nothing runs when the install skips the
+ *              scripts (`--ignore-scripts`), and the summary is printed once,
+ *              however many phases there were
  * @param run the phase (the tree's scripts, the lockfile's entries, ...)
  * @returns whether the phase ran
  */
@@ -549,7 +578,6 @@ function run_phase(run) {
     if (!target.scripts_will_run())
         return false;
 
-    install_log('\nrun lifecycle scripts...');
     run();
     report_script_failures();
 

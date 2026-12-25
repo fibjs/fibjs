@@ -27,7 +27,7 @@ const versioning = require('internal/helpers/versioning');
 
 const CST = require('internal/constant');
 
-const { ctx, install_log, fail_download, throw_download_failures } = require('internal/install/context');
+const { ctx, install_log, progress_prefix, fail_download, throw_download_failures } = require('internal/install/context');
 const install_util = require('internal/install/util');
 const registry = require('internal/install/registry');
 const target = require('internal/install/target');
@@ -50,6 +50,7 @@ function generate_mv_paths(level_info, parent_p) {
                         case 'registry':
                             ps = {
                                 name: lmod.name,
+                                version: lmod.version,
                                 pkg_install_typeinfo: lmod.pkg_install_typeinfo,
                                 bin: lmod.bin,
                                 binary: lmod.binary,
@@ -60,6 +61,7 @@ function generate_mv_paths(level_info, parent_p) {
                         case 'git':
                             ps = {
                                 name: lmod.name,
+                                version: lmod.version,
                                 pkg_install_typeinfo: lmod.pkg_install_typeinfo,
                                 bin: lmod.bin,
                                 binary: lmod.binary,
@@ -177,7 +179,8 @@ function find_tar_home(untar_files) {
  *              the limitation recorded in the plan (§7 R10)
  */
 function download_binary_task(mvm) {
-    install_log("[install addon]", mvm.binary.hosted_tarball);
+    install_log(progress_prefix(mvm.progress_pct) + '[install addon]',
+        package_label(mvm), mvm.binary.hosted_tarball);
 
     var binary_tgz;
     for (let _dl = 0; _dl < 3; _dl++) {
@@ -187,7 +190,7 @@ function download_binary_task(mvm) {
             });
             if (binary_r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, mvm.binary.hosted_tarball, `-> HTTP ${binary_r.statusCode}`);
-                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
+                fail_download(`${package_label(mvm)} (prebuilt binary)`,
                     mvm.binary.hosted_tarball, `HTTP ${binary_r.statusCode}`);
                 return;
             }
@@ -195,13 +198,12 @@ function download_binary_task(mvm) {
             binary_r = null;
             break;
         } catch (e) {
-            console.log(e);
             console.warn(`[download] retry ${_dl + 1}: ${mvm.binary.hosted_tarball}`);
         }
     }
     if (!binary_tgz) {
         console.error('[download] failed:', mvm.name, 'prebuilt binary', mvm.binary.hosted_tarball);
-        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''} (prebuilt binary)`,
+        fail_download(`${package_label(mvm)} (prebuilt binary)`,
             mvm.binary.hosted_tarball, 'the download kept failing');
         return;
     }
@@ -238,7 +240,7 @@ function download_binary_task(mvm) {
         });
     });
 
-    install_log("extract addon:", mvm.binary.hosted_tarball);
+    install_log(progress_prefix(mvm.progress_pct) + 'extract addon: ' + package_label(mvm));
 }
 
 /**
@@ -311,7 +313,9 @@ function fetch_registry_tarball(mvm) {
                 const copy = temp_path(mvm);
 
                 install_cache.note_hit();
-                install_log('[cache] hit:', mvm.name + (mvm.version ? '@' + mvm.version : ''));
+                if (ctx.verbose)
+                    install_log(progress_prefix(mvm.progress_pct) + '[cache] hit: ' +
+                        package_label(mvm));
 
                 // `untar_scratch` removes the scratch file it is handed: give it
                 // a copy, never the cache entry itself
@@ -335,11 +339,13 @@ function fetch_registry_tarball(mvm) {
     }
 
     if (install_cache.offline()) {
-        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+        fail_download(package_label(mvm), url,
             key ? 'is not in the cache' : 'is not in the cache (the entry carries no integrity)');
 
         return null;
     }
+
+    log_package_action(mvm, 'download');
 
     for (let attempt = 0; attempt < 3; attempt++) {
         let tgz_path = null;
@@ -349,7 +355,7 @@ function fetch_registry_tarball(mvm) {
 
             if (r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, url, `-> HTTP ${r.statusCode}`);
-                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+                fail_download(package_label(mvm), url,
                     `HTTP ${r.statusCode}`);
                 return null;
             }
@@ -362,13 +368,12 @@ function fetch_registry_tarball(mvm) {
         } catch (e) {
             remove_temp(tgz_path);
 
-            console.log(e);
             console.warn(`[download] retry ${attempt + 1}: ${url}`);
         }
     }
 
     console.error('[download] failed:', mvm.name, 'tarball', url);
-    fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
+    fail_download(package_label(mvm), url, 'the download kept failing');
     return null;
 }
 
@@ -385,20 +390,19 @@ function fetch_git_archive(mvm, url) {
 
             if (r.statusCode !== 200) {
                 console.error('[download] error:', mvm.name, url, `-> HTTP ${r.statusCode}`);
-                fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url,
+                fail_download(package_label(mvm), url,
                     `HTTP ${r.statusCode}`);
                 return null;
             }
 
             return zip.open(r.bytes());
         } catch (e) {
-            console.log(e);
             console.warn(`[download] retry ${attempt + 1}: ${url}`);
         }
     }
 
     console.error('[download] failed:', mvm.name, 'git archive', url);
-    fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`, url, 'the download kept failing');
+    fail_download(package_label(mvm), url, 'the download kept failing');
     return null;
 }
 
@@ -727,6 +731,21 @@ function task_dir(mvm) {
     return mvm.dir_name || mvm.name;
 }
 
+function package_label(mvm) {
+    return mvm.name + (mvm.version ? '@' + mvm.version : '');
+}
+
+function log_package_action(mvm, action) {
+    install_log(progress_prefix(mvm.progress_pct) + action + ': ' + package_label(mvm));
+}
+
+function log_package_extract(mvm, source) {
+    log_package_action(mvm, 'extract');
+
+    if (ctx.verbose)
+        install_log(progress_prefix(mvm.progress_pct) + '  source: ' + source);
+}
+
 /**
  * @description the header a fetch of that url needs, from the `.npmrc` entries the
  *              caller read (null when the url needs no credentials)
@@ -783,8 +802,9 @@ function download_module() {
     // dependency order for the same reason)
     const waves = [];
     let deepest = -1;
+    const task_keys = Object.keys(mv_paths);
 
-    Object.keys(mv_paths).forEach(mkey => {
+    task_keys.forEach(mkey => {
         const d = mv_depth(mv_paths[mkey]);
 
         (waves[d] = waves[d] || []).push(mkey);
@@ -792,6 +812,22 @@ function download_module() {
         if (d > deepest)
             deepest = d;
     });
+
+    // progress is numbered in the order the waves run, so the percentage on every
+    // package line follows the install from the first root package to the last nested
+    // one instead of the lockfile's path order
+    const total = task_keys.length;
+    let seq = 0;
+
+    for (let d = 0; d <= deepest; d++) {
+        if (!waves[d])
+            continue;
+
+        waves[d].forEach(mkey => {
+            seq++;
+            mv_paths[mkey].progress_pct = total ? (seq / total) * 100 : 100;
+        });
+    }
 
     const download_wave = keys => coroutine.parallel(
         keys,
@@ -828,7 +864,7 @@ function download_module() {
                     if (!verify_digest(tgz.digest.digest, mvm, mvm.frozen === true)) {
                         remove_temp(tgz.path);
                         console.error('[download] failed:', mvm.name, 'tarball', mvm.dist.tarball);
-                        fail_download(`${mvm.name}${mvm.version ? '@' + mvm.version : ''}`,
+                        fail_download(package_label(mvm),
                             mvm.dist.tarball, 'the tarball does not match the lockfile');
                         return;
                     }
@@ -863,7 +899,7 @@ function download_module() {
                                     mkdir_or_clear(path.dirname(tpath));
                                     write_member(tpath, file.fileData, file.mode);
                                 } catch (e) {
-                                    console.error(`[install] ${mvm.name}${mvm.version ? '@' + mvm.version : ''}: ` +
+                                    console.error(`[install] ${package_label(mvm)}: ` +
                                         `cannot unpack ${JSON.stringify(file.filename)} ` +
                                         `(root ${JSON.stringify(archive_root_name)}) to ${tpath}`);
                                     throw e;
@@ -872,10 +908,11 @@ function download_module() {
                         });
                     });
 
-                    install_log('extract:', mvm.dist.tarball);
+                    log_package_extract(mvm, mvm.dist.tarball);
                     break
                 case 'git':
                     const git_archive_url = helpers_pkg.get_git_archive_url(mvm.pkg_install_typeinfo);
+                    log_package_action(mvm, 'download');
                     const git_zip_file = fetch_git_archive(mvm, git_archive_url);
 
                     if (!git_zip_file)
@@ -913,7 +950,7 @@ function download_module() {
                         git_zip_file.extract(member, tpath);
                     });
 
-                    install_log('extract:', git_archive_url);
+                    log_package_extract(mvm, git_archive_url);
                     break
                 case 'local':
                     const localSrcPath = mvm.pkg_install_typeinfo.local_path;
@@ -936,7 +973,8 @@ function download_module() {
                         }
 
                         fs.mkdir(path.dirname(destPath), { recursive: true });
-                        workspaces.link_or_copy_dir(localSrcPath, destPath);
+                        workspaces.link_or_copy_dir(localSrcPath, destPath,
+                            progress_prefix(mvm.progress_pct));
                     });
                     break
             }

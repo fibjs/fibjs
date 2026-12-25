@@ -15,7 +15,7 @@ const semver = require('semver');
 
 const lockfile = require('internal/helpers/lockfile');
 
-const { ctx, install_log } = require('internal/install/context');
+const { ctx, install_log, progress_prefix } = require('internal/install/context');
 const download = require('internal/install/download');
 const lifecycle = require('internal/install/lifecycle');
 const install_util = require('internal/install/util');
@@ -224,7 +224,7 @@ function plan_lock_install(lock, opts) {
     const git_entries = [];
     const installed = [];
     const refused = [];
-    const plan = { registry: 0, link: 0, git: 0, skipped: 0, kept: 0, bundled: 0 };
+    const plan = { registry: 0, link: 0, git: 0, omitted: 0, platform_skipped: 0, kept: 0, bundled: 0 };
 
     // what the lockfile's own edges say about the kind of edge that reaches an entry.
     // A lockfile written before the flags were recorded leaves them out, and then a
@@ -277,15 +277,17 @@ function plan_lock_install(lock, opts) {
         // `omit` is about the disk, not about the lockfile: the entry stays described
         if ((dev && o.omit && o.omit.dev) || (optional && o.omit && o.omit.optional) ||
             (peer && o.omit && o.omit.peer)) {
-            plan.skipped++;
-            install_log('skip (omit):', p);
+            plan.omitted++;
+            if (ctx.verbose)
+                install_log('skip (omit):', p);
             return;
         }
 
         // npm records every platform in the lockfile, only the matching entries land
         if (optional && !resolve.check_platform_match(entry)) {
-            plan.skipped++;
-            install_log('skip (platform):', p);
+            plan.platform_skipped++;
+            if (ctx.verbose)
+                install_log('skip (platform):', p);
             return;
         }
 
@@ -372,6 +374,7 @@ function plan_lock_install(lock, opts) {
         const mv = 'lock:' + p;
         const task = download.mv_paths[mv] || (download.mv_paths[mv] = {
             name: entry.name,
+            version: entry.version,
             dir_name: leaf,
             pkg_install_typeinfo: { type: 'registry' },
             bin: entry.bin,
@@ -440,7 +443,8 @@ function apply_lock_plan(work, lock) {
     const plan = work.plan;
 
     install_log(`[install] lockfile: ${plan.registry} registry, ${plan.link} link, ${plan.git} git` +
-        (plan.skipped ? `, ${plan.skipped} skipped for this platform` : '') +
+        (plan.omitted ? `, ${plan.omitted} omitted` : '') +
+        (plan.platform_skipped ? `, ${plan.platform_skipped} skipped for this platform` : '') +
         (plan.bundled ? `, ${plan.bundled} shipped inside a parent` : '') +
         (plan.kept ? `, ${plan.kept} already in place` : ''));
 
@@ -592,7 +596,7 @@ function install_git_entries(entries) {
     const tmp_root = path.join(download.git_checkout_dir(), 'fibjs-install-git');
     fs.mkdir(tmp_root, { recursive: true });
 
-    entries.forEach(item => {
+    entries.forEach((item, i) => {
         const entry = item.entry;
         // `git+https://…` is npm's notation: git itself only knows the part after
         // the plus (pacote strips it the same way before shelling out)
@@ -614,7 +618,8 @@ function install_git_entries(entries) {
             install_util.rmdir_recursive(path.join(dir, '.git'));
             download.clear_replaced_package(item.dest);
             workspaces.copy_dir(dir, item.dest);
-            install_log('git:', entry.name, sha.slice(0, 8));
+            install_log(progress_prefix(((i + 1) / entries.length) * 100) + 'git:',
+                entry.name, sha.slice(0, 8));
         } catch (e) {
             console.error(`[install] failed to fetch ${entry.name} from ${repo}#${sha.slice(0, 8)}`);
             console.error(`  ${e.message}`);
@@ -641,14 +646,17 @@ function run_lock_lifecycle_scripts(lock, root, only) {
         .filter(p => !filter || filter[p])
         .sort((a, b) => b.split('/').length - a.split('/').length);
 
-    paths.forEach(p => {
+    paths.forEach((p, i) => {
         const dir = path.join(root, p);
 
-        if (fs.exists(path.join(dir, 'package.json')))
-            lifecycle.run_module_scripts(dir, packages[p], false);
+        if (fs.exists(path.join(dir, 'package.json'))) {
+            const progress_pct = ((i + 1) / paths.length) * 100;
+
+            lifecycle.run_module_scripts(dir, packages[p], false, null, progress_pct);
+        }
     });
 
-    lifecycle.run_module_scripts(root, {}, true, ['preinstall']);
+    lifecycle.run_module_scripts(root, {}, true, ['preinstall'], 100);
 }
 
 exports.clear_node_modules = clear_node_modules;

@@ -5572,19 +5572,22 @@ describe('opt_tools install lifecycle', function () {
             try {
                 var first = runDay2(targetDir, ['--install', '--cache', cache]);
                 assert.equal(first.status, 0, diag(targetDir, first));
+                assert.equal(outputOf(first).indexOf('[cache]'), -1,
+                    'the cache summary stays behind --verbose: ' + outputOf(first));
 
                 var downloaded = JSON.stringify(tarball_hits);
                 assert.notEqual(downloaded, '{}', 'the first install downloads: ' + downloaded);
 
                 rmdirSync(path.join(targetDir, 'node_modules'));
 
-                var second = runDay2(targetDir, ['--install', '--cache', cache]);
+                var second = runDay2(targetDir, ['--install', '--cache', cache, '--verbose']);
                 var out = outputOf(second);
 
                 assert.equal(second.status, 0, diag(targetDir, second));
                 assert.equal(JSON.stringify(tarball_hits), downloaded,
                     'the cache answers instead of the registry: ' + JSON.stringify(tarball_hits));
-                assert.ok(out.indexOf('[cache]') > -1, 'the summary is printed: ' + out);
+                assert.ok(out.indexOf('[cache] hit:') > -1, 'per-package hits are printed: ' + out);
+                assert.ok(/\[cache\] \d+ hit/.test(out), 'the summary is printed: ' + out);
                 assert.ok(fs.existsSync(path.join(targetDir, 'node_modules', 'day2-pkg', 'package.json')),
                     diag(targetDir, second));
             } finally {

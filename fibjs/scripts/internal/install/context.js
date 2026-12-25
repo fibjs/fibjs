@@ -71,7 +71,18 @@ function throw_download_failures(stage) {
     process.exit(1);
 }
 
+/**
+ * @description `[45%] ` when a numeric percentage is known, nothing otherwise
+ */
+function progress_prefix(percent) {
+    if (typeof percent !== 'number' || !isFinite(percent))
+        return '';
+
+    return '[' + Math.max(0, Math.min(100, Math.round(percent))) + '%] ';
+}
+
 exports.ctx = ctx;
 exports.install_log = install_log;
+exports.progress_prefix = progress_prefix;
 exports.fail_download = fail_download;
 exports.throw_download_failures = throw_download_failures;

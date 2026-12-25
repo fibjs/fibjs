@@ -497,7 +497,7 @@ function copy_dir(src_path, dest_path) {
  *              is simply gone; copied, it still resolves — to the *original*
  *              directory, so every edit in the copy is invisible and nothing says so
  */
-function link_or_copy_dir(src_path, dest_path) {
+function link_or_copy_dir(src_path, dest_path, log_prefix) {
     var link_error = null;
 
     try {
@@ -512,7 +512,7 @@ function link_or_copy_dir(src_path, dest_path) {
         else
             fs.symlink(path.relative(path.dirname(dest_path), src_path), dest_path);
 
-        install_log('link:', src_path, '→', dest_path);
+        install_log((log_prefix || '') + 'link:', src_path, '→', dest_path);
         return;
     } catch (e) {
         link_error = e;
@@ -524,7 +524,7 @@ function link_or_copy_dir(src_path, dest_path) {
         '  installing a copy instead: it is a snapshot of the source directory, not a live link');
 
     copy_dir(src_path, dest_path);
-    install_log('copy:', src_path, '→', dest_path);
+    install_log((log_prefix || '') + 'copy:', src_path, '→', dest_path);
 }
 
 // packages already installed into node_modules by this run, see create_local_symlinks
@@ -635,7 +635,7 @@ function create_local_symlinks(root_path, packages) {
                 if (fs.exists(local_pj))
                     install_util.link_bins(pkg.name, JSON.parse(fs.readTextFile(local_pj)).bin, [node_modules_path]);
             } catch (e) {
-                console.log(e);
+                console.warn(`[install] cannot link bins for ${pkg.name}: ${e.message}`);
             }
         } catch (e) {
             console.warn(`[install] Failed to install ${pkg.name}:`, e.stack || e.message);

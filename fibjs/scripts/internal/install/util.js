@@ -293,10 +293,11 @@ function link_bins(name, bin, base_paths) {
                     fs.chmod(cli_file, 0o755);
                 }
             } catch (e) {
-                console.log(e);
+                console.warn(`[install] cannot link ${cli_link}: ${e.message}`);
             }
 
-            install_log("install cli:", cli_link);
+            if (ctx.verbose)
+                install_log("install cli:", cli_link);
         });
     }
 }
