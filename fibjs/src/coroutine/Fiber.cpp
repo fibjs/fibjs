@@ -14,7 +14,12 @@
 
 namespace fibjs {
 
-#define MAX_IDLE 256
+// Cap on parked JS worker fibers kept per isolate after a concurrency burst.
+// 256 was measured at ~146 MB VA / ~8 MB RSS / ~1000 VMAs left behind after
+// a 400-fiber burst; 16 keeps the same burst at ~7 MB VA while a repeat burst
+// only pays ~2 ms for creating the extra worker fibers.  Applications can
+// still raise it at runtime through coroutine.spareFibers.
+#define MAX_IDLE 16
 
 int32_t g_spareFibers = MAX_IDLE;
 static exlib::fiber_local<JSFiber*> s_current;
