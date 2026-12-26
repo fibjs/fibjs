@@ -17,7 +17,6 @@
 #include <map>
 #include <atomic>
 #include <list>
-#include <mutex>
 #include <chrono>
 #include <functional>
 #include <memory>
@@ -25,9 +24,24 @@
 
 namespace fibjs {
 
-// Thread-safe wrapper around nghttp2_session with spinlock protection
+// Thread-safe wrapper around nghttp2_session with spinlock protection.
+// Public methods take the lock for a single call; multi-call operations must
+// create a Transaction and use the corresponding *_locked methods. The
+// transaction lock serializes all nghttp2 mutation/output collection; callers
+// must never call a public wrapper while holding a Transaction.
 class NgHttp2Handler {
 public:
+    class Transaction {
+    public:
+        explicit Transaction(NgHttp2Handler& handler);
+        ~Transaction();
+        Transaction(const Transaction&) = delete;
+        Transaction& operator=(const Transaction&) = delete;
+
+    private:
+        NgHttp2Handler& m_handler;
+    };
+
     NgHttp2Handler()
         : m_session(nullptr)
     {
@@ -41,144 +55,201 @@ public:
         }
     }
 
-    int init_server(nghttp2_session_callbacks* callbacks, void* user_data, nghttp2_option* option)
+    bool valid_locked() const
+    {
+        return m_session != nullptr;
+    }
+
+    int init_server_locked(nghttp2_session_callbacks* callbacks, void* user_data, nghttp2_option* option)
     {
         return option ? nghttp2_session_server_new2(&m_session, callbacks, user_data, option)
                       : nghttp2_session_server_new(&m_session, callbacks, user_data);
     }
 
-    int init_client(nghttp2_session_callbacks* callbacks, void* user_data, nghttp2_option* option)
+    int init_client_locked(nghttp2_session_callbacks* callbacks, void* user_data, nghttp2_option* option)
     {
         return option ? nghttp2_session_client_new2(&m_session, callbacks, user_data, option)
                       : nghttp2_session_client_new(&m_session, callbacks, user_data);
     }
 
-    void del()
+    int init_server(nghttp2_session_callbacks* callbacks, void* user_data, nghttp2_option* option)
     {
-        m_lock.lock();
+        Transaction tx(*this);
+        return init_server_locked(callbacks, user_data, option);
+    }
+
+    int init_client(nghttp2_session_callbacks* callbacks, void* user_data, nghttp2_option* option)
+    {
+        Transaction tx(*this);
+        return init_client_locked(callbacks, user_data, option);
+    }
+
+    void del_locked()
+    {
         if (m_session) {
             nghttp2_session_del(m_session);
             m_session = nullptr;
         }
-        m_lock.unlock();
+    }
+
+    void del()
+    {
+        Transaction tx(*this);
+        del_locked();
+    }
+
+    int submit_settings_locked(const nghttp2_settings_entry* iv, size_t niv)
+    {
+        return m_session ? nghttp2_submit_settings(m_session, NGHTTP2_FLAG_NONE, iv, niv) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int submit_settings(const nghttp2_settings_entry* iv, size_t niv)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_submit_settings(m_session, NGHTTP2_FLAG_NONE, iv, niv) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return submit_settings_locked(iv, niv);
+    }
+
+    int32_t submit_request_locked(const nghttp2_nv* nva, size_t nvlen,
+        const nghttp2_data_provider* data_prd)
+    {
+        return m_session ? nghttp2_submit_request(m_session, nullptr, nva, nvlen, data_prd, nullptr) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int32_t submit_request(const nghttp2_nv* nva, size_t nvlen,
         const nghttp2_data_provider* data_prd)
     {
-        m_lock.lock();
-        int32_t rv = m_session ? nghttp2_submit_request(m_session, nullptr, nva, nvlen, data_prd, nullptr) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return submit_request_locked(nva, nvlen, data_prd);
+    }
+
+    int submit_response_locked(int32_t stream_id, const nghttp2_nv* nva, size_t nvlen,
+        const nghttp2_data_provider* data_prd)
+    {
+        return m_session ? nghttp2_submit_response(m_session, stream_id, nva, nvlen, data_prd) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int submit_response(int32_t stream_id, const nghttp2_nv* nva, size_t nvlen,
         const nghttp2_data_provider* data_prd)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_submit_response(m_session, stream_id, nva, nvlen, data_prd) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return submit_response_locked(stream_id, nva, nvlen, data_prd);
+    }
+
+    int submit_headers_locked(int32_t stream_id, const nghttp2_nv* nva, size_t nvlen)
+    {
+        return m_session ? nghttp2_submit_headers(m_session, NGHTTP2_FLAG_NONE,
+                   stream_id, nullptr, nva, nvlen, nullptr)
+                         : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int submit_headers(int32_t stream_id, const nghttp2_nv* nva, size_t nvlen)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_submit_headers(m_session, NGHTTP2_FLAG_NONE,
-            stream_id, nullptr, nva, nvlen, nullptr) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return submit_headers_locked(stream_id, nva, nvlen);
+    }
+
+    int submit_trailer_locked(int32_t stream_id, const nghttp2_nv* nva, size_t nvlen)
+    {
+        return m_session ? nghttp2_submit_trailer(m_session, stream_id, nva, nvlen) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int submit_trailer(int32_t stream_id, const nghttp2_nv* nva, size_t nvlen)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_submit_trailer(m_session, stream_id, nva, nvlen) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return submit_trailer_locked(stream_id, nva, nvlen);
+    }
+
+    int submit_rst_stream_locked(int32_t stream_id, uint32_t error_code)
+    {
+        return m_session ? nghttp2_submit_rst_stream(m_session, NGHTTP2_FLAG_NONE, stream_id, error_code) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int submit_rst_stream(int32_t stream_id, uint32_t error_code)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_submit_rst_stream(m_session, NGHTTP2_FLAG_NONE, stream_id, error_code) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return submit_rst_stream_locked(stream_id, error_code);
+    }
+
+    int submit_goaway_locked(int32_t last_stream_id, uint32_t error_code,
+        const uint8_t* opaque_data = nullptr, size_t opaque_data_len = 0)
+    {
+        return m_session ? nghttp2_submit_goaway(m_session, NGHTTP2_FLAG_NONE,
+                   last_stream_id, error_code, opaque_data, opaque_data_len)
+                         : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int submit_goaway(int32_t last_stream_id, uint32_t error_code,
         const uint8_t* opaque_data = nullptr, size_t opaque_data_len = 0)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_submit_goaway(m_session, NGHTTP2_FLAG_NONE,
-            last_stream_id, error_code, opaque_data, opaque_data_len) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return submit_goaway_locked(last_stream_id, error_code, opaque_data, opaque_data_len);
+    }
+
+    int resume_data_locked(int32_t stream_id)
+    {
+        return m_session ? nghttp2_session_resume_data(m_session, stream_id) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int resume_data(int32_t stream_id)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_session_resume_data(m_session, stream_id) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return resume_data_locked(stream_id);
+    }
+
+    int consume_stream_locked(int32_t stream_id, size_t len)
+    {
+        return m_session ? nghttp2_session_consume_stream(m_session, stream_id, len) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int consume_stream(int32_t stream_id, size_t len)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_session_consume_stream(m_session, stream_id, len) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return consume_stream_locked(stream_id, len);
+    }
+
+    int set_local_window_size_locked(int32_t stream_id, int32_t window_size)
+    {
+        return m_session ? nghttp2_session_set_local_window_size(m_session, NGHTTP2_FLAG_NONE, stream_id, window_size) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int set_local_window_size(int32_t stream_id, int32_t window_size)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_session_set_local_window_size(m_session, NGHTTP2_FLAG_NONE, stream_id, window_size) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return set_local_window_size_locked(stream_id, window_size);
+    }
+
+    int submit_ping_locked(const uint8_t* opaque_data)
+    {
+        return m_session ? nghttp2_submit_ping(m_session, NGHTTP2_FLAG_NONE, opaque_data) : NGHTTP2_ERR_INVALID_STATE;
     }
 
     int submit_ping(const uint8_t* opaque_data)
     {
-        m_lock.lock();
-        int rv = m_session ? nghttp2_submit_ping(m_session, NGHTTP2_FLAG_NONE, opaque_data) : NGHTTP2_ERR_INVALID_STATE;
-        m_lock.unlock();
-        return rv;
+        Transaction tx(*this);
+        return submit_ping_locked(opaque_data);
+    }
+
+    int32_t get_last_proc_stream_id_locked()
+    {
+        return m_session ? (int32_t)nghttp2_session_get_last_proc_stream_id(m_session) : 0;
     }
 
     int32_t get_last_proc_stream_id()
     {
-        m_lock.lock();
-        int32_t id = m_session ? (int32_t)nghttp2_session_get_last_proc_stream_id(m_session) : 0;
-        m_lock.unlock();
-        return id;
+        Transaction tx(*this);
+        return get_last_proc_stream_id_locked();
     }
 
-    ssize_t recv(const uint8_t* data, size_t len)
+    ssize_t recv_locked(const uint8_t* data, size_t len)
     {
-        // Lock is required: although recv is only called from readLoop,
-        // its callbacks (post) post async tasks to the JS thread, and
-        // those tasks may call submit_*/collect_output concurrently.
-        // All post calls in callbacks are fire-and-forget (post_task),
-        // so they never re-acquire m_lock — no deadlock risk.
-        m_lock.lock();
-        if (!m_session) {
-            m_lock.unlock();
+        if (!m_session)
             return NGHTTP2_ERR_INVALID_STATE;
-        }
         size_t off = 0;
         ssize_t rv = 0;
 
+        // All callbacks invoked inside mem_recv run with the transaction lock
+        // held. They must not call public wrapper methods (non-recursive
+        // spinlock); fire-and-forget async tasks cannot re-enter here.
         while (off < len) {
             rv = nghttp2_session_mem_recv(m_session, data + off, len - off);
             if (rv < 0)
@@ -190,51 +261,67 @@ public:
 
         if (rv >= 0)
             rv = (ssize_t)off;
-        m_lock.unlock();
         return rv;
     }
 
-    ssize_t collect_output(exlib::string& output)
+    ssize_t recv(const uint8_t* data, size_t len)
+    {
+        Transaction tx(*this);
+        return recv_locked(data, len);
+    }
+
+    ssize_t collect_output_locked(exlib::string& output)
     {
         const uint8_t* data;
         ssize_t len;
 
-        m_lock.lock();
-        if (!m_session) {
-            m_lock.unlock();
+        if (!m_session)
             return NGHTTP2_ERR_INVALID_STATE;
-        }
         while ((len = nghttp2_session_mem_send(m_session, &data)) > 0)
             output.append((const char*)data, len);
-        m_lock.unlock();
 
         return len;
     }
 
-    uint32_t get_setting(bool remote, int32_t id)
+    ssize_t collect_output(exlib::string& output)
     {
-        m_lock.lock();
-        uint32_t val = !m_session ? 0 : (remote
+        Transaction tx(*this);
+        return collect_output_locked(output);
+    }
+
+    uint32_t get_setting_locked(bool remote, int32_t id)
+    {
+        return !m_session ? 0 : (remote
             ? nghttp2_session_get_remote_settings(m_session, (nghttp2_settings_id)id)
             : nghttp2_session_get_local_settings(m_session, (nghttp2_settings_id)id));
-        m_lock.unlock();
-        return val;
+    }
+
+    uint32_t get_setting(bool remote, int32_t id)
+    {
+        Transaction tx(*this);
+        return get_setting_locked(remote, id);
+    }
+
+    bool want_read_locked()
+    {
+        return m_session ? (nghttp2_session_want_read(m_session) != 0) : false;
     }
 
     bool want_read()
     {
-        m_lock.lock();
-        bool want = m_session ? (nghttp2_session_want_read(m_session) != 0) : false;
-        m_lock.unlock();
-        return want;
+        Transaction tx(*this);
+        return want_read_locked();
+    }
+
+    bool want_write_locked()
+    {
+        return m_session ? (nghttp2_session_want_write(m_session) != 0) : false;
     }
 
     bool want_write()
     {
-        m_lock.lock();
-        bool want = m_session ? (nghttp2_session_want_write(m_session) != 0) : false;
-        m_lock.unlock();
-        return want;
+        Transaction tx(*this);
+        return want_write_locked();
     }
 
     operator bool() const
@@ -249,6 +336,17 @@ private:
     nghttp2_session* m_session;
     mutable exlib::spinlock m_lock;
 };
+
+inline NgHttp2Handler::Transaction::Transaction(NgHttp2Handler& handler)
+    : m_handler(handler)
+{
+    m_handler.m_lock.lock();
+}
+
+inline NgHttp2Handler::Transaction::~Transaction()
+{
+    m_handler.m_lock.unlock();
+}
 
 // One ordered chunk of nghttp2 output waiting for the single session writer.
 class AsyncFlushItem : public exlib::linkitem {
@@ -316,7 +414,12 @@ struct Http2SessionState {
         obj_ptr<obj_base> timer;
     };
 
-    std::mutex lock;
+    // Lock order: NgHttp2Handler transaction lock -> metadata/stream locks
+    // (m_state.lock, m_headers_lock, m_ping_lock, m_arena_lock,
+    // m_write_spinlock, stream locks). Metadata locks never acquire the
+    // transaction lock. Every critical section is short in-memory state;
+    // destructors of moved obj_ptr members are released after unlocking.
+    exlib::spinlock lock;
     std::atomic<Lifecycle> life { Lifecycle::Ready };
 
     // Live streams. Streams remove themselves only after their close event is
@@ -459,7 +562,7 @@ public:
     result_t collectPendingData(obj_ptr<Buffer_base>& buf);
 
     // Collect nghttp2 output and append to the ordered write queue.
-    // Caller must hold m_io_lock.
+    // Caller must hold the NgHttp2Handler transaction lock.
     result_t drainOutputLocked();
 
     // Drain nghttp2 output into the ordered writer and wait cooperatively for
@@ -569,12 +672,20 @@ public:
         AsyncHandle ac;
         int32_t* retVal = nullptr;
         std::chrono::steady_clock::time_point sent;
+        int32_t elapsed_ms = 0;
         obj_ptr<obj_base> timer;
     };
+    // Protected by m_ping_lock. ACK/timeout/fail paths remove an entry under
+    // the lock and only cancel timers / post continuations after unlocking.
     std::list<PingEntry> m_ping_waiters;
+    // ACK callbacks move completed entries here under m_ping_lock; timers and
+    // continuations are delivered outside nghttp2 callbacks by
+    // drainCompletedPings() (or by failAllPings() during teardown).
+    std::list<PingEntry> m_completed_pings;
 
     void terminateStreamsBeyond(int32_t last_stream_id, result_t err);
     void failAllPings(result_t err);
+    void drainCompletedPings();
     void onPingTimeout(const uint8_t* payload);
 
     // Get stream by ID
@@ -648,19 +759,20 @@ public:
     // Single source of truth for session lifecycle/protocol/waiter state.
     Http2SessionState m_state;
 
-    // Serializes all nghttp2 access plus output collection/enqueue ordering.
-    std::mutex m_io_lock;
-
+    // All nghttp2 access and output collection/enqueue ordering is serialized
+    // by the NgHttp2Handler transaction lock. Metadata uses its own short
+    // locks; no session-wide io mutex remains.
     NgHttp2Handler m_nghttp2;
     obj_ptr<Stream_base> m_conn;
 
-    // Temporary headers being built during on_header callbacks. All accesses
-    // happen while m_io_lock is held (nghttp2 callbacks are invoked inside
-    // recv/collect_output), so the session io lock protects this map.
+    // Temporary headers being built during on_header callbacks. Protected by
+    // m_headers_lock; every access is a short map/vector operation and never
+    // calls into nghttp2 or acquires another session lock.
     struct PendingHeaderBlock {
         std::vector<std::pair<exlib::string, exlib::string>> lines;
         size_t total_len = 0;
     };
+    exlib::spinlock m_headers_lock;
     std::map<int32_t, PendingHeaderBlock> m_pending_headers;
 
     // Outbound header arenas awaiting on_frame_send/not_send.
@@ -675,10 +787,17 @@ public:
     AsyncHandle m_done_ac;
 
     // Current input buffer retained for zero-copy DATA slices while recv runs.
+    // Owned exclusively by the single read-loop fiber during recv; callbacks
+    // may read these fields only while that recv call is active.
     obj_ptr<Buffer_base> m_input_owner;
     const uint8_t* m_input_base = nullptr;
 
+    // Protected by m_ping_lock (waiters, in-flight reservations and sequence);
+    // never held across timer cancellation, async continuation posting or
+    // nghttp2 calls.
+    exlib::spinlock m_ping_lock;
     uint64_t m_ping_seq = 0;
+    int m_ping_reserved = 0;
 
     // Inbound memory accounting (bytes queued in stream receive queues).
     std::atomic<uint64_t> m_inbound_queued_bytes { 0 };

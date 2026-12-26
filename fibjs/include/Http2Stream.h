@@ -143,7 +143,7 @@ public:
     // Session teardown: failed error => SessionFail, empty => TransportEof.
     void onSessionTerminate(const result_t& err);
     // Client request HEADERS were submitted with endStream.
-    void onRequestSubmitted(bool endStream);
+    void onRequestSubmitted(bool endStream, bool has_wrapper);
     // Local reset (abort/rstStream/timeout) and destroy().
     void terminateLocalReset(int32_t code, result_t err);
     size_t queuedBytes();
@@ -167,6 +167,11 @@ public:
     result_t waitHeaders(AsyncHandle ac);
 
 public:
+    // Lock order: the session NgHttp2Handler transaction lock may be held
+    // while taking stream metadata locks (m_recv_lock -> m_state_lock,
+    // m_send_lock -> m_state_lock, m_headers_lock -> m_state_lock). Never
+    // acquire the session transaction lock while holding a stream metadata
+    // lock, and never call into nghttp2 while holding one.
     obj_ptr<Http2Session> m_session;
     int32_t m_stream_id;
 
@@ -216,10 +221,39 @@ public:
 private:
     friend class Http2Session;
 
+    // State changes captured while holding stream locks; delivery of events,
+    // timer cancellation, waiter wakeups and lifecycle removal happens
+    // separately so long side effects are not performed under metadata locks
+    // or a session transaction lock.
+    struct TerminateOutcome {
+        bool skip = false;
+        bool close_queued = false;
+        bool finish_event = false;
+        bool queue_error = false;
+        bool queue_js_error = false;
+        bool wake_rac = false;
+        bool ok_send = false;
+        result_t close_error;
+        result_t rac_ok;
+        AsyncHandle rac;
+        AsyncHandle hac;
+        std::list<AsyncHandle> send_waiters;
+        obj_ptr<Http2WaitTimer> recv_timer;
+        obj_ptr<Http2WaitTimer> headers_timer;
+        size_t released = 0;
+    };
+
     // Internal state-machine operations.
     void markLocalEnded();
+    // Queue the one-shot finish event and mark the write side finished.
+    // Must not call progressLifecycle(); callers hold session/stream locks and
+    // run progressLifecycle() after releasing them.
+    void queueFinishEvent();
     void finishWrite();
     void failTimeout(bool headers);
+    void beginTerminate(TermCause cause, result_t err, bool has_js_error,
+        TerminateOutcome& out);
+    void deliverTerminate(v8::Local<v8::Value> js_err, TerminateOutcome& out);
     void terminate(TermCause cause, result_t err,
         bool has_js_error = false, v8::Local<v8::Value> js_err = v8::Local<v8::Value>());
     void progressLifecycle();
@@ -242,8 +276,10 @@ private:
 
 public:
     // Ensure a server response HEADERS block exists before writing/ending.
-    // Caller must hold m_session->m_io_lock.
-    result_t ensureResponseLocked();
+    // Caller must hold the session transaction lock. When no_body settles the
+    // write side, *finish_queued is set so the caller can run
+    // progressLifecycle() after releasing the lock.
+    result_t ensureResponseLocked(bool* finish_queued = nullptr);
 };
 
 class Http2WaitTimer : public Http2Timer {

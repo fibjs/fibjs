@@ -531,22 +531,25 @@ void Http2Stream::markLocalEnded()
         m_state.write = WriteState::LocalEnded;
 }
 
+void Http2Stream::queueFinishEvent()
+{
+    std::lock_guard<exlib::spinlock> slock(m_state_lock);
+    if (m_state.cause != TermCause::None)
+        return;
+    if (m_state.write == WriteState::Finished || m_state.write == WriteState::Failed)
+        return;
+    m_state.write = WriteState::Finished;
+    if (m_session && m_session->hasEventQueue())
+        m_session->queueEvent(this, "finish");
+}
+
 void Http2Stream::finishWrite()
 {
-    {
-        std::lock_guard<exlib::spinlock> slock(m_state_lock);
-        if (m_state.cause != TermCause::None)
-            return;
-        if (m_state.write == WriteState::Finished || m_state.write == WriteState::Failed)
-            return;
-        m_state.write = WriteState::Finished;
-        if (m_session && m_session->hasEventQueue())
-            m_session->queueEvent(this, "finish");
-    }
+    queueFinishEvent();
     progressLifecycle();
 }
 
-void Http2Stream::onRequestSubmitted(bool endStream)
+void Http2Stream::onRequestSubmitted(bool endStream, bool has_wrapper)
 {
     bool queue_finish = false;
     {
@@ -555,7 +558,7 @@ void Http2Stream::onRequestSubmitted(bool endStream)
         if (endStream && m_state.cause == TermCause::None && m_state.write == WriteState::Open) {
             m_state.write = WriteState::Finished;
             if (m_session && m_session->hasEventQueue()) {
-                if (hasJSHandle())
+                if (has_wrapper)
                     queue_finish = true;
                 else
                     m_state.finish_pending = true;
@@ -566,29 +569,20 @@ void Http2Stream::onRequestSubmitted(bool endStream)
         m_session->queueEvent(this, "finish");
 }
 
-void Http2Stream::terminate(TermCause cause, result_t err,
-    bool has_js_error, v8::Local<v8::Value> js_err)
+void Http2Stream::beginTerminate(TermCause cause, result_t err,
+    bool has_js_error, TerminateOutcome& out)
 {
-    if (cause == TermCause::None)
+    if (cause == TermCause::None) {
+        out.skip = true;
         return;
-
-    bool close_queued = false;
-    bool wake_rac = false;
-    bool finish_event = false;
-    bool skip = false;
-    size_t released = 0;
-    AsyncHandle rac;
-    obj_ptr<Http2WaitTimer> recv_timer;
-
-    result_t rac_ok = result_t::return_null();
-    result_t closed_err = http2_closed_error();
+    }
 
     m_recv_lock.lock();
     {
         std::lock_guard<exlib::spinlock> slock(m_state_lock);
 
         if (m_state.cause != TermCause::None || m_state.close == CloseState::Queued) {
-            skip = true;
+            out.skip = true;
         } else {
             m_state.cause = cause;
             if (err.failed())
@@ -596,7 +590,7 @@ void Http2Stream::terminate(TermCause cause, result_t err,
 
             if (cause == TermCause::LocalCloseGraceful && m_state.write != WriteState::Finished) {
                 m_state.write = WriteState::Finished;
-                finish_event = true;
+                out.finish_event = true;
             } else if (m_state.write != WriteState::Finished) {
                 m_state.write = WriteState::Failed;
             }
@@ -620,10 +614,10 @@ void Http2Stream::terminate(TermCause cause, result_t err,
                 m_state.close = CloseState::Deferred;
                 m_wait_exact = false;
                 m_window_uncredited = 0;
-                rac = std::move(m_recv_ac);
-                if (rac) {
-                    wake_rac = true;
-                    rac_ok = result_t();
+                out.rac = std::move(m_recv_ac);
+                if (out.rac) {
+                    out.wake_rac = true;
+                    out.rac_ok = result_t();
                 }
             } else {
                 m_state.close = CloseState::Queued;
@@ -641,62 +635,55 @@ void Http2Stream::terminate(TermCause cause, result_t err,
                 }
                 if (had_recv_data) {
                     m_window_uncredited = 0;
-                    released = m_session_accounted_bytes;
+                    out.released = m_session_accounted_bytes;
                     m_session_accounted_bytes = 0;
                 }
                 m_wait_exact = false;
-
-                if (finish_event && m_session && m_session->hasEventQueue())
-                    m_session->queueEvent(this, "finish");
 
                 if (m_state.close_error.failed()
                     && (cause == TermCause::PeerReset
                         || cause == TermCause::SessionFail
                         || cause == TermCause::LocalReset))
-                    queueErrorLocked(m_state.close_error);
-                if (cause == TermCause::LocalDestroy && has_js_error && m_session)
-                    m_session->queueJsError(this, js_err, true);
+                    out.queue_error = true;
+                if (cause == TermCause::LocalDestroy && has_js_error)
+                    out.queue_js_error = true;
 
-                queueCloseLocked(m_state.close_error.failed());
-                close_queued = true;
+                out.close_queued = true;
 
-                rac = std::move(m_recv_ac);
-                if (rac) {
-                    wake_rac = true;
+                out.rac = std::move(m_recv_ac);
+                if (out.rac) {
+                    out.wake_rac = true;
                     if (cause == TermCause::LocalDestroy
                         || cause == TermCause::TransportEof
                         || cause == TermCause::LocalCloseGraceful
                         || cause == TermCause::LocalCloseCancel)
-                        rac_ok = result_t::return_null();
-                    else if (m_state.close_error.failed()) {
-                        rac_ok = m_state.close_error;
-                    } else {
-                        rac_ok = result_t::return_null();
-                    }
+                        out.rac_ok = result_t::return_null();
+                    else if (m_state.close_error.failed())
+                        out.rac_ok = m_state.close_error;
+                    else
+                        out.rac_ok = result_t::return_null();
                 }
             }
 
-            recv_timer = std::move(m_recv_timer);
+            out.recv_timer = std::move(m_recv_timer);
+            out.close_error = m_state.close_error;
         }
     }
     m_recv_lock.unlock();
 
-    if (skip)
+    if (out.skip)
         return;
 
-    AsyncHandle hac;
-    obj_ptr<Http2WaitTimer> headers_timer;
     {
         std::lock_guard<exlib::spinlock> hlock(m_headers_lock);
-        hac = std::move(m_headers_ac);
-        headers_timer = std::move(m_headers_timer);
+        out.hac = std::move(m_headers_ac);
+        out.headers_timer = std::move(m_headers_timer);
     }
 
-    std::list<AsyncHandle> send_waiters;
     bool preserve_outgoing = (cause == TermCause::LocalCloseGraceful);
     {
         std::lock_guard<exlib::spinlock> slock(m_send_lock);
-        send_waiters.swap(m_send_waiters);
+        out.send_waiters.swap(m_send_waiters);
         if (!preserve_outgoing) {
             m_send_data.clear();
             m_send_offset = 0;
@@ -707,33 +694,60 @@ void Http2Stream::terminate(TermCause cause, result_t err,
         }
     }
 
-    if (recv_timer)
-        recv_timer->cancel();
-    if (headers_timer)
-        headers_timer->cancel();
-
-    bool ok_send = (cause == TermCause::LocalCloseGraceful
+    out.ok_send = (cause == TermCause::LocalCloseGraceful
         || cause == TermCause::LocalCloseCancel);
-    result_t err_obj;
-    {
-        std::lock_guard<exlib::spinlock> slock(m_state_lock);
-        err_obj = m_state.close_error;
+}
+
+void Http2Stream::deliverTerminate(v8::Local<v8::Value> js_err,
+    TerminateOutcome& out)
+{
+    if (out.skip)
+        return;
+
+    if (out.finish_event && m_session && m_session->hasEventQueue())
+        m_session->queueEvent(this, "finish");
+    if (out.queue_error && m_session && m_session->hasEventQueue())
+        m_session->queueError(this, out.close_error, true);
+    if (out.queue_js_error && m_session)
+        m_session->queueJsError(this, js_err, true);
+    if (out.close_queued && m_session && m_session->hasEventQueue()) {
+        Variant arg = out.close_error.failed();
+        m_session->queueEvent(this, "close", &arg, 1);
     }
+
+    if (out.recv_timer)
+        out.recv_timer->cancel();
+    if (out.headers_timer)
+        out.headers_timer->cancel();
+    out.recv_timer = nullptr;
+    out.headers_timer = nullptr;
+
+    result_t closed_err = http2_closed_error();
+    result_t err_obj = out.close_error;
     result_t wake_err = err_obj.failed() ? err_obj : closed_err;
 
-    if (wake_rac)
-        rac.apost(rac_ok);
-    if (hac)
-        hac.apost(err_obj.failed() ? err_obj : closed_err);
-    for (auto& w : send_waiters)
-        w.apost(ok_send ? result_t() : wake_err);
+    if (out.wake_rac)
+        out.rac.apost(out.rac_ok);
+    if (out.hac)
+        out.hac.apost(err_obj.failed() ? err_obj : closed_err);
+    for (auto& w : out.send_waiters)
+        w.apost(out.ok_send ? result_t() : wake_err);
+    out.send_waiters.clear();
 
-    if (released && m_session)
-        m_session->subInboundBytes(released);
+    if (out.released && m_session)
+        m_session->subInboundBytes(out.released);
 
     releaseKeepAlive();
-    if (close_queued)
+    if (out.close_queued)
         afterCloseQueued();
+}
+
+void Http2Stream::terminate(TermCause cause, result_t err,
+    bool has_js_error, v8::Local<v8::Value> js_err)
+{
+    TerminateOutcome out;
+    beginTerminate(cause, err, has_js_error, out);
+    deliverTerminate(js_err, out);
 }
 
 void Http2Stream::onPeerReset()
@@ -979,9 +993,9 @@ void Http2Stream::failTimeout(bool headers)
     terminateLocalReset(NGHTTP2_CANCEL, err);
     if (!m_session)
         return;
-    std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-    if (!m_session->isDestroyed() && m_session->m_nghttp2) {
-        m_session->m_nghttp2.submit_rst_stream(m_stream_id, NGHTTP2_CANCEL);
+    NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+    if (!m_session->isDestroyed() && m_session->m_nghttp2.valid_locked()) {
+        m_session->m_nghttp2.submit_rst_stream_locked(m_stream_id, NGHTTP2_CANCEL);
         m_session->drainOutputLocked();
     }
 }
@@ -996,7 +1010,7 @@ void Http2Stream::failHeadersTimeout()
     failTimeout(true);
 }
 
-result_t Http2Stream::ensureResponseLocked()
+result_t Http2Stream::ensureResponseLocked(bool* finish_queued)
 {
     if (hasResponseSent())
         return result_t();
@@ -1004,7 +1018,7 @@ result_t Http2Stream::ensureResponseLocked()
     if (!m_session || !m_session->m_is_server)
         return result_t();
 
-    if (isClosed() || !m_session->m_nghttp2 || m_session->isDestroyed())
+    if (isClosed() || !m_session->m_nghttp2.valid_locked() || m_session->isDestroyed())
         return http2_closed_error();
 
     std::unique_ptr<Http2HeaderArena> arena(new Http2HeaderArena());
@@ -1019,7 +1033,7 @@ result_t Http2Stream::ensureResponseLocked()
     // A HEAD request cannot have a payload: send HEADERS with END_STREAM and
     // mark the send side ended (subsequent writes fail with WRITE_AFTER_END).
     bool no_body = (m_request_method == "HEAD");
-    int rv = m_session->m_nghttp2.submit_response(m_stream_id, arena->nva.data(), arena->nva.size(),
+    int rv = m_session->m_nghttp2.submit_response_locked(m_stream_id, arena->nva.data(), arena->nva.size(),
         no_body ? nullptr : &data_prd);
     if (rv != 0)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message(exlib::string("Http2Stream: submit response failed: ") + nghttp2_strerror(rv));
@@ -1031,8 +1045,11 @@ result_t Http2Stream::ensureResponseLocked()
         if (no_body && m_state.cause == TermCause::None && m_state.write == WriteState::Open)
             m_state.write = WriteState::LocalEnded;
     }
-    if (no_body)
-        finishWrite();
+    if (no_body) {
+        queueFinishEvent();
+        if (finish_queued)
+            *finish_queued = true;
+    }
     return result_t();
 }
 
@@ -1131,42 +1148,47 @@ result_t Http2Stream::respond(HeaderMap& headers)
         return hr;
     arena->build();
 
-    std::unique_lock<std::mutex> lock(m_session->m_io_lock);
-    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->isDestroyed())
-        return http2_closed_error();
-    if (hasResponseSent())
-        return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_SENT").with_message("Http2Stream: headers already sent.");
-
-    // Node auto-ends final responses that cannot carry a payload: HEAD, 204,
-    // 205 and 304. Sending HEADERS without a data provider produces
-    // END_STREAM and makes subsequent write() fail with
-    // ERR_STREAM_WRITE_AFTER_END. Emit finish once before draining so a
-    // close event triggered by END_STREAM cannot overtake it.
     bool no_body = (status == 204 || status == 205 || status == 304 || m_request_method == "HEAD");
-
-    nghttp2_data_provider data_prd;
-    data_prd.source.ptr = this;
-    data_prd.read_callback = Http2Session::data_source_read_callback;
-
-    int rv;
-    if (no_body) {
-        rv = m_session->m_nghttp2.submit_response(m_stream_id, arena->nva.data(), arena->nva.size(), nullptr);
-    } else {
-        rv = m_session->m_nghttp2.submit_response(m_stream_id, arena->nva.data(), arena->nva.size(), &data_prd);
-    }
-    if (rv != 0)
-        return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message(exlib::string("Http2Stream: submit response failed: ") + nghttp2_strerror(rv));
-
-    m_session->registerHeaderArena(std::move(arena));
+    result_t drain_hr;
     {
-        std::lock_guard<exlib::spinlock> slock(m_state_lock);
-        m_state.headers_sent = true;
-        if (no_body && m_state.cause == TermCause::None && m_state.write == WriteState::Open)
-            m_state.write = WriteState::LocalEnded;
+        NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+        if (isClosed() || !m_session || !m_session->m_nghttp2.valid_locked() || m_session->isDestroyed())
+            return http2_closed_error();
+        if (hasResponseSent())
+            return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_SENT").with_message("Http2Stream: headers already sent.");
+
+        // Node auto-ends final responses that cannot carry a payload: HEAD, 204,
+        // 205 and 304. Sending HEADERS without a data provider produces
+        // END_STREAM and makes subsequent write() fail with
+        // ERR_STREAM_WRITE_AFTER_END. Emit finish once before draining so a
+        // close event triggered by END_STREAM cannot overtake it.
+        nghttp2_data_provider data_prd;
+        data_prd.source.ptr = this;
+        data_prd.read_callback = Http2Session::data_source_read_callback;
+
+        int rv;
+        if (no_body) {
+            rv = m_session->m_nghttp2.submit_response_locked(m_stream_id, arena->nva.data(), arena->nva.size(), nullptr);
+        } else {
+            rv = m_session->m_nghttp2.submit_response_locked(m_stream_id, arena->nva.data(), arena->nva.size(), &data_prd);
+        }
+        if (rv != 0)
+            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message(exlib::string("Http2Stream: submit response failed: ") + nghttp2_strerror(rv));
+
+        m_session->registerHeaderArena(std::move(arena));
+        {
+            std::lock_guard<exlib::spinlock> slock(m_state_lock);
+            m_state.headers_sent = true;
+            if (no_body && m_state.cause == TermCause::None && m_state.write == WriteState::Open)
+                m_state.write = WriteState::LocalEnded;
+        }
+        if (no_body)
+            queueFinishEvent();
+        drain_hr = m_session->drainOutputLocked();
     }
     if (no_body)
-        finishWrite();
-    return m_session->drainOutputLocked();
+        progressLifecycle();
+    return drain_hr;
 }
 
 result_t Http2Stream::additionalHeaders(HeaderMap& headers)
@@ -1191,13 +1213,13 @@ result_t Http2Stream::additionalHeaders(HeaderMap& headers)
         return vr;
     arena->build();
 
-    std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->isDestroyed())
+    NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+    if (isClosed() || !m_session || !m_session->m_nghttp2.valid_locked() || m_session->isDestroyed())
         return http2_closed_error();
     if (hasResponseSent())
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_HEADERS_AFTER_RESPOND").with_message("Http2Stream: informational headers must be sent before respond().");
 
-    int rv = m_session->m_nghttp2.submit_headers(m_stream_id, arena->nva.data(), arena->nva.size());
+    int rv = m_session->m_nghttp2.submit_headers_locked(m_stream_id, arena->nva.data(), arena->nva.size());
     if (rv < 0)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message(exlib::string("Http2Stream: submit headers failed: ") + nghttp2_strerror(rv));
 
@@ -1231,29 +1253,31 @@ result_t Http2Stream::sendTrailers(HeaderMap& headers)
         return vr;
     arena->build();
 
-    std::unique_lock<std::mutex> lock(m_session->m_io_lock);
-    if (isClosed() || !m_session || !m_session->m_nghttp2 || m_session->isDestroyed())
-        return http2_closed_error();
-    if (m_session->m_is_server && !hasResponseSent())
-        return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_NOT_READY").with_message("Http2Stream: trailers require respond() first.");
-
+    result_t hr;
     {
-        std::lock_guard<exlib::spinlock> send_lock(m_send_lock);
-        if (m_trailers_set)
-            return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_ALREADY_SENT").with_message("Http2Stream: trailers already sent.");
-        if (isLocalEnded())
-            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+        NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+        if (isClosed() || !m_session || !m_session->m_nghttp2.valid_locked() || m_session->isDestroyed())
+            return http2_closed_error();
+        if (m_session->m_is_server && !hasResponseSent())
+            return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_NOT_READY").with_message("Http2Stream: trailers require respond() first.");
 
-        m_send_trailers = std::move(arena);
-        m_trailers_set = true;
-        m_trailers_ready = false;
-        m_trailers_submitted = false;
+        {
+            std::lock_guard<exlib::spinlock> send_lock(m_send_lock);
+            if (m_trailers_set)
+                return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_HTTP2_TRAILERS_ALREADY_SENT").with_message("Http2Stream: trailers already sent.");
+            if (isLocalEnded())
+                return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_STREAM").with_message("Http2Stream: stream is closed.");
+
+            m_send_trailers = std::move(arena);
+            m_trailers_set = true;
+            m_trailers_ready = false;
+            m_trailers_submitted = false;
+        }
+
+        markLocalEnded();
+        m_session->m_nghttp2.resume_data_locked(m_stream_id);
+        hr = m_session->drainOutputLocked();
     }
-
-    markLocalEnded();
-    m_session->m_nghttp2.resume_data(m_stream_id);
-    result_t hr = m_session->drainOutputLocked();
-    lock.unlock();
     finishWrite();
     return hr;
 }
@@ -1286,18 +1310,25 @@ result_t Http2Stream::rstStream(int32_t code)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
 
     result_t hr;
+    TerminateOutcome out;
     {
-        std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (!m_session->m_nghttp2 || m_session->isDestroyed())
+        NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+        if (!m_session->m_nghttp2.valid_locked() || m_session->isDestroyed())
             return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
 
-        int rv = m_session->m_nghttp2.submit_rst_stream(m_stream_id, code);
+        int rv = m_session->m_nghttp2.submit_rst_stream_locked(m_stream_id, code);
         if (rv != 0)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_HTTP2_ERROR").with_message(exlib::string("Http2Stream: submit rst_stream failed: ") + nghttp2_strerror(rv));
 
-        terminateLocalReset(code, result_t());
+        // Publish the terminated state while nghttp2 is still serialized so
+        // callbacks raised by draining the RST cannot settle another path.
+        result_t term_err = (code == 0) ? result_t() : http2_reset_error();
+        beginTerminate(TermCause::LocalReset, term_err, false, out);
         hr = m_session->drainOutputLocked();
     }
+    // Event queueing, timer cancellation, waiter wakeups and stream removal
+    // happen outside the session transaction lock.
+    deliverTerminate(v8::Local<v8::Value>(), out);
     return hr;
 }
 
@@ -1666,50 +1697,71 @@ result_t Http2Stream::writeBuffer(Buffer_base* data, AsyncHandle ac)
         return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_HTTP2_INVALID_SESSION").with_message("Http2Stream: session is destroyed.");
 
     Buffer* buf = Buffer::Cast(data);
-    result_t drain_hr;
+    result_t write_hr;
     bool wait_for_watermark = false;
+    bool finish_queued = false;
 
     {
-        std::lock_guard<std::mutex> lock(m_session->m_io_lock);
+        NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
         {
             std::lock_guard<exlib::spinlock> slock(m_state_lock);
             if (m_state.clean_request_reset)
                 return result_t();
         }
-        if (isLocalEnded())
-            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
-        if (isDestroyed() || isClosed() || m_session->isDestroyed() || !m_session->m_nghttp2)
-            return http2_closed_error();
-
-        result_t resp_hr = ensureResponseLocked();
-        if (resp_hr.failed())
-            return resp_hr;
-
-        m_send_lock.lock();
         if (isLocalEnded()) {
-            m_send_lock.unlock();
-            return result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
+            write_hr = result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
+        } else if (isDestroyed() || isClosed() || m_session->isDestroyed() || !m_session->m_nghttp2.valid_locked()) {
+            write_hr = http2_closed_error();
+        } else {
+            result_t resp_hr = ensureResponseLocked(&finish_queued);
+            if (resp_hr.failed()) {
+                write_hr = resp_hr;
+            } else {
+                m_send_lock.lock();
+                if (isLocalEnded()) {
+                    m_send_lock.unlock();
+                    write_hr = result_t::make(CALL_E_CLOSED).with_type_name(errtype::kError).with_code("ERR_STREAM_WRITE_AFTER_END").with_message("Http2Stream: write after end.");
+                } else {
+                    m_send_data.append((const char*)buf->data(), buf->length());
+                    m_send_lock.unlock();
+
+                    m_session->m_nghttp2.resume_data_locked(m_stream_id);
+                    write_hr = m_session->drainOutputLocked();
+                }
+            }
         }
-        m_send_data.append((const char*)buf->data(), buf->length());
-        m_send_lock.unlock();
+    }
 
-        m_session->m_nghttp2.resume_data(m_stream_id);
-        drain_hr = m_session->drainOutputLocked();
-        if (drain_hr.failed())
-            return drain_hr;
-
-        // Decide backpressure AFTER draining: data_source_read_callback may
-        // have consumed the whole appended chunk during drainOutputLocked().
-        // Parking the continuation before that check would lose the wakeup.
+    if (finish_queued)
+        progressLifecycle();
+    if (write_hr.ok()) {
+        // Decide backpressure outside the nghttp2 transaction. The send lock
+        // is shared with data_source_read_callback, so a concurrent consumption
+        // either makes queued low before we check or observes the parked waiter
+        // and wakes it. Check the terminal state under the same lock so a
+        // concurrent terminate() cannot clear the waiter set before we park.
         m_send_lock.lock();
         size_t queued = m_send_data.length() - m_send_offset;
-        if (queued > 1024 * 1024 && !isLocalEnded()) {
-            m_send_waiters.push_back(std::move(ac));
-            wait_for_watermark = true;
+        if (queued > 1024 * 1024) {
+            bool can_wait = false;
+            {
+                std::lock_guard<exlib::spinlock> slock(m_state_lock);
+                bool write_open = m_state.write != WriteState::Finished
+                    && m_state.write != WriteState::LocalEnded;
+                bool active = m_state.cause == TermCause::None
+                    && m_state.close != CloseState::Queued
+                    && m_state.close != CloseState::Deferred;
+                can_wait = write_open && active;
+            }
+            if (can_wait) {
+                m_send_waiters.push_back(std::move(ac));
+                wait_for_watermark = true;
+            }
         }
         m_send_lock.unlock();
     }
-
+    if (write_hr.failed())
+        return write_hr;
     if (wait_for_watermark)
         return result_t::pending();
     return result_t();
@@ -1743,9 +1795,10 @@ result_t Http2Stream::shutdownWrite(AsyncHandle ac)
 
     result_t hr;
     bool finish_after_drain = false;
+    bool finish_queued = false;
     {
-        std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (isDestroyed() || m_session->isDestroyed() || !m_session->m_nghttp2)
+        NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+        if (isDestroyed() || m_session->isDestroyed() || !m_session->m_nghttp2.valid_locked())
             return http2_closed_error();
 
         if (isLocalEnded())
@@ -1761,10 +1814,10 @@ result_t Http2Stream::shutdownWrite(AsyncHandle ac)
         // A server stream that ends without respond() implicitly sends a 200
         // response (Node.js compatible) instead of leaving the peer waiting
         // for response headers forever.
-        hr = ensureResponseLocked();
+        hr = ensureResponseLocked(&finish_queued);
         if (hr.ok()) {
             // Resume the provider so nghttp2 emits the remaining DATA and END_STREAM.
-            m_session->m_nghttp2.resume_data(m_stream_id);
+            m_session->m_nghttp2.resume_data_locked(m_stream_id);
             hr = m_session->drainOutputLocked();
             finish_after_drain = true;
         }
@@ -1772,6 +1825,8 @@ result_t Http2Stream::shutdownWrite(AsyncHandle ac)
 
     if (finish_after_drain)
         finishWrite();
+    else if (finish_queued)
+        progressLifecycle();
     return hr;
 }
 
@@ -1826,10 +1881,10 @@ result_t Http2Stream::close(AsyncHandle ac)
         // stream. Decide the terminal cause first so an on_stream_close
         // callback from drainOutputLocked() cannot settle a different path.
         terminate(TermCause::LocalCloseCancel, result_t());
-        if (!m_session->isDestroyed() && m_session->m_nghttp2) {
-            std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-            if (!m_session->isDestroyed() && m_session->m_nghttp2) {
-                m_session->m_nghttp2.submit_rst_stream(m_stream_id, NGHTTP2_NO_ERROR);
+        {
+            NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+            if (!m_session->isDestroyed() && m_session->m_nghttp2.valid_locked()) {
+                m_session->m_nghttp2.submit_rst_stream_locked(m_stream_id, NGHTTP2_NO_ERROR);
                 drain_hr = m_session->drainOutputLocked();
             }
         }
@@ -1848,18 +1903,21 @@ result_t Http2Stream::close(AsyncHandle ac)
     // Server close() finishes the response write side gracefully (existing
     // respond(); write(); close() pattern). Events are decided synchronously
     // by terminate(); close() does not wait for network flush before enqueueing.
+    bool finish_queued = false;
     {
-        std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (!m_session->isDestroyed() && m_session->m_nghttp2) {
+        NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+        if (!m_session->isDestroyed() && m_session->m_nghttp2.valid_locked()) {
             if (!isLocalEnded())
                 markLocalEnded();
-            drain_hr = ensureResponseLocked();
+            drain_hr = ensureResponseLocked(&finish_queued);
             if (drain_hr.ok()) {
-                m_session->m_nghttp2.resume_data(m_stream_id);
+                m_session->m_nghttp2.resume_data_locked(m_stream_id);
                 drain_hr = m_session->drainOutputLocked();
             }
         }
     }
+    if (finish_queued)
+        progressLifecycle();
     terminate(TermCause::LocalCloseGraceful, drain_hr);
     if (!m_session->isDestroyed()) {
         result_t wr = m_session->waitWriteDrain(Http2Session::kWriteDrainTimeoutMs, std::move(ac));
@@ -1907,9 +1965,9 @@ result_t Http2Stream::destroy(v8::Local<v8::Value> err, obj_ptr<Stream_base>& re
         terminate(TermCause::LocalDestroy, marker, has_err, err);
 
         if (m_session) {
-            std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-            if (!m_session->isDestroyed() && m_session->m_nghttp2) {
-                m_session->m_nghttp2.submit_rst_stream(m_stream_id, rst_code);
+            NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+            if (!m_session->isDestroyed() && m_session->m_nghttp2.valid_locked()) {
+                m_session->m_nghttp2.submit_rst_stream_locked(m_stream_id, rst_code);
                 m_session->drainOutputLocked();
             }
         }
@@ -2042,9 +2100,9 @@ void Http2Stream::abortStream(int32_t code)
     terminateLocalReset(code, http2_reset_error());
 
     if (m_session) {
-        std::lock_guard<std::mutex> lock(m_session->m_io_lock);
-        if (!m_session->isDestroyed() && m_session->m_nghttp2) {
-            m_session->m_nghttp2.submit_rst_stream(m_stream_id, code);
+        NgHttp2Handler::Transaction tx(m_session->m_nghttp2);
+        if (!m_session->isDestroyed() && m_session->m_nghttp2.valid_locked()) {
+            m_session->m_nghttp2.submit_rst_stream_locked(m_stream_id, code);
             m_session->drainOutputLocked();
         }
     }
