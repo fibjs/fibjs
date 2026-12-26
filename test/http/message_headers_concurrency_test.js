@@ -5,6 +5,7 @@
 var {
     describe, it, after, assert, test_util, io, http, net, coroutine
 } = require('./_helpers');
+var child_process = require('child_process');
 
 describe("header freeze and parser publication stress", () => {
     after(test_util.cleanup);
@@ -42,6 +43,83 @@ describe("header freeze and parser publication stress", () => {
             assert.ok(wire2.indexOf('x-multi') < 0, 'round ' + round);
             assert.ok(wire2.endsWith('body-' + round), 'round ' + round);
         }
+    });
+
+    it("concurrent header mutation during async send stays memory-safe", () => {
+        // A sync handler returns while a microtask keeps mutating the live
+        // response headers; the send worker clones those headers on a
+        // different OS thread. This used to dereference a moved vector and
+        // SIGSEGV inside Headers::clone_snapshot. Run the workload in a child
+        // process so a crash is reported as a test failure instead of taking
+        // the test-runner process down.
+        var CHILD_SOURCE = `
+const http = require('http');
+
+const WORKERS = 4;
+const REQUESTS = 10;
+const HEADERS = 100;
+const BIG = 'x'.repeat(16384);
+const MUTATIONS = 3000;
+
+var svr = new http.Server(0, (req, res) => {
+    for (var i = 0; i < HEADERS; i++)
+        res.setHeader('x-large-' + i, BIG);
+    // The microtask runs on the JS isolate thread as soon as the handler
+    // returns, while the send state machine clones the headers on a pool
+    // worker thread.
+    Promise.resolve().then(() => {
+        for (var i = 0; i < MUTATIONS; i++) {
+            try {
+                res.setHeader('x-mutate-' + (i & 31), 'value-' + i);
+                if ((i & 63) === 0)
+                    res.removeHeader('x-mutate-0');
+            } catch (e) { }
+        }
+    });
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('ok');
+});
+svr.start();
+var port = svr.socket.localPort;
+var workers = [];
+for (var w = 0; w < WORKERS; w++) {
+    workers.push((async () => {
+        for (var i = 0; i < REQUESTS; i++) {
+            try {
+                const r = await fetch('http://127.0.0.1:' + port + '/');
+                await r.arrayBuffer();
+            } catch (e) {
+                // The response headers exceed the client header limit;
+                // the server send path is the code under test.
+            }
+        }
+    })());
+}
+Promise.all(workers).then(() => {
+    svr.stop();
+    console.log('OK');
+    process.exit(0);
+});
+setTimeout(() => {
+    console.error('TIMEOUT');
+    process.exit(2);
+}, 110000);
+`;
+        var r = child_process.spawnSync(process.execPath, ['-e', CHILD_SOURCE], {
+            encoding: 'utf8',
+            timeout: 120000,
+            killSignal: 'SIGKILL',
+            stdio: ['pipe', 'pipe', 'pipe']
+        });
+        var detail = 'status=' + r.status
+            + ', signal=' + r.signal
+            + ', error=' + (r.error ? r.error.code || r.error.message : 'none')
+            + '\nstdout:\n' + (r.stdout || '')
+            + '\nstderr:\n' + (r.stderr || '');
+        assert.ok(!r.error, 'child did not finish' + detail);
+        assert.ok(!r.signal, 'child crashed with signal ' + r.signal + detail);
+        assert.strictEqual(r.status, 0, 'child exited with status ' + r.status + detail);
+        assert.strictEqual((r.stdout || '').trim(), 'OK', 'child did not complete the workload' + detail);
     });
 
     it("chunked parse publishes headers/trailers safely with concurrent readers/writers (50 rounds)", () => {
