@@ -383,7 +383,7 @@ struct SocketState {
     uv_tcp_t* handle = nullptr;
     bool listener = false;
     bool closed = false;
-    std::mutex mutex;
+    exlib::spinlock mutex;
     std::deque<uv_tcp_t*> backlog;
     std::deque<WasiOp*> waiters;
 };
@@ -990,16 +990,22 @@ public:
         }
         case 30: {
             SocketState* state = m_call->sock_state;
-            std::lock_guard<std::mutex> lock(state->mutex);
+            bool completed = false;
+            {
+                std::lock_guard<exlib::spinlock> lock(state->mutex);
 
-            if (!state->backlog.empty() && try_complete()) {
-                m_call->conn = state->backlog.front();
-                state->backlog.pop_front();
-                complete(WASI_ERRNO_SUCCESS, 0);
-                return;
+                if (!state->backlog.empty() && try_complete()) {
+                    m_call->conn = state->backlog.front();
+                    state->backlog.pop_front();
+                    completed = true;
+                } else {
+                    state->waiters.push_back(this);
+                }
             }
 
-            state->waiters.push_back(this);
+            // complete() posts a job to the isolate; keep it outside the spinlock.
+            if (completed)
+                complete(WASI_ERRNO_SUCCESS, 0);
             return;
         }
         case 31: {
@@ -1852,13 +1858,17 @@ void WASIHost::on_new_connection(uv_stream_t* server, int status)
         return;
     }
 
-    std::lock_guard<std::mutex> lock(state->mutex);
-    if (!state->waiters.empty()) {
-        WasiOp* op = state->waiters.front();
-        state->waiters.pop_front();
-        op->accept_ready(conn);
-    } else
-        state->backlog.push_back(conn);
+    WasiOp* waiter_op = nullptr;
+    {
+        std::lock_guard<exlib::spinlock> lock(state->mutex);
+        if (!state->waiters.empty()) {
+            waiter_op = state->waiters.front();
+            state->waiters.pop_front();
+        } else
+            state->backlog.push_back(conn);
+    }
+    if (waiter_op)
+        waiter_op->accept_ready(conn);
 }
 
 int32_t WASIHost::adopt_socket(uv_tcp_t* conn)
@@ -1890,7 +1900,7 @@ void WASIHost::close_socket_state(SocketState* state)
 {
     std::deque<WasiOp*> waiters;
     {
-        std::lock_guard<std::mutex> lock(state->mutex);
+        std::lock_guard<exlib::spinlock> lock(state->mutex);
         if (state->closed)
             return;
         state->closed = true;
@@ -1903,12 +1913,14 @@ void WASIHost::close_socket_state(SocketState* state)
     }
 
     uv_post([state]() {
+        std::deque<uv_tcp_t*> backlog;
         {
-            std::lock_guard<std::mutex> lock(state->mutex);
-            while (!state->backlog.empty()) {
-                close_tcp(state->backlog.front());
-                state->backlog.pop_front();
-            }
+            std::lock_guard<exlib::spinlock> lock(state->mutex);
+            backlog.swap(state->backlog);
+        }
+        while (!backlog.empty()) {
+            close_tcp(backlog.front());
+            backlog.pop_front();
         }
         close_tcp(state->handle);
         delete state;
@@ -4539,7 +4551,7 @@ result_t WASIHost::sock_accept(int32_t fd, int32_t flags, int32_t fd_out, int32_
         SocketState* state = entry->sock;
         uv_tcp_t* conn = nullptr;
         {
-            std::lock_guard<std::mutex> lock(state->mutex);
+            std::lock_guard<exlib::spinlock> lock(state->mutex);
             if (!state->backlog.empty()) {
                 conn = state->backlog.front();
                 state->backlog.pop_front();
