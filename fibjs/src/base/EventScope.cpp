@@ -138,7 +138,7 @@ void EventScope::on_idle(std::function<void()> callback)
 
     bool schedule = false;
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_released || !m_isolate || !m_isolate->m_isolate
             || m_isolate->is_stopping() || m_isolate->is_terminating())
             return;
@@ -159,7 +159,7 @@ void EventScope::schedule_idle()
     IdleTask* task = new IdleTask(this);
     if (!m_isolate->post_task(task)) {
         delete task;
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         m_idle_scheduled = false;
         if (m_queue.empty() && m_pending == 0)
             m_idle_callbacks.clear();
@@ -170,7 +170,7 @@ void EventScope::trigger_idle()
 {
     bool schedule = false;
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (!m_idle_scheduled && !m_idle_callbacks.empty()
             && m_queue.empty() && m_pending == 0) {
             m_idle_scheduled = true;
@@ -186,7 +186,7 @@ void EventScope::run_idle_on_js()
 {
     std::vector<std::function<void()>> callbacks;
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         m_idle_scheduled = false;
         if (!m_queue.empty() || m_pending != 0)
             return;
@@ -200,14 +200,14 @@ void EventScope::run_idle_on_js()
 
 void EventScope::pause()
 {
-    std::lock_guard<std::mutex> lock(m_lock);
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_paused = true;
 }
 
 void EventScope::resume()
 {
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_cancelled)
             return;
         m_paused = false;
@@ -218,7 +218,7 @@ void EventScope::resume()
 
 bool EventScope::paused() const
 {
-    std::lock_guard<std::mutex> lock(m_lock);
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     return m_paused;
 }
 
@@ -245,19 +245,19 @@ void EventScope::cancel()
 
 bool EventScope::closed() const
 {
-    std::lock_guard<std::mutex> lock(m_lock);
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     return m_finished;
 }
 
 bool EventScope::cancelled() const
 {
-    std::lock_guard<std::mutex> lock(m_lock);
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     return m_cancelled;
 }
 
 int32_t EventScope::pending() const
 {
-    std::lock_guard<std::mutex> lock(m_lock);
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     return m_pending;
 }
 
@@ -302,7 +302,7 @@ void EventScope::on_roots_released()
 void EventScope::on_isolate_stop_cleanup()
 {
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         m_idle_callbacks.clear();
         m_idle_scheduled = false;
     }

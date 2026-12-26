@@ -56,6 +56,15 @@ namespace {
 
 static void wake_isolate_for_foreground_tasks(Isolate* isolate);
 
+class ForegroundTaskState;
+
+struct ForegroundWakeToken {
+    std::weak_ptr<ForegroundTaskState> state;
+    int64_t task_deadline = INT64_MAX;
+    std::atomic<bool> cancelled { false };
+    uint64_t id = 0; // Guarded by ForegroundWakeScheduler::m_mutex.
+};
+
 class ForegroundTaskState : public std::enable_shared_from_this<ForegroundTaskState> {
 public:
     std::atomic<Isolate*> isolate { nullptr };
@@ -64,16 +73,14 @@ public:
 
     void set_isolate(Isolate* iso)
     {
-        isolate.store(iso, std::memory_order_release);
+        {
+            std::lock_guard<exlib::spinlock> lock(m_wakeLock);
+            isolate.store(iso, std::memory_order_release);
+        }
         reschedule_wake();
     }
 
-    void clear_isolate()
-    {
-        std::lock_guard<std::mutex> lock(m_wakeLock);
-        isolate.store(nullptr, std::memory_order_release);
-        cancel_wake_locked();
-    }
+    void clear_isolate();
 
     // Registers a delayed task before it is posted to the inner runner.  The
     // entry stays dormant (INT64_MAX) until activate_delayed() stamps the
@@ -81,7 +88,7 @@ public:
     // be scheduled ahead of the runner's own deadline check.
     uint64_t add_delayed()
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         uint64_t id = m_nextId++;
         m_delayed[id] = INT64_MAX;
         return id;
@@ -90,7 +97,7 @@ public:
     void activate_delayed(uint64_t id, int64_t deadline_us)
     {
         {
-            std::lock_guard<std::mutex> lock(m_lock);
+            std::lock_guard<exlib::spinlock> lock(m_lock);
             auto it = m_delayed.find(id);
             if (it == m_delayed.end())
                 return;
@@ -103,7 +110,7 @@ public:
     void remove_delayed(uint64_t id)
     {
         {
-            std::lock_guard<std::mutex> lock(m_lock);
+            std::lock_guard<exlib::spinlock> lock(m_lock);
             if (m_delayed.erase(id) == 0)
                 return;
             update_next_locked();
@@ -116,17 +123,16 @@ public:
         return m_next_delayed.load(std::memory_order_acquire);
     }
 
-    void wake_from_timer(uint64_t id)
+    void wake_from_timer(const std::shared_ptr<ForegroundWakeToken>& token)
     {
         Isolate* iso = nullptr;
 
         {
-            std::lock_guard<std::mutex> lock(m_wakeLock);
-            if (m_wake_id != id)
+            std::lock_guard<exlib::spinlock> lock(m_wakeLock);
+            if (m_wakeToken != token)
                 return;
 
-            m_wake_id = 0;
-            m_wake_deadline = INT64_MAX;
+            m_wakeToken.reset();
             iso = isolate.load(std::memory_order_acquire);
         }
 
@@ -146,44 +152,40 @@ private:
     }
 
     void reschedule_wake();
-    void cancel_wake_locked();
 
 private:
-    std::mutex m_lock;
+    // Delayed-task map: every critical section is a short map operation.
+    exlib::spinlock m_lock;
     std::map<uint64_t, int64_t> m_delayed;
     uint64_t m_nextId = 1;
     std::atomic<int64_t> m_next_delayed { INT64_MAX };
 
-    std::mutex m_wakeLock;
-    uint64_t m_wake_id = 0;
-    int64_t m_wake_deadline = INT64_MAX;
+    // Short token pointer swap under a spinlock. Scheduler add/cancel calls are
+    // made after unlocking; the scheduler owns the only std::mutex/cv.
+    exlib::spinlock m_wakeLock;
+    std::shared_ptr<ForegroundWakeToken> m_wakeToken;
 };
 
 class ForegroundWakeScheduler : public exlib::OSThread {
 public:
-    struct Slot {
-        uint64_t id;
-        std::weak_ptr<ForegroundTaskState> state;
-    };
-
     static ForegroundWakeScheduler* instance()
     {
         static ForegroundWakeScheduler* s_instance = new ForegroundWakeScheduler();
         return s_instance;
     }
 
-    static uint64_t schedule(int64_t deadline_us, const std::shared_ptr<ForegroundTaskState>& state)
+    static void schedule(const std::shared_ptr<ForegroundWakeToken>& token)
     {
-        return instance()->add(deadline_us, state);
+        instance()->add(token);
     }
 
-    static void cancel(uint64_t id)
+    static void cancel(const std::shared_ptr<ForegroundWakeToken>& token)
     {
-        instance()->remove(id);
+        instance()->remove(token);
     }
 
 private:
-    using SlotMap = std::multimap<int64_t, Slot>;
+    using SlotMap = std::multimap<int64_t, std::shared_ptr<ForegroundWakeToken>>;
     using SlotIter = SlotMap::iterator;
 
     ForegroundWakeScheduler()
@@ -195,20 +197,30 @@ private:
         start();
     }
 
-    uint64_t add(int64_t deadline_us, const std::shared_ptr<ForegroundTaskState>& state)
+    void add(const std::shared_ptr<ForegroundWakeToken>& token)
     {
         std::lock_guard<std::mutex> lock(m_mutex);
+        if (token->cancelled.load(std::memory_order_acquire))
+            return;
         uint64_t id = m_nextId++;
-        auto it = m_slots.emplace(deadline_us, Slot { id, state });
+        token->id = id;
+        auto it = m_slots.emplace(token->task_deadline + 1000, token);
         m_byId[id] = it;
         m_cv.notify_one();
-        return id;
     }
 
-    void remove(uint64_t id)
+    void remove(const std::shared_ptr<ForegroundWakeToken>& token)
     {
+        if (!token)
+            return;
+        // Mark before taking the scheduler mutex: if add() runs later it sees
+        // the flag and skips insertion; if add() already ran, remove() finds
+        // and erases the entry below.
+        token->cancelled.store(true, std::memory_order_release);
         std::lock_guard<std::mutex> lock(m_mutex);
-        auto i = m_byId.find(id);
+        if (!token->id)
+            return;
+        auto i = m_byId.find(token->id);
         if (i == m_byId.end())
             return;
         m_slots.erase(i->second);
@@ -222,6 +234,7 @@ private:
     }
 
 private:
+    // Must stay std::mutex: loop() waits on m_cv with wait_for().
     std::mutex m_mutex;
     std::condition_variable m_cv;
     SlotMap m_slots;
@@ -229,7 +242,7 @@ private:
     uint64_t m_nextId = 1;
 };
 
-std::mutex s_foreground_states_lock;
+exlib::spinlock s_foreground_states_lock;
 std::unordered_map<v8::Isolate*, std::shared_ptr<ForegroundTaskState>> s_foreground_states;
 std::unordered_map<Isolate*, std::shared_ptr<ForegroundTaskState>> s_foreground_states_by_isolate;
 
@@ -238,7 +251,7 @@ std::shared_ptr<ForegroundTaskState> foreground_state_for(v8::Isolate* v8_isolat
     if (!v8_isolate)
         return nullptr;
 
-    std::lock_guard<std::mutex> lock(s_foreground_states_lock);
+    std::lock_guard<exlib::spinlock> lock(s_foreground_states_lock);
     auto it = s_foreground_states.find(v8_isolate);
     if (it != s_foreground_states.end())
         return it->second;
@@ -284,47 +297,52 @@ static void wake_isolate_for_foreground_tasks(Isolate* isolate)
 
 ForegroundTaskState::~ForegroundTaskState()
 {
-    cancel_wake_locked();
+    std::shared_ptr<ForegroundWakeToken> token = std::move(m_wakeToken);
+    if (token)
+        ForegroundWakeScheduler::cancel(token);
 }
 
-void ForegroundTaskState::cancel_wake_locked()
+void ForegroundTaskState::clear_isolate()
 {
-    if (!m_wake_id)
-        return;
-
-    uint64_t id = m_wake_id;
-    m_wake_id = 0;
-    m_wake_deadline = INT64_MAX;
-    ForegroundWakeScheduler::cancel(id);
+    std::shared_ptr<ForegroundWakeToken> old_token;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_wakeLock);
+        isolate.store(nullptr, std::memory_order_release);
+        old_token = std::move(m_wakeToken);
+    }
+    if (old_token)
+        ForegroundWakeScheduler::cancel(old_token);
 }
 
 void ForegroundTaskState::reschedule_wake()
 {
-    uint64_t old_id = 0;
+    std::shared_ptr<ForegroundWakeToken> old_token;
+    std::shared_ptr<ForegroundWakeToken> new_token;
     {
-        std::lock_guard<std::mutex> lock(m_wakeLock);
+        std::lock_guard<exlib::spinlock> lock(m_wakeLock);
         Isolate* iso = isolate.load(std::memory_order_acquire);
         int64_t next = m_next_delayed.load(std::memory_order_acquire);
 
         if (!iso || next == INT64_MAX) {
-            if (m_wake_id) {
-                old_id = m_wake_id;
-                m_wake_id = 0;
-                m_wake_deadline = INT64_MAX;
-            }
-        } else if (m_wake_id && m_wake_deadline == next) {
+            old_token = std::move(m_wakeToken);
+        } else if (m_wakeToken && m_wakeToken->task_deadline == next) {
             return;
         } else {
-            if (m_wake_id)
-                old_id = m_wake_id;
-
-            m_wake_deadline = next;
-            m_wake_id = ForegroundWakeScheduler::schedule(next + 1000, shared_from_this());
+            old_token = std::move(m_wakeToken);
+            new_token = std::make_shared<ForegroundWakeToken>();
+            new_token->state = shared_from_this();
+            new_token->task_deadline = next;
+            m_wakeToken = new_token;
         }
     }
 
-    if (old_id)
-        ForegroundWakeScheduler::cancel(old_id);
+    // Publish the new token before cancelling the old one: the scheduler may
+    // fire it immediately, and wake_from_timer() must find it as current.
+    // Both scheduler calls run outside m_wakeLock.
+    if (new_token)
+        ForegroundWakeScheduler::schedule(new_token);
+    if (old_token)
+        ForegroundWakeScheduler::cancel(old_token);
 }
 
 void ForegroundWakeScheduler::loop()
@@ -345,20 +363,23 @@ void ForegroundWakeScheduler::loop()
             continue;
         }
 
-        std::vector<std::pair<uint64_t, std::weak_ptr<ForegroundTaskState>>> due;
+        std::vector<std::shared_ptr<ForegroundWakeToken>> due;
         while (!m_slots.empty() && m_slots.begin()->first <= now) {
             auto it = m_slots.begin();
-            due.emplace_back(it->second.id, it->second.state);
-            m_byId.erase(it->second.id);
+            auto token = it->second;
+            m_byId.erase(token->id);
+            due.push_back(std::move(token));
             m_slots.erase(it);
         }
 
         lock.unlock();
 
-        for (auto& item : due) {
-            std::shared_ptr<ForegroundTaskState> state = item.second.lock();
+        for (auto& token : due) {
+            if (token->cancelled.load(std::memory_order_acquire))
+                continue;
+            std::shared_ptr<ForegroundTaskState> state = token->state.lock();
             if (state)
-                state->wake_from_timer(item.first);
+                state->wake_from_timer(token);
         }
     }
 }
@@ -547,7 +568,7 @@ void register_v8_platform_isolate(v8::Isolate* v8_isolate, Isolate* isolate)
         return;
 
     {
-        std::lock_guard<std::mutex> lock(s_foreground_states_lock);
+        std::lock_guard<exlib::spinlock> lock(s_foreground_states_lock);
         s_foreground_states_by_isolate[isolate] = state;
     }
     state->set_isolate(isolate);
@@ -559,7 +580,7 @@ void unregister_v8_platform_isolate(v8::Isolate* v8_isolate, Isolate* isolate)
 {
     std::shared_ptr<ForegroundTaskState> state;
     {
-        std::lock_guard<std::mutex> lock(s_foreground_states_lock);
+        std::lock_guard<exlib::spinlock> lock(s_foreground_states_lock);
         auto it = s_foreground_states.find(v8_isolate);
         if (it != s_foreground_states.end()) {
             state = it->second;
@@ -581,7 +602,7 @@ bool has_due_v8_foreground_tasks(Isolate* isolate)
     // isolate reusing an old address never sees the previous state (empty
     // delayed set) forever.
     if (cached_isolate != isolate || cached_isolate_id != isolate->m_id) {
-        std::lock_guard<std::mutex> lock(s_foreground_states_lock);
+        std::lock_guard<exlib::spinlock> lock(s_foreground_states_lock);
         auto it = s_foreground_states_by_isolate.find(isolate);
         cached_isolate = isolate;
         cached_isolate_id = isolate->m_id;

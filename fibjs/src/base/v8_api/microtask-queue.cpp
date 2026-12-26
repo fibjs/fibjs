@@ -39,7 +39,9 @@ namespace fibjs {
 
 namespace {
 
-std::mutex s_eval_module_scopes_lock;
+// The map is global across isolates, but every critical section is a short
+// in-memory lookup/move (V8 Global destructors run after unlocking).
+exlib::spinlock s_eval_module_scopes_lock;
 std::unordered_map<Isolate*, std::vector<std::vector<v8::Global<v8::Module>>>> s_eval_module_scopes;
 
 class MicrotaskPendingGuard {
@@ -105,7 +107,7 @@ bool IsModuleEvaluationMicrotask(Isolate* fib_isolate, v8::Isolate* v8_isolate,
         target_ptr = extension.ptr();
     }
 
-    std::lock_guard<std::mutex> guard(s_eval_module_scopes_lock);
+    std::lock_guard<exlib::spinlock> guard(s_eval_module_scopes_lock);
     auto it = s_eval_module_scopes.find(fib_isolate);
     if (it == s_eval_module_scopes.end())
         return false;
@@ -135,7 +137,7 @@ bool IsModuleEvaluationMicrotask(Isolate* fib_isolate, v8::Isolate* v8_isolate,
 void PushEvalModuleScope(Isolate* isolate,
     std::vector<v8::Global<v8::Module>>&& modules)
 {
-    std::lock_guard<std::mutex> guard(s_eval_module_scopes_lock);
+    std::lock_guard<exlib::spinlock> guard(s_eval_module_scopes_lock);
     s_eval_module_scopes[isolate].emplace_back(std::move(modules));
 }
 
@@ -143,7 +145,7 @@ void PopEvalModuleScope(Isolate* isolate)
 {
     std::vector<v8::Global<v8::Module>> popped;
     {
-        std::lock_guard<std::mutex> guard(s_eval_module_scopes_lock);
+        std::lock_guard<exlib::spinlock> guard(s_eval_module_scopes_lock);
         auto it = s_eval_module_scopes.find(isolate);
         if (it == s_eval_module_scopes.end())
             return;

@@ -116,7 +116,7 @@ protected:
 
 protected:
     Isolate* m_isolate;
-    mutable std::mutex m_lock;
+    mutable exlib::spinlock m_lock;
     std::deque<Item> m_queue;
     int32_t m_pending = 0;
     bool m_finished = false;
@@ -128,7 +128,7 @@ protected:
     bool m_released = false;
     bool m_registered = false;
 
-    std::mutex m_root_lock;
+    exlib::spinlock m_root_lock;
     std::map<object_base*, std::unique_ptr<Root>> m_roots;
 
 private:

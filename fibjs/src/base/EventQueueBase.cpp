@@ -76,7 +76,7 @@ EventQueueBase::~EventQueueBase()
     bool registered;
     std::deque<Item> items;
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         registered = m_registered;
         m_registered = false;
         m_cancelled = true;
@@ -109,7 +109,7 @@ EventQueueBase::~EventQueueBase()
 
     std::map<object_base*, std::unique_ptr<Root>> roots;
     {
-        std::lock_guard<std::mutex> lock(m_root_lock);
+        std::lock_guard<exlib::spinlock> lock(m_root_lock);
         roots.swap(m_roots);
     }
     if (!roots.empty()) {
@@ -145,7 +145,7 @@ bool EventQueueBase::v8_alive() const
 bool EventQueueBase::register_sink()
 {
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_registered)
             return true;
         if (m_cancelled || m_released)
@@ -154,7 +154,7 @@ bool EventQueueBase::register_sink()
     }
 
     if (!m_isolate || !m_isolate->try_register_event_scope(this)) {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_registered)
             m_registered = false;
         return false;
@@ -165,7 +165,7 @@ bool EventQueueBase::register_sink()
 result_t EventQueueBase::enqueue_item(Item&& item)
 {
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
 
         if (m_finished || m_cancelled)
             return result_t::invalid_call();
@@ -184,14 +184,14 @@ result_t EventQueueBase::enqueue_item(Item&& item)
 
 void EventQueueBase::complete_item()
 {
-    std::lock_guard<std::mutex> lock(m_lock);
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     if (m_pending > 0)
         --m_pending;
 }
 
 bool EventQueueBase::set_finished()
 {
-    std::lock_guard<std::mutex> lock(m_lock);
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     if (m_finished)
         return false;
     m_finished = true;
@@ -209,7 +209,7 @@ void EventQueueBase::discard_queued_locked(std::deque<Item>& dropped)
 
 void EventQueueBase::cancel_and_take(std::deque<Item>& dropped)
 {
-    std::lock_guard<std::mutex> lock(m_lock);
+    std::lock_guard<exlib::spinlock> lock(m_lock);
     m_cancelled = true;
     m_finished = true;
     discard_queued_locked(dropped);
@@ -219,7 +219,7 @@ result_t EventQueueBase::schedule_pump()
 {
     Isolate* isolate = nullptr;
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_cancelled || m_released || m_pump_scheduled || m_pumping)
             return result_t();
         if (m_queue.empty())
@@ -239,7 +239,7 @@ result_t EventQueueBase::schedule_pump()
         if (m_drop_on_schedule_failure) {
             std::deque<Item> dropped;
             {
-                std::lock_guard<std::mutex> lock(m_lock);
+                std::lock_guard<exlib::spinlock> lock(m_lock);
                 m_pump_scheduled = false;
                 discard_queued_locked(dropped);
             }
@@ -247,7 +247,7 @@ result_t EventQueueBase::schedule_pump()
             on_schedule_pump_failed(true);
         } else {
             {
-                std::lock_guard<std::mutex> lock(m_lock);
+                std::lock_guard<exlib::spinlock> lock(m_lock);
                 if (m_pump_scheduled)
                     m_pump_scheduled = false;
             }
@@ -263,7 +263,7 @@ void EventQueueBase::drain_on_js()
     obj_ptr<EventQueueBase> self = this;
 
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         m_pump_scheduled = false;
         m_pumping = true;
     }
@@ -274,7 +274,7 @@ void EventQueueBase::drain_on_js()
         bool has_item = false;
 
         {
-            std::lock_guard<std::mutex> lock(m_lock);
+            std::lock_guard<exlib::spinlock> lock(m_lock);
 
             if (m_cancelled || m_released) {
                 m_pumping = false;
@@ -312,7 +312,7 @@ void EventQueueBase::drain_on_js()
             // exception. Stop using V8 in this task and deliver remaining
             // events in a new one.
             {
-                std::lock_guard<std::mutex> lock(m_lock);
+                std::lock_guard<exlib::spinlock> lock(m_lock);
                 m_pumping = false;
             }
             reschedule = true;
@@ -333,7 +333,7 @@ bool EventQueueBase::ensure_root_impl(object_base* target, bool require_wrapper)
         return false;
 
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_cancelled || m_finished || m_released)
             return false;
     }
@@ -342,7 +342,7 @@ bool EventQueueBase::ensure_root_impl(object_base* target, bool require_wrapper)
         return !require_wrapper;
 
     {
-        std::lock_guard<std::mutex> lock(m_root_lock);
+        std::lock_guard<exlib::spinlock> lock(m_root_lock);
         if (m_roots.find(target) != m_roots.end())
             return true;
     }
@@ -351,19 +351,20 @@ bool EventQueueBase::ensure_root_impl(object_base* target, bool require_wrapper)
     if (wrapper.IsEmpty())
         return !require_wrapper;
 
+    // Build the V8 Global before taking the locks; the local Root is released
+    // after unlocking when another thread already registered the target.
+    std::unique_ptr<Root> root(new Root());
+    root->target = target;
+    root->wrapper.Reset(m_isolate->m_isolate, wrapper);
+
     {
-        std::lock_guard<std::mutex> qlock(m_lock);
+        std::lock_guard<exlib::spinlock> qlock(m_lock);
         if (m_cancelled || m_finished || m_released)
             return false;
 
-        std::lock_guard<std::mutex> rlock(m_root_lock);
-        auto it = m_roots.find(target);
-        if (it == m_roots.end()) {
-            std::unique_ptr<Root> root(new Root());
-            root->target = target;
-            root->wrapper.Reset(m_isolate->m_isolate, wrapper);
+        std::lock_guard<exlib::spinlock> rlock(m_root_lock);
+        if (m_roots.find(target) == m_roots.end())
             m_roots.emplace(target, std::move(root));
-        }
     }
 
     return true;
@@ -382,7 +383,7 @@ bool EventQueueBase::release_root_impl(object_base* target)
 
     std::unique_ptr<Root> root;
     {
-        std::lock_guard<std::mutex> lock(m_root_lock);
+        std::lock_guard<exlib::spinlock> lock(m_root_lock);
         auto it = m_roots.find(target);
         if (it == m_roots.end())
             return false;
@@ -402,7 +403,7 @@ void EventQueueBase::maybe_release_all_roots(bool allow_cancelled)
     bool schedule = false;
 
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_pending != 0 || !m_finished || m_released || m_release_scheduled)
             return;
         if (m_cancelled && !allow_cancelled)
@@ -430,7 +431,7 @@ void EventQueueBase::maybe_release_all_roots(bool allow_cancelled)
         ReleaseTask* task = new ReleaseTask(this);
         if (!isolate->post_task(task)) {
             delete task;
-            std::lock_guard<std::mutex> lock(m_lock);
+            std::lock_guard<exlib::spinlock> lock(m_lock);
             if (!m_released)
                 m_release_scheduled = false;
         }
@@ -448,7 +449,7 @@ void EventQueueBase::release_roots_on_js()
 
     bool unregister = false;
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_released)
             return;
         m_released = true;
@@ -459,7 +460,7 @@ void EventQueueBase::release_roots_on_js()
 
     std::map<object_base*, std::unique_ptr<Root>> roots;
     {
-        std::lock_guard<std::mutex> lock(m_root_lock);
+        std::lock_guard<exlib::spinlock> lock(m_root_lock);
         roots.swap(m_roots);
     }
 
@@ -484,7 +485,7 @@ void EventQueueBase::cancel_on_isolate_stop()
     std::map<object_base*, std::unique_ptr<Root>> roots;
 
     {
-        std::lock_guard<std::mutex> lock(m_lock);
+        std::lock_guard<exlib::spinlock> lock(m_lock);
         if (m_released)
             return;
 
@@ -499,7 +500,7 @@ void EventQueueBase::cancel_on_isolate_stop()
         m_pending = 0;
     }
     {
-        std::lock_guard<std::mutex> lock(m_root_lock);
+        std::lock_guard<exlib::spinlock> lock(m_root_lock);
         roots.swap(m_roots);
     }
 
