@@ -11,6 +11,7 @@
 #include "ifs/Message.h"
 #include "HttpMessage.h"
 #include "HttpCookie.h"
+#include <atomic>
 #include <boost/preprocessor.hpp>
 #include <mutex>
 
@@ -162,6 +163,9 @@ public:
     obj_ptr<HttpMessage> m_message;
     int32_t m_statusCode;
     exlib::string m_statusMessage;
+    // Guards m_statusCode and m_statusMessage: the response is sent on a pool
+    // worker while JS can still read or mutate the live response object.
+    exlib::spinlock m_statusLock;
     exlib::spinlock m_cookiesLock;
     // m_cookiesLock guards the vector/filled flag; each cookie object guards
     // its own fields (HttpCookie::m_lock).
@@ -171,10 +175,10 @@ public:
     exlib::string m_fetchUrl;
     bool m_redirected = false;
     exlib::string m_fetchType = "basic";
-    bool m_destroyed = false;
-    bool m_writableEnded = false;
-    bool m_writableFinished = false;
-    bool m_headersFlushed = false;
+    std::atomic<bool> m_destroyed { false };
+    std::atomic<bool> m_writableEnded { false };
+    std::atomic<bool> m_writableFinished { false };
+    std::atomic<bool> m_headersFlushed { false };
 };
 
 } /* namespace fibjs */

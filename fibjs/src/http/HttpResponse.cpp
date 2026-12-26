@@ -513,7 +513,7 @@ result_t HttpResponse::clear()
         old_cookies.swap(m_cookies);
         m_cookies_filled = false;
     }
-    m_statusCode = 200;
+    set_statusCode(200);
     m_destroyed = false;
     m_writableEnded = false;
     m_writableFinished = false;
@@ -600,10 +600,15 @@ exlib::string HttpResponse::prepareHeaders()
 
     exlib::string strCommand;
     exlib::string statusMessage;
+    int32_t statusCode;
+    exlib::string rawStatusMessage;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_statusLock);
+        statusCode = m_statusCode;
+        rawStatusMessage = m_statusMessage;
+    }
 
-    if (m_statusMessage.empty()) {
-        int32_t statusCode = m_statusCode;
-
+    if (rawStatusMessage.empty()) {
         if (statusCode >= 100 && statusCode < 600) {
             int32_t n = statusCode / 100;
             if (shortcut[n - 1] + statusCode % 100 < shortcut[n]) {
@@ -620,9 +625,9 @@ exlib::string HttpResponse::prepareHeaders()
     } else {
         char buf[32];
 
-        snprintf(buf, sizeof(buf), " %d ", m_statusCode);
+        snprintf(buf, sizeof(buf), " %d ", statusCode);
         statusMessage = buf;
-        statusMessage.append(m_statusMessage);
+        statusMessage.append(rawStatusMessage);
     }
 
     get_protocol(strCommand);
@@ -745,8 +750,11 @@ result_t HttpResponse::sendTo(Stream_base* stm, Options_Message_sendTo_options* 
 
 bool HttpResponse::allows_content_length()
 {
-    return !(m_statusCode >= 100 && m_statusCode < 200)
-        && m_statusCode != 204 && m_statusCode != 304;
+    int32_t statusCode;
+    get_statusCode(statusCode);
+
+    return !(statusCode >= 100 && statusCode < 200)
+        && statusCode != 204 && statusCode != 304;
 }
 
 result_t HttpResponse::readFrom(Stream_base* stm, Options_Message_readFrom_options* options, AsyncHandle ac)
@@ -772,18 +780,21 @@ result_t HttpResponse::get_stream(obj_ptr<Stream_base>& retVal)
 
 result_t HttpResponse::get_statusCode(int32_t& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_statusLock);
     retVal = m_statusCode;
     return result_t();
 }
 
 result_t HttpResponse::set_statusCode(int32_t newVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_statusLock);
     m_statusCode = newVal;
     return result_t();
 }
 
 result_t HttpResponse::get_statusMessage(exlib::string& retVal)
 {
+    std::lock_guard<exlib::spinlock> lock(m_statusLock);
     retVal = m_statusMessage;
     return result_t();
 }
@@ -797,6 +808,7 @@ result_t HttpResponse::set_statusMessage(exlib::string newVal)
                 .with_code("ERR_INVALID_HEADER_VALUE")
                 .with_message("HttpResponse: invalid status message.");
 
+    std::lock_guard<exlib::spinlock> lock(m_statusLock);
     m_statusMessage = newVal;
     return result_t();
 }
@@ -824,7 +836,9 @@ result_t HttpResponse::set_status(int32_t newVal)
 
 result_t HttpResponse::get_ok(bool& retVal)
 {
-    retVal = m_statusCode >= 200 && m_statusCode < 300;
+    int32_t statusCode;
+    get_statusCode(statusCode);
+    retVal = statusCode >= 200 && statusCode < 300;
     return result_t();
 }
 
@@ -985,7 +999,7 @@ result_t HttpResponse::redirect(int32_t statusCode, exlib::string url)
         && statusCode != 307 && statusCode != 308)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_format("HttpResponse: Invalid statusCode %d, expected 301, 302, 303, 307, or 308.", statusCode);
 
-    m_statusCode = statusCode;
+    set_statusCode(statusCode);
     m_message->setHeader("Location", url);
     return result_t();
 }
@@ -1092,8 +1106,11 @@ result_t HttpResponse::clone(obj_ptr<Message_base>& retVal)
     m_message->copyTo(resp->m_message);
 
     // Copy HttpResponse specific properties
-    resp->m_statusCode = m_statusCode;
-    resp->m_statusMessage = m_statusMessage;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_statusLock);
+        resp->m_statusCode = m_statusCode;
+        resp->m_statusMessage = m_statusMessage;
+    }
     // Copy fetch metadata
     resp->m_fetchUrl = m_fetchUrl;
     resp->m_redirected = m_redirected;
