@@ -75,17 +75,29 @@ public:
         cancel_wake_locked();
     }
 
-    uint64_t add_delayed(int64_t deadline_us)
+    // Registers a delayed task before it is posted to the inner runner.  The
+    // entry stays dormant (INT64_MAX) until activate_delayed() stamps the
+    // deadline computed after the inner post returned, so the wake can never
+    // be scheduled ahead of the runner's own deadline check.
+    uint64_t add_delayed()
     {
-        uint64_t id;
+        std::lock_guard<std::mutex> lock(m_lock);
+        uint64_t id = m_nextId++;
+        m_delayed[id] = INT64_MAX;
+        return id;
+    }
+
+    void activate_delayed(uint64_t id, int64_t deadline_us)
+    {
         {
             std::lock_guard<std::mutex> lock(m_lock);
-            id = m_nextId++;
-            m_delayed[id] = deadline_us;
+            auto it = m_delayed.find(id);
+            if (it == m_delayed.end())
+                return;
+            it->second = deadline_us;
             update_next_locked();
         }
         reschedule_wake();
-        return id;
     }
 
     void remove_delayed(uint64_t id)
@@ -351,14 +363,22 @@ void ForegroundWakeScheduler::loop()
     }
 }
 
+// Shared between the wrapper task and the posting frame: the wrapper can be
+// run and destroyed on the isolate thread before PostDelayedTask returns on a
+// background posting thread, so the id and state must outlive the wrapper.
+struct DelayedTaskHandle {
+    std::shared_ptr<ForegroundTaskState> state;
+    uint64_t id = 0;
+};
+
 class TrackedDelayedTask : public v8::Task {
 public:
-    TrackedDelayedTask(std::unique_ptr<v8::Task> task, std::shared_ptr<ForegroundTaskState> state,
-        int64_t deadline_us)
+    TrackedDelayedTask(std::unique_ptr<v8::Task> task, std::shared_ptr<DelayedTaskHandle> handle)
         : m_task(std::move(task))
-        , m_state(std::move(state))
-        , m_id(m_state ? m_state->add_delayed(deadline_us) : 0)
+        , m_handle(std::move(handle))
     {
+        if (m_handle && m_handle->state)
+            m_handle->id = m_handle->state->add_delayed();
     }
 
     ~TrackedDelayedTask() override
@@ -375,13 +395,13 @@ public:
 private:
     void release()
     {
-        if (m_state && !m_released.exchange(true, std::memory_order_acq_rel))
-            m_state->remove_delayed(m_id);
+        if (m_handle && m_handle->state && m_handle->id
+            && !m_released.exchange(true, std::memory_order_acq_rel))
+            m_handle->state->remove_delayed(m_handle->id);
     }
 
     std::unique_ptr<v8::Task> m_task;
-    std::shared_ptr<ForegroundTaskState> m_state;
-    uint64_t m_id;
+    std::shared_ptr<DelayedTaskHandle> m_handle;
     std::atomic_bool m_released { false };
 };
 
@@ -431,16 +451,20 @@ protected:
     void PostDelayedTaskImpl(std::unique_ptr<v8::Task> task, double delay_in_seconds,
         const v8::SourceLocation& location) override
     {
-        task = track_delayed(std::move(task), delay_in_seconds);
+        std::shared_ptr<DelayedTaskHandle> handle;
+        task = track_delayed(std::move(task), handle);
         m_inner->PostDelayedTask(std::move(task), delay_in_seconds, location);
+        activate_delayed(handle, delay_in_seconds);
         notify();
     }
 
     void PostNonNestableDelayedTaskImpl(std::unique_ptr<v8::Task> task, double delay_in_seconds,
         const v8::SourceLocation& location) override
     {
-        task = track_delayed(std::move(task), delay_in_seconds);
+        std::shared_ptr<DelayedTaskHandle> handle;
+        task = track_delayed(std::move(task), handle);
         m_inner->PostNonNestableDelayedTask(std::move(task), delay_in_seconds, location);
+        activate_delayed(handle, delay_in_seconds);
         notify();
     }
 
@@ -451,14 +475,32 @@ protected:
     }
 
 private:
-    std::unique_ptr<v8::Task> track_delayed(std::unique_ptr<v8::Task> task, double delay_in_seconds)
+    std::unique_ptr<v8::Task> track_delayed(std::unique_ptr<v8::Task> task,
+        std::shared_ptr<DelayedTaskHandle>& handle)
     {
         if (!m_state)
             return task;
 
-        int64_t deadline_us = foreground_now_us()
-            + static_cast<int64_t>(delay_in_seconds * 1000000.0);
-        return std::make_unique<TrackedDelayedTask>(std::move(task), m_state, deadline_us);
+        handle = std::make_shared<DelayedTaskHandle>();
+        handle->state = m_state;
+        return std::make_unique<TrackedDelayedTask>(std::move(task), handle);
+    }
+
+    void activate_delayed(const std::shared_ptr<DelayedTaskHandle>& handle,
+        double delay_in_seconds)
+    {
+        if (!handle || !handle->state)
+            return;
+
+        // Compute the wake deadline only after the inner runner accepted the
+        // task.  The runner stamps its own deadline (MonotonicallyIncreasingTime
+        // + delay) inside the post call, so timing the wake from a timestamp
+        // taken before it can leave the wake firing a little too early, e.g.
+        // when the posting thread is preempted in between.  The pump would then
+        // see no expired task, clear its flag and never wake again until an
+        // unrelated event happens to pump the loop.
+        handle->state->activate_delayed(handle->id,
+            foreground_now_us() + static_cast<int64_t>(delay_in_seconds * 1000000.0));
     }
 
     void notify()
@@ -557,6 +599,8 @@ bool has_due_v8_foreground_tasks(Isolate* isolate)
 
     // Give the platform runner's own deadline check a small margin so a pump
     // triggered here cannot run just before V8 considers the task expired.
+    // The tracked deadline is stamped after the inner post, so it is never
+    // earlier than the runner's own deadline.
     return foreground_now_us() >= next + 1000;
 }
 
