@@ -108,7 +108,7 @@ void RTCListener::SessionToken::release()
     if (!released.compare_exchange_strong(expected, true))
         return;
 
-    std::lock_guard lock(state->lock);
+    std::lock_guard<exlib::spinlock> lock(state->lock);
     if (state->active > 0)
         --state->active;
 
@@ -366,7 +366,7 @@ std::string RTCListener::buildOffer(const ParsedRequest& request) const
 
 std::shared_ptr<RTCListener::SessionToken> RTCListener::tryAccept(const std::string& address)
 {
-    std::lock_guard lock(m_state->lock);
+    std::lock_guard<exlib::spinlock> lock(m_state->lock);
 
     if (m_state->maxConnections > 0 && m_state->active >= m_state->maxConnections)
         return nullptr;
@@ -483,7 +483,7 @@ void RTCListener::onStunRequest(const rtc::IceUdpMuxRequest& request)
 
     int64_t now = now_ms();
     {
-        std::lock_guard lock(m_pendingLock);
+        std::lock_guard<exlib::spinlock> lock(m_pendingLock);
 
         for (auto it = m_pending.begin(); it != m_pending.end();) {
             if (it->second <= now)
@@ -521,7 +521,7 @@ void RTCListener::handleRequest(ParsedRequest request)
     auto erasePending = [this](const std::string& key) {
         if (key.empty())
             return;
-        std::lock_guard lock(m_pendingLock);
+        std::lock_guard<exlib::spinlock> lock(m_pendingLock);
         m_pending.erase(key);
     };
 
@@ -693,7 +693,7 @@ result_t RTCListener::closeInternal()
 
         releaseMux();
 
-        std::lock_guard lock(m_pendingLock);
+        std::lock_guard<exlib::spinlock> lock(m_pendingLock);
         m_pending.clear();
     }
 

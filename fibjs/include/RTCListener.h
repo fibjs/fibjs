@@ -51,7 +51,7 @@ private:
     };
 
     struct ListenerState {
-        std::mutex lock;
+        exlib::spinlock lock;
         int32_t active = 0;
         int32_t maxConnections = 1024;
         int32_t maxConnectionsPerAddress = 16;
@@ -121,7 +121,7 @@ private:
     // Deduplication of retransmitted binding requests. The mux callback runs on
     // the juice thread and posts the real work to the isolate; a request that
     // arrives while the connection is being built must not create a second PC.
-    std::mutex m_pendingLock;
+    exlib::spinlock m_pendingLock;
     std::unordered_map<std::string, int64_t> m_pending;
 };
 
