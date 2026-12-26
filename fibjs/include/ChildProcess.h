@@ -89,7 +89,7 @@ struct KillTimer;
 class ChildProcess : public ChildProcess_base {
 public:
     struct AbortState {
-        std::mutex lock;
+        exlib::spinlock lock;
         ChildProcess* cp = nullptr;
     };
 
@@ -261,7 +261,7 @@ public:
     // Ipc read loop: reads take load() snapshots; publish/take/conditional clear
     // are serialized by m_channelLock.
     shared_ptr<Stream_base> m_channel;
-    std::mutex m_channelLock;
+    exlib::spinlock m_channelLock;
 
     int32_t m_ipc;
     int32_t m_serialization;

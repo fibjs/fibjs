@@ -120,6 +120,8 @@ class ThreadSafeFunction : public node::AsyncResource {
     // It is kept alive by a shared_ptr so that Push() can safely lock the mutex
     // even after 'delete this' has been called on the ThreadSafeFunction.
     struct SharedState {
+        // Kept as std::mutex: external threads may sleep contending while
+        // Send()/Finalize() are posted outside the lock.
         std::mutex mutex;
         std::queue<void*> queue;
         size_t thread_count;
@@ -184,23 +186,36 @@ public:
             }
         }
 
-        std::lock_guard<std::mutex> lock(s->mutex);
+        bool need_send = false;
+        bool need_slot_post = false;
+        napi_status status;
 
-        if (s->is_closing) {
-            // Return the slot to cascade wake-up to the next blocked Push().
-            if (max_queue_size > 0)
-                s->slots->Post();
-            if (s->thread_count == 0) {
-                return napi_invalid_arg;
+        {
+            std::lock_guard<std::mutex> lock(s->mutex);
+
+            if (s->is_closing) {
+                // Return the slot to cascade wake-up to the next blocked Push().
+                need_slot_post = max_queue_size > 0;
+                if (s->thread_count == 0) {
+                    status = napi_invalid_arg;
+                } else {
+                    s->thread_count--;
+                    status = napi_closing;
+                }
             } else {
-                s->thread_count--;
-                return napi_closing;
+                s->queue.push(data);
+                need_send = true;
+                status = napi_ok;
             }
-        } else {
-            s->queue.push(data);
-            Send();
-            return napi_ok;
         }
+
+        // Send()/slots->Post() post to the isolate/semaphore; keep them out of
+        // the shared-state lock.
+        if (need_slot_post)
+            s->slots->Post();
+        if (need_send)
+            Send();
+        return status;
     }
 
     napi_status Acquire()
@@ -216,22 +231,32 @@ public:
 
     napi_status Release(napi_threadsafe_function_release_mode mode)
     {
-        std::lock_guard<std::mutex> lock(state->mutex);
+        std::shared_ptr<SharedState> s = state;
+        bool need_send = false;
+        bool need_slot_post = false;
 
-        if (state->thread_count == 0)
-            return napi_invalid_arg;
+        {
+            std::lock_guard<std::mutex> lock(s->mutex);
 
-        state->thread_count--;
+            if (s->thread_count == 0)
+                return napi_invalid_arg;
 
-        if (state->thread_count == 0 || mode == napi_tsfn_abort) {
-            if (!state->is_closing) {
-                state->is_closing = (mode == napi_tsfn_abort);
-                if (state->is_closing && max_queue_size > 0)
-                    state->slots->Post();
-                Send();
+            s->thread_count--;
+
+            if (s->thread_count == 0 || mode == napi_tsfn_abort) {
+                if (!s->is_closing) {
+                    s->is_closing = (mode == napi_tsfn_abort);
+                    if (s->is_closing && max_queue_size > 0)
+                        need_slot_post = true;
+                    need_send = true;
+                }
             }
         }
 
+        if (need_slot_post)
+            s->slots->Post();
+        if (need_send)
+            Send();
         return napi_ok;
     }
 
@@ -270,11 +295,13 @@ protected:
         void* data = nullptr;
         bool popped_value = false;
         bool has_more = false;
+        bool close_handles = false;
+        bool post_slot = false;
 
         {
             std::lock_guard<std::mutex> lock(state->mutex);
             if (state->is_closing) {
-                CloseHandlesAndMaybeDelete();
+                close_handles = true;
             } else {
                 size_t size = state->queue.size();
                 if (size > 0) {
@@ -282,7 +309,7 @@ protected:
                     state->queue.pop();
                     popped_value = true;
                     if (max_queue_size > 0)
-                        state->slots->Post();
+                        post_slot = true;
                     size--;
                 }
 
@@ -290,14 +317,17 @@ protected:
                     if (state->thread_count == 0) {
                         state->is_closing = true;
                         if (max_queue_size > 0)
-                            state->slots->Post();
-                        CloseHandlesAndMaybeDelete();
+                            post_slot = true;
+                        close_handles = true;
                     }
                 } else {
                     has_more = true;
                 }
             }
         }
+
+        if (post_slot)
+            state->slots->Post();
 
         if (popped_value) {
             v8::HandleScope scope(env->isolate);
@@ -310,6 +340,9 @@ protected:
             env->CallbackIntoModule<false>(
                 [&](napi_env env) { call_js_cb(env, js_callback, context, data); });
         }
+
+        if (close_handles)
+            CloseHandlesAndMaybeDelete();
 
         return has_more;
     }
@@ -348,10 +381,13 @@ protected:
     void CloseHandlesAndMaybeDelete(bool set_closing = false)
     {
         if (set_closing) {
-            std::lock_guard<std::mutex> lock(state->mutex);
-            state->is_closing = true;
+            std::shared_ptr<SharedState> s = state;
+            {
+                std::lock_guard<std::mutex> lock(s->mutex);
+                s->is_closing = true;
+            }
             if (max_queue_size > 0)
-                state->slots->Post();
+                s->slots->Post();
         }
         if (handles_closing)
             return;

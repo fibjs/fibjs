@@ -13,7 +13,9 @@
 namespace fibjs {
 
 struct ProcessReportData {
-    std::mutex mutex;
+    // Guards only the plain configuration fields below. Report construction
+    // (V8/uv calls) runs outside the lock on a snapshot copied under it.
+    exlib::spinlock mutex;
     exlib::string directory;
     exlib::string filename;
     bool compact = false;

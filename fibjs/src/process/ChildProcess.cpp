@@ -62,17 +62,17 @@ struct KillTimer {
 // snapshots under the lock and then SIGKILLs, so it can run on any thread
 // (the test watchdog does not depend on the uv loop being responsive).
 static std::vector<int32_t> s_aliveChildren;
-static std::mutex s_aliveLock;
+static exlib::spinlock s_aliveLock;
 
 void ChildProcess::registerChild(int32_t pid)
 {
-    std::lock_guard<std::mutex> l(s_aliveLock);
+    std::lock_guard<exlib::spinlock> l(s_aliveLock);
     s_aliveChildren.push_back(pid);
 }
 
 void ChildProcess::unregisterChild(int32_t pid)
 {
-    std::lock_guard<std::mutex> l(s_aliveLock);
+    std::lock_guard<exlib::spinlock> l(s_aliveLock);
     for (auto it = s_aliveChildren.begin(); it != s_aliveChildren.end(); it++)
         if (*it == pid) {
             s_aliveChildren.erase(it);
@@ -85,7 +85,7 @@ int32_t ChildProcess::signalAliveChildren(int32_t signum)
     std::vector<int32_t> pids;
 
     {
-        std::lock_guard<std::mutex> l(s_aliveLock);
+        std::lock_guard<exlib::spinlock> l(s_aliveLock);
         pids = s_aliveChildren;
     }
 
@@ -341,7 +341,7 @@ void ChildProcess::release_abort()
 {
     std::shared_ptr<AbortState> state = take_abort_state();
     if (state) {
-        std::lock_guard<std::mutex> l(state->lock);
+        std::lock_guard<exlib::spinlock> l(state->lock);
         state->cp = nullptr;
     }
 }
@@ -366,7 +366,7 @@ void ChildProcess::publish_abort_state(std::shared_ptr<AbortState> state)
     }
 
     if (old) {
-        std::lock_guard<std::mutex> l(old->lock);
+        std::lock_guard<exlib::spinlock> l(old->lock);
         old->cp = nullptr;
     }
 }
@@ -963,7 +963,7 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
         if (rawChannel) {
             obj_ptr<Stream_base> oldChannel;
             {
-                std::lock_guard<std::mutex> lock(m_channelLock);
+                std::lock_guard<exlib::spinlock> lock(m_channelLock);
                 oldChannel = m_channel.load();
                 m_channel = rawChannel;
             }
@@ -990,7 +990,7 @@ result_t ChildProcess::spawn(exlib::string command, v8::Local<v8::Array> args, C
             signal->addAbortCallback([abortState]() {
                 ChildProcess* cp = nullptr;
                 {
-                    std::lock_guard<std::mutex> l(abortState->lock);
+                    std::lock_guard<exlib::spinlock> l(abortState->lock);
                     if (!abortState->cp)
                         return;
                     cp = abortState->cp;
@@ -1158,7 +1158,7 @@ obj_ptr<Stream_base> ChildProcess::take_channel()
 {
     obj_ptr<Stream_base> channel;
     {
-        std::lock_guard<std::mutex> lock(m_channelLock);
+        std::lock_guard<exlib::spinlock> lock(m_channelLock);
         channel = m_channel.load();
         m_channel = nullptr;
     }
@@ -1169,7 +1169,7 @@ bool ChildProcess::clear_channel(Stream_base* expected)
 {
     obj_ptr<Stream_base> current;
     {
-        std::lock_guard<std::mutex> lock(m_channelLock);
+        std::lock_guard<exlib::spinlock> lock(m_channelLock);
         current = m_channel.load();
         if (!current || (expected && current.get() != expected))
             return false;

@@ -180,7 +180,7 @@ static v8::Local<v8::Object> build_javascript_heap(Isolate* isolate)
 }
 
 static v8::Local<v8::Object> build_report_object(Isolate* isolate,
-    ProcessReportData* data, const char* trigger, const exlib::string& filename,
+    bool excludeEnv, const char* trigger, const exlib::string& filename,
     v8::Local<v8::Value> err)
 {
     v8::Local<v8::Context> context = isolate->context();
@@ -262,7 +262,7 @@ static v8::Local<v8::Object> build_report_object(Isolate* isolate,
     set_prop(isolate, report, "libuv", v8::Array::New(isolate->m_isolate));
     set_prop(isolate, report, "workers", v8::Array::New(isolate->m_isolate));
 
-    if (!data->excludeEnv) {
+    if (!excludeEnv) {
         v8::Local<v8::Object> env = v8::Object::New(isolate->m_isolate);
         uv_env_item_t* items = nullptr;
         int count = 0;
@@ -292,126 +292,126 @@ result_t process_base::get_report(obj_ptr<ProcessReport_base>& retVal)
 
 result_t ProcessReport::get_directory(exlib::string& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->directory;
     return result_t();
 }
 
 result_t ProcessReport::set_directory(exlib::string newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->directory = std::move(newVal);
     return result_t();
 }
 
 result_t ProcessReport::get_filename(exlib::string& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->filename;
     return result_t();
 }
 
 result_t ProcessReport::set_filename(exlib::string newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->filename = std::move(newVal);
     return result_t();
 }
 
 result_t ProcessReport::get_compact(bool& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->compact;
     return result_t();
 }
 
 result_t ProcessReport::set_compact(bool newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->compact = newVal;
     return result_t();
 }
 
 result_t ProcessReport::get_signal(exlib::string& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->signal;
     return result_t();
 }
 
 result_t ProcessReport::set_signal(exlib::string newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->signal = std::move(newVal);
     return result_t();
 }
 
 result_t ProcessReport::get_reportOnFatalError(bool& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->reportOnFatalError;
     return result_t();
 }
 
 result_t ProcessReport::set_reportOnFatalError(bool newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->reportOnFatalError = newVal;
     return result_t();
 }
 
 result_t ProcessReport::get_reportOnSignal(bool& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->reportOnSignal;
     return result_t();
 }
 
 result_t ProcessReport::set_reportOnSignal(bool newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->reportOnSignal = newVal;
     return result_t();
 }
 
 result_t ProcessReport::get_reportOnUncaughtException(bool& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->reportOnUncaughtException;
     return result_t();
 }
 
 result_t ProcessReport::set_reportOnUncaughtException(bool newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->reportOnUncaughtException = newVal;
     return result_t();
 }
 
 result_t ProcessReport::get_excludeNetwork(bool& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->excludeNetwork;
     return result_t();
 }
 
 result_t ProcessReport::set_excludeNetwork(bool newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->excludeNetwork = newVal;
     return result_t();
 }
 
 result_t ProcessReport::get_excludeEnv(bool& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     retVal = m_data->excludeEnv;
     return result_t();
 }
 
 result_t ProcessReport::set_excludeEnv(bool newVal)
 {
-    std::lock_guard<std::mutex> lock(m_data->mutex);
+    std::lock_guard<exlib::spinlock> lock(m_data->mutex);
     m_data->excludeEnv = newVal;
     return result_t();
 }
@@ -419,8 +419,12 @@ result_t ProcessReport::set_excludeEnv(bool newVal)
 result_t ProcessReport::getReport(v8::Local<v8::Value> err, v8::Local<v8::Value>& retVal)
 {
     Isolate* isolate = Isolate::current();
-    std::lock_guard<std::mutex> lock(m_data->mutex);
-    retVal = build_report_object(isolate, m_data.get(), "GetReport", "", err);
+    bool excludeEnv;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_data->mutex);
+        excludeEnv = m_data->excludeEnv;
+    }
+    retVal = build_report_object(isolate, excludeEnv, "GetReport", "", err);
     return result_t();
 }
 
@@ -432,11 +436,13 @@ result_t ProcessReport::writeReport(exlib::string filename, v8::Local<v8::Value>
     exlib::string directory;
     exlib::string configured_filename;
     bool compact;
+    bool excludeEnv;
     {
-        std::lock_guard<std::mutex> lock(m_data->mutex);
+        std::lock_guard<exlib::spinlock> lock(m_data->mutex);
         directory = m_data->directory;
         configured_filename = m_data->filename;
         compact = m_data->compact;
+        excludeEnv = m_data->excludeEnv;
     }
 
     if (filename.empty())
@@ -462,11 +468,8 @@ result_t ProcessReport::writeReport(exlib::string filename, v8::Local<v8::Value>
     if (slash != exlib::string::npos)
         make_directory(path.substr(0, slash));
 
-    v8::Local<v8::Object> report;
-    {
-        std::lock_guard<std::mutex> lock(m_data->mutex);
-        report = build_report_object(isolate, m_data.get(), "WriteReport", path, err);
-    }
+    v8::Local<v8::Object> report = build_report_object(isolate, excludeEnv,
+        "WriteReport", path, err);
 
     v8::Local<v8::String> json;
     if (compact)
