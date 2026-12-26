@@ -589,6 +589,18 @@ describe('protocol and socket', () => {
                             replySecond.wait();
 
                         try {
+                            // Drain the ClientHello before closing: closing a
+                            // socket with unread data in its receive queue
+                            // makes Windows send RST (surfacing as ECONNRESET)
+                            // instead of the FIN this TLS parse error needs to
+                            // match the blocking form. The record length sits
+                            // at bytes 3-4 of the 5-byte TLS record header.
+                            var hdr = s.read(5);
+                            if (hdr && hdr.length === 5) {
+                                var len = (hdr[3] << 8) | hdr[4];
+                                if (len > 0)
+                                    s.read(len);
+                            }
                             s.write('not a tls server');
                             s.close();
                         } catch (e) { }
