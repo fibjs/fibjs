@@ -20,6 +20,8 @@ namespace fibjs {
 
 static std::atomic<uint64_t> g_txn(1);
 
+// Kept as std::mutex: VecStore::open() holds it across SQLite DDL/DML and
+// rebalance() nests m_cache_mutex while walking budgets.
 static std::mutex g_store_mutex;
 static std::unordered_map<std::string, std::weak_ptr<VecStore>> g_stores;
 
@@ -803,9 +805,14 @@ std::shared_ptr<VecStore> VecStore::open(sqlite3* db, const std::string& table,
                     if (rc != SQLITE_OK)
                         return nullptr;
 
-                    std::lock_guard<std::mutex> slock(s->m_mutex);
-                    s->m_cur.reset();
-                    s->m_prev.reset();
+                    std::shared_ptr<const VecSnapshot> old_cur;
+                    std::shared_ptr<const VecSnapshot> old_prev;
+                    {
+                        std::lock_guard<exlib::spinlock> slock(s->m_mutex);
+                        old_cur = std::move(s->m_cur);
+                        old_prev = std::move(s->m_prev);
+                    }
+                    // old_cur/old_prev are released here, outside the lock.
                 } else {
                     int64_t ver = 0;
                     std::string sid;
@@ -818,11 +825,15 @@ std::shared_ptr<VecStore> VecStore::open(sqlite3* db, const std::string& table,
                     if (rc != SQLITE_OK)
                         return nullptr;
 
-                    std::lock_guard<std::mutex> slock(s->m_mutex);
-                    if (s->m_store_id != sid) {
-                        s->m_cur.reset();
-                        s->m_prev.reset();
-                        s->m_store_id = sid;
+                    std::shared_ptr<const VecSnapshot> old_cur;
+                    std::shared_ptr<const VecSnapshot> old_prev;
+                    {
+                        std::lock_guard<exlib::spinlock> slock(s->m_mutex);
+                        if (s->m_store_id != sid) {
+                            old_cur = std::move(s->m_cur);
+                            old_prev = std::move(s->m_prev);
+                            s->m_store_id = sid;
+                        }
                     }
                 }
 
@@ -1480,12 +1491,14 @@ int VecStore::load(sqlite3* db, int64_t version, const std::string& store_id,
 std::shared_ptr<const VecSnapshot> VecStore::ensure(sqlite3* db, int64_t version,
     const std::string& store_id, std::string& err)
 {
+    std::shared_ptr<const VecSnapshot> old_cur;
+    std::shared_ptr<const VecSnapshot> old_prev;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        std::lock_guard<exlib::spinlock> lock(m_mutex);
 
         if (m_store_id != store_id) {
-            m_cur.reset();
-            m_prev.reset();
+            old_cur = std::move(m_cur);
+            old_prev = std::move(m_prev);
             m_store_id = store_id;
         }
 
@@ -1495,6 +1508,9 @@ std::shared_ptr<const VecSnapshot> VecStore::ensure(sqlite3* db, int64_t version
         if (m_prev && m_prev->version == version)
             return m_prev;
     }
+    // Release the replaced snapshots outside the spinlock.
+    old_cur = nullptr;
+    old_prev = nullptr;
 
     std::shared_ptr<VecSnapshot> snap;
     int rc = load(db, version, store_id, snap, err);
@@ -1502,18 +1518,23 @@ std::shared_ptr<const VecSnapshot> VecStore::ensure(sqlite3* db, int64_t version
     if (rc != SQLITE_OK)
         return nullptr;
 
-    std::lock_guard<std::mutex> lock(m_mutex);
+    std::shared_ptr<const VecSnapshot> replaced_prev;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_mutex);
 
-    if (m_cur && m_cur->version == snap->version)
-        return m_cur;
+        if (m_cur && m_cur->version == snap->version)
+            return m_cur;
 
-    if (!m_cur || snap->version >= m_cur->version) {
-        m_prev = m_cur;
-        m_cur = snap;
-        m_store_id = snap->store_id;
-    } else {
-        m_prev = snap;
+        replaced_prev = std::move(m_prev);
+        if (!m_cur || snap->version >= m_cur->version) {
+            m_prev = m_cur;
+            m_cur = snap;
+            m_store_id = snap->store_id;
+        } else {
+            m_prev = snap;
+        }
     }
+    // replaced_prev is released outside the spinlock.
 
     return snap;
 }
@@ -1552,16 +1573,19 @@ void VecStore::publish(const std::shared_ptr<VecSnapshot>& snap)
     if (!snap)
         return;
 
+    std::shared_ptr<const VecSnapshot> replaced_prev;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
+        std::lock_guard<exlib::spinlock> lock(m_mutex);
 
         if (m_cur && snap->version < m_cur->version)
             return;
 
+        replaced_prev = std::move(m_prev);
         m_prev = m_cur;
         m_cur = snap;
         m_store_id = snap->store_id;
     }
+    // replaced_prev is released outside the spinlock.
 
     // The first load may have seen an empty index (create + insert); publish
     // is where the budget learns about the rows the transaction added.

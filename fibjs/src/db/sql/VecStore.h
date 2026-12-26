@@ -12,6 +12,7 @@
 #pragma once
 
 #include "VecKernel.h"
+#include "utils.h"
 #include <sqlite/sqlite3.h>
 
 #include <atomic>
@@ -259,8 +260,12 @@ private:
     std::vector<VecColumnDef> m_cols;
     std::string m_store_id;
 
-    std::mutex m_mutex;
+    // Short snapshot-pointer state; old snapshots are moved out and released
+    // after unlocking.
+    exlib::spinlock m_mutex;
 
+    // Kept as std::mutex: evict_locked() may walk the LRU and release large
+    // vector buffers while holding it.
     mutable std::mutex m_cache_mutex;
     std::list<const VecSegment*> m_lru; // front = most recently used
     std::unordered_map<const VecSegment*, CacheEntry> m_cache;
