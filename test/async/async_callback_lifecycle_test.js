@@ -15,7 +15,12 @@ var child_process = require('child_process');
 var WORKERS = 24;
 var ITERATIONS = 200;
 var RUNS = 6;
-var CHILD_TIMEOUT = 10000;
+// qemu-emulated CI targets (android/arm64 and friends) run this workload about
+// 20x slower than native x64; give each child a generous budget while keeping
+// the child's own watchdog slightly shorter so it can print TIMEOUT before the
+// parent kills it.
+var CHILD_TIMEOUT = 120000; // ms
+var CHILD_WATCHDOG = 115000; // ms
 
 var CHILD_SOURCE = `
 const coroutine = require('coroutine');
@@ -24,18 +29,23 @@ const http = require('http');
 const secret = Buffer.alloc(32, 7);
 const algorithm = { name: 'HMAC', hash: 'SHA-256' };
 
-const server = http.createServer((req, res) => {
-    (async () => {
+// The handler must be an async function (so fibjs awaits its returned
+// promise) and must not start a detached async IIFE: a handler that returns
+// before crypto completes makes the server send the response immediately,
+// racing res.writeHead() on the JS fiber against the send snapshot on a pool
+// fiber (SIGSEGV in Headers::clone_snapshot / corrupted response framing).
+const server = http.createServer(async (req, res) => {
+    try {
         const key = await crypto.subtle.importKey('raw', secret, algorithm, false, ['sign', 'verify']);
         const sig = await crypto.subtle.sign(algorithm.name, key, Buffer.from('payload'));
         if (sig.byteLength !== 32)
             throw new Error('bad signature length: ' + sig.byteLength);
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         res.end('ok');
-    })().catch((err) => {
+    } catch (err) {
         res.writeHead(500, { 'Content-Type': 'text/plain' });
         res.end(String(err && err.message));
-    });
+    }
 });
 
 server.listen(0, () => {
@@ -46,9 +56,9 @@ server.listen(0, () => {
             try {
                 for (let i = 0; i < ${ITERATIONS}; i++) {
                     const r = await fetch('http://127.0.0.1:' + port + '/test');
-                    await r.text();
-                    if (r.status !== 200)
-                        throw new Error('unexpected response status: ' + r.status);
+                    const body = await r.text();
+                    if (r.status !== 200 || body !== 'ok')
+                        throw new Error('unexpected response: ' + r.status + ' ' + JSON.stringify(body));
                 }
             } catch (err) {
                 console.error('FAILED: ' + (err && err.stack || err));
@@ -63,7 +73,7 @@ server.listen(0, () => {
     setTimeout(() => {
         console.error('TIMEOUT left=' + left);
         process.exit(2);
-    }, 10000);
+    }, ${CHILD_WATCHDOG});
 });
 `;
 
