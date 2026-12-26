@@ -31,6 +31,7 @@ namespace fibjs {
 // ares library lifetime (process wide, one init/cleanup pair)
 // ---------------------------------------------------------------------------
 
+// Kept as std::mutex: guards ares_library_init()/ares_library_cleanup().
 static std::mutex s_cares_lib_lock;
 static int32_t s_cares_lib_users = 0;
 

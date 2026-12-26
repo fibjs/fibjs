@@ -100,12 +100,12 @@ struct DnsDefaultState : public obj_base {
     exlib::string order = "verbatim";
 };
 
-static std::mutex s_defaults_lock;
+static exlib::spinlock s_defaults_lock;
 static std::unordered_map<Isolate*, obj_ptr<DnsDefaultState>> s_defaults;
 
 static obj_ptr<DnsDefaultState> default_state(Isolate* isolate)
 {
-    std::lock_guard<std::mutex> lock(s_defaults_lock);
+    std::lock_guard<exlib::spinlock> lock(s_defaults_lock);
 
     auto it = s_defaults.find(isolate);
     if (it != s_defaults.end())
@@ -122,7 +122,7 @@ static result_t default_channel(obj_ptr<CaresChannel>& retVal)
     obj_ptr<DnsDefaultState> state = default_state(isolate);
 
     {
-        std::lock_guard<std::mutex> lock(s_defaults_lock);
+        std::lock_guard<exlib::spinlock> lock(s_defaults_lock);
         if (state->channel) {
             retVal = state->channel;
             return result_t();
@@ -134,7 +134,7 @@ static result_t default_channel(obj_ptr<CaresChannel>& retVal)
     if (hr.failed())
         return hr;
 
-    std::lock_guard<std::mutex> lock(s_defaults_lock);
+    std::lock_guard<exlib::spinlock> lock(s_defaults_lock);
     if (!state->channel)
         state->channel = channel;
 
@@ -166,8 +166,16 @@ result_t dns_cares_set_default_order(Isolate* isolate, exlib::string order)
 
 void dns_cares_cleanup_isolate(Isolate* isolate)
 {
-    std::lock_guard<std::mutex> lock(s_defaults_lock);
-    s_defaults.erase(isolate);
+    obj_ptr<DnsDefaultState> state;
+    {
+        std::lock_guard<exlib::spinlock> lock(s_defaults_lock);
+        auto it = s_defaults.find(isolate);
+        if (it == s_defaults.end())
+            return;
+        state = it->second;
+        s_defaults.erase(it);
+    }
+    // The resolver/channel is released here, outside the spinlock.
 }
 
 // ---------------------------------------------------------------------------
@@ -1012,8 +1020,12 @@ result_t dns_base::setServers(std::vector<exlib::string>& servers)
     Isolate* isolate = Isolate::current();
     obj_ptr<DnsDefaultState> state = default_state(isolate);
 
-    std::lock_guard<std::mutex> lock(s_defaults_lock);
-    state->channel = channel;
+    obj_ptr<CaresChannel> old_channel;
+    {
+        std::lock_guard<exlib::spinlock> lock(s_defaults_lock);
+        old_channel = state->channel;
+        state->channel = channel;
+    }
     return result_t();
 }
 
