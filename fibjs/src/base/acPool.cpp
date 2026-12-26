@@ -333,9 +333,11 @@ AsyncCallBack::AsyncCallBack(v8::Local<v8::Object> cb, object_base* pThis)
     m_cb.Reset(m_isolate->m_isolate, cb);
     m_is_promise = !cb->IsFunction();
     m_resultPending = false;
-    // Callback mode starts held: check_result must return to JS before the
-    // callback can be delivered (it may release the V8 lock around invoke()).
-    m_checkResultActive = !m_is_promise;
+    // check_result must return to JS before a completion can be delivered: it
+    // may release the V8 lock around invoke() and resume on another fiber with
+    // `this` deleted by a completion that ran in the meantime. Hold results in
+    // both promise and callback modes until check_result finishes.
+    m_checkResultActive = true;
 
     // Capture current stack trace for error reporting
     v8::Local<v8::StackTrace> stack = v8::StackTrace::CurrentStackTrace(
@@ -366,7 +368,7 @@ result_t AsyncCallBack::post(result_t v)
 
 result_t AsyncCallBack::post_result(result_t v)
 {
-    if (!m_is_promise) {
+    {
         std::lock_guard<exlib::spinlock> lock(m_resultLock);
         if (m_checkResultActive) {
             // The calling method is still inside check_result (its async phase
@@ -379,8 +381,7 @@ result_t AsyncCallBack::post_result(result_t v)
             return result_t();
         }
         m_v = v;
-    } else
-        m_v = v;
+    }
 
     m_isolate->sync([this]() {
         syncFunc();
@@ -391,9 +392,6 @@ result_t AsyncCallBack::post_result(result_t v)
 
 void AsyncCallBack::end_check_result()
 {
-    if (m_is_promise)
-        return;
-
     bool deliver = false;
 
     {
@@ -651,8 +649,16 @@ result_t AsyncCallBack::check_result(result_t hr, const v8::FunctionCallbackInfo
             Isolate::LeaveJsScope _rt(m_isolate);
             invoke();
 
-            if (_rt.is_terminating())
+            if (_rt.is_terminating()) {
+                // A synchronous completion may already be pending; let the
+                // timeout override it, matching the historical post_result /
+                // m_v write order. The lock also keeps `this` alive: the hold
+                // is released only by end_check_result below.
+                std::lock_guard<exlib::spinlock> lock(m_resultLock);
                 m_v = result_t::timeout();
+                if (m_resultPending)
+                    m_pendingResult = result_t::timeout();
+            }
         } else {
             async(hr);
         }

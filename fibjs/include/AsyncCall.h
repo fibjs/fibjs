@@ -1082,8 +1082,8 @@ protected:
 
     void processPromiseResult();
 
-    // End of check_result: release the callback-mode hold and deliver a
-    // completion that arrived while the call was still on the stack.
+    // End of check_result: release the result hold and deliver a completion
+    // that arrived while the call was still on the stack.
     void end_check_result();
 
 protected:
@@ -1097,10 +1097,11 @@ private:
     v8::Global<v8::Value> m_async_ctx;  // Captured async context for AsyncLocalStorage
     result_t m_v;
 
-    // Callback mode only: check_result releases the V8 lock around invoke(),
-    // which lets a waiting job fiber (or another thread posting the
-    // completion) run the callback before the native call returns to JS. Hold
-    // the result until check_result re-locks V8 and returns.
+    // check_result releases the V8 lock around invoke(), which lets a waiting
+    // job fiber (or another thread posting the completion) run the completion
+    // path before the native call returns to JS. That path deletes `this`, so
+    // hold the result (for both callback and promise modes) until check_result
+    // re-locks V8 and is about to return.
     exlib::spinlock m_resultLock;
     result_t m_pendingResult;
     bool m_resultPending;

@@ -8,5 +8,6 @@ describe('async', () => {
     run(__dirname + "/async_resource_test.js");
     run(__dirname + "/microtask_test.js");
     run(__dirname + "/weak_ref_test.js");
+    run(__dirname + "/async_callback_lifecycle_test.js");
     run(__dirname + "/undefined_return_test.js");
 });
