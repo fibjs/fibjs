@@ -15,7 +15,6 @@
 #include "ZipFile.h"
 #include "LruCache.h"
 #include "AsyncUV.h"
-#include <mutex>
 
 namespace fibjs {
 
@@ -59,10 +58,16 @@ public:
     // timestamp would have hidden; the size catches the rest.
     int64_t m_mtime_ns = 0;
     double m_size = 0;
-    std::mutex m_lock;
+    // Serializes reads from the stateful in-memory ZipFile only. cc_read() is
+    // a cc_* bridge and may switch the current fiber, so this must be a
+    // fiber-aware lock (not std::mutex and not spinlock). The index map is
+    // immutable after init() and m_data has its own internal lock.
+    exlib::Locker m_readLock;
     // Set only for an archive mounted from memory (fs.setZipFS): its bytes are
     // pinned by the handle, so entries can be read from it directly.
     obj_ptr<ZipFile> m_zfile;
+    // Written once in init() before the node is published via s_cachelock;
+    // immutable afterwards.
     std::unordered_map<exlib::string, ZipFile::index_entry> m_map;
     LruCache<obj_ptr<Buffer_base>> m_data;
 };
@@ -133,8 +138,6 @@ static obj_ptr<ZipFile_base::ReadAllType> make_info(const exlib::string& member,
 
 cache_node::lookup_result cache_node::lookup(const exlib::string& member, bool with_data, obj_ptr<ZipFile_base::ReadAllType>& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_lock);
-
     std::unordered_map<exlib::string, ZipFile::index_entry>::iterator it = m_map.find(member);
     if (it == m_map.end())
         return kNotFound;
@@ -148,9 +151,14 @@ cache_node::lookup_result cache_node::lookup(const exlib::string& member, bool w
             if (!m_zfile)
                 return kNeedData;
 
-            // In-memory archive: the ZipFile is stateful (the current entry),
-            // so the read is serialized by the same lock.
+            // In-memory archive: the ZipFile is stateful (the current entry
+            // and its StreamIO read-ahead cache), so concurrent reads must be
+            // serialized. cc_read() is a cc_* call that may switch the fiber,
+            // so use a fiber-aware Locker rather than a thread mutex or a
+            // spinlock. No other lock is held here.
+            m_readLock.lock();
             result_t hr = m_zfile->cc_read(member, "", data);
+            m_readLock.unlock();
             if (hr.failed())
                 return kNotFound;
 
@@ -167,8 +175,6 @@ cache_node::lookup_result cache_node::lookup(const exlib::string& member, bool w
 
 result_t cache_node::store(const exlib::string& member, Buffer_base* data, obj_ptr<ZipFile_base::ReadAllType>& retVal)
 {
-    std::lock_guard<std::mutex> lock(m_lock);
-
     std::unordered_map<exlib::string, ZipFile::index_entry>::iterator it = m_map.find(member);
     if (it == m_map.end())
         return result_t(CALL_E_FILE_NOT_FOUND);
@@ -181,8 +187,6 @@ result_t cache_node::store(const exlib::string& member, Buffer_base* data, obj_p
 
 bool cache_node::get_pos(const exlib::string& member, unz64_file_pos& pos)
 {
-    std::lock_guard<std::mutex> lock(m_lock);
-
     std::unordered_map<exlib::string, ZipFile::index_entry>::iterator it = m_map.find(member);
     if (it == m_map.end())
         return false;
