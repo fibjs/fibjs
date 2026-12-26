@@ -8,6 +8,7 @@
 #pragma once
 
 #include "utils.h"
+#include <memory>
 #include <vector>
 #include <set>
 #include <utility>
@@ -17,8 +18,48 @@
 
 namespace fibjs {
 
-template <typename BaseType, bool case_sensitive = false>
+// Headers is shared between the JS isolate thread (live mutations) and the
+// send/parse worker fibers (snapshot clones). Other collections are
+// single-threaded, so only the synchronized instantiation installs a real
+// lock; the no-op specialization folds away to nothing.
+template <bool enabled>
+class HttpCollectionLock;
+
+template <>
+class HttpCollectionLock<false> {
+public:
+    explicit HttpCollectionLock(exlib::spinlock&) {}
+};
+
+template <>
+class HttpCollectionLock<true> {
+public:
+    explicit HttpCollectionLock(exlib::spinlock& lock)
+        : m_lock(lock)
+    {
+        m_lock.lock();
+    }
+
+    ~HttpCollectionLock()
+    {
+        m_lock.unlock();
+    }
+
+    HttpCollectionLock(const HttpCollectionLock&) = delete;
+    HttpCollectionLock& operator=(const HttpCollectionLock&) = delete;
+
+private:
+    exlib::spinlock& m_lock;
+};
+
+template <typename BaseType, bool case_sensitive = false, bool synchronized = false>
 class HttpCollectionTmpl : public BaseType {
+protected:
+    using lock_t = HttpCollectionLock<synchronized>;
+
+public:
+    using pair = std::pair<exlib::string, Variant>;
+
 public:
     HttpCollectionTmpl(bool string_only, bool allow_empty_name = false, bool sort_on_iterate = true)
         : m_string_only(string_only)
@@ -35,6 +76,7 @@ public:
 
     result_t clear()
     {
+        lock_t guard(m_lock);
         m_map.clear();
         return result_t();
     }
@@ -44,6 +86,7 @@ public:
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
 
@@ -83,6 +126,7 @@ public:
     {
         exlib::string str;
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
 
@@ -112,14 +156,14 @@ public:
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
-        normalize_key(name);
-
         if (m_string_only && v.type() != Variant::VT_String) {
             exlib::string s;
             v.toString(s);
             v = std::move(s);
         }
 
+        lock_t guard(m_lock);
+        normalize_key(name);
         m_map.emplace_back(std::move(name), std::move(v));
         m_sorted = false;
         return result_t();
@@ -133,8 +177,8 @@ public:
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
+        lock_t guard(m_lock);
         normalize_key(name);
-
         m_map.emplace_back(std::move(name), Variant(std::move(value)));
         m_sorted = false;
         return result_t();
@@ -145,9 +189,9 @@ public:
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
+        lock_t guard(m_lock);
         normalize_key(name);
         remove_key(name);
-
         m_map.emplace_back(std::move(name), Variant(std::move(value)));
         m_sorted = false;
         return result_t();
@@ -267,6 +311,7 @@ public:
             return result_t::invalid_arg();
 
         retVal = false;
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++)
             if (!cmp_key(m_map[i].first.c_str(), name.c_str())) {
                 retVal = true;
@@ -301,6 +346,7 @@ public:
         if (name.empty() && !m_allow_empty_name)
             return result_t::invalid_arg();
 
+        lock_t guard(m_lock);
         remove_key(name);
         return result_t();
     }
@@ -315,6 +361,7 @@ public:
 
     result_t sort()
     {
+        lock_t guard(m_lock);
         if (!m_sorted) {
             std::stable_sort(m_map.begin(), m_map.end(), [](const pair& a, const pair& b) {
                 return a.first < b.first;
@@ -337,8 +384,11 @@ public:
 
         if (m_sort_on_iterate)
             sort();
-        for (size_t i = 0; i < m_map.size(); i++) {
-            pair& _pair = m_map[i];
+
+        std::vector<pair> snapshot;
+        const std::vector<pair>& map = read_map(snapshot);
+        for (size_t i = 0; i < map.size(); i++) {
+            const pair& _pair = map[i];
             v8::Local<v8::Value> key = isolate->NewString(_pair.first);
             v8::Local<v8::Value> value = _pair.second;
 
@@ -353,55 +403,27 @@ public:
 
     result_t keys(obj_ptr<Iterator_base>& retVal)
     {
-        if (m_sort_on_iterate)
-            sort();
-        retVal = new Iterator(this, [this](size_t index, Variant& retVal, Iterator::IteratorCallback cb) {
-            if (index >= m_map.size()) {
-                cb(result_t(), false);
-                return;
-            }
-
-            retVal = m_map[index].first;
-            cb(result_t(), true);
+        return make_iterator(retVal, [](const pair& p) -> Variant {
+            return p.first;
         });
-        return result_t();
     }
 
     result_t values(obj_ptr<Iterator_base>& retVal)
     {
-        if (m_sort_on_iterate)
-            sort();
-        retVal = new Iterator(this, [this](size_t index, Variant& retVal, Iterator::IteratorCallback cb) {
-            if (index >= m_map.size()) {
-                cb(result_t(), false);
-                return;
-            }
-
-            retVal = m_map[index].second;
-            cb(result_t(), true);
+        return make_iterator(retVal, [](const pair& p) -> Variant {
+            return p.second;
         });
-        return result_t();
     }
 
     result_t entries(obj_ptr<Iterator_base>& retVal)
     {
-        if (m_sort_on_iterate)
-            sort();
-        retVal = new Iterator(this, [this](size_t index, Variant& retVal, Iterator::IteratorCallback cb) {
-            if (index >= m_map.size()) {
-                cb(result_t(), false);
-                return;
-            }
-
+        return make_iterator(retVal, [](const pair& p) -> Variant {
             obj_ptr<NArray> array = new NArray();
 
-            array->append(m_map[index].first);
-            array->append(m_map[index].second);
-
-            retVal = array;
-            cb(result_t(), true);
+            array->append(p.first);
+            array->append(p.second);
+            return array;
         });
-        return result_t();
     }
 
     result_t _named_getter(exlib::string property, Variant& retVal)
@@ -412,8 +434,10 @@ public:
         Isolate* isolate = Isolate::current();
         v8::Local<v8::Context> context = isolate->context();
 
-        for (size_t i = 0; i < m_map.size(); i++) {
-            pair& _pair = m_map[i];
+        std::vector<pair> snapshot;
+        const std::vector<pair>& map = read_map(snapshot);
+        for (size_t i = 0; i < map.size(); i++) {
+            const pair& _pair = map[i];
 
             if (!cmp_key(_pair.first.c_str(), property.c_str())) {
                 if (n == 0) {
@@ -442,14 +466,15 @@ public:
 
     result_t _named_enumerator(v8::Local<v8::Array>& retVal)
     {
-        int32_t n;
         std::set<exlib::string> name_set;
         Isolate* isolate = Isolate::current();
         v8::Local<v8::Context> context = isolate->context();
 
+        std::vector<pair> snapshot;
+        const std::vector<pair>& map = read_map(snapshot);
         retVal = v8::Array::New(isolate->m_isolate);
-        for (size_t i = 0, n = 0; i < m_map.size(); i++) {
-            exlib::string& name = m_map[i].first;
+        for (size_t i = 0, n = 0; i < map.size(); i++) {
+            const exlib::string& name = map[i].first;
             if (name_set.insert(name).second)
                 retVal->Set(context, n++, isolate->NewString(name)).IsJust();
         }
@@ -465,10 +490,16 @@ public:
     result_t _named_deleter(exlib::string property,
         v8::Local<v8::Boolean>& retVal)
     {
-        size_t n = m_map.size();
-        remove(property);
+        size_t before, after;
+        {
+            lock_t guard(m_lock);
+            before = m_map.size();
+            if (!(property.empty() && !m_allow_empty_name))
+                remove_key(property);
+            after = m_map.size();
+        }
 
-        retVal = v8::Boolean::New(Isolate::current()->m_isolate, n > m_map.size());
+        retVal = v8::Boolean::New(Isolate::current()->m_isolate, before > after);
         return result_t();
     }
 
@@ -482,6 +513,7 @@ public:
     {
         obj_ptr<NArray> list = new NArray();
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
 
@@ -500,6 +532,7 @@ public:
     {
         exlib::string value;
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
 
@@ -518,6 +551,7 @@ public:
 
         map->enable_multi_value();
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
             map->add(_pair.first, _pair.second);
@@ -535,6 +569,7 @@ public:
     {
         HeaderMap map;
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
             exlib::string value = _pair.second.string();
@@ -565,8 +600,10 @@ public:
         v8::Local<v8::Context> context = isolate->context();
         v8::Local<v8::Object> o = v8::Object::New(isolate->m_isolate);
 
-        for (size_t i = 0; i < m_map.size(); i++) {
-            pair& _pair = m_map[i];
+        std::vector<pair> snapshot;
+        const std::vector<pair>& map = read_map(snapshot);
+        for (size_t i = 0; i < map.size(); i++) {
+            const pair& _pair = map[i];
             v8::Local<v8::Name> name = isolate->NewString(_pair.first);
 
             JSValue existing = o->Get(context, name);
@@ -787,6 +824,49 @@ public:
     }
 
 private:
+    // Synchronized collections copy under the lock; the other instantiations
+    // read the live vector as before.
+    const std::vector<pair>& read_map(std::vector<pair>& snapshot) const
+    {
+        if constexpr (synchronized) {
+            snapshot = map_snapshot();
+            return snapshot;
+        } else
+            return m_map;
+    }
+
+    template <typename MakeValue>
+    result_t make_iterator(obj_ptr<Iterator_base>& retVal, MakeValue make_value)
+    {
+        if (m_sort_on_iterate)
+            sort();
+
+        if constexpr (synchronized) {
+            auto snap = std::make_shared<std::vector<pair>>(map_snapshot());
+            retVal = new Iterator(this, [snap, make_value](size_t index, Variant& retVal, Iterator::IteratorCallback cb) {
+                if (index >= snap->size()) {
+                    cb(result_t(), false);
+                    return;
+                }
+
+                retVal = make_value((*snap)[index]);
+                cb(result_t(), true);
+            });
+        } else {
+            retVal = new Iterator(this, [this, make_value](size_t index, Variant& retVal, Iterator::IteratorCallback cb) {
+                if (index >= m_map.size()) {
+                    cb(result_t(), false);
+                    return;
+                }
+
+                retVal = make_value(m_map[index]);
+                cb(result_t(), true);
+            });
+        }
+
+        return result_t();
+    }
+
     void normalize_key(exlib::string& name) const
     {
         if (!m_lowercase_keys)
@@ -812,13 +892,28 @@ private:
     }
 
 public:
-    using pair = std::pair<exlib::string, Variant>;
+    // Snapshot of the stored pairs taken under the collection lock. The
+    // cross-thread consumers (HTTP send/parse and header validation) iterate
+    // this copy instead of touching m_map while JS can still mutate it.
+    std::vector<pair> map_snapshot() const
+    {
+        lock_t guard(m_lock);
+        return m_map;
+    }
+
+    void set_lowercase_keys(bool lowercase)
+    {
+        lock_t guard(m_lock);
+        m_lowercase_keys = lowercase;
+    }
+
     std::vector<pair> m_map;
     bool m_string_only;
     bool m_lowercase_keys;
     bool m_sorted;
     bool m_allow_empty_name;
     bool m_sort_on_iterate;
+    mutable exlib::spinlock m_lock;
 };
 
 }

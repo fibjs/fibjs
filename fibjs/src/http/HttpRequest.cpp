@@ -297,12 +297,12 @@ result_t HttpRequest::Options::apply_from_request(HttpRequest_base* req, bool re
     obj_ptr<Headers_base> req_hdrs;
     req->get_headers(req_hdrs);
     if (req_hdrs) {
-        Headers* req_h = static_cast<Headers*>(req_hdrs.get());
         obj_ptr<Headers> merged = new Headers();
-        merged->m_map.insert(merged->m_map.end(), req_h->m_map.begin(), req_h->m_map.end());
+        merged->init(req_hdrs.get());
         if (headers) {
             Headers* opt_h = static_cast<Headers*>(headers.get());
-            for (auto& kv : opt_h->m_map)
+            std::vector<Headers::pair> opt_snapshot = opt_h->map_snapshot();
+            for (auto& kv : opt_snapshot)
                 merged->set(kv.first, kv.second.string());
         }
         headers = merged;
@@ -615,8 +615,8 @@ result_t HttpRequest::appendHeader(HeaderMap& map, obj_ptr<HttpMessage_base>& re
 result_t HttpRequest::appendHeader(Headers_base* headers, obj_ptr<HttpMessage_base>& retVal)
 {
     Headers* hdrs = static_cast<Headers*>(headers);
-    for (int32_t i = 0; i < (int32_t)hdrs->m_map.size(); i++) {
-        auto& it = hdrs->m_map[i];
+    std::vector<Headers::pair> snapshot = hdrs->map_snapshot();
+    for (auto& it : snapshot) {
         _appendHeader(it.first, it.second.string());
     }
     retVal = this;

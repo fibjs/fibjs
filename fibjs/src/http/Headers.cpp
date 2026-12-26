@@ -56,7 +56,7 @@ result_t Headers::get(exlib::string name, exlib::string& retVal)
 result_t Headers::first(exlib::string name, exlib::string& retVal)
 {
     Variant v;
-    result_t hr = HttpCollectionTmpl<Headers_base>::first(name, v);
+    result_t hr = base_type::first(name, v);
     if (hr.failed() || hr.is_return_null())
         return hr;
 
@@ -66,14 +66,14 @@ result_t Headers::first(exlib::string name, exlib::string& retVal)
 
 result_t Headers::getAll(exlib::string name, std::vector<exlib::string>& retVal)
 {
-    return HttpCollectionTmpl<Headers_base>::all(name, retVal);
+    return base_type::all(name, retVal);
 }
 
 result_t Headers::all(exlib::string name, Union_all_ret& retVal)
 {
     if (!name.empty()) {
         std::vector<exlib::string> values;
-        result_t hr = HttpCollectionTmpl<Headers_base>::all(name, values);
+        result_t hr = base_type::all(name, values);
         if (hr.failed())
             return hr;
 
@@ -82,7 +82,7 @@ result_t Headers::all(exlib::string name, Union_all_ret& retVal)
     }
 
     HeaderMap map;
-    result_t hr = HttpCollectionTmpl<Headers_base>::all(map);
+    result_t hr = base_type::all(map);
     if (hr.failed())
         return hr;
 

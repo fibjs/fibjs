@@ -565,8 +565,8 @@ static result_t header_value_strings(const exlib::string& name, std::vector<T>& 
 
 static result_t check_header_list(Headers* hdrs)
 {
-    for (size_t i = 0; i < hdrs->m_map.size(); i++) {
-        auto& it = hdrs->m_map[i];
+    std::vector<Headers::pair> snapshot = hdrs->map_snapshot();
+    for (auto& it : snapshot) {
         result_t hr = check_header_pair(it.first, it.second.stringRef());
         if (hr.failed())
             return hr;
@@ -1431,8 +1431,8 @@ result_t HttpMessage::readFrom(Stream_base* stm, AsyncHandle ac)
 void HttpMessage::scanResponseHeaders(ResponseHeaders& out) const
 {
     obj_ptr<Headers> headers = m_headers.load();
-    for (size_t i = 0; i < headers->m_map.size(); i++) {
-        const std::pair<exlib::string, Variant>& p = headers->m_map[i];
+    std::vector<Headers::pair> snapshot = headers->map_snapshot();
+    for (const auto& p : snapshot) {
         const exlib::string& n = p.first;
 
         if (!out.server && !qstricmp(n.c_str(), "server"))
@@ -1755,8 +1755,8 @@ result_t HttpMessage::appendHeader(Headers_base* headers)
     if (hr.failed())
         return hr;
 
-    for (int32_t i = 0; i < (int32_t)hdrs->m_map.size(); i++) {
-        auto& it = hdrs->m_map[i];
+    std::vector<Headers::pair> snapshot = hdrs->map_snapshot();
+    for (auto& it : snapshot) {
         const exlib::string& value = it.second.stringRef();
         appendHeader(it.first.c_str(), (int32_t)it.first.length(),
             value.c_str(), (int32_t)value.length());
@@ -1917,7 +1917,8 @@ result_t HttpMessage::getHeaders(HeaderMap& retVal)
     // repeated name becomes a String[] value, the same shape the former
     // multi-value NObject produced.
     obj_ptr<Headers> headers = m_headers.load();
-    for (auto& item : headers->m_map) {
+    std::vector<Headers::pair> snapshot = headers->map_snapshot();
+    for (auto& item : snapshot) {
         exlib::string value = item.second.string();
         HeaderMapValue* existing = map.find(item.first);
 
@@ -1978,7 +1979,7 @@ result_t HttpMessage::clear()
 
     obj_ptr<Headers> headers = m_headers.load();
     headers->clear();
-    headers->m_lowercase_keys = false;
+    headers->set_lowercase_keys(false);
 
     obj_ptr<Headers> trailers = m_trailers.load();
     if (trailers)
@@ -2018,27 +2019,22 @@ void HttpMessage::copyTo(HttpMessage* target)
     target->m_contentLength = m_contentLength;
     target->m_bChunked = m_bChunked;
 
-    // Clone headers by iterating over the map directly
-    obj_ptr<Headers> headers = m_headers.load();
-    if (headers) {
+    // Clone headers and trailers through independent snapshots
+    auto copy_headers = [](Headers* src) {
+        std::vector<Headers::pair> snapshot = src->map_snapshot();
         obj_ptr<Headers> copied = new Headers();
-        for (size_t i = 0; i < headers->m_map.size(); i++) {
-            auto& p = headers->m_map[i];
+        for (auto& p : snapshot)
             copied->append(p.first, p.second.string());
-        }
-        target->m_headers = copied;
-    }
+        return copied;
+    };
 
-    // Clone trailers
+    obj_ptr<Headers> headers = m_headers.load();
+    if (headers)
+        target->m_headers = copy_headers(headers.get());
+
     obj_ptr<Headers> trailers = m_trailers.load();
-    if (trailers) {
-        obj_ptr<Headers> copied = new Headers();
-        for (size_t i = 0; i < trailers->m_map.size(); i++) {
-            auto& p = trailers->m_map[i];
-            copied->append(p.first, p.second.string());
-        }
-        target->m_trailers = copied;
-    }
+    if (trailers)
+        target->m_trailers = copy_headers(trailers.get());
 }
 
 } /* namespace fibjs */

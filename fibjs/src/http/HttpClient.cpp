@@ -1725,7 +1725,8 @@ result_t HttpClient::request(Stream_base* conn, HttpRequest_base* req,
             //   1xx informational, 204 No Content, 304 Not Modified: MUST NOT have body
             //   CONNECT 2xx: tunnel established, HTTP framing ends
             if (!m_bNoBody) {
-                int32_t status = response->m_statusCode;
+                int32_t status = 0;
+                response->get_statusCode(status);
                 m_bNoBody = (status >= 100 && status < 200)
                     || status == 204
                     || status == 304
@@ -2766,8 +2767,8 @@ public:
         obj_ptr<Headers_base> req_headers;
         request->get_headers(req_headers);
         Headers* hc = static_cast<Headers*>(req_headers.get());
-        for (size_t i = 0; i < hc->m_map.size(); i++) {
-            auto& p = hc->m_map[i];
+        std::vector<Headers::pair> req_snapshot = hc->map_snapshot();
+        for (auto& p : req_snapshot) {
             exlib::string name = p.first;
             // Skip pseudo-headers and Host (already in :authority)
             if (name.length() > 0 && name[0] != ':'

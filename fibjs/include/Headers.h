@@ -13,10 +13,12 @@
 
 namespace fibjs {
 
-class Headers : public HttpCollectionTmpl<Headers_base> {
+class Headers : public HttpCollectionTmpl<Headers_base, false, true> {
 public:
+    using base_type = HttpCollectionTmpl<Headers_base, false, true>;
+
     Headers()
-        : HttpCollectionTmpl<Headers_base>(true)
+        : base_type(true)
     {
         // Fetch API spec: header names must always be stored lowercase
         m_lowercase_keys = true;
@@ -24,8 +26,8 @@ public:
 
     // append(HeaderMap&) below hides the base overloads; keep them visible for
     // append_string() and callers that pass a single name.
-    using HttpCollectionTmpl<Headers_base>::append;
-    using HttpCollectionTmpl<Headers_base>::set;
+    using base_type::append;
+    using base_type::set;
 
 public:
     // The typed forms of the inherited HttpCollection members (Headers
@@ -33,9 +35,9 @@ public:
     // members need no Variant round trip and the map form is a HeaderMap. The
     // typed overloads hide the inherited ones by name, so they are pulled back
     // in for the internal callers that still use the Variant forms.
-    using HttpCollectionTmpl<Headers_base>::first;
-    using HttpCollectionTmpl<Headers_base>::getAll;
-    using HttpCollectionTmpl<Headers_base>::all;
+    using base_type::first;
+    using base_type::getAll;
+    using base_type::all;
 
     result_t get(exlib::string name, exlib::string& retVal);
     result_t first(exlib::string name, exlib::string& retVal);
@@ -51,6 +53,7 @@ public:
         exlib::string result;
         bool found = false;
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
 
@@ -76,7 +79,10 @@ public:
     result_t init(Headers_base* init)
     {
         Headers* _init = static_cast<Headers*>(init);
-        m_map.insert(m_map.end(), _init->m_map.begin(), _init->m_map.end());
+        std::vector<pair> snapshot = _init->map_snapshot();
+
+        lock_t guard(m_lock);
+        m_map.insert(m_map.end(), snapshot.begin(), snapshot.end());
 
         return result_t();
     }
@@ -109,6 +115,7 @@ public:
     obj_ptr<Headers> clone_snapshot() const
     {
         obj_ptr<Headers> copied = new Headers();
+        lock_t guard(m_lock);
         copied->m_map = m_map;
         copied->m_string_only = m_string_only;
         copied->m_lowercase_keys = m_lowercase_keys;
@@ -139,6 +146,7 @@ public:
     {
         size_t sz = 0;
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
             exlib::string& n = _pair.first;
@@ -201,6 +209,7 @@ public:
     {
         size_t pos = 0;
 
+        lock_t guard(m_lock);
         for (size_t i = 0; i < m_map.size(); i++) {
             pair& _pair = m_map[i];
             exlib::string& n = _pair.first;
