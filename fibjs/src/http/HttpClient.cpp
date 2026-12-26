@@ -2673,7 +2673,7 @@ public:
             obj_ptr<Http2Session> session;
             obj_ptr<Stream_base> conn;
             {
-                std::lock_guard<std::mutex> guard(m_h2_waiter->lock);
+                std::lock_guard<exlib::spinlock> guard(m_h2_waiter->lock);
                 session = m_h2_waiter->session.load();
                 conn = m_h2_waiter->conn.load();
                 m_h2_waiter->session = nullptr;

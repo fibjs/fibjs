@@ -315,7 +315,7 @@ public:
     // Pending H2 handshake queue: prevents redundant TCP+TLS connections
     // when multiple fibers request the same H2 host concurrently.
     struct H2PendingWaiter {
-        std::mutex lock;
+        exlib::spinlock lock;
         bool cancelled = false;
         bool completed = false;
         AsyncHandle ac;
@@ -335,21 +335,24 @@ public:
         const std::shared_ptr<H2PendingWaiter>& waiter,
         AsyncState* machine, result_t (*wait_fn)(AsyncState*, result_t))
     {
+        obj_ptr<Http2Session> oldSession;
+        obj_ptr<Stream_base> oldConn;
+
         s_h2_pending_lock.lock();
         auto it = s_h2_pending.find(url);
         if (it != s_h2_pending.end()) {
-            obj_ptr<Http2Session> oldSession;
-            obj_ptr<Stream_base> oldConn;
-            {
-                std::lock_guard<std::mutex> guard(waiter->lock);
-                oldSession = waiter->session.load();
-                oldConn = waiter->conn.load();
-                waiter->session = nullptr;
-                waiter->conn = nullptr;
-                waiter->cancelled = false;
-                waiter->completed = false;
-                waiter->ac = machine->next(wait_fn);
-            }
+            // The waiter is not reachable by other threads until it is pushed
+            // into the pending entry below, so resetting its fields needs no
+            // waiter->lock. Old handles are released after the pending lock is
+            // dropped. machine->next() only issues the state ticket (no
+            // allocation/blocking), so it is safe under the pending spinlock.
+            oldSession = waiter->session.load();
+            oldConn = waiter->conn.load();
+            waiter->session = nullptr;
+            waiter->conn = nullptr;
+            waiter->cancelled = false;
+            waiter->completed = false;
+            waiter->ac = machine->next(wait_fn);
             it->second->waiters.push_back(waiter);
             s_h2_pending_lock.unlock();
             return false;
@@ -390,7 +393,7 @@ public:
         obj_ptr<Http2Session> oldSession;
         obj_ptr<Stream_base> oldConn;
         {
-            std::lock_guard<std::mutex> guard(waiter->lock);
+            std::lock_guard<exlib::spinlock> guard(waiter->lock);
             if (waiter->cancelled || waiter->completed)
                 return false;
             waiter->cancelled = true;
@@ -425,7 +428,7 @@ public:
                 obj_ptr<Http2Session> oldSession;
                 obj_ptr<Stream_base> oldConn;
                 {
-                    std::lock_guard<std::mutex> guard(waiter->lock);
+                    std::lock_guard<exlib::spinlock> guard(waiter->lock);
                     if (waiter->cancelled || waiter->completed)
                         continue;
                     waiter->completed = true;
@@ -459,7 +462,7 @@ public:
             for (auto& waiter : entry->waiters) {
                 AsyncHandle ac;
                 {
-                    std::lock_guard<std::mutex> guard(waiter->lock);
+                    std::lock_guard<exlib::spinlock> guard(waiter->lock);
                     if (waiter->cancelled || waiter->completed)
                         continue;
                     waiter->completed = true;
