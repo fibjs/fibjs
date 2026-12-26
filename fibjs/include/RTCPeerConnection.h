@@ -57,8 +57,15 @@ public:
     // Internal entry used by RTCListener: applies a synthetic remote offer and
     // generates the answer with the ICE credentials derived from the incoming
     // STUN request. Not exposed to JavaScript.
-    result_t accept(std::shared_ptr<rtc::PeerConnection> peer, rtc::LocalDescriptionInit init,
-        exlib::string remoteSdp, std::function<void()> onClose);
+    //
+    // Split in two phases so the listener can post its 'connection' event
+    // after the remote offer has been applied but before gathering starts:
+    // the handler then installs its peer connection listeners before any
+    // early datachannel/secure event can be queued.
+    result_t prepareAccept(std::shared_ptr<rtc::PeerConnection> peer,
+        rtc::LocalDescriptionInit init, exlib::string remoteSdp,
+        std::function<void()> onClose);
+    result_t startAccept();
 
 private:
     result_t init(std::shared_ptr<rtc::PeerConnection> peer,

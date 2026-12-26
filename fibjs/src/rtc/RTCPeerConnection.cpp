@@ -1113,7 +1113,7 @@ result_t RTCPeerConnection::init(std::shared_ptr<rtc::PeerConnection> peer,
     return result_t();
 }
 
-result_t RTCPeerConnection::accept(std::shared_ptr<rtc::PeerConnection> peer,
+result_t RTCPeerConnection::prepareAccept(std::shared_ptr<rtc::PeerConnection> peer,
     rtc::LocalDescriptionInit localInit, exlib::string remoteSdp,
     std::function<void()> onClose)
 {
@@ -1136,6 +1136,21 @@ result_t RTCPeerConnection::accept(std::shared_ptr<rtc::PeerConnection> peer,
     try {
         m_peerConnection->setRemoteDescription(
             rtc::Description(remoteSdp, rtc::Description::Type::Offer));
+    } catch (std::exception& e) {
+        finishEventScope();
+        isolate_unref();
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_RTC_ERROR").with_message(e.what());
+    }
+
+    return result_t();
+}
+
+result_t RTCPeerConnection::startAccept()
+{
+    if (!m_peerConnection || !m_local_description_init)
+        return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError).with_code("ERR_RTC_ERROR").with_message("Accept was not prepared");
+
+    try {
         m_peerConnection->setLocalDescription(rtc::Description::Type::Answer,
             *m_local_description_init);
     } catch (std::exception& e) {

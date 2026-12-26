@@ -569,8 +569,8 @@ void RTCListener::handleRequest(ParsedRequest request)
         pc = new RTCPeerConnection();
         pc->holder(holder());
 
-        result_t hr = pc->accept(std::move(peer), std::move(localInit), offer,
-            [token]() { token->release(); });
+        result_t hr = pc->prepareAccept(std::move(peer), std::move(localInit),
+            offer, [token]() { token->release(); });
         if (hr.failed()) {
             token->release();
             erasePending(request.pendingKey);
@@ -591,7 +591,22 @@ void RTCListener::handleRequest(ParsedRequest request)
     ev->add("peerConnection", pc);
     ev->add("request", requestObject);
 
+    // Queue the listener event before starting the answer/ICE transport.
+    // Emit-mode dispatch preserves isolate job order, so the connection
+    // handler installs its peer connection listeners before any early
+    // datachannel/secure event is queued.
     postEvent("connection", Variant(ev));
+
+    result_t hr = pc->startAccept();
+    if (hr.failed()) {
+        token->release();
+        erasePending(request.pendingKey);
+        std::string message = "Unable to accept the incoming connection";
+        if (hr.payload() && !hr.payload()->message.empty())
+            message += ": " + std::string(hr.payload()->message);
+        emitError(message);
+        return;
+    }
 }
 
 result_t RTCListener::listen(int32_t port, exlib::string addr, obj_ptr<RTCListener_base>& retVal)
