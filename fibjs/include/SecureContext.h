@@ -113,7 +113,7 @@ private:
     bool m_hasSniCallback = false;
     bool m_sniCacheEnabled = true;
     std::atomic<uint64_t> m_sniTableEpoch { 0 };
-    mutable std::mutex m_sniResolveLock;
+    mutable exlib::spinlock m_sniResolveLock;
     std::unordered_map<exlib::string, std::shared_ptr<SniPending>> m_sniResolving;
     std::vector<unsigned char> m_alpnProtos;
     exlib::string m_tls13Ciphersuites;
@@ -128,7 +128,9 @@ private:
         SSL_SESSION* session = nullptr;
         uint64_t stamp = 0;
     };
-    mutable std::mutex m_sessionLock;
+    // Guards only the session map and simple OpenSSL refs. SSL_SESSION_free()
+    // is always moved outside the spinlock by the callers.
+    mutable exlib::spinlock m_sessionLock;
     std::map<std::string, ClientSessionEntry> m_clientSessions;
     uint64_t m_sessionStamp = 0;
 };

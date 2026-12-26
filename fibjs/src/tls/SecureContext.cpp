@@ -285,34 +285,37 @@ std::string SecureContext::make_client_session_key(const exlib::string& host, in
 bool SecureContext::get_client_session(const std::string& key, SSL_SESSION** session)
 {
     *session = nullptr;
-    std::lock_guard<std::mutex> lock(m_sessionLock);
-    auto it = m_clientSessions.find(key);
-    if (it == m_clientSessions.end())
-        return false;
+    SSL_SESSION* to_free = nullptr;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_sessionLock);
+        auto it = m_clientSessions.find(key);
+        if (it == m_clientSessions.end())
+            return false;
 
-    SSL_SESSION* cached = it->second.session;
-    if (!cached) {
-        m_clientSessions.erase(it);
-        return false;
-    }
-    time_t now = time(nullptr);
-    long timeout = SSL_SESSION_get_timeout(cached);
-    time_t created = SSL_SESSION_get_time(cached);
-    if (!SSL_SESSION_is_resumable(cached) || timeout <= 0 || created <= 0 || now >= created + timeout) {
-        SSL_SESSION_free(cached);
-        m_clientSessions.erase(it);
-        return false;
+        SSL_SESSION* cached = it->second.session;
+        if (!cached) {
+            m_clientSessions.erase(it);
+            return false;
+        }
+        time_t now = time(nullptr);
+        long timeout = SSL_SESSION_get_timeout(cached);
+        time_t created = SSL_SESSION_get_time(cached);
+        if (!SSL_SESSION_is_resumable(cached) || timeout <= 0 || created <= 0 || now >= created + timeout) {
+            to_free = cached;
+            m_clientSessions.erase(it);
+        } else if (!SSL_SESSION_up_ref(cached)) {
+            to_free = cached;
+            m_clientSessions.erase(it);
+        } else {
+            it->second.stamp = ++m_sessionStamp;
+            *session = cached;
+            return true;
+        }
     }
 
-    if (!SSL_SESSION_up_ref(cached)) {
-        SSL_SESSION_free(cached);
-        m_clientSessions.erase(it);
-        return false;
-    }
-
-    it->second.stamp = ++m_sessionStamp;
-    *session = cached;
-    return true;
+    if (to_free)
+        SSL_SESSION_free(to_free);
+    return false;
 }
 
 void SecureContext::put_client_session(const std::string& key, SSL_SESSION* session)
@@ -329,30 +332,33 @@ void SecureContext::put_client_session(const std::string& key, SSL_SESSION* sess
     if (!SSL_SESSION_up_ref(session))
         return;
 
-    std::lock_guard<std::mutex> lock(m_sessionLock);
-    auto it = m_clientSessions.find(key);
-    if (it != m_clientSessions.end()) {
-        if (it->second.session)
-            SSL_SESSION_free(it->second.session);
-        it->second.session = session;
-        it->second.stamp = ++m_sessionStamp;
-        return;
+    SSL_SESSION* old = nullptr;
+    {
+        std::lock_guard<exlib::spinlock> lock(m_sessionLock);
+        auto it = m_clientSessions.find(key);
+        if (it != m_clientSessions.end()) {
+            old = it->second.session;
+            it->second.session = session;
+            it->second.stamp = ++m_sessionStamp;
+        } else {
+            if (m_clientSessions.size() >= kMaxClientSessions) {
+                auto oldest = m_clientSessions.begin();
+                for (auto i = m_clientSessions.begin(); i != m_clientSessions.end(); ++i)
+                    if (i->second.stamp < oldest->second.stamp)
+                        oldest = i;
+                old = oldest->second.session;
+                m_clientSessions.erase(oldest);
+            }
+
+            ClientSessionEntry entry;
+            entry.session = session;
+            entry.stamp = ++m_sessionStamp;
+            m_clientSessions.emplace(key, entry);
+        }
     }
 
-    if (m_clientSessions.size() >= kMaxClientSessions) {
-        auto oldest = m_clientSessions.begin();
-        for (auto i = m_clientSessions.begin(); i != m_clientSessions.end(); ++i)
-            if (i->second.stamp < oldest->second.stamp)
-                oldest = i;
-        if (oldest->second.session)
-            SSL_SESSION_free(oldest->second.session);
-        m_clientSessions.erase(oldest);
-    }
-
-    ClientSessionEntry entry;
-    entry.session = session;
-    entry.stamp = ++m_sessionStamp;
-    m_clientSessions.emplace(key, entry);
+    if (old)
+        SSL_SESSION_free(old);
 }
 
 result_t tls_context_from_client_options(HttpClientOptions* options, obj_ptr<SecureContext_base>& retVal)
@@ -973,7 +979,7 @@ result_t SecureContext::apply_sni_policy(SSL* ssl, uint64_t main_options) const
 
 struct SniPending {
     uint64_t id = 0;
-    std::mutex lock;
+    exlib::spinlock lock;
     std::atomic<bool> finished { false };
     std::atomic<bool> abandoned { false };
     obj_ptr<SecureContext> context;
@@ -981,7 +987,7 @@ struct SniPending {
     std::vector<std::shared_ptr<exlib::Semaphore>> waiters;
 };
 
-static std::mutex s_sniPendingsLock;
+static exlib::spinlock s_sniPendingsLock;
 static std::unordered_map<uint64_t, std::weak_ptr<SniPending>> s_sniPendings;
 static std::atomic<uint64_t> s_sniPendingNextId { 1 };
 
@@ -1002,7 +1008,7 @@ static result_t sni_closed_error()
 
 static uint64_t register_sni_pending(const std::shared_ptr<SniPending>& pending)
 {
-    std::lock_guard<std::mutex> lock(s_sniPendingsLock);
+    std::lock_guard<exlib::spinlock> lock(s_sniPendingsLock);
     uint64_t id = s_sniPendingNextId.fetch_add(1);
     pending->id = id;
     s_sniPendings[id] = pending;
@@ -1011,7 +1017,7 @@ static uint64_t register_sni_pending(const std::shared_ptr<SniPending>& pending)
 
 static std::shared_ptr<SniPending> find_sni_pending(uint64_t id)
 {
-    std::lock_guard<std::mutex> lock(s_sniPendingsLock);
+    std::lock_guard<exlib::spinlock> lock(s_sniPendingsLock);
     auto it = s_sniPendings.find(id);
     if (it == s_sniPendings.end())
         return nullptr;
@@ -1020,7 +1026,7 @@ static std::shared_ptr<SniPending> find_sni_pending(uint64_t id)
 
 static void erase_sni_pending(uint64_t id)
 {
-    std::lock_guard<std::mutex> lock(s_sniPendingsLock);
+    std::lock_guard<exlib::spinlock> lock(s_sniPendingsLock);
     s_sniPendings.erase(id);
 }
 
@@ -1032,7 +1038,7 @@ static void finish_sni_pending(uint64_t id, const result_t& error, SecureContext
 
     std::vector<std::shared_ptr<exlib::Semaphore>> waiters;
     {
-        std::lock_guard<std::mutex> lock(pending->lock);
+        std::lock_guard<exlib::spinlock> lock(pending->lock);
         if (pending->finished.load() || pending->abandoned.load())
             return;
         pending->error = error;
@@ -1396,7 +1402,7 @@ result_t SecureContext::resolve_sni(SSL* ssl, const exlib::string& servername, o
     bool dedupe = m_sniCacheEnabled;
 
     if (dedupe) {
-        std::lock_guard<std::mutex> lock(m_sniResolveLock);
+        std::lock_guard<exlib::spinlock> lock(m_sniResolveLock);
         auto it = m_sniResolving.find(servername);
         if (it != m_sniResolving.end()
             && !it->second->finished.load() && !it->second->abandoned.load()) {
@@ -1420,7 +1426,7 @@ result_t SecureContext::resolve_sni(SSL* ssl, const exlib::string& servername, o
 
     auto waiter = std::make_shared<exlib::Semaphore>();
     {
-        std::lock_guard<std::mutex> lock(pending->lock);
+        std::lock_guard<exlib::spinlock> lock(pending->lock);
         if (!pending->finished.load() && !pending->abandoned.load())
             pending->waiters.push_back(waiter);
     }
@@ -1438,7 +1444,7 @@ result_t SecureContext::resolve_sni(SSL* ssl, const exlib::string& servername, o
 
     while (true) {
         {
-            std::lock_guard<std::mutex> lock(pending->lock);
+            std::lock_guard<exlib::spinlock> lock(pending->lock);
             if (pending->finished.load()) {
                 result = pending->error;
                 if (result.ok())
@@ -1479,7 +1485,7 @@ result_t SecureContext::resolve_sni(SSL* ssl, const exlib::string& servername, o
 
     bool abandon = false;
     {
-        std::lock_guard<std::mutex> lock(pending->lock);
+        std::lock_guard<exlib::spinlock> lock(pending->lock);
         auto& waiters = pending->waiters;
         for (auto it = waiters.begin(); it != waiters.end(); ++it) {
             if (*it == waiter) {
@@ -1500,7 +1506,7 @@ result_t SecureContext::resolve_sni(SSL* ssl, const exlib::string& servername, o
 
     if (resolved || abandon) {
         if (dedupe) {
-            std::lock_guard<std::mutex> lock(m_sniResolveLock);
+            std::lock_guard<exlib::spinlock> lock(m_sniResolveLock);
             auto it = m_sniResolving.find(servername);
             if (it != m_sniResolving.end() && it->second == pending)
                 m_sniResolving.erase(it);
