@@ -277,6 +277,28 @@ private:
 
 static Http2Stream_base* find_h2_body_stream(Stream_base* body);
 
+// Whether a response stream can no longer deliver the body that the request
+// expects. A stream destroyed after END_STREAM is still a complete response
+// when the teardown was a clean transport EOF; when teardown carried an error
+// (for example TLS unexpected EOF right after the server aborted the socket)
+// the queued body was discarded and the safe request can be retried.
+static bool h2_stream_lost(Http2Stream* stream, Http2Session* session)
+{
+    if (!stream)
+        return true;
+    if (stream->isDestroyed()) {
+        if (!stream->isRemoteEnded())
+            return true;
+        result_t err;
+        return stream->getCloseError(err);
+    }
+    if (stream->isRemoteEnded())
+        return false;
+    if (stream->isClosed())
+        return true;
+    return session && (session->isClosed() || session->isDestroyed());
+}
+
 // Body stream for an HTTP/2 response whose headers arrived while the first
 // body chunk was still in flight. The request has already completed, so a
 // reused session teardown before any body byte would otherwise surface as a
@@ -361,16 +383,7 @@ private:
 
     bool stream_lost()
     {
-        obj_ptr<Http2Stream> stream = m_stream;
-        if (!stream)
-            return true;
-        if (stream->isRemoteEnded())
-            return false;
-        if (stream->isClosed()
-            || stream->isDestroyed())
-            return true;
-        obj_ptr<Http2Session> session = m_session;
-        return session && (session->isClosed() || session->isDestroyed());
+        return h2_stream_lost(m_stream, m_session);
     }
 
     void cleanup_failed_session()
@@ -3002,9 +3015,7 @@ public:
         obj_ptr<Http2Stream> stream = m_h2stream.load();
         obj_ptr<Http2Session> session = m_h2session.load();
         if (n.failed() || n.is_return_null()) {
-            bool stream_lost_after_headers = !stream->isRemoteEnded()
-                && (stream->isClosed() || stream->isDestroyed()
-                    || (session && (session->isClosed() || session->isDestroyed())));
+            bool stream_lost_after_headers = h2_stream_lost(stream, session);
 
             if (stream_lost_after_headers && m_h2_retry_count == 0
                 && (n.is_return_null() || can_retry_transport_error(n))) {
