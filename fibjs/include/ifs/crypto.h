@@ -215,7 +215,8 @@ public:
     static result_t generateX509Certificate(GenerateX509CertificateOptions* options, obj_ptr<X509Certificate_base>& retVal, AsyncHandle ac);
     static result_t diffieHellman(DiffieHellmanOptions* options, obj_ptr<Buffer_base>& retVal);
     static result_t hash(exlib::string algorithm, Union_hash_data data, exlib::string outputEncoding, Union_hash_ret& retVal);
-    static result_t randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal);
+    static result_t randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
+    static result_t randomBytesSync(int32_t size, obj_ptr<Buffer_base>& retVal);
     static result_t randomFill(Union_randomFill_buffer buffer, int32_t offset, int32_t size, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t getRandomValues(v8::Local<v8::TypedArray> data, v8::Local<v8::TypedArray>& retVal);
     static result_t randomUUID(Options_crypto_randomUUID_options* options, exlib::string& retVal);
@@ -286,6 +287,7 @@ public:
     static void s_static_diffieHellman(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_hash(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_randomBytes(const v8::FunctionCallbackInfo<v8::Value>& args);
+    static void s_static_randomBytesSync(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_randomFill(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_getRandomValues(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_randomUUID(const v8::FunctionCallbackInfo<v8::Value>& args);
@@ -311,6 +313,7 @@ public:
 
 public:
     ASYNC_STATICVALUE2(crypto_base, generateX509Certificate, obj_ptr<GenerateX509CertificateOptions>, obj_ptr<X509Certificate_base>);
+    ASYNC_STATICVALUE2(crypto_base, randomBytes, int32_t, obj_ptr<Buffer_base>);
     ASYNC_STATICVALUE4(crypto_base, randomFill, Union_randomFill_buffer, int32_t, int32_t, obj_ptr<Buffer_base>);
     ASYNC_STATICVALUE3(crypto_base, generateKeyPair, exlib::string, obj_ptr<GenerateKeyPairOptions>, obj_ptr<GenerateKeyPairType>);
     ASYNC_STATICVALUE6(crypto_base, hkdf, exlib::string, Union_hkdf_password, Union_hkdf_salt, Union_hkdf_info, int32_t, obj_ptr<Buffer_base>);

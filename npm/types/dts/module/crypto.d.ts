@@ -156,7 +156,9 @@
  *
  *  Notes: there is no global `webcrypto` or `subtle`; reach the Web Crypto API through
  * `crypto.webcrypto` and `crypto.subtle`. Not provided: the `getDiffieHellman`/`createDiffieHellman` family, `checkPrime` and
- * `generatePrime`, and the callback form of `randomBytes`. `getRandomValues` also
+ * `generatePrime`. `randomBytes` accepts a trailing callback as well as the
+ * fibjs async call forms; `randomBytesSync` is a pure synchronous entry that never
+ * yields to other fibers for timing-sensitive callers. `getRandomValues` also
  * accepts floating-point TypedArrays. The module adds
  *  the blocking and Sync/Async call forms, the `crypto.promises` namespace, SM2 and
  *  Bls12381 key types, BBS signatures and `createCertificateRequest`.
@@ -1089,8 +1091,13 @@ declare module 'crypto' {
      *      The bytes come from the CSPRNG of the operating system (OpenSSL RAND_bytes), so
      *      they are suitable for keys, IVs, salts and tokens; never use Math.random() for
      *      those. The default size is 16 and the value must be at least 1; an out-of-range
-     *      size throws RangeError. There is no callback form - call
-     *      randomFillAsync (or randomFill with a callback) when a promise is preferred.
+     *      size throws RangeError.
+     *
+     *      The bare call returns the bytes as a Buffer; a trailing callback receives
+     *      `(err, bytes)` asynchronously, and the fibjs call forms
+     *      (`randomBytesAsync`, `crypto.promises.randomBytes`) are generated from the
+     *      promise declaration. When the call must never yield to another fiber, use
+     *      `randomBytesSync` instead.
      *
      *      Example:
      *      ```JavaScript
@@ -1101,6 +1108,8 @@ declare module 'crypto' {
      *
      *      // Two independent draws are practically never equal.
      *      console.log(crypto.randomBytes(8).equals(crypto.randomBytes(8))); // false
+     *
+     *      crypto.randomBytes(8, (err, buf) => console.log(buf.length)); // 8
      *      ```
      *
      *      @param size the number of bytes to generate
@@ -1108,6 +1117,65 @@ declare module 'crypto' {
      *
      */
     function randomBytes(size?: number): Class_Buffer;
+
+    function randomBytes(callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+
+    function randomBytes(size: number, callback: (err: Error | undefined | null, retVal: Class_Buffer)=>any): void;
+
+    /**
+     * @description Generates `size` cryptographically secure random bytes
+     *
+     *      The bytes come from the CSPRNG of the operating system (OpenSSL RAND_bytes), so
+     *      they are suitable for keys, IVs, salts and tokens; never use Math.random() for
+     *      those. The default size is 16 and the value must be at least 1; an out-of-range
+     *      size throws RangeError.
+     *
+     *      The bare call returns the bytes as a Buffer; a trailing callback receives
+     *      `(err, bytes)` asynchronously, and the fibjs call forms
+     *      (`randomBytesAsync`, `crypto.promises.randomBytes`) are generated from the
+     *      promise declaration. When the call must never yield to another fiber, use
+     *      `randomBytesSync` instead.
+     *
+     *      Example:
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      console.log(crypto.randomBytes().length);   // 16 (default)
+     *      console.log(crypto.randomBytes(32).length); // 32
+     *
+     *      // Two independent draws are practically never equal.
+     *      console.log(crypto.randomBytes(8).equals(crypto.randomBytes(8))); // false
+     *
+     *      crypto.randomBytes(8, (err, buf) => console.log(buf.length)); // 8
+     *      ```
+     *
+     *      @param size the number of bytes to generate
+     *      @return the random bytes
+     *
+     */
+    function randomBytesAsync(size?: number): Promise<Class_Buffer>;
+
+    /**
+     * @description Generates `size` cryptographically secure random bytes synchronously
+     *
+     *      Same bytes and validation as `randomBytes`, without the callback or promise
+     *      forms and without yielding to other fibers: the call completes on the caller's
+     *      fiber in one step. Use it from timing-sensitive code where scheduling another
+     *      fiber mid-call could change observable ordering.
+     *
+     *      Example:
+     *      ```JavaScript
+     *      const crypto = require('crypto');
+     *
+     *      const seed = crypto.randomBytesSync(32);
+     *      console.log(seed.length); // 32
+     *      ```
+     *
+     *      @param size the number of bytes to generate
+     *      @return the random bytes
+     *
+     */
+    function randomBytesSync(size?: number): Class_Buffer;
 
     /**
      * @description Fills a Buffer with cryptographically secure random bytes

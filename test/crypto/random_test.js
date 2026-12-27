@@ -113,6 +113,58 @@ describe('crypto', () => {
         }, { name: 'RangeError', number: 20013 });
     });
 
+    it("randomBytes callback form", async () => {
+        let returned = false;
+        const buf = await new Promise((resolve, reject) => {
+            const ret = crypto.randomBytes(8, (err, bytes) => {
+                try {
+                    assert.strictEqual(returned, true, 'callback must run asynchronously');
+                    assert.ifError(err);
+                    assert.strictEqual(bytes.length, 8);
+                    resolve(bytes);
+                } catch (e) {
+                    reject(e);
+                }
+            });
+            assert.strictEqual(ret, undefined);
+            returned = true;
+        });
+        assert.strictEqual(buf.length, 8);
+    });
+
+    it("promisify(crypto.randomBytes)", async () => {
+        const randomBytesAsync = require('util').promisify(crypto.randomBytes);
+        const buf = await randomBytesAsync(12);
+        assert.strictEqual(buf.length, 12);
+    });
+
+    it("randomBytesAsync and crypto.promises.randomBytes", { skip: !isFibjs }, async () => {
+        const p = crypto.randomBytesAsync(10);
+        assert.ok(p instanceof Promise);
+        assert.strictEqual((await p).length, 10);
+
+        const p2 = crypto.promises.randomBytes(10);
+        assert.ok(p2 instanceof Promise);
+        assert.strictEqual((await p2).length, 10);
+    });
+
+    it("randomBytesSync does not yield to other fibers", { skip: !isFibjs }, () => {
+        const coroutine = require('coroutine');
+        let ran = false;
+        const f = coroutine.start(() => {
+            ran = true;
+        });
+        const buf = crypto.randomBytesSync(32);
+        assert.strictEqual(buf.length, 32);
+        assert.strictEqual(ran, false, 'randomBytesSync must not switch fibers');
+        f.join();
+        assert.strictEqual(ran, true);
+
+        assert.throws(() => {
+            crypto.randomBytesSync(-125);
+        }, { name: 'RangeError', number: 20013 });
+    });
+
     it("randomFillSync", () => {
         var buf = Buffer.alloc(10);
         var before = buf.toString('hex');

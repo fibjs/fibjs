@@ -103,7 +103,7 @@ result_t crypto_base::getFips(int32_t& retVal)
     return result_t();
 }
 
-result_t crypto_base::randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal)
+static result_t check_random_bytes_size(int32_t size)
 {
     if (size < 1)
         return result_t::make(CALL_E_OVERFLOW)
@@ -111,15 +111,41 @@ result_t crypto_base::randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal)
             .with_code("ERR_OUT_OF_RANGE")
             .with_format("randomBytes: size must be >= 1, got %d.", size);
 
+    return result_t();
+}
+
+static result_t generate_random_bytes(int32_t size, obj_ptr<Buffer_base>& retVal)
+{
     obj_ptr<Buffer> buf_rand = new Buffer(NULL, size);
     uint8_t* buf = buf_rand->data();
 
-    result_t hr = fibjs::randomBytes(buf, size);
+    result_t hr = randomBytes(buf, size);
     if (hr.failed())
         return hr;
 
     retVal = buf_rand;
     return result_t();
+}
+
+result_t crypto_base::randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
+{
+    result_t hr = check_random_bytes_size(size);
+    if (hr.failed())
+        return hr;
+
+    if (ac.isSync())
+        return result_t::nosync();
+
+    return generate_random_bytes(size, retVal);
+}
+
+result_t crypto_base::randomBytesSync(int32_t size, obj_ptr<Buffer_base>& retVal)
+{
+    result_t hr = check_random_bytes_size(size);
+    if (hr.failed())
+        return hr;
+
+    return generate_random_bytes(size, retVal);
 }
 
 result_t crypto_base::randomFill(Union_randomFill_buffer buffer, int32_t offset, int32_t size,
@@ -161,10 +187,12 @@ result_t crypto_base::randomFill(Union_randomFill_buffer buffer, int32_t offset,
     }
 
     obj_ptr<Buffer_base> rand;
-    randomBytes(size, rand);
+    result_t hr = randomBytesSync(size, rand);
+    if (hr.failed())
+        return hr;
 
     int32_t copied;
-    result_t hr = buf->set(rand, offset, copied);
+    hr = buf->set(rand, offset, copied);
     if (hr.failed())
         return hr;
 
