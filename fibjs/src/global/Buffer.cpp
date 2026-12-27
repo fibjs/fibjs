@@ -324,7 +324,14 @@ result_t GetArgumentValue(Isolate* isolate, v8::Local<v8::Value> v, obj_ptr<Buff
         return result_t::type_mismatch();
 
     if (!IsJSBuffer(v)) {
-        if (bStrict)
+        // ArrayBuffer, SharedArrayBuffer, DataView and TypedArrays are binary
+        // data like a Buffer, so accept them in the strict pass too: options
+        // records load their fields strictly (GetConfigValue), and Node.js
+        // crypto accepts these wherever it accepts a Buffer (key material,
+        // passphrase, header, ...). Only the looser conversions (byte arrays,
+        // Blobs) stay limited to the lenient pass.
+        if (bStrict && !v->IsArrayBuffer() && !v->IsSharedArrayBuffer()
+            && !v->IsArrayBufferView())
             return result_t::type_mismatch();
 
         if (v->IsArrayBuffer()) {

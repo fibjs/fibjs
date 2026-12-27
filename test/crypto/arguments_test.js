@@ -115,6 +115,25 @@ describe('crypto', () => {
             assert.strictEqual(crypto.getCipherInfo(987654), undefined);
         });
 
+        it('binary key options accept Uint8Array, DataView and ArrayBuffer', () => {
+            const der = crypto.createPrivateKey(privatePem).export({ type: 'pkcs8', format: 'der' });
+            const keys = [
+                new Uint8Array(der),
+                new DataView(der.buffer, der.byteOffset, der.byteLength),
+                der.buffer.slice(der.byteOffset, der.byteOffset + der.byteLength)
+            ];
+
+            for (const key of keys) {
+                const imported = crypto.createPrivateKey({ key, format: 'der', type: 'pkcs8' });
+                assert.strictEqual(
+                    imported.export({ type: 'pkcs8', format: 'der' }).equals(der), true);
+
+                const sig = crypto.sign('sha256', Buffer.from('abc'),
+                    { key, format: 'der', type: 'pkcs8' });
+                assert.strictEqual(crypto.verify('sha256', Buffer.from('abc'), imported, sig), true);
+            }
+        });
+
         it('update(Buffer, codec) uses the bytes of the buffer', () => {
             const md5abc = '900150983cd24fb0d6963f7d28e17f72';
             const sha256abc = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
@@ -307,6 +326,12 @@ describe('crypto', () => {
             const sigRaw = crypto.bbsSign(['m1'], rawPrivate);
             assert.strictEqual(crypto.bbsVerify(['m1'], rawPublic, sigRaw), true);
             assert.strictEqual(crypto.bbsVerify([Buffer.from('m1')], rawPublic, sigRaw), true);
+
+            const rawOptions = { format: 'raw', namedCurve: 'Bls12381G2' };
+            const sigView = crypto.bbsSign(['m1'],
+                { key: new Uint8Array(rawPrivate), ...rawOptions });
+            assert.strictEqual(crypto.bbsVerify(['m1'],
+                { key: new Uint8Array(rawPublic), ...rawOptions }, sigView), true);
 
             const messages = ['m1', 'm2', 'm3'];
             const proof = crypto.proofGen(crypto.bbsSign(messages, rawPrivate), messages, [0], rawPublic);
