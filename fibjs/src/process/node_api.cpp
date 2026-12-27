@@ -120,8 +120,6 @@ class ThreadSafeFunction : public node::AsyncResource {
     // It is kept alive by a shared_ptr so that Push() can safely lock the mutex
     // even after 'delete this' has been called on the ThreadSafeFunction.
     struct SharedState {
-        // Kept as std::mutex: external threads may sleep contending while
-        // Send()/Finalize() are posted outside the lock.
         std::mutex mutex;
         std::queue<void*> queue;
         size_t thread_count;
@@ -186,36 +184,29 @@ public:
             }
         }
 
-        bool need_send = false;
-        bool need_slot_post = false;
-        napi_status status;
+        // Send() must run under the shared-state lock. CloseHandlesAndMaybeDelete()
+        // queues Finalize() only after it observes is_closing (or thread_count == 0)
+        // under this lock, so posting Dispatch() before that guarantees every
+        // queued task runs ahead of Finalize(), which deletes `this`. Posting
+        // outside the lock lets a concurrent abort enqueue a Dispatch() task
+        // behind Finalize() and run it on freed memory.
+        std::lock_guard<std::mutex> lock(s->mutex);
 
-        {
-            std::lock_guard<std::mutex> lock(s->mutex);
-
-            if (s->is_closing) {
-                // Return the slot to cascade wake-up to the next blocked Push().
-                need_slot_post = max_queue_size > 0;
-                if (s->thread_count == 0) {
-                    status = napi_invalid_arg;
-                } else {
-                    s->thread_count--;
-                    status = napi_closing;
-                }
+        if (s->is_closing) {
+            // Return the slot to cascade wake-up to the next blocked Push().
+            if (max_queue_size > 0)
+                s->slots->Post();
+            if (s->thread_count == 0) {
+                return napi_invalid_arg;
             } else {
-                s->queue.push(data);
-                need_send = true;
-                status = napi_ok;
+                s->thread_count--;
+                return napi_closing;
             }
-        }
-
-        // Send()/slots->Post() post to the isolate/semaphore; keep them out of
-        // the shared-state lock.
-        if (need_slot_post)
-            s->slots->Post();
-        if (need_send)
+        } else {
+            s->queue.push(data);
             Send();
-        return status;
+            return napi_ok;
+        }
     }
 
     napi_status Acquire()
@@ -232,31 +223,24 @@ public:
     napi_status Release(napi_threadsafe_function_release_mode mode)
     {
         std::shared_ptr<SharedState> s = state;
-        bool need_send = false;
-        bool need_slot_post = false;
 
-        {
-            std::lock_guard<std::mutex> lock(s->mutex);
+        // Hold the lock across Send(): see the ordering note in Push().
+        std::lock_guard<std::mutex> lock(s->mutex);
 
-            if (s->thread_count == 0)
-                return napi_invalid_arg;
+        if (s->thread_count == 0)
+            return napi_invalid_arg;
 
-            s->thread_count--;
+        s->thread_count--;
 
-            if (s->thread_count == 0 || mode == napi_tsfn_abort) {
-                if (!s->is_closing) {
-                    s->is_closing = (mode == napi_tsfn_abort);
-                    if (s->is_closing && max_queue_size > 0)
-                        need_slot_post = true;
-                    need_send = true;
-                }
+        if (s->thread_count == 0 || mode == napi_tsfn_abort) {
+            if (!s->is_closing) {
+                s->is_closing = (mode == napi_tsfn_abort);
+                if (s->is_closing && max_queue_size > 0)
+                    s->slots->Post();
+                Send();
             }
         }
 
-        if (need_slot_post)
-            s->slots->Post();
-        if (need_send)
-            Send();
         return napi_ok;
     }
 
