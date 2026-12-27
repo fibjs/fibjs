@@ -76,6 +76,7 @@ public:
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac);
     virtual result_t flush(AsyncHandle ac);
     virtual result_t close(AsyncHandle ac);
+    virtual result_t validateShutdownWrite() override;
     virtual result_t shutdownWrite(AsyncHandle ac);
 
 public:

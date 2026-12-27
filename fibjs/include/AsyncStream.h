@@ -268,6 +268,14 @@ public:
         postStreamEvent(stream, "finish");
     }
 
+    // Pre-flight validation for end()/shutdownWrite(). A transport that
+    // rejects end() in an invalid state (TLS before connect) returns the error
+    // here, before the 'finish' event is queued. The default accepts.
+    virtual result_t validateShutdownWrite()
+    {
+        return result_t();
+    }
+
     // Half-close the write side (a FIN on a socket, a close_notify on TLS and
     // then the transport FIN). The default is a no-op, so every plain stream
     // (file, memory, zlib, ...) keeps the historical all-or-nothing close. A
@@ -1414,9 +1422,27 @@ public:
             m_pThis->m_finished = true;
             m_pThis->m_writeFinished = true;
 
-            // Half-close the write side before 'finish': the peer sees the EOF
-            // while the read direction stays open, which is the contract
-            // idl/Stream.idl documents for end().
+            // HTTP/2 owns its finish/close lifecycle and emits finish from
+            // shutdownWrite().
+            if (m_pThis->ownsCloseLifecycle())
+                return m_pThis->shutdownWrite(next(emitFinish));
+
+            // Validate before queueing 'finish': a rejected end() (TLS before
+            // connect) must still fail without emitting finish.
+            result_t hr = m_pThis->validateShutdownWrite();
+            if (hr.failed())
+                return hr;
+
+            // Queue 'finish' before the FIN reaches the peer. The peer can only
+            // reply after it sees the FIN, and that reply travels on the still
+            // open read direction. The reader posts 'data' outside the scope
+            // FIFO, so 'finish' has to enter it before the FIN goes out to keep
+            // finish ordered ahead of the reply.
+            m_pThis->emitFinish(m_pThis);
+
+            // Half-close the write side before the close decision: the peer
+            // sees the EOF while the read direction stays open, which is the
+            // contract idl/Stream.idl documents for end().
             return m_pThis->shutdownWrite(next(emitFinish));
         }
 
@@ -1425,8 +1451,8 @@ public:
             if (m_pThis->ownsCloseLifecycle())
                 return next(0);
 
-            m_pThis->emitFinish(m_pThis);
-
+            // 'finish' was queued before shutdownWrite; only autoDestroy is
+            // left here.
             // autoDestroy: if read side also ended (or no reader exists), close and emit close
             if (m_pThis->m_autoDestroy && (m_pThis->m_readEnded || !m_pThis->reader)
                 && m_pThis->claimDestroyed())

@@ -1850,12 +1850,21 @@ result_t TLSSocket::setNoDelay(bool noDelay, obj_ptr<TLSSocket_base>& retVal)
     return result_t();
 }
 
-result_t TLSSocket::shutdownWrite(AsyncHandle ac)
+result_t TLSSocket::validateShutdownWrite()
 {
     int32_t st = tls_state();
     if (st == tls_state_init || st == tls_state_connecting)
         return result_t::make(CALL_E_INVALID_CALL).with_type_name(errtype::kError)
             .with_code("ERR_SOCKET_NOT_CONNECTED").with_message("socket not connected.");
+    return result_t();
+}
+
+result_t TLSSocket::shutdownWrite(AsyncHandle ac)
+{
+    result_t hr = validateShutdownWrite();
+    if (hr.failed())
+        return hr;
+    int32_t st = tls_state();
     // A closing/closed/failed session has nothing left to half-close: end() is
     // idempotent instead of reporting a state error.
     if (st != tls_state_connected || m_closed.value() != 0)
