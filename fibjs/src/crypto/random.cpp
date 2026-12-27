@@ -133,17 +133,13 @@ result_t crypto_base::randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal, As
     if (hr.failed())
         return hr;
 
-    if (ac.isSync())
-        return result_t::nosync();
-
-    return generate_random_bytes(size, retVal);
-}
-
-result_t crypto_base::randomBytesSync(int32_t size, obj_ptr<Buffer_base>& retVal)
-{
-    result_t hr = check_random_bytes_size(size);
-    if (hr.failed())
-        return hr;
+    // Bare calls (kAsyncCall, including the generated randomBytesSync alias)
+    // compute in place on the caller's fiber and return without yielding, like
+    // the synchronous Node.js form. Callback/promise calls arrive as
+    // kAsyncCallBack: dispatch the generation to the long-sync pool so the
+    // call returns immediately and the callback/promise completes async.
+    if (ac.isSync() && ac.callType() == AsyncEvent::kAsyncCallBack)
+        return result_t::longsync();
 
     return generate_random_bytes(size, retVal);
 }
@@ -187,7 +183,7 @@ result_t crypto_base::randomFill(Union_randomFill_buffer buffer, int32_t offset,
     }
 
     obj_ptr<Buffer_base> rand;
-    result_t hr = randomBytesSync(size, rand);
+    result_t hr = generate_random_bytes(size, rand);
     if (hr.failed())
         return hr;
 

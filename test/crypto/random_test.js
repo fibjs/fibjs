@@ -132,6 +132,111 @@ describe('crypto', () => {
         assert.strictEqual(buf.length, 8);
     });
 
+    it("randomBytes callback runs in the background", async () => {
+        const size = 64 * 1024 * 1024;
+        const now = () => performance.now();
+
+        // Baseline: the synchronous form blocks for the whole generation.
+        const syncStart = now();
+        crypto.randomBytes(size);
+        const syncMs = now() - syncStart;
+
+        let callMs;
+        let returned = false;
+        const t0 = now();
+        const buf = await new Promise((resolve, reject) => {
+            crypto.randomBytes(size, (err, bytes) => {
+                if (err)
+                    reject(err);
+                else
+                    resolve(bytes);
+            });
+            callMs = now() - t0;
+            returned = true;
+        });
+
+        assert.strictEqual(returned, true);
+        assert.strictEqual(buf.length, size);
+        assert.ok(callMs < syncMs / 2,
+            `callback form must return before generation: call ${callMs.toFixed(2)}ms vs sync ${syncMs.toFixed(2)}ms`);
+    });
+
+    it("randomBytes callback leaves the runtime free for other fibers", { skip: !isFibjs }, async () => {
+        const coroutine = require('coroutine');
+        const size = 64 * 1024 * 1024;
+
+        let callbackDone = false;
+        const completion = new Promise((resolve, reject) => {
+            crypto.randomBytes(size, (err, bytes) => {
+                callbackDone = true;
+                if (err)
+                    reject(err);
+                else
+                    resolve(bytes);
+            });
+        });
+
+        // Another fiber must be able to run while the pool is still generating.
+        let fiberSawPending = false;
+        await new Promise((resolve) => {
+            coroutine.start(() => {
+                fiberSawPending = !callbackDone;
+                resolve();
+            });
+        });
+
+        const buf = await completion;
+        assert.strictEqual(buf.length, size);
+        assert.strictEqual(fiberSawPending, true,
+            'another fiber must run while the callback generation is pending');
+    });
+
+    it("promise forms of randomBytes leave the runtime free for other fibers", { skip: !isFibjs }, async () => {
+        const coroutine = require('coroutine');
+        const util = require('util');
+        const size = 64 * 1024 * 1024;
+        const now = () => performance.now();
+
+        const syncStart = now();
+        crypto.randomBytes(size);
+        const syncMs = now() - syncStart;
+
+        const variants = [
+            ["util.promisify", (s) => util.promisify(crypto.randomBytes)(s)],
+            ["randomBytesAsync", (s) => crypto.randomBytesAsync(s)],
+            ["crypto.promises.randomBytes", (s) => crypto.promises.randomBytes(s)]
+        ];
+
+        for (const [name, make] of variants) {
+            let done = false;
+            const start = now();
+            const p = make(size);
+            const callMs = now() - start;
+            assert.ok(p instanceof Promise, name + ' must return a Promise');
+
+            const completion = p.then((bytes) => {
+                done = true;
+                return bytes;
+            });
+
+            // Another fiber must be able to run while the pool is still generating.
+            let fiberSawPending = false;
+            await new Promise((resolve) => {
+                coroutine.start(() => {
+                    fiberSawPending = !done;
+                    resolve();
+                });
+            });
+
+            const buf = await completion;
+            assert.strictEqual(buf.length, size, name + ' result length');
+            assert.ok(callMs < syncMs / 2,
+                `${name} must return before generation: call ${callMs.toFixed(2)}ms vs sync ${syncMs.toFixed(2)}ms`);
+            assert.strictEqual(fiberSawPending, true,
+                name + ' must leave the runtime free for other fibers');
+        }
+    });
+
     it("promisify(crypto.randomBytes)", async () => {
         const randomBytesAsync = require('util').promisify(crypto.randomBytes);
         const buf = await randomBytesAsync(12);
@@ -148,17 +253,22 @@ describe('crypto', () => {
         assert.strictEqual((await p2).length, 10);
     });
 
-    it("randomBytesSync does not yield to other fibers", { skip: !isFibjs }, () => {
+    it("randomBytes does not yield to other fibers", { skip: !isFibjs }, () => {
         const coroutine = require('coroutine');
-        let ran = false;
-        const f = coroutine.start(() => {
-            ran = true;
-        });
-        const buf = crypto.randomBytesSync(32);
-        assert.strictEqual(buf.length, 32);
-        assert.strictEqual(ran, false, 'randomBytesSync must not switch fibers');
-        f.join();
-        assert.strictEqual(ran, true);
+        for (const fn of [
+            () => crypto.randomBytes(32),
+            () => crypto.randomBytesSync(32)
+        ]) {
+            let ran = false;
+            const f = coroutine.start(() => {
+                ran = true;
+            });
+            const buf = fn();
+            assert.strictEqual(buf.length, 32);
+            assert.strictEqual(ran, false, 'randomBytes must not switch fibers');
+            f.join();
+            assert.strictEqual(ran, true);
+        }
 
         assert.throws(() => {
             crypto.randomBytesSync(-125);

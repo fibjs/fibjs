@@ -104,7 +104,6 @@ inline ClassInfo& crypto_base::class_info()
         { "diffieHellman", s_static_diffieHellman, true, ClassData::ASYNC_SYNC },
         { "hash", s_static_hash, true, ClassData::ASYNC_SYNC },
         { "randomBytes", s_static_randomBytes, true, ClassData::ASYNC_ASYNC },
-        { "randomBytesSync", s_static_randomBytesSync, true, ClassData::ASYNC_SYNC },
         { "randomFill", s_static_randomFill, true, ClassData::ASYNC_ASYNC },
         { "getRandomValues", s_static_getRandomValues, true, ClassData::ASYNC_SYNC },
         { "randomUUID", s_static_randomUUID, true, ClassData::ASYNC_SYNC },
@@ -515,21 +514,6 @@ inline void crypto_base::s_static_randomBytes(const v8::FunctionCallbackInfo<v8:
         hr = ac_randomBytes(v0, vr);
 
     ASYNC_METHOD_RETURN();
-}
-
-inline void crypto_base::s_static_randomBytesSync(const v8::FunctionCallbackInfo<v8::Value>& args)
-{
-    obj_ptr<Buffer_base> vr;
-
-    METHOD_ENTER();
-
-    METHOD_OVER(1, 0);
-
-    OPT_ARG_NAMED(int32_t, 0, 16, "size");
-
-    hr = randomBytesSync(v0, vr);
-
-    METHOD_RETURN();
 }
 
 inline void crypto_base::s_static_randomFill(const v8::FunctionCallbackInfo<v8::Value>& args)

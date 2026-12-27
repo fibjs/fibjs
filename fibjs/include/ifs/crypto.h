@@ -216,7 +216,6 @@ public:
     static result_t diffieHellman(DiffieHellmanOptions* options, obj_ptr<Buffer_base>& retVal);
     static result_t hash(exlib::string algorithm, Union_hash_data data, exlib::string outputEncoding, Union_hash_ret& retVal);
     static result_t randomBytes(int32_t size, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
-    static result_t randomBytesSync(int32_t size, obj_ptr<Buffer_base>& retVal);
     static result_t randomFill(Union_randomFill_buffer buffer, int32_t offset, int32_t size, obj_ptr<Buffer_base>& retVal, AsyncHandle ac);
     static result_t getRandomValues(v8::Local<v8::TypedArray> data, v8::Local<v8::TypedArray>& retVal);
     static result_t randomUUID(Options_crypto_randomUUID_options* options, exlib::string& retVal);
@@ -287,7 +286,6 @@ public:
     static void s_static_diffieHellman(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_hash(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_randomBytes(const v8::FunctionCallbackInfo<v8::Value>& args);
-    static void s_static_randomBytesSync(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_randomFill(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_getRandomValues(const v8::FunctionCallbackInfo<v8::Value>& args);
     static void s_static_randomUUID(const v8::FunctionCallbackInfo<v8::Value>& args);
