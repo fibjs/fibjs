@@ -1273,30 +1273,36 @@ describe("spawn, exec and stdio", () => {
     it("stdin/stdout stream", () => {
         var bs = child_process.spawn(cmd, [path.join(__dirname, '..', '_helpers', 'process', 'exec.chargeable.js')]);
         var stdout = new io.BufferedStream(bs.stdout);
-        var outputs = []
+        var outputs = [];
+        var readerDone = new coroutine.Event();
 
-        process.nextTick(() => {
-            var oline = null
+        // Read on a helper fiber so writing and reading overlap. join() only
+        // waits for process exit, not for stdout to be drained: on a busy CI
+        // runner the process exit can wake join() before the reader fiber has
+        // consumed the last line, so wait for the reader explicitly.
+        coroutine.start(() => {
+            try {
+                while (true) {
+                    var oline = stdout.readLine();
+                    if (oline === null || oline === 'exit')
+                        break;
 
-            while (true) {
-                oline = stdout.readLine()
-                if (oline === 'exit') {
-                    break
+                    if (oline)
+                        outputs.push(oline);
                 }
-
-                if (oline) {
-                    outputs.push(oline)
-                }
+            } finally {
+                readerDone.set();
             }
         });
 
-        process.nextTick(() => {
-            bs.stdin.write('line1' + os.EOL)
-            bs.stdin.write('line2' + os.EOL)
-            bs.stdin.write('.exit' + os.EOL)
-        })
+        bs.stdin.write('line1' + os.EOL);
+        bs.stdin.write('line2' + os.EOL);
+        bs.stdin.write('.exit' + os.EOL);
 
-        bs.join()
+        bs.join();
+
+        assert.ok(test_util.waitUntil(() => readerDone.isSet(), 10000),
+            'timed out waiting for child stdout to be drained');
 
         assert.deepEqual(
             outputs,
