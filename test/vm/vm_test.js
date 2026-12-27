@@ -46,6 +46,14 @@ describe("vm", () => {
         assert.equal(1000, b.a);
     });
 
+    it("add module namespace", async () => {
+        // Regression: module namespaces are null-prototype exotic objects;
+        // SandBox.add copied them with util.clone and aborted in V8.
+        var ns = await import('../esm/esm_files/esm1.mjs');
+        var box = new vm.SandBox({ ns: ns });
+        assert.strictEqual(box.require('ns', __dirname), ns);
+    });
+
     it("has", () => {
         var b = {
             a: 1000

@@ -64,6 +64,12 @@ describe('ECMAScript modules', () => {
             assert.equal(_mod.default('green'), 'generated-green');
         });
 
+        it("module namespace as sandbox module", async () => {
+            var ns = await import('./esm_files/esm1.mjs');
+            var sbox = new vm.SandBox({ ns: ns });
+            assert.strictEqual(sbox.require('ns', __dirname), ns);
+        });
+
         it("require(esm) - _interopRequireDefault after import (reverse order)", async () => {
             // ESM import caches the original namespace in mod.exports first.
             // Subsequent CJS require() must still get the facade with __esModule

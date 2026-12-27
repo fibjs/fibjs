@@ -240,8 +240,22 @@ describe('base', () => {
         assert.strictEqual(util.clone(null), null, 'non objects should not be changed by clone');
     });
 
-    it('clone crash', () => {
+    it('clone crash', async () => {
         util.clone(new Map());
+
+        // Exotic objects that are not clonable by v8::Object::Clone() must not
+        // reach its CHECK when their prototype is null or Object.prototype.
+        var m = new Map();
+        Object.setPrototypeOf(m, null);
+        assert.strictEqual(util.clone(m), m);
+
+        var fr = new FinalizationRegistry(() => { });
+        Object.setPrototypeOf(fr, null);
+        assert.strictEqual(util.clone(fr), fr);
+
+        // An ESM module namespace has a null prototype too.
+        var ns = await import('../esm/esm_files/esm1.mjs');
+        assert.strictEqual(util.clone(ns), ns);
     });
 
     it('deepFreeze', () => {

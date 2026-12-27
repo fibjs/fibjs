@@ -17,6 +17,7 @@
 #include "AbortController.h"
 #include "dotenv_parser.h"
 #include "ifs/process.h"
+#include "v8/src/api/api-inl.h"
 #include <unordered_map>
 #include <uv/include/uv.h>
 #include <errno.h>
@@ -191,6 +192,32 @@ result_t util_base::values(v8::Local<v8::Value> v, v8::Local<v8::Array>& retVal)
     return result_t();
 }
 
+// v8::Object::Clone() shallow-copies through Factory::CopyJSObject(), whose
+// CHECK only accepts ordinary objects, arrays, errors, regexps, API objects and
+// wasm objects. IsJSObject() also accepts null-prototype objects, and an ESM
+// module namespace is such an exotic object (it has no prototype), so verify
+// the instance type before cloning; other exotic objects (Map, Promise, module
+// namespace, ...) are returned unchanged, as documented.
+static bool is_clonable_object(v8::Local<v8::Value> v)
+{
+    v8::internal::DirectHandle<v8::internal::Object> obj = v8::Utils::OpenDirectHandle(*v);
+    v8::internal::InstanceType type =
+        v8::internal::Cast<v8::internal::JSReceiver>(obj)->map()->instance_type();
+
+    using namespace v8::internal;
+    bool is_clonable_js_type =
+        type == JS_REG_EXP_TYPE || type == JS_OBJECT_TYPE || type == JS_ERROR_TYPE
+        || type == JS_ARRAY_TYPE || type == JS_SPECIAL_API_OBJECT_TYPE
+        || InstanceTypeChecker::IsJSApiObject(type);
+    bool is_clonable_wasm_type = false;
+#if V8_ENABLE_WEBASSEMBLY
+    is_clonable_wasm_type = type == WASM_GLOBAL_OBJECT_TYPE
+        || type == WASM_INSTANCE_OBJECT_TYPE || type == WASM_MEMORY_OBJECT_TYPE
+        || type == WASM_MODULE_OBJECT_TYPE || type == WASM_TABLE_OBJECT_TYPE;
+#endif
+    return is_clonable_js_type || is_clonable_wasm_type;
+}
+
 result_t util_base::clone(v8::Local<v8::Value> v, v8::Local<v8::Value>& retVal)
 {
     if (v.IsEmpty())
@@ -217,7 +244,8 @@ result_t util_base::clone(v8::Local<v8::Value> v, v8::Local<v8::Value>& retVal)
             v8::Local<v8::RegExp> re = v.As<v8::RegExp>();
             if (!v8::RegExp::New(_context, re->GetSource(), re->GetFlags()).ToLocal(&retVal))
                 return result_t(CALL_E_JAVASCRIPT);
-        } else if (v->IsFunction() || v->IsArray() || IsJSObject(v))
+        } else if (v->IsArray()
+            || (IsJSObject(v) && is_clonable_object(v)))
             retVal = v.As<v8::Object>()->Clone();
         else
             retVal = v;
