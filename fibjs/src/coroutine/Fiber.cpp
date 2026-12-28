@@ -88,16 +88,29 @@ void JSFiber::FiberProcRunJavascript(void* p)
 
             {
                 v8::HandleScope handle_scope(isolate->m_isolate);
+
                 AsyncEvent* ae = (AsyncEvent*)isolate->m_urgentJobs.getHead();
-                if (!ae)
-                    ae = (AsyncEvent*)isolate->m_jobs.getHead();
+
+                if (!ae) {
+                    // Pump due V8 foreground tasks before dispatching the next
+                    // JS job.  Their wake is delivered by a helper thread; when
+                    // that thread is delayed (slow CI runners, VM stalls) a
+                    // queued job with a later deadline must not overtake a
+                    // foreground task that is already due.
+                    isolate->RunMessageLoopTasks();
+
+                    // The pump may have queued microtasks as urgent jobs; pick
+                    // them ahead of the regular jobs below.
+                    ae = (AsyncEvent*)isolate->m_urgentJobs.getHead();
+                    if (!ae)
+                        ae = (AsyncEvent*)isolate->m_jobs.getHead();
+                }
 
                 // A wakeup can arrive without a task (shutdown broadcast or a
                 // spurious semaphore post). Never dereference a null task.
                 if (!ae) {
                     if (isolate->is_stopping())
                         break;
-                    isolate->RunMessageLoopTasks();
                     continue;
                 }
 
