@@ -2,7 +2,7 @@
 
 * IDL 是文档的唯一数据源：`idl/*.idl`（模块与内置对象），**注释一律英文** —— `fibjs --man` 直接以它为手册；
 * 改完运行 `bin/<dist>/fibjs tools/idlc.js` 重新生成 `fibjs/include/ifs/**`、`npm/types/dts/**`
-  与 `fibjs/scripts/internal/fibjs-types.js`（与 IDL 同批提交）；
+  与 `fibjs/src/embedded/types/**`（与 IDL 同批提交）；
 * 站点手册：将 fibjs_docs clone 到 work/docs/，运行 `bin/<dist>/fibjs tools/docs.js`；
   markdown 输出在 work/docs/docs/manual 下（module / object / record 三组），html 输出在
   work/docs/web/dist/docs/manual 下。
@@ -99,7 +99,9 @@ bin/<dist>/fibjs tools/check_idl_examples.js --filter fs --json
 ```
 
 改完必须执行 `bin/<dist>/fibjs tools/idlc.js` 重新生成 `npm/types/dts/**` 与
-`fibjs/scripts/internal/fibjs-types.js`，并与 IDL 同批提交（纯注释改动不影响 `fibjs/include/ifs/**`）。
+`fibjs/src/embedded/types/**`，并与 IDL 同批提交（纯注释改动不影响 `fibjs/include/ifs/**`）。
+改动 `fibjs/scripts/**` 后执行 `bin/<dist>/fibjs tools/gen_scripts.js` 更新
+`fibjs/src/embedded/scripts/**`；`--check` 会校验新增、修改与应删除的孤立生成文件。
 
 ## 生成前的内置校验（任一失败则 idlc 以非零退出）
 

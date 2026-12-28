@@ -19,8 +19,8 @@ GitHub release for that tag.
    bin/<dist>/fibjs tools/idlc.js
    ```
 
-   Commit any changed generated files (`fibjs/scripts/internal/fibjs-types.js`,
-   `fibjs/src/base/opt_tools.cpp`, ...).
+   Commit any changed generated files (`fibjs/src/embedded/types/**`,
+   `fibjs/src/embedded/scripts/**`, ...).
 4. Generate the changelog:
 
    ```sh

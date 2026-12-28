@@ -14,14 +14,14 @@
  *   fibjs --man -k <word>                search names and descriptions
  *
  * The pages come from the very data `fibjs --check` checks against: the
- * built-in types assembled from @fibjs/types and embedded as
- * `internal/fibjs-types`, a map of virtual path to .d.ts text (see
- * tools/gen_builtin_types.js). The IDL comments in that map are the manual,
- * so the command always describes the version of the runtime it runs on and
- * nothing is read from disk or the network.
+ * built-in types assembled from @fibjs/types and embedded in the binary (see
+ * tools/gen_builtin_types.js). They are read through fs as read-only virtual
+ * files under `@fibjs/types/`, so nothing is read from the real disk or the
+ * network. The IDL comments in that corpus are the manual, so the command
+ * always describes the version of the runtime it runs on.
  *
  * Only the files a query needs are parsed (the checker's view of a module is
- * one .d.ts file); `--list` reads nothing but the file names and `-k` scans
+ * one .d.ts file); `--list` reads nothing but the manifest and `-k` scans
  * the corpus.
  *
  * Usage/exit code follow the CLI help convention (R2/R3): `--help` is
@@ -31,9 +31,8 @@
 
 'use strict';
 
-const builtin = require('internal/fibjs-types');
+const builtin = require('internal/types_corpus');
 
-const FILES = builtin.files;
 const VERSION = builtin.version;
 const MODULE_PREFIX = 'dts/module/';
 const INTERFACE_PREFIX = 'dts/interface/';
@@ -227,7 +226,7 @@ function readJsdoc(lines, index) {
 const parsed = Object.create(null);
 
 function parse(rel) {
-    const text = FILES[rel];
+    const text = builtin.read(rel);
 
     if (text === undefined)
         return null;
@@ -337,18 +336,28 @@ function parse(rel) {
     return (parsed[rel] = result);
 }
 
+let moduleNameList;
+
 function moduleNames() {
-    return Object.keys(FILES)
-        .filter(rel => rel.startsWith(MODULE_PREFIX) && rel.endsWith('.d.ts'))
-        .map(rel => rel.slice(MODULE_PREFIX.length, -'.d.ts'.length))
-        .sort();
+    if (!moduleNameList)
+        moduleNameList = builtin.list()
+            .filter(rel => rel.startsWith(MODULE_PREFIX) && rel.endsWith('.d.ts'))
+            .map(rel => rel.slice(MODULE_PREFIX.length, -'.d.ts'.length))
+            .sort();
+
+    return moduleNameList;
 }
 
+let interfaceNameList;
+
 function interfaceNames() {
-    return Object.keys(FILES)
-        .filter(rel => rel.startsWith(INTERFACE_PREFIX) && rel.endsWith('.d.ts'))
-        .map(rel => rel.slice(INTERFACE_PREFIX.length, -'.d.ts'.length))
-        .sort();
+    if (!interfaceNameList)
+        interfaceNameList = builtin.list()
+            .filter(rel => rel.startsWith(INTERFACE_PREFIX) && rel.endsWith('.d.ts'))
+            .map(rel => rel.slice(INTERFACE_PREFIX.length, -'.d.ts'.length))
+            .sort();
+
+    return interfaceNameList;
 }
 
 // ---------------------------------------------------------------------------
@@ -365,7 +374,7 @@ function recordMap() {
 
     recordIndex = Object.create(null);
 
-    const text = FILES[RECORD_FILE];
+    const text = builtin.read(RECORD_FILE);
 
     if (!text)
         return recordIndex;
@@ -458,13 +467,13 @@ function findRecord(name) {
 // the `Buffer` class (and `--man Buffer` would render the buffer module page
 // instead of the class page).
 function hasModule(name) {
-    return FILES[MODULE_PREFIX + name + '.d.ts'] !== undefined;
+    return builtin.has(MODULE_PREFIX + name + '.d.ts');
 }
 
 function hasClass(name) {
     const short = name.replace(/^Class_/, '');
 
-    return FILES[INTERFACE_PREFIX + short + '.d.ts'] !== undefined;
+    return builtin.has(INTERFACE_PREFIX + short + '.d.ts');
 }
 
 function loadModule(name) {
@@ -516,7 +525,7 @@ function findGlobal(name) {
                 return a.target;
         }
 
-    const generated = FILES['dts/_builtin/globals.d.ts'] || '';
+    const generated = builtin.read('dts/_builtin/globals.d.ts') || '';
 
     if (new RegExp('^declare const ' + name + ': typeof import\\(\'global\'\\).*;', 'm').test(generated))
         return findClass(name) || null;
@@ -1118,7 +1127,7 @@ function renderList() {
 // ---------------------------------------------------------------------------
 
 function corpusFiles() {
-    return Object.keys(FILES)
+    return builtin.list()
         .filter(rel => rel.endsWith('.d.ts') && rel !== GLOBALS_FILE && !rel.startsWith('dts/_import'));
 }
 

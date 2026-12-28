@@ -27,6 +27,7 @@
 #include "utils.h"
 #include "encoding.h"
 #include "union_helpers.h"
+#include "builtin_types_runtime.h"
 
 namespace fibjs {
 
@@ -1391,6 +1392,12 @@ result_t fs_base::exists(exlib::string path, bool& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
+
+    exlib::string builtin_rel;
+    if (builtin_types_virtual_path(path, builtin_rel)) {
+        retVal = builtin_types_has(builtin_rel.c_str());
+        return result_t();
+    }
 
     result_t hr = normalize_file_path_like(path, path);
     if (hr.failed())

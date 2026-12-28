@@ -1052,7 +1052,8 @@ result_t SandBox::run_main(exlib::string fname)
         if (!opt)
             return result_t(CALL_E_FILE_NOT_FOUND);
 
-        opt->getDate(bin);
+        if (!opt->getDate(bin))
+            return result_t(CALL_E_INTERNAL);
         fname = opt->name;
     } else {
         bool isAbs;

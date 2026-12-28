@@ -36,7 +36,8 @@ const COMMAND_OPTIONS = [
 
 const COMMAND_POINTER = 'Run `fibjs --<command> --help` for the options of a command.';
 const GLOBAL_POINTER = 'Run `fibjs --help` for the global options.';
-const OPT_TOOLS_CPP = path.join(__dirname, '..', '..', 'fibjs', 'src', 'base', 'opt_tools.cpp');
+const OPT_TOOLS_TABLE = path.join(__dirname, '..', '..', 'fibjs', 'src', 'embedded', 'scripts',
+    'opt_tools_table.cpp');
 
 // fibjs console.error colours its output, even into a pipe
 const ANSI_RE = /\u001b\[[0-9;]*m/g;
@@ -146,14 +147,14 @@ describe('cli help convention', { skip: !isFibjs }, () => {
         });
 
         it('lists every opt tool of the embedded table (R7)', () => {
-            if (!fs.existsSync(OPT_TOOLS_CPP)) {
-                console.log('note: ' + OPT_TOOLS_CPP +
+            if (!fs.existsSync(OPT_TOOLS_TABLE)) {
+                console.log('note: ' + OPT_TOOLS_TABLE +
                     ' not found, the embedded opt tool table was not cross checked');
                 return;
             }
 
-            var src = fs.readFileSync(OPT_TOOLS_CPP, 'utf8');
-            var re = /\{"opt_tools\/([a-z0-9-]+)(?:\.[^"]*)?"/g;
+            var src = fs.readFileSync(OPT_TOOLS_TABLE, 'utf8');
+            var re = /^\/\/ source: opt_tools\/([a-z0-9-]+)(?:\.[^\s]*)?/gm;
             var help = usageOf(undefined);
             var names = [];
             var m;
@@ -161,7 +162,7 @@ describe('cli help convention', { skip: !isFibjs }, () => {
             while ((m = re.exec(src)) !== null)
                 names.push(m[1]);
 
-            assert.ok(names.length > 0, 'no opt_tools entry found in ' + OPT_TOOLS_CPP);
+            assert.ok(names.length > 0, 'no opt_tools entry found in ' + OPT_TOOLS_TABLE);
 
             names.forEach(name => {
                 assert.ok(help.indexOf('  --' + name + ' ') >= 0,

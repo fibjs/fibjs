@@ -687,7 +687,7 @@ bin/Linux_x64_release/fibjs tools/idlc.js
 ```
 
 The compiler regenerates `fibjs/include/ifs/**`, `npm/types/dts/**` and
-`fibjs/scripts/internal/fibjs-types.js`. Commit the generated files together
+`fibjs/src/embedded/types/**`. Commit the generated files together
 with the IDL change. Pure comment changes do not change the C++ headers.
 
 ## 8. Generic types and the exemption whitelist

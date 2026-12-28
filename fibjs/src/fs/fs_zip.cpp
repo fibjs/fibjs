@@ -15,6 +15,7 @@
 #include "ZipFile.h"
 #include "LruCache.h"
 #include "AsyncUV.h"
+#include "builtin_types_runtime.h"
 
 namespace fibjs {
 
@@ -472,10 +473,37 @@ static result_t zip_stat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHa
     return result_t(CALL_E_FILE_NOT_FOUND);
 }
 
+static result_t stat_builtin_type(exlib::string path, exlib::string rel,
+    obj_ptr<Stat_base>& retVal)
+{
+    int32_t size;
+
+    if (!builtin_types_size(rel.c_str(), size))
+        return result_t::from_system(UV_ENOENT).with_syscall("stat").with_path(path);
+
+    obj_ptr<Stat> pStat = new Stat();
+    pStat->init();
+    path_base::basename(path, "", pStat->name);
+    pStat->m_mode = S_IFREG | S_IRUSR;
+    pStat->size = size;
+
+    date_t now;
+    now.now();
+    pStat->mtime = pStat->atime = pStat->ctime = pStat->birthtime = now;
+    pStat->m_isMemory = true;
+
+    retVal = pStat;
+    return result_t();
+}
+
 result_t fs_base::lstat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHandle ac)
 {
     if (ac.isSync())
         return result_t::nosync();
+
+    exlib::string builtin_rel;
+    if (builtin_types_virtual_path(path, builtin_rel))
+        return stat_builtin_type(path, builtin_rel, retVal);
 
     exlib::string safe_name;
     result_t hr = normalize_file_path_like(path, safe_name);
@@ -539,6 +567,10 @@ result_t fs_base::stat(exlib::string path, obj_ptr<Stat_base>& retVal, AsyncHand
 {
     if (ac.isSync())
         return result_t::nosync();
+
+    exlib::string builtin_rel;
+    if (builtin_types_virtual_path(path, builtin_rel))
+        return stat_builtin_type(path, builtin_rel, retVal);
 
     exlib::string safe_name;
     result_t hr = normalize_file_path_like(path, safe_name);
@@ -618,6 +650,31 @@ static result_t open_file_string(exlib::string fname, exlib::string flags,
 {
     if (ac.isSync())
         return result_t::nosync();
+
+    // @fibjs/types/ is a read-only virtual view of the declarations embedded
+    // in the binary (tools/gen_builtin_types.js). It is intercepted before the
+    // filesystem path helpers so it resolves identically from any directory.
+    exlib::string builtin_rel;
+
+    if (builtin_types_virtual_path(fname, builtin_rel)) {
+        // The virtual corpus is read-only: reject write/append/update modes
+        // the same way a read-only filesystem would.
+        if (flags.find('w') != exlib::string::npos
+            || flags.find('a') != exlib::string::npos
+            || flags.find('+') != exlib::string::npos)
+            return result_t::from_system(UV_EROFS).with_syscall("open").with_path(fname);
+
+        exlib::string text;
+
+        if (!builtin_types_read(builtin_rel.c_str(), text))
+            return result_t::from_system(UV_ENOENT).with_syscall("open").with_path(fname);
+
+        obj_ptr<Buffer_base> data = new Buffer(text.data(), text.length());
+        date_t opened;
+        opened.now();
+        retVal = new MemoryStream::CloneStream(data, opened);
+        return result_t();
+    }
 
     exlib::string safe_name;
     result_t hr = normalize_file_path_like(fname, safe_name);

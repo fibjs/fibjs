@@ -187,26 +187,11 @@ console.log(`✅ package-level types generated (${compat_stats.globals} globals,
 console.log('✅ TypeScript definitions generated');
 
 // The `--check` built-in types and the `--man` pages are two views of the
-// corpus above: the map the runtime embeds is regenerated here and committed
+// corpus above: the embedded C++ data regenerated here and committed
 // together with the corpus.
-console.log('\n📚 Generating the built-in types for --check/--man...');
-const builtin_types_file = path.resolve(__dirname, '../fibjs/scripts/internal/fibjs-types.js');
-const builtin_types_before = fs.exists(builtin_types_file) ? fs.readTextFile(builtin_types_file) : null;
-var builtin_stats = gen_builtin_types.generate(path.resolve(__dirname, '../npm/types'), builtin_types_file);
-console.log(`✅ built-in types generated (${builtin_stats.files} files, ${builtin_stats.globals} globals)`);
-
-// `internal/fibjs-types` is itself an embedded module: as soon as this run writes
-// a new payload, `fibjs/src/base/opt_tools.cpp` keeps embedding the old one, and
-// only tools/gen_scripts.js can rewrite it. The step was skipped by hand more than
-// once, leaving the binary describing an older corpus than the headers committed
-// with it. The generator always writes, so the detection is the content: an
-// unchanged payload costs a compare and nothing else.
-const builtin_types_after = fs.exists(builtin_types_file) ? fs.readTextFile(builtin_types_file) : null;
-
-if (builtin_types_after !== builtin_types_before) {
-    console.log('\n📦 Embedding the regenerated built-in types...');
-    require('./gen_scripts');
-}
+console.log('\n📚 Generating the embedded built-in types for --check/--man...');
+var builtin_stats = gen_builtin_types.generate(path.resolve(__dirname, '../npm/types'));
+console.log(`✅ built-in types generated (${builtin_stats.files} files)`);
 
 // The check runs before the generation, so the corpus is compiled and the
 // generated files stay consistent; failing afterwards keeps the failure loud

@@ -768,9 +768,9 @@ static bool isBuiltinModuleName(Isolate* isolate, exlib::string name)
 
     // Embedded JS builtin modules such as "stream", "readline/promises" or
     // "timers/promises", except internal ones
-    for (intptr_t i = 0; opt_tools[i].name; i++)
-        if (opt_tool_module_name_eq(opt_tools[i].name, q))
-            return is_user_opt_tool(opt_tools[i].name);
+    for (intptr_t i = 0; opt_tools[i]; i++)
+        if (opt_tool_module_name_eq(opt_tools[i]->name, q))
+            return is_user_opt_tool(opt_tools[i]->name);
 
     return false;
 }

@@ -38,8 +38,8 @@ result_t module_base::get_builtinModules(std::vector<exlib::string>& retVal)
 
     // Add the embedded JS builtin modules, such as "stream", "readline" or
     // "timers/promises"
-    for (intptr_t i = 0; opt_tools[i].name; i++) {
-        const char* name = opt_tools[i].name;
+    for (intptr_t i = 0; opt_tools[i]; i++) {
+        const char* name = opt_tools[i]->name;
 
         if (!is_user_opt_tool(name))
             continue;

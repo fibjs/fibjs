@@ -160,16 +160,31 @@ describe('co-located declarations', () => {
         // `.d.ts` under fibjs/scripts is a declaration for the type checker, not
         // a module; tools/gen_scripts.js skips it. A regression there registers a
         // bogus `<name>.d` module, which is what this guards.
-        var opt = path.join(__dirname, '..', '..', 'fibjs', 'src', 'base', 'opt_tools.cpp');
+        var embedded = path.join(__dirname, '..', '..', 'fibjs', 'src', 'embedded', 'scripts');
 
-        if (!fs.existsSync(opt))
+        if (!fs.existsSync(embedded))
             return;
 
-        var text = fs.readTextFile(opt);
+        var leaked = [];
 
-        assert.ok(text.indexOf('"stream.d"') < 0 && text.indexOf('"web.d"') < 0 &&
-            text.indexOf('"promises.d"') < 0,
-            'a .d.ts was packed into opt_tools.cpp as a module (see tools/gen_scripts.js)');
+        function scan(dir, prefix) {
+            fs.readdirSync(dir).forEach(name => {
+                var rel = prefix ? prefix + '/' + name : name;
+                var full = path.join(dir, name);
+                if (fs.statSync(full).isDirectory()) {
+                    scan(full, rel);
+                    return;
+                }
+                if (name.endsWith('.d.ts.cpp') || name.endsWith('.d.mts.cpp') ||
+                    name.endsWith('.d.cts.cpp'))
+                    leaked.push(rel);
+            });
+        }
+
+        scan(embedded, '');
+
+        assert.deepStrictEqual(leaked, [],
+            'a .d.ts was packed into embedded scripts (see tools/gen_scripts.js)');
     });
 });
 

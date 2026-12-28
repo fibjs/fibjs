@@ -972,7 +972,8 @@ result_t SandBox::resolveModule(exlib::string base, exlib::string& id, obj_ptr<B
         }
 
         if (opt) {
-            opt->getDate(data);
+            if (!opt->getDate(data))
+                return result_t(CALL_E_INTERNAL);
             id = opt->name;
             retVal = get_module(mods(), id);
             return result_t();

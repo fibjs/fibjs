@@ -58,4 +58,4 @@ Rules for these files:
   - the corpus is type-checked by tools/check_dts.js, so a declaration has to
     compile under `strict`;
   - `fibjs/scripts/**/*.d.ts` is skipped by tools/gen_scripts.js, so a
-    declaration never ends up embedded in `fibjs/src/base/opt_tools.cpp`.
+    declaration never ends up embedded in `fibjs/src/embedded/scripts/`.

@@ -1,7 +1,8 @@
 // `fibjs --check` built-in types regression tests.
 //
-// The checker carries the built-in types of the runtime (the map built by
-// tools/gen_builtin_types.js, embedded as `internal/fibjs-types`), so a
+// The checker carries the built-in types of the runtime (the embedded
+// `@fibjs/types` corpus built by tools/gen_builtin_types.js and exposed as
+// read-only virtual files under `@fibjs/types/`), so a
 // project without node_modules must know http/fs/... and the fibjs globals,
 // user errors must still be reported, and --no-builtin-types must fall back
 // to the behaviour without the embedded types.
@@ -35,6 +36,10 @@ function runCheck(cwd, args) {
 
 function errors(text) {
     return (text.match(/error TS/g) || []).length;
+}
+
+function readBuiltin(rel) {
+    return fs.readTextFile('@fibjs/types/' + rel);
 }
 
 describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
@@ -200,13 +205,11 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
         // a class declaration cannot hold a call signature (TS1068) and
         // `export *` cannot re-export an `export =` module (TS2498), so the
         // generated shapes are asserted here directly.
-        var files = require('internal/fibjs-types').files;
-
         [['test', 'test'], ['test_suite', 'test_suite'],
             ['assert', 'assert'], ['assert_strict', 'assert/strict']
         ].forEach(([unit, declared]) => {
             var rel = 'dts/module/' + unit + '.d.ts';
-            var text = files[rel];
+            var text = readBuiltin(rel);
 
             assert.ok(text, rel + ' is missing');
             assert.ok(text.includes("declare module '" + declared + "' {"),
@@ -218,14 +221,14 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
         });
 
         // the alias chain must point at the runtime module names
-        assert.ok(files['dts/module/assert.d.ts'].includes("const strict: typeof import ('assert/strict');"),
+        assert.ok(readBuiltin('dts/module/assert.d.ts').includes("const strict: typeof import ('assert/strict');"),
             'assert.strict must reference assert/strict');
-        assert.ok(files['dts/module/test.d.ts'].includes("const describe: typeof import ('test_suite');"),
+        assert.ok(readBuiltin('dts/module/test.d.ts').includes("const describe: typeof import ('test_suite');"),
             'test.describe must reference test_suite');
 
         // a class declaration cannot hold a call signature (TS1068): the
         // ConsoleObject signatures merge in through a sibling interface
-        var consoleObject = files['dts/interface/ConsoleObject.d.ts'];
+        var consoleObject = readBuiltin('dts/interface/ConsoleObject.d.ts');
         var mergedAt = consoleObject.indexOf('declare interface Class_ConsoleObject');
         // the anonymous form: the named members (`log(...args: any[]): void;`)
         // must not count
@@ -241,7 +244,7 @@ describe('fibjs --check built-in types', { skip: !isFibjs }, () => {
 
         // `export *` cannot re-export an `export =` module (TS2498): the
         // fibjs:/node: aliases bind and re-export the entity instead
-        var prefixed = files['dts/_builtin/prefixed-modules.d.ts'];
+        var prefixed = readBuiltin('dts/_builtin/prefixed-modules.d.ts');
 
         [['test', 'test'], ['assert', 'assert'], ['assert/strict', 'assert_strict']].forEach(([name, bind]) => {
             assert.ok(prefixed.includes('declare module "node:' + name + '" { import ' + bind + ' = require("' + name + '"); export = ' + bind + '; }'),

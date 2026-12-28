@@ -1,16 +1,18 @@
 // `fibjs --man` regression tests.
 //
 // The command renders the manual of the runtime from the embedded
-// `internal/fibjs-types` map, which tools/gen_builtin_types.js generates from
-// the @fibjs/types corpus (the same one `--check` embeds). Everything below must
-// work without node_modules, a tsconfig or network access, and the pages must
-// stay in sync with the corpus the binary carries.
+// `@fibjs/types` corpus, which tools/gen_builtin_types.js generates from
+// npm/types (the same one `--check` embeds) and exposes as read-only virtual
+// files under `@fibjs/types/`. Everything below must work without
+// node_modules, a tsconfig or network access, and the pages must stay in sync
+// with the corpus the binary carries.
 //
 // The suite spawns the binary through process.execPath, so it is fibjs only.
 
 var { describe, it } = require('node:test');
 var assert = require('assert');
 var child_process = require('child_process');
+var fs = require('fs');
 
 const isFibjs = typeof process !== 'undefined' && process.versions && process.versions.fibjs;
 
@@ -25,28 +27,36 @@ function man(args) {
 
 describe('fibjs --man', { skip: !isFibjs }, () => {
     describe('the embedded data', () => {
-        it('carries the corpus as a map of virtual .d.ts files', () => {
-            var data = require('internal/fibjs-types');
+        it('carries the corpus as virtual .d.ts files', () => {
+            var data = JSON.parse(fs.readTextFile('@fibjs/types/__manifest__.json'));
 
             assert.ok(data.version, 'the corpus version is missing');
 
-            var files = Object.keys(data.files);
+            var files = data.files;
 
             assert.ok(files.length >= 200, 'too few files: ' + files.length);
 
             ['dts/_import/_fibjs.d.ts', 'dts/module/http.d.ts', 'dts/module/fs.d.ts',
                 'dts/interface/HttpServer.d.ts', 'dts/_builtin/globals.d.ts'
             ].forEach(rel => {
-                assert.ok(data.files[rel], rel + ' is missing');
+                assert.ok(files.indexOf(rel) >= 0, rel + ' is missing');
+                assert.ok(fs.readTextFile('@fibjs/types/' + rel), rel + ' is empty');
+                assert.strictEqual(fs.exists('@fibjs/types/' + rel), true);
+                assert.strictEqual(fs.stat('@fibjs/types/' + rel).isFile(), true);
             });
 
             // the class-valued globals own their type name as an interface, so
             // one that a project (or @types/react) declares as a placeholder
             // merges instead of clashing
-            assert.ok(/interface Buffer(?:<[^>]+>)? extends Class_Buffer/.test(data.files['dts/_builtin/globals.d.ts']),
+            var globals = fs.readTextFile('@fibjs/types/dts/_builtin/globals.d.ts');
+            assert.ok(/interface Buffer(?:<[^>]+>)? extends Class_Buffer/.test(globals),
                 'the Buffer type declaration is missing');
-            assert.ok(data.files['dts/_builtin/globals.d.ts'].includes('declare var Blob: typeof import(\'global\').Blob;'),
+            assert.ok(globals.includes('declare var Blob: typeof import(\'global\').Blob;'),
                 'the Blob global is missing');
+
+            // the virtual view is read-only
+            assert.throws(() => fs.writeFileSync('@fibjs/types/out.txt', 'x'));
+            assert.throws(() => fs.readTextFile('@fibjs/types/__missing__.d.ts'));
         });
     });
 

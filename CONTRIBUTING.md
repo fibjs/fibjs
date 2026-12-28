@@ -29,6 +29,7 @@ bin/<dist>/fibjs --install --ignore-scripts --target tools
 | --- | --- |
 | `idl/` | API declarations of every native module, interface, record (struct) and map. Single source of truth; see [idl/README.md](idl/README.md). |
 | `fibjs/src/` | C++ implementation, grouped by module (`http`, `http2`, `net`, `fs`, `crypto`, `tls`, `db`, `base`, ...). |
+| `fibjs/src/embedded/` | **Generated** per-file brotli data: `scripts/` mirrors `fibjs/scripts/`, `types/` mirrors the embedded `@fibjs/types` corpus. |
 | `fibjs/include/` | C++ headers. `fibjs/include/ifs/` is **generated** from `idl/` by `tools/idlc.js` — do not edit it by hand. |
 | `fibjs/scripts/` | JavaScript embedded in the binary: Node-compatible layers (`stream`, `readline`, `diagnostics_channel`, ...), `internal/` helpers and the `opt_tools/` CLI commands (`--test`, `--install`, `--check`, `--man`, coverage/profiler helpers). |
 | `fibjs/program/` | Entry point (`src/app.cpp`) and the `libjs` shared library (`src/so.cpp`). |
@@ -48,8 +49,8 @@ bin/<dist>/fibjs --install --ignore-scripts --target tools
    parses all `idl/*.idl` and regenerates:
    - `fibjs/include/ifs/**` (C++ `*_base` classes and V8 bindings),
    - `npm/types/dts/**` (TypeScript declarations),
-   - `fibjs/scripts/internal/fibjs-types.js` (built-in types used by
-     `fibjs --check` and `fibjs --man`),
+   - `fibjs/src/embedded/types/**` (per-file brotli-compressed built-in
+     types used by `fibjs --check` and `fibjs --man`),
    - `out/idljson/**` intermediate records.
 
    The same IDL comments are the API manual (`fibjs --man`) and the generated
@@ -60,9 +61,11 @@ bin/<dist>/fibjs --install --ignore-scripts --target tools
    between JavaScript and C++ are generated from the IDL into
    `fibjs/include/ifs/<module>.h`; implement the declared `*_base` methods in
    the corresponding `.cpp` file.
-3. **Embedded JavaScript.** Files under `fibjs/scripts/` are compressed into
-   `fibjs/src/base/opt_tools.cpp` by `tools/gen_scripts.js`. `idlc.js` reruns
-   it automatically when the embedded built-in types change.
+3. **Embedded JavaScript.** Files under `fibjs/scripts/` are compressed with
+   brotli into one C++ file per script under `fibjs/src/embedded/scripts/` by
+   `tools/gen_scripts.js`, with `opt_tools_table.cpp` as the generated index.
+   `idlc.js` regenerates `fibjs/src/embedded/types/` automatically after the
+   built-in types change.
 4. **Executables and libraries.** `fibjs/program/` builds the `fibjs`
    executable and `libjs` shared library from `fibjs_core` and `vender`;
    `fibjs/addons/` builds the N-API test addons; `fibjs/installer/` packages
@@ -74,8 +77,8 @@ Never edit generated files directly:
 
 - `fibjs/include/ifs/**`
 - `npm/types/dts/**`
-- `fibjs/scripts/internal/fibjs-types.js`
-- `fibjs/src/base/opt_tools.cpp`
+- `fibjs/src/embedded/scripts/**`
+- `fibjs/src/embedded/types/**`
 
 Instead:
 
@@ -93,8 +96,7 @@ Instead:
    non-zero exit code.
 3. Commit the IDL change together with every regenerated file it touched
    (`fibjs/include/ifs/**`, `npm/types/dts/**`,
-   `fibjs/scripts/internal/fibjs-types.js`, and
-   `fibjs/src/base/opt_tools.cpp` when the embedded payload changed).
+   `fibjs/src/embedded/types/**`).
 4. Run the artifact gates before opening a PR:
 
    ```sh
@@ -116,7 +118,8 @@ architecture baseline, regenerate the golden files with
 and commit them with the change.
 
 If you add or change a script under `fibjs/scripts/`, regenerate the embedded
-table:
+script files (changed files are updated/created, removed scripts delete their
+orphan `.cpp`):
 
 ```sh
 bin/<dist>/fibjs tools/gen_scripts.js

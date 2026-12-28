@@ -47,7 +47,12 @@ fi
 git diff --exit-code -- \
     npm/types/dts \
     fibjs/include/ifs \
-    fibjs/scripts/internal/fibjs-types.js
+    fibjs/src/embedded/scripts \
+    fibjs/src/embedded/types
+
+# The embedded script/type data must be regenerated and committed.
+"$BIN" tools/gen_scripts.js --check
+"$BIN" tools/gen_builtin_types.js --check
 
 # The checkers are JS and run on fibjs like idlc itself.
 "$BIN" tools/check_dts_snapshot.js --check

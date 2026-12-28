@@ -10,6 +10,7 @@
 #include "utils.h"
 #include "Buffer.h"
 #include "ifs/zlib.h"
+#include "opt_tools.h"
 
 namespace fibjs {
 
@@ -54,20 +55,6 @@ extern exlib::Service* g_main_js_service;
 // the Node.js contract that N-API addons assume (one napi_env == one OS
 // thread) and keeps addons that store state in OS thread-local storage working.
 
-struct OptData {
-    const char* name;
-    int32_t size;
-    const char* source;
-
-    void getDate(obj_ptr<Buffer_base>& data) const
-    {
-        obj_ptr<Buffer_base> zdata = new Buffer(source, size);
-        zlib_base::cc_inflate(zdata, -1, data);
-    }
-};
-
-extern const OptData opt_tools[];
-
 // Embedded scripts are keyed by their relative path, extension included, so
 // the runtime can pick a loader from the extension. These helpers separate that
 // storage path from the extensionless module name user code refers to.
@@ -93,17 +80,17 @@ inline exlib::string opt_tool_module_name(const char* name)
 
 inline const OptData* opt_tool_find(const char* name)
 {
-    for (intptr_t i = 0; opt_tools[i].name; i++)
-        if (!qstrcmp(opt_tools[i].name, name))
-            return &opt_tools[i];
+    for (intptr_t i = 0; opt_tools[i]; i++)
+        if (!qstrcmp(opt_tools[i]->name, name))
+            return opt_tools[i];
     return NULL;
 }
 
 inline const OptData* opt_tool_find_module(const char* module)
 {
-    for (intptr_t i = 0; opt_tools[i].name; i++)
-        if (opt_tool_module_name_eq(opt_tools[i].name, module))
-            return &opt_tools[i];
+    for (intptr_t i = 0; opt_tools[i]; i++)
+        if (opt_tool_module_name_eq(opt_tools[i]->name, module))
+            return opt_tools[i];
     return NULL;
 }
 
