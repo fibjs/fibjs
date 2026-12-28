@@ -64,3 +64,16 @@ if("${CMAKE_HOST_SYSTEM_NAME}" STREQUAL "Windows" AND "${BUILD_ARCH}" STREQUAL "
 	# on 64-bit Windows, while 32-bit Windows simply ignores the flag.
 	set_property(TARGET ${name} APPEND_STRING PROPERTY LINK_FLAGS " /LARGEADDRESSAWARE")
 endif()
+
+if("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux" AND "${BUILD_ARCH}" STREQUAL "loong64")
+	# The loong64 CLFS toolchain defaults to PIE.  qemu-loongarch64 loads
+	# ET_DYN executables at 0xaaaaaaaac000 (its 2/3 of the 48-bit guest
+	# address space), which is above the 47-bit user VA the emulated CPU
+	# reports (CPUCFG1.VABITS = 47).  On x86_64 hosts with 5-level paging
+	# the kernel honors that hint and the guest later dies with SIGSEGV;
+	# on 4-level hosts the hint is ignored and the binary lands below 47
+	# bits.  Link loong64 as ET_EXEC like loong64ow so its load address no
+	# longer depends on the host address space.  Only the executable gets
+	# -no-pie; libjs.so and the .node addons stay shared objects.
+	set_property(TARGET ${name} APPEND_STRING PROPERTY LINK_FLAGS " -no-pie")
+endif()
