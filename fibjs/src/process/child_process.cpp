@@ -808,6 +808,13 @@ private:
         m_out->exitCode = 0;
         childProcessExitCode(m_cp, m_out->exitCode);
         m_cp->get_killed(m_out->killed);
+        // The overflow can be observed after the child already exited (for
+        // example on Windows, where the exit notification is processed before
+        // the buffered pipe data). kill() then fails with ESRCH and leaves the
+        // flag clear, but the maxBuffer error still records that a kill was
+        // requested, matching Node's execFile behaviour.
+        if (m_copyFailed)
+            m_out->killed = true;
         m_out->pid = 0;
         m_cp->get_pid(m_out->pid);
         if (ChildProcess* cp = dynamic_cast<ChildProcess*>(m_cp.get())) {

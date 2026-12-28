@@ -707,6 +707,33 @@ describe("spawn, exec and stdio", () => {
         });
     });
 
+    // The child exits before the grandchild overflows stdout, so the kill
+    // requested by the collector fails with ESRCH (deterministically on
+    // Windows, where the exit event can be handled before the pipe data).
+    it("execFile maxBuffer reports killed when the child already exited", (ctx, done) => {
+        var helper = path.join(__dirname, '..', '_helpers', 'process', 'exec_bg_output.js');
+        child_process.execFile(cmd, [helper], { maxBuffer: 64 }, (err) => {
+            try {
+                assert.equal(err.code, 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER');
+                assert.equal(err.killed, true);
+                done();
+            } catch (e) {
+                done(e);
+            }
+        });
+    });
+
+    it("execFileSync maxBuffer reports killed when the child already exited", () => {
+        var helper = path.join(__dirname, '..', '_helpers', 'process', 'exec_bg_output.js');
+        assert.throws(() => {
+            child_process.execFileSync(cmd, [helper], { maxBuffer: 64 });
+        }, (err) => {
+            assert.equal(err.code, 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER');
+            assert.equal(err.killed, true);
+            return true;
+        });
+    });
+
     it("spawnSync shell option keeps Node result shape", () => {
         var r = child_process.spawnSync("echo hello", { shell: true, encoding: "utf8" });
         assert.equal(r.status, 0);
