@@ -81,8 +81,48 @@ function progress_prefix(percent) {
     return '[' + Math.max(0, Math.min(100, Math.round(percent))) + '%] ';
 }
 
+/**
+ * @description start counting the work items of an install phase: logs read this
+ *              done/total state at the moment they print, so the percentage is the
+ *              work already completed rather than a share reserved when a task
+ *              starts
+ */
+function progress_begin(total) {
+    ctx.install_progress = {
+        total: total,
+        done: 0,
+    };
+}
+
+/**
+ * @description count one finished work item
+ */
+function progress_mark_done() {
+    const state = ctx.install_progress;
+
+    if (state && state.done < state.total)
+        state.done++;
+}
+
+/**
+ * @description the completed share as a log prefix, empty when no phase is counted
+ */
+function progress_now_prefix() {
+    const state = ctx.install_progress;
+
+    if (!state)
+        return '';
+
+    const percent = state.total ? (state.done / state.total) * 100 : 100;
+
+    return progress_prefix(percent);
+}
+
 exports.ctx = ctx;
 exports.install_log = install_log;
 exports.progress_prefix = progress_prefix;
+exports.progress_begin = progress_begin;
+exports.progress_mark_done = progress_mark_done;
+exports.progress_now_prefix = progress_now_prefix;
 exports.fail_download = fail_download;
 exports.throw_download_failures = throw_download_failures;

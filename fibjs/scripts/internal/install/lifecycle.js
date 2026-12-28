@@ -558,11 +558,16 @@ function run_lifecycle_scripts(level_info, base_path, is_root) {
 
     collect_lifecycle_nodes(level_info, base_path, is_root, nodes);
 
-    nodes.forEach((n, i) => {
-        const progress_pct = ((i + 1) / nodes.length) * 100;
+    const total = nodes.length;
+    let done = 0;
+
+    nodes.forEach(n => {
+        const progress_pct = n.is_root ? 100 : (done / total) * 100;
 
         run_module_scripts(n.base_path, n.level_info, n.is_root,
             n.is_root ? ['preinstall'] : null, progress_pct);
+
+        done++;
     });
 }
 

@@ -15,7 +15,8 @@ const semver = require('semver');
 
 const lockfile = require('internal/helpers/lockfile');
 
-const { ctx, install_log, progress_prefix } = require('internal/install/context');
+const { ctx, install_log, progress_now_prefix, progress_mark_done } =
+    require('internal/install/context');
 const download = require('internal/install/download');
 const lifecycle = require('internal/install/lifecycle');
 const install_util = require('internal/install/util');
@@ -448,7 +449,7 @@ function apply_lock_plan(work, lock) {
         (plan.bundled ? `, ${plan.bundled} shipped inside a parent` : '') +
         (plan.kept ? `, ${plan.kept} already in place` : ''));
 
-    download.download_module();
+    download.download_module(work.git_entries.length);
     install_git_entries(work.git_entries);
     install_lock_binaries(lock, process.cwd(), work.installed);
 
@@ -596,7 +597,7 @@ function install_git_entries(entries) {
     const tmp_root = path.join(download.git_checkout_dir(), 'fibjs-install-git');
     fs.mkdir(tmp_root, { recursive: true });
 
-    entries.forEach((item, i) => {
+    entries.forEach(item => {
         const entry = item.entry;
         // `git+https://…` is npm's notation: git itself only knows the part after
         // the plus (pacote strips it the same way before shelling out)
@@ -618,7 +619,8 @@ function install_git_entries(entries) {
             install_util.rmdir_recursive(path.join(dir, '.git'));
             download.clear_replaced_package(item.dest);
             workspaces.copy_dir(dir, item.dest);
-            install_log(progress_prefix(((i + 1) / entries.length) * 100) + 'git:',
+            progress_mark_done();
+            install_log(progress_now_prefix() + 'git:',
                 entry.name, sha.slice(0, 8));
         } catch (e) {
             console.error(`[install] failed to fetch ${entry.name} from ${repo}#${sha.slice(0, 8)}`);
@@ -646,14 +648,19 @@ function run_lock_lifecycle_scripts(lock, root, only) {
         .filter(p => !filter || filter[p])
         .sort((a, b) => b.split('/').length - a.split('/').length);
 
-    paths.forEach((p, i) => {
+    let done = 0;
+    const total = paths.length;
+
+    paths.forEach(p => {
         const dir = path.join(root, p);
 
         if (fs.exists(path.join(dir, 'package.json'))) {
-            const progress_pct = ((i + 1) / paths.length) * 100;
+            const progress_pct = (done / total) * 100;
 
             lifecycle.run_module_scripts(dir, packages[p], false, null, progress_pct);
         }
+
+        done++;
     });
 
     lifecycle.run_module_scripts(root, {}, true, ['preinstall'], 100);

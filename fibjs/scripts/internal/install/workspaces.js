@@ -496,8 +496,10 @@ function copy_dir(src_path, dest_path) {
  *              renamed project directory nor a copy of it. Moved, the absolute target
  *              is simply gone; copied, it still resolves — to the *original*
  *              directory, so every edit in the copy is invisible and nothing says so
+ * @returns {string} `link` when the directory was linked, `copy` when the
+ *                   filesystem refused a link and a snapshot was copied
  */
-function link_or_copy_dir(src_path, dest_path, log_prefix) {
+function link_or_copy_dir(src_path, dest_path) {
     var link_error = null;
 
     try {
@@ -512,8 +514,7 @@ function link_or_copy_dir(src_path, dest_path, log_prefix) {
         else
             fs.symlink(path.relative(path.dirname(dest_path), src_path), dest_path);
 
-        install_log((log_prefix || '') + 'link:', src_path, '→', dest_path);
-        return;
+        return 'link';
     } catch (e) {
         link_error = e;
     }
@@ -524,7 +525,7 @@ function link_or_copy_dir(src_path, dest_path, log_prefix) {
         '  installing a copy instead: it is a snapshot of the source directory, not a live link');
 
     copy_dir(src_path, dest_path);
-    install_log((log_prefix || '') + 'copy:', src_path, '→', dest_path);
+    return 'copy';
 }
 
 // packages already installed into node_modules by this run, see create_local_symlinks
@@ -624,7 +625,8 @@ function create_local_symlinks(root_path, packages) {
                 }
             }
 
-            link_or_copy_dir(target_path, link_path);
+            var action = link_or_copy_dir(target_path, link_path);
+            install_log(action + ':', target_path, '→', link_path);
             installed_paths[link_path] = true;
 
             // a local package's binaries are linked like any other package's: the

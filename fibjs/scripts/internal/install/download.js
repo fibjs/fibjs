@@ -27,7 +27,9 @@ const versioning = require('internal/helpers/versioning');
 
 const CST = require('internal/constant');
 
-const { ctx, install_log, progress_prefix, fail_download, throw_download_failures } = require('internal/install/context');
+const { ctx, install_log, progress_begin, progress_now_prefix,
+    progress_mark_done, fail_download, throw_download_failures } =
+    require('internal/install/context');
 const install_util = require('internal/install/util');
 const registry = require('internal/install/registry');
 const target = require('internal/install/target');
@@ -179,7 +181,7 @@ function find_tar_home(untar_files) {
  *              the limitation recorded in the plan (§7 R10)
  */
 function download_binary_task(mvm) {
-    install_log(progress_prefix(mvm.progress_pct) + '[install addon]',
+    install_log(progress_now_prefix() + '[install addon]',
         package_label(mvm), mvm.binary.hosted_tarball);
 
     var binary_tgz;
@@ -240,7 +242,7 @@ function download_binary_task(mvm) {
         });
     });
 
-    install_log(progress_prefix(mvm.progress_pct) + 'extract addon: ' + package_label(mvm));
+    install_log(progress_now_prefix() + 'extract addon: ' + package_label(mvm));
 }
 
 /**
@@ -314,7 +316,7 @@ function fetch_registry_tarball(mvm) {
 
                 install_cache.note_hit();
                 if (ctx.verbose)
-                    install_log(progress_prefix(mvm.progress_pct) + '[cache] hit: ' +
+                    install_log(progress_now_prefix() + '[cache] hit: ' +
                         package_label(mvm));
 
                 // `untar_scratch` removes the scratch file it is handed: give it
@@ -736,14 +738,14 @@ function package_label(mvm) {
 }
 
 function log_package_action(mvm, action) {
-    install_log(progress_prefix(mvm.progress_pct) + action + ': ' + package_label(mvm));
+    install_log(progress_now_prefix() + action + ': ' + package_label(mvm));
 }
 
 function log_package_extract(mvm, source) {
     log_package_action(mvm, 'extract');
 
     if (ctx.verbose)
-        install_log(progress_prefix(mvm.progress_pct) + '  source: ' + source);
+        install_log(progress_now_prefix() + '  source: ' + source);
 }
 
 /**
@@ -794,7 +796,11 @@ function tls_options(npmrc) {
 
 
 
-function download_module() {
+/**
+ * @param extra_tasks work items counted in the same progress denominator but
+ *                    completed by another phase (the frozen install's git entries)
+ */
+function download_module(extra_tasks) {
     // a package's tarball carries copies of the dependencies it bundles
     // (`bundleDependencies`), so unpacking it after those were put in place left
     // the bundled version on disk where the plan had another one: one pass per
@@ -813,26 +819,13 @@ function download_module() {
             deepest = d;
     });
 
-    // progress is numbered in the order the waves run, so the percentage on every
-    // package line follows the install from the first root package to the last nested
-    // one instead of the lockfile's path order
-    const total = task_keys.length;
-    let seq = 0;
-
-    for (let d = 0; d <= deepest; d++) {
-        if (!waves[d])
-            continue;
-
-        waves[d].forEach(mkey => {
-            seq++;
-            mv_paths[mkey].progress_pct = total ? (seq / total) * 100 : 100;
-        });
-    }
+    progress_begin(task_keys.length + (extra_tasks || 0));
 
     const download_wave = keys => coroutine.parallel(
         keys,
         mkey => {
             const mvm = mv_paths[mkey];
+            const completion_logs = [];
             // the root the members of this tarball are sliced by. It is *per task*: a
             // wave runs many of them at once, and npm's tarballs do not all use the
             // same one (`@types/*` are packed under the package's own name, everything
@@ -908,7 +901,8 @@ function download_module() {
                         });
                     });
 
-                    log_package_extract(mvm, mvm.dist.tarball);
+                    completion_logs.push(() =>
+                        log_package_extract(mvm, mvm.dist.tarball));
                     break
                 case 'git':
                     const git_archive_url = helpers_pkg.get_git_archive_url(mvm.pkg_install_typeinfo);
@@ -950,7 +944,8 @@ function download_module() {
                         git_zip_file.extract(member, tpath);
                     });
 
-                    log_package_extract(mvm, git_archive_url);
+                    completion_logs.push(() =>
+                        log_package_extract(mvm, git_archive_url));
                     break
                 case 'local':
                     const localSrcPath = mvm.pkg_install_typeinfo.local_path;
@@ -973,8 +968,12 @@ function download_module() {
                         }
 
                         fs.mkdir(path.dirname(destPath), { recursive: true });
-                        workspaces.link_or_copy_dir(localSrcPath, destPath,
-                            progress_prefix(mvm.progress_pct));
+
+                        const action = workspaces.link_or_copy_dir(localSrcPath, destPath);
+
+                        completion_logs.push(() =>
+                            install_log(progress_now_prefix() + action + ':',
+                                localSrcPath, '→', destPath));
                     });
                     break
             }
@@ -988,6 +987,10 @@ function download_module() {
 
             if (mvm.bin)
                 install_util.link_bins(task_dir(mvm), mvm.bin, mvm.base_path);
+
+            progress_mark_done();
+
+            completion_logs.forEach(log => log());
         },
         CST.DEFAULT_FIBERS
     );
