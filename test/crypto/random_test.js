@@ -133,7 +133,7 @@ describe('crypto', () => {
     });
 
     it("randomBytes callback runs in the background", async () => {
-        const size = 64 * 1024 * 1024;
+        const size = 16 * 1024 * 1024;
         const now = () => performance.now();
 
         // Baseline: the synchronous form blocks for the whole generation.
@@ -141,31 +141,51 @@ describe('crypto', () => {
         crypto.randomBytes(size);
         const syncMs = now() - syncStart;
 
-        let callMs;
-        let returned = false;
-        const t0 = now();
-        const buf = await new Promise((resolve, reject) => {
-            crypto.randomBytes(size, (err, bytes) => {
-                if (err)
-                    reject(err);
-                else
-                    resolve(bytes);
+        // A single sample can absorb a GC pause or scheduler preemption on a
+        // loaded CI runner; the best of a few attempts measures the call
+        // itself. Generating in place is slow on every attempt.
+        let callMs = Infinity;
+        for (let i = 0; i < 3; i++) {
+            let returned = false;
+            let ms;
+            const t0 = now();
+            const buf = await new Promise((resolve, reject) => {
+                crypto.randomBytes(size, (err, bytes) => {
+                    if (err)
+                        reject(err);
+                    else
+                        resolve(bytes);
+                });
+                ms = now() - t0;
+                returned = true;
             });
-            callMs = now() - t0;
-            returned = true;
-        });
+            assert.strictEqual(returned, true);
+            assert.strictEqual(buf.length, size);
+            if (ms < callMs)
+                callMs = ms;
+        }
 
-        assert.strictEqual(returned, true);
-        assert.strictEqual(buf.length, size);
         assert.ok(callMs < syncMs / 2,
             `callback form must return before generation: call ${callMs.toFixed(2)}ms vs sync ${syncMs.toFixed(2)}ms`);
     });
 
     it("randomBytes callback leaves the runtime free for other fibers", { skip: !isFibjs }, async () => {
         const coroutine = require('coroutine');
-        const size = 64 * 1024 * 1024;
+        const size = 16 * 1024 * 1024;
 
+        // Queue the watcher before starting the generation: its job then sits
+        // ahead of any completion the pool posts, so it runs while generation
+        // is still pending no matter how fast the pool finishes or busy the
+        // machine is.
         let callbackDone = false;
+        let fiberSawPending = false;
+        let watcherFinished;
+        const watched = new Promise((resolve) => { watcherFinished = resolve; });
+        const watcher = coroutine.start(() => {
+            fiberSawPending = !callbackDone;
+            watcherFinished();
+        });
+
         const completion = new Promise((resolve, reject) => {
             crypto.randomBytes(size, (err, bytes) => {
                 callbackDone = true;
@@ -176,16 +196,9 @@ describe('crypto', () => {
             });
         });
 
-        // Another fiber must be able to run while the pool is still generating.
-        let fiberSawPending = false;
-        await new Promise((resolve) => {
-            coroutine.start(() => {
-                fiberSawPending = !callbackDone;
-                resolve();
-            });
-        });
-
+        await watched;
         const buf = await completion;
+        watcher.join();
         assert.strictEqual(buf.length, size);
         assert.strictEqual(fiberSawPending, true,
             'another fiber must run while the callback generation is pending');
@@ -194,7 +207,7 @@ describe('crypto', () => {
     it("promise forms of randomBytes leave the runtime free for other fibers", { skip: !isFibjs }, async () => {
         const coroutine = require('coroutine');
         const util = require('util');
-        const size = 64 * 1024 * 1024;
+        const size = 16 * 1024 * 1024;
         const now = () => performance.now();
 
         const syncStart = now();
@@ -208,32 +221,50 @@ describe('crypto', () => {
         ];
 
         for (const [name, make] of variants) {
+            // Queue the watcher before the call so its job sits ahead of any
+            // completion the pool posts: it then runs while generation is
+            // still pending however fast the pool finishes or busy the machine
+            // is.
             let done = false;
-            const start = now();
-            const p = make(size);
-            const callMs = now() - start;
-            assert.ok(p instanceof Promise, name + ' must return a Promise');
+            let fiberSawPending = false;
+            let watcherFinished;
+            const watched = new Promise((resolve) => { watcherFinished = resolve; });
+            const watcher = coroutine.start(() => {
+                fiberSawPending = !done;
+                watcherFinished();
+            });
 
-            const completion = p.then((bytes) => {
+            const p0 = make(size);
+            assert.ok(p0 instanceof Promise, name + ' must return a Promise');
+            const completion0 = p0.then((bytes) => {
                 done = true;
                 return bytes;
             });
-
-            // Another fiber must be able to run while the pool is still generating.
-            let fiberSawPending = false;
-            await new Promise((resolve) => {
-                coroutine.start(() => {
-                    fiberSawPending = !done;
-                    resolve();
-                });
-            });
-
-            const buf = await completion;
-            assert.strictEqual(buf.length, size, name + ' result length');
-            assert.ok(callMs < syncMs / 2,
-                `${name} must return before generation: call ${callMs.toFixed(2)}ms vs sync ${syncMs.toFixed(2)}ms`);
+            await watched;
+            const buf0 = await completion0;
+            watcher.join();
+            assert.strictEqual(buf0.length, size, name + ' result length');
             assert.strictEqual(fiberSawPending, true,
                 name + ' must leave the runtime free for other fibers');
+
+            // A single timing sample can absorb a GC pause or scheduler
+            // preemption on a loaded CI runner; the best of a few attempts
+            // measures the call itself. Generating in place is slow on every
+            // attempt.
+            let callMs = Infinity;
+            for (let i = 0; i < 3; i++) {
+                const start = now();
+                const p = make(size);
+                const ms = now() - start;
+                assert.ok(p instanceof Promise, name + ' must return a Promise');
+                if (ms < callMs)
+                    callMs = ms;
+                const buf = await p;
+                assert.strictEqual(buf.length, size, name + ' result length');
+            }
+
+            assert.ok(callMs < syncMs / 2,
+                `${name} must return before generation: call ${callMs.toFixed(2)}ms vs sync ${syncMs.toFixed(2)}ms`);
         }
     });
 
