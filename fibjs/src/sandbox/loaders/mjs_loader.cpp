@@ -698,6 +698,8 @@ private:
                 length = names->Length();
 
             std::vector<v8::Local<v8::String>> export_names;
+            std::vector<v8::Local<v8::String>> named_names;
+            std::vector<v8::Local<v8::Value>> named_values;
 
             v8::Local<v8::String> strDefault = m_isolate->NewString("default");
             // For ESM (not CJS): exports is ModuleNamespace, need to get 'default' from it
@@ -721,8 +723,24 @@ private:
                 if (!name_val->ToString(_context).ToLocal(&name))
                     return v8::Local<v8::Module>();
                 v8::String::Utf8Value sname(m_isolate->m_isolate, name);
-                if (qstrcmp(*sname, "default"))
-                    export_names.push_back(name);
+                if (!qstrcmp(*sname, "default"))
+                    continue;
+
+                // Reading an enumerable getter can throw (for example the
+                // builtin console's width/height getters when stderr is not a
+                // terminal). A failed read must not abort the whole import:
+                // skip that export and keep the rest, like defaultWrapper does
+                // for dynamic import().
+                v8::Local<v8::Value> value;
+                {
+                    TryCatch try_catch;
+                    value = obj->Get(_context, name).FromMaybe(v8::Local<v8::Value>());
+                    if (try_catch.HasCaught() || value.IsEmpty())
+                        continue;
+                }
+                export_names.push_back(name);
+                named_names.push_back(name);
+                named_values.push_back(value);
             }
 
             module = v8::Module::CreateSyntheticModule(m_isolate->m_isolate, m_isolate->NewString(id),
@@ -746,14 +764,8 @@ private:
             }
 
             // Set named exports
-            size_t startIdx = hasDefault ? 1 : 0;
-            for (size_t i = startIdx; i < export_names.size(); ++i) {
-                v8::Local<v8::String> name = export_names[i];
-                v8::Local<v8::Value> value = obj->Get(_context, name).FromMaybe(v8::Local<v8::Value>());
-                if (value.IsEmpty())
-                    return v8::Local<v8::Module>();
-                module->SetSyntheticModuleExport(m_isolate->m_isolate, name, value).IsJust();
-            }
+            for (size_t i = 0; i < named_names.size(); ++i)
+                module->SetSyntheticModuleExport(m_isolate->m_isolate, named_names[i], named_values[i]).IsJust();
         } else {
             exlib::string exception;
 

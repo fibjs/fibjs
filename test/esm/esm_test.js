@@ -382,6 +382,28 @@ describe('ECMAScript modules', () => {
             assert.equal(m, m1);
         });
 
+        it("import builtin console module when console.width throws", async () => {
+            // The builtin console module exposes enumerable width/height
+            // getters that throw ENOTTY when stderr is not a terminal.
+            // Static ESM import must not fail because of them.
+            var m = await import('./esm_files/import_builtin_console.mjs');
+            assert.equal(m.hasLog, true);
+            assert.equal(m.hasNamedLog, true);
+        });
+
+        it("import cjs - a throwing export getter is skipped, not fatal", async () => {
+            // Snapshotting a CJS exports object for static ESM import must not
+            // fail when one enumerable getter throws; the rest of the exports
+            // (including default) stay reachable.
+            var m = await import('./esm_files/cjs_throw_getter_import.mjs');
+            assert.equal(m.goodNamed, 'ok');
+            assert.equal(m.goodDefault, 'ok');
+            assert.equal(m.hasBomb, true,
+                'the property still exists on the CJS exports object');
+            assert.equal(m.bombExported, false,
+                'a throwing getter must not become a named export');
+        });
+
         it("import cjs - a re-exported ES module namespace still has default", async () => {
             var m = await import('./esm_files/cjs_reexport_bridge.cjs');
             var req = require('./esm_files/cjs_reexport_bridge.cjs');
