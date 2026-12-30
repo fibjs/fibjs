@@ -296,9 +296,8 @@ public:
     virtual result_t writeBuffer(Buffer_base* data, AsyncHandle ac) override
     {
         if (m_maxBuffer >= 0) {
-            int32_t len = 0;
-            data->get_length(len);
-            if (buffered_size() + len > m_maxBuffer)
+            size_t len = Buffer::Cast(data)->length();
+            if ((int64_t)len > (int64_t)m_maxBuffer - buffered_size())
                 return result_t::make(CALL_E_INVALID_DATA)
                     .with_type_name(errtype::kError)
                     .with_code("ERR_CHILD_PROCESS_STDIO_MAXBUFFER")
@@ -462,12 +461,30 @@ static LaunchSpec build_launch(Isolate* isolate, exlib::string command,
     return spec;
 }
 
+static result_t check_child_array_limits(v8::Local<v8::Array> args, ChildProcessOptions* options)
+{
+    result_t hr = check_child_array_limit(args, "arguments");
+    if (hr.failed())
+        return hr;
+
+    if (options && options->stdio.has_value()
+        && std::holds_alternative<v8::Local<v8::Array>>(*options->stdio))
+        return check_child_array_limit(std::get<v8::Local<v8::Array>>(*options->stdio),
+            "stdio entries");
+
+    return result_t();
+}
+
 static result_t prepare_spawn_plan(exlib::string command, v8::Local<v8::Array> args,
     ChildProcessOptions* options, bool force_shell, const char* default_codec,
     SpawnPlan& plan, Isolate* isolate)
 {
+    result_t e = check_child_array_limits(args, options);
+    if (e.failed())
+        return e;
+
     plan.codec = options->encoding.value_or(default_codec);
-    result_t e = errhelp::check_encoding(plan.codec);
+    e = errhelp::check_encoding(plan.codec);
     if (e.failed())
         return e;
 
@@ -1057,9 +1074,11 @@ static bool has_ipc_stdio(Isolate* isolate, ChildProcessOptions* options)
         return std::get<exlib::string>(*options->stdio) == "ipc";
 
     v8::Local<v8::Array> a = std::get<v8::Local<v8::Array>>(*options->stdio);
+    if (a->Length() > kChildProcessArrayLimit)
+        return false;
     v8::Local<v8::Context> context = isolate->context();
-    int32_t len = a->Length();
-    for (int32_t i = 0; i < len; i++) {
+    uint32_t len = a->Length();
+    for (uint32_t i = 0; i < len; i++) {
         v8::Local<v8::Value> v = a->Get(context, i).FromMaybe(v8::Local<v8::Value>());
         if (!v.IsEmpty() && v->IsString() && isolate->toString(v) == "ipc")
             return true;
@@ -1071,6 +1090,7 @@ static result_t collect_sync_exec(exlib::string command, v8::Local<v8::Array> ar
     ChildProcessOptions* options, bool force_shell, ExecOutcome& out)
 {
     Isolate* isolate = Isolate::current();
+
     if (has_ipc_stdio(isolate, options))
         return result_t::make(CALL_E_INVALID_CALL)
             .with_type_name(errtype::kError)

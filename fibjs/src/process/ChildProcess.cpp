@@ -482,13 +482,16 @@ result_t ChildProcess::fill_stdio(ChildProcessOptions* options, bool fork)
 
     if (options->stdio.has_value() && std::holds_alternative<v8::Local<v8::Array>>(*options->stdio)) {
         a = std::get<v8::Local<v8::Array>>(*options->stdio);
-        baseCount = a->Length();
+        hr = check_child_array_limit(a, "stdio entries");
+        if (hr.failed())
+            return hr;
+        baseCount = (int32_t)a->Length();
         if (baseCount < 3)
             baseCount = 3;
 
         if (fork) {
             bool has_ipc = false;
-            int32_t len = a->Length();
+            int32_t len = baseCount;
             for (i = 0; i < len; i++) {
                 v8::Local<v8::Value> v = a->Get(context, i).FromMaybe(v8::Local<v8::Value>());
                 if (!v.IsEmpty() && v->IsString() && isolate->toString(v) == "ipc") {
@@ -682,6 +685,10 @@ result_t ChildProcess::fill_env(ChildProcessOptions* options)
     JSArray keys = opt_envs->GetPropertyNames(env_context);
     int32_t len, sz, idx;
 
+    result_t limit_hr = check_child_array_limit(keys, "environment variables");
+    if (limit_hr.failed())
+        return limit_hr;
+
     sz = len = (int32_t)keys->Length();
 
     if (m_ipc >= 0)
@@ -767,7 +774,11 @@ result_t ChildProcess::fill_arg(v8::Local<v8::Array> args, ChildProcessOptions* 
     v8::Local<v8::Context> context = isolate->context();
     int32_t len, i;
 
-    len = args.IsEmpty() ? 0 : args->Length();
+    hr = check_child_array_limit(args, "arguments");
+    if (hr.failed())
+        return hr;
+
+    len = args.IsEmpty() ? 0 : (int32_t)args->Length();
     argStr.resize(len);
     _args.resize(len + 2);
 

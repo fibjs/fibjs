@@ -33,6 +33,23 @@ void pty_cleanup(void* pty_data);
 
 namespace fibjs {
 
+constexpr uint32_t kChildProcessArrayLimit = 65536;
+
+inline result_t child_array_too_many(const char* what)
+{
+    return result_t::make(CALL_E_OVERFLOW)
+        .with_type_name(errtype::kRangeError)
+        .with_code("ERR_OUT_OF_RANGE")
+        .with_format("ChildProcess: too many %s.", what);
+}
+
+inline result_t check_child_array_limit(v8::Local<v8::Array> arr, const char* what)
+{
+    if (!arr.IsEmpty() && arr->Length() > kChildProcessArrayLimit)
+        return child_array_too_many(what);
+    return result_t();
+}
+
 // Narrow reads for internal callers that hold the IDL base pointer. Each slot
 // is written only when the member reported a value, which is what the pre-union
 // code (that ignored the result code) observed.
