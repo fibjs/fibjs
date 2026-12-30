@@ -251,6 +251,9 @@ result_t HeapSnapshot::load(exlib::string fname)
     if (hr.failed())
         return result_t::invalid_data();
 
+    if (node_count < 0 || edge_count < 0)
+        return result_t::invalid_data();
+
     v = o->Get(context, isolate->NewString("meta"));
     if (v.IsEmpty() || !v->IsObject())
         return result_t::invalid_data();
@@ -266,10 +269,10 @@ result_t HeapSnapshot::load(exlib::string fname)
     if (hr.failed() || checkArray(edge_fields, edge_fields_chk, ARRAYSIZE(edge_fields_chk)))
         return result_t::invalid_data();
 
-    if (node_fields.size() * node_count != nodes.size())
+    if ((uint64_t)node_fields.size() * (uint64_t)node_count != (uint64_t)nodes.size())
         return result_t::invalid_data();
 
-    if (edge_fields.size() * edge_count != edges.size())
+    if ((uint64_t)edge_fields.size() * (uint64_t)edge_count != (uint64_t)edges.size())
         return result_t::invalid_data();
 
     v = o->Get(context, isolate->NewString("node_types"));
@@ -292,7 +295,7 @@ result_t HeapSnapshot::load(exlib::string fname)
 
     m_nodes.clear();
     while (node_pos < node_count) {
-        int32_t _base = node_pos * (int32_t)node_fields.size();
+        size_t _base = (size_t)node_pos * node_fields.size();
         int32_t _node_type = nodes[_base];
         int32_t _node_name_id = nodes[_base + 1];
         if (_node_name_id < 0 || _node_name_id >= (int32_t)names.size())
@@ -303,14 +306,14 @@ result_t HeapSnapshot::load(exlib::string fname)
         int32_t _node_edge = nodes[_base + 4];
         std::vector<obj_ptr<HeapGraphEdge_base>> _edges;
 
-        if (edge_pos + _node_edge > edge_count)
+        if (_node_edge < 0 || _node_edge > edge_count - edge_pos)
             return result_t::invalid_data();
 
         while (_node_edge--) {
-            int32_t _base = edge_pos * (int32_t)edge_fields.size();
-            int32_t _edge_type = edges[_base];
-            int32_t _edge_name_id = edges[_base + 1];
-            int32_t _edge_toid = edges[_base + 2];
+            size_t _ebase = (size_t)edge_pos * edge_fields.size();
+            int32_t _edge_type = edges[_ebase];
+            int32_t _edge_name_id = edges[_ebase + 1];
+            int32_t _edge_toid = edges[_ebase + 2];
             exlib::string _edge_name;
 
             if (is_num_type(_edge_type)) {
@@ -318,10 +321,15 @@ result_t HeapSnapshot::load(exlib::string fname)
 
                 snprintf(buf, sizeof(buf), "%d", _edge_name_id);
                 _edge_name = buf;
-            } else
+            } else {
+                if (_edge_name_id < 0 || _edge_name_id >= (int32_t)names.size())
+                    return result_t::invalid_data();
                 _edge_name = names[_edge_name_id];
+            }
 
-            if (_edge_toid % node_fields.size() != 0 || _edge_toid >= (int32_t)edges.size())
+            if (_edge_toid < 0 || node_fields.size() == 0
+                || (size_t)_edge_toid % node_fields.size() != 0
+                || (size_t)_edge_toid + node_fields.size() > nodes.size())
                 return result_t::invalid_data();
             _edge_toid = nodes[_edge_toid + 2];
 
@@ -378,7 +386,10 @@ result_t HeapSnapshot::save(exlib::string fname, AsyncHandle ac)
 
         result_t append(const char* s, int32_t l = -1)
         {
-            bufs.append(s, l);
+            if (l < 0)
+                bufs.append(s);
+            else
+                bufs.append(s, (size_t)l);
             if (bufs.size() > BUF_SIZE)
                 return flush();
             return result_t();
@@ -538,7 +549,10 @@ result_t HeapSnapshot::save(exlib::string fname, AsyncHandle ac)
                 _name_id = _ids.id(_name);
 
             _toid = edge->toid();
-            _toindex = _nodes.find(_toid)->second * 6;
+            auto it = _nodes.find(_toid);
+            if (it == _nodes.end())
+                return result_t::invalid_data();
+            _toindex = it->second * 6;
 
             if (i == 0 && j == 0)
                 n = snprintf(buf, sizeof(buf), "%d,%d,%d\n", _type, _name_id, _toindex);

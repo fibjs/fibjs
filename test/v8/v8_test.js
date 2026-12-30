@@ -117,6 +117,45 @@ describe("v8", () => {
         });
     });
 
+    it("rejects a snapshot with malformed counts or an out-of-bounds edge target", () => {
+        // 5 * (-858993459) wraps to 1 in int32, matching a one-element nodes
+        // array; the negative count used to slip past the size check.
+        var bad = tmp.path('v8-bad-snapshot-' + vmid);
+        var meta = {
+            node_fields: ["type", "name", "id", "self_size", "edge_count"],
+            node_types: [["hidden", "array", "string", "object", "code",
+                "closure", "regexp", "number", "native", "synthetic",
+                "concatenated string", "sliced string"]],
+            edge_fields: ["type", "name_or_index", "to_node"],
+            edge_types: [["context", "element", "property", "internal",
+                "hidden", "shortcut", "weak"]]
+        };
+        try {
+            fs.writeFile(bad, JSON.stringify({
+                snapshot: { node_count: -858993459, edge_count: 0, meta: meta },
+                nodes: [1],
+                edges: [],
+                strings: [""]
+            }));
+            assert.throws(() => v8.loadSnapshot(bad),
+                { message: /Invalid input data/ });
+
+            // The old bound compared the edge target against edges.size()
+            // instead of nodes.size(), so 5 passed with 6 edge entries and
+            // read nodes[7] out of bounds.
+            fs.writeFile(bad, JSON.stringify({
+                snapshot: { node_count: 1, edge_count: 2, meta: meta },
+                nodes: [0, 0, 1, 0, 1],
+                edges: [0, 0, 5, 0, 0, 0],
+                strings: [""]
+            }));
+            assert.throws(() => v8.loadSnapshot(bad),
+                { message: /Invalid input data/ });
+        } finally {
+            unlink(bad);
+        }
+    });
+
     it("getHeapCodeStatistics", () => {
         var hcs = v8.getHeapCodeStatistics();
 
