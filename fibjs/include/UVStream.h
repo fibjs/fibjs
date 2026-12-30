@@ -475,6 +475,9 @@ public:
         if (ac.isSync())
             return result_t::nosync();
 
+        if (Buffer::Cast(data)->length() > (size_t)UINT32_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("UVStream: write buffer is too large.");
+
         uv_post(new AsyncWrite(this, data, std::move(ac), m_timeout));
         return result_t::pending();
     }

@@ -324,7 +324,7 @@ result_t DgramSocket::send(Buffer_base* msg, int32_t port, exlib::string address
             , m_port(port)
         {
             m_msg = Buffer::Cast(msg);
-            m_buf = uv_buf_init((char*)m_msg->data(), (int32_t)m_msg->length());
+            m_buf = uv_buf_init((char*)m_msg->data(), (unsigned int)m_msg->length());
         }
 
         static void callback(uv_udp_send_t* req, int status)
@@ -369,6 +369,9 @@ result_t DgramSocket::send(Buffer_base* msg, int32_t port, exlib::string address
 
     if (ac.isSync())
         return result_t::nosync();
+
+    if (Buffer::Cast(msg)->length() > (size_t)INT32_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("dgram: message is too large.");
 
     inetAddr addr_info;
 
@@ -427,7 +430,7 @@ result_t DgramSocket::send(exlib::string msg, int32_t offset, int32_t length, in
     if (ac.isSync())
         return result_t::nosync();
 
-    if (offset < 0 || length <= 0)
+    if (offset < 0 || length <= 0 || offset > INT32_MAX - length)
         return result_t::invalid_arg();
 
     obj_ptr<Buffer_base> buf;
@@ -447,7 +450,7 @@ result_t DgramSocket::send(Buffer_base* msg, int32_t offset, int32_t length, int
     if (ac.isSync())
         return result_t::nosync();
 
-    if (offset < 0 || length <= 0)
+    if (offset < 0 || length <= 0 || offset > INT32_MAX - length)
         return result_t::invalid_arg();
 
     result_t hr;

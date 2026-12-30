@@ -72,8 +72,9 @@ static const BIO_METHOD* s_method = []() {
             TLSSocket* sock = TLSSocket::FromBIO(bio);
             if (!sock->m_in)
                 return (long)0;
-            int32_t pending = Buffer::Cast(sock->m_in)->length() - sock->m_inpos;
-            return pending > 0 ? (long)pending : (long)0;
+            size_t n = Buffer::Cast(sock->m_in)->length();
+            size_t pending = sock->m_inpos < n ? n - sock->m_inpos : 0;
+            return pending > (size_t)LONG_MAX ? LONG_MAX : (long)pending;
         }
         case BIO_CTRL_WPENDING: {
             TLSSocket* sock = TLSSocket::FromBIO(bio);
@@ -328,7 +329,7 @@ obj_ptr<Buffer_base> TLSSocket::take_out_locked()
     if (m_outBuf.empty())
         return nullptr;
 
-    obj_ptr<Buffer> out = new Buffer(m_outBuf.data(), (int32_t)m_outBuf.size());
+    obj_ptr<Buffer> out = new Buffer(m_outBuf.data(), m_outBuf.size());
     if (m_outBuf.capacity() > 65536)
         std::vector<unsigned char>().swap(m_outBuf);
     else
@@ -349,18 +350,23 @@ void TLSSocket::publish_input_locked(obj_ptr<Buffer_base>& input)
         return;
 
     Buffer* b = Buffer::Cast(input);
-    int32_t new_len = b->length();
+    size_t new_len = b->length();
     if (new_len > 0) {
         if (m_in) {
             Buffer* old = Buffer::Cast(m_in);
-            int32_t old_len = old->length();
+            size_t old_len = old->length();
             if (m_inpos < old_len) {
-                int32_t remain = old_len - m_inpos;
-                obj_ptr<Buffer> merged = new Buffer(nullptr, remain + new_len);
-                memcpy(merged->data(), old->data() + m_inpos, remain);
-                memcpy(merged->data() + remain, b->data(), new_len);
-                retire_in_locked();
-                m_in = merged;
+                size_t remain = old_len - m_inpos;
+                if (new_len <= SIZE_MAX - remain) {
+                    obj_ptr<Buffer> merged = new Buffer(nullptr, remain + new_len);
+                    memcpy(merged->data(), old->data() + m_inpos, remain);
+                    memcpy(merged->data() + remain, b->data(), new_len);
+                    retire_in_locked();
+                    m_in = merged;
+                } else {
+                    retire_in_locked();
+                    m_in = input;
+                }
             } else {
                 retire_in_locked();
                 m_in = input;
@@ -1505,7 +1511,12 @@ result_t TLSSocket::writeBuffer(Buffer_base* data, AsyncHandle ac)
             if (!m_sock->is_connected_state())
                 return closed_error();
 
-            int32_t len = m_data.As<Buffer>()->length();
+            size_t bufLen = m_data.As<Buffer>()->length();
+            if (bufLen > (size_t)INT32_MAX) {
+                unlock_all();
+                return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("TLSSocket: write buffer is too large.");
+            }
+            int32_t len = (int32_t)bufLen;
             if (len == 0) {
                 unlock_all();
                 return next();
@@ -2148,19 +2159,19 @@ int TLSSocket::Read(char* out, int len)
     }
 
     const unsigned char* data = m_in.As<Buffer>()->data();
-    int n = m_in.As<Buffer>()->length();
-    if (len > n - m_inpos)
-        len = n - m_inpos;
+    size_t n = m_in.As<Buffer>()->length();
+    size_t avail = m_inpos < n ? n - m_inpos : 0;
+    size_t take = (size_t)len < avail ? (size_t)len : avail;
+    if (take > 0)
+        memcpy(out, data + m_inpos, take);
 
-    memcpy(out, data + m_inpos, len);
-
-    m_inpos += len;
+    m_inpos += take;
     if (m_inpos >= n) {
         retire_in_locked();
         m_inpos = 0;
     }
 
-    return len;
+    return (int)take;
 }
 
 }

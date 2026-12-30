@@ -485,16 +485,16 @@ public:
     {
         while (m_segIndex < m_batch->segmentCount()) {
             Buffer* seg = Buffer::Cast(m_batch->segment(m_segIndex));
-            int32_t len = seg ? (int32_t)seg->length() : 0;
+            size_t len = seg ? seg->length() : 0;
             if (m_segOffset >= len) {
                 m_segIndex++;
                 m_segOffset = 0;
                 continue;
             }
 
-            int32_t remain = len - m_segOffset;
-            if (remain >= (int32_t)STREAM_BUFF_SIZE) {
-                obj_ptr<Buffer> view = new Buffer(seg->backingStore(), (size_t)m_segOffset, (size_t)STREAM_BUFF_SIZE);
+            size_t remain = len - m_segOffset;
+            if (remain >= (size_t)STREAM_BUFF_SIZE) {
+                obj_ptr<Buffer> view = new Buffer(seg->backingStore(), m_segOffset, (size_t)STREAM_BUFF_SIZE);
                 m_segOffset += STREAM_BUFF_SIZE;
                 if (m_segOffset >= len) {
                     m_segIndex++;
@@ -504,19 +504,19 @@ public:
             }
 
             obj_ptr<Buffer> chunk = new Buffer(nullptr, (size_t)STREAM_BUFF_SIZE);
-            int32_t used = 0;
-            while (m_segIndex < m_batch->segmentCount() && used < (int32_t)STREAM_BUFF_SIZE) {
+            size_t used = 0;
+            while (m_segIndex < m_batch->segmentCount() && used < (size_t)STREAM_BUFF_SIZE) {
                 Buffer* cur = Buffer::Cast(m_batch->segment(m_segIndex));
-                int32_t clen = cur ? (int32_t)cur->length() : 0;
+                size_t clen = cur ? cur->length() : 0;
                 if (m_segOffset >= clen) {
                     m_segIndex++;
                     m_segOffset = 0;
                     continue;
                 }
-                int32_t take = clen - m_segOffset;
-                if (take > (int32_t)STREAM_BUFF_SIZE - used)
-                    take = (int32_t)STREAM_BUFF_SIZE - used;
-                memcpy(chunk->data() + used, cur->data() + m_segOffset, (size_t)take);
+                size_t take = clen - m_segOffset;
+                if (take > (size_t)STREAM_BUFF_SIZE - used)
+                    take = (size_t)STREAM_BUFF_SIZE - used;
+                memcpy(chunk->data() + used, cur->data() + m_segOffset, take);
                 used += take;
                 m_segOffset += take;
                 if (m_segOffset >= clen) {
@@ -526,7 +526,7 @@ public:
             }
             if (used == 0)
                 continue;
-            chunk->resize((size_t)used);
+            chunk->resize(used);
             m_chunk = chunk;
             return m_outStream->writeBuffer(m_chunk, next(batch_write));
         }
@@ -579,7 +579,7 @@ private:
     obj_ptr<MemoryStream> m_out;
     obj_ptr<ZlibStream> m_deflate;
     size_t m_segIndex = 0;
-    int32_t m_segOffset = 0;
+    size_t m_segOffset = 0;
     int32_t m_type;
     int64_t m_size = 0;
     bool m_lockEncodeOwned = false;
@@ -1386,10 +1386,7 @@ result_t WebSocket::send_binary(Buffer_base* data)
     if (!acquire_io())
         return websocket_closed_error();
 
-    int32_t dataLen = 0;
-    if (data)
-        data->get_length(dataLen);
-    int64_t bytes = (int64_t)dataLen;
+    int64_t bytes = data ? (int64_t)Buffer::Cast(data)->length() : 0;
     if (!reserveSend(bytes)) {
         free_mem();
         return websocket_buffer_full_error();

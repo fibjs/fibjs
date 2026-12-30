@@ -163,7 +163,7 @@ public:
 public:
     obj_ptr<Buffer_base> m_in;
     std::vector<unsigned char> m_outBuf;
-    int32_t m_inpos = 0;
+    size_t m_inpos = 0;
     exlib::atomic m_eof = 0;
     exlib::atomic m_readClosed = 0;
     exlib::atomic m_timeout = 0;

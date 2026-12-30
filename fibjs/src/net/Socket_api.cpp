@@ -83,6 +83,9 @@ namespace socket {
             return -1;
         }
 
+        if (cbBuffer <= 0)
+            return 0;
+
         ex_assert(!Runtime::check());
 
         obj_ptr<Buffer_base> retVal;
@@ -99,6 +102,10 @@ namespace socket {
 
         retVal = bufRes;
         Buffer* buf = Buffer::Cast(retVal);
+        if (buf->length() > (size_t)cbBuffer) {
+            set_last_error(result_t::invalid_data());
+            return -1;
+        }
         memcpy(buffer, buf->data(), buf->length());
 
         return (int32_t)buf->length();
@@ -131,7 +138,7 @@ namespace socket {
         retVal = bufRes;
 
         Buffer* buf = Buffer::Cast(retVal);
-        if ((int32_t)buf->length() < cbBuffer)
+        if (buf->length() != (size_t)cbBuffer)
             return -1;
 
         memcpy(buffer, buf->data(), buf->length());

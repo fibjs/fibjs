@@ -215,6 +215,9 @@ result_t RTCListener::ensureCertificate()
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("certPem and keyPem must be given together");
 
     if (!m_certPem.empty()) {
+        if (m_certPem.size() > (size_t)INT_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("RTCListener: certificate is too large.");
+
         BIO* bio = BIO_new_mem_buf(m_certPem.data(), (int)m_certPem.size());
         X509* x509 = bio ? PEM_read_bio_X509(bio, nullptr, nullptr, nullptr) : nullptr;
         if (x509) {
