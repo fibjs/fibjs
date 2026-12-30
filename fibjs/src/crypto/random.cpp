@@ -161,7 +161,13 @@ result_t crypto_base::randomFill(Union_randomFill_buffer buffer, int32_t offset,
     } else
         buf = std::get<obj_ptr<Buffer_base>>(buffer);
 
-    int32_t len = Buffer::Cast(buf)->length();
+    if (Buffer::Cast(buf)->length() > (size_t)INT32_MAX)
+        return result_t::make(CALL_E_OVERFLOW)
+            .with_type_name(errtype::kRangeError)
+            .with_code("ERR_OUT_OF_RANGE")
+            .with_message("randomFill: buffer is too large.");
+
+    int32_t len = (int32_t)Buffer::Cast(buf)->length();
 
     if (offset < 0 || offset > len)
         return result_t::make(CALL_E_OVERFLOW)

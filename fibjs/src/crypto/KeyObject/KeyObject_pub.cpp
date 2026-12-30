@@ -31,7 +31,7 @@ result_t crypto_base::createPublicKey(Union_createPublicKey_key key, obj_ptr<Key
         // the PEM text itself
         exlib::string strKey = std::get<exlib::string>(key);
 
-        hr = keyObj->ParsePublicKeyPEM(strKey.c_str(), (int)strKey.length());
+        hr = keyObj->ParsePublicKeyPEM(strKey.c_str(), strKey.length());
         if (hr.failed())
             return hr;
 
@@ -162,9 +162,14 @@ result_t KeyObject::TryParsePublicKey(const BIOPointer& bp, const char* name, co
     return result_t();
 }
 
-result_t KeyObject::ParsePublicKeyPEM(const char* key_pem, int key_pem_len)
+result_t KeyObject::ParsePublicKeyPEM(const char* key_pem, size_t key_pem_len)
 {
-    BIOPointer bp(BIO_new_mem_buf(const_cast<char*>(key_pem), key_pem_len));
+    if (key_pem_len > (size_t)INT_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("KeyObject: key is too large.");
+
+    BIOPointer bp(BIO_new_mem_buf(const_cast<char*>(key_pem), (int)key_pem_len));
+    if (bp == nullptr)
+        return openssl_error();
     result_t hr;
 
     hr = TryParsePublicKey(bp, "PUBLIC KEY", [](const unsigned char** p, long l) {
@@ -223,11 +228,14 @@ result_t KeyObject::ParsePublicKey(exlib::string format, exlib::string type, exl
         m_keyType = kKeyTypePublic;
         return result_t();
     } else if (format == "der") {
+        if (_key->length() > (size_t)INT_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("KeyObject: key is too large.");
+
         const unsigned char* p = (unsigned char*)_key->data();
         if (type == "pkcs1")
-            m_pkey = d2i_PublicKey(EVP_PKEY_RSA, nullptr, &p, _key->length());
+            m_pkey = d2i_PublicKey(EVP_PKEY_RSA, nullptr, &p, (long)_key->length());
         else if (type == "spki")
-            m_pkey = d2i_PUBKEY(nullptr, &p, _key->length());
+            m_pkey = d2i_PUBKEY(nullptr, &p, (long)_key->length());
         else
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("Invalid type: " + type);
     } else if (format == "raw") {

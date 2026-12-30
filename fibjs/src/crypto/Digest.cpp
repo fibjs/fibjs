@@ -46,21 +46,43 @@ Digest::Digest(const EVP_MD* md)
     m_bXof = (EVP_MD_get_flags(md) & EVP_MD_FLAG_XOF) != 0;
 
     m_ctx = EVP_MD_CTX_new();
-    EVP_DigestInit_ex(m_ctx, md, NULL);
+    if (!m_ctx) {
+        m_initError = openssl_error();
+        return;
+    }
+    if (EVP_DigestInit_ex(m_ctx, md, NULL) != 1)
+        m_initError = openssl_error();
 }
 
-Digest::Digest(const EVP_MD* md, const char* key, int32_t sz)
+Digest::Digest(const EVP_MD* md, const unsigned char* key, size_t sz)
 {
     m_bMac = true;
     m_iAlgo = EVP_MD_type(md);
     m_size = EVP_MD_size(md);
     m_bXof = false;
 
-    m_ctx = EVP_MD_CTX_new();
-    EVP_DigestInit_ex(m_ctx, md, NULL);
+    if (sz > (size_t)INT_MAX) {
+        m_initError = result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("Digest: key is too large.");
+        return;
+    }
 
-    EVPKeyPointer pkey = EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, NULL, (const unsigned char*)key, sz);
-    EVP_DigestSignInit(m_ctx, NULL, md, NULL, pkey);
+    m_ctx = EVP_MD_CTX_new();
+    if (!m_ctx) {
+        m_initError = openssl_error();
+        return;
+    }
+    if (EVP_DigestInit_ex(m_ctx, md, NULL) != 1) {
+        m_initError = openssl_error();
+        return;
+    }
+
+    EVPKeyPointer pkey = EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, NULL, key, (int)sz);
+    if (!pkey) {
+        m_initError = openssl_error();
+        return;
+    }
+    if (EVP_DigestSignInit(m_ctx, NULL, md, NULL, pkey) != 1)
+        m_initError = openssl_error();
 }
 
 static result_t digest_algorithm_error(exlib::string algo)
@@ -78,7 +100,11 @@ result_t Digest_base::_new(exlib::string algorithm, obj_ptr<Digest_base>& retVal
     if (!md)
         return digest_algorithm_error(algorithm);
 
-    retVal = new Digest(md);
+    obj_ptr<Digest> digest = new Digest(md);
+    if (digest->init_error().failed())
+        return digest->init_error();
+
+    retVal = digest;
     return result_t();
 }
 
@@ -103,7 +129,10 @@ result_t Digest_base::_new(exlib::string algorithm, Union_Digest_key key,
                 .with_code("ERR_INVALID_ARG_TYPE")
                 .with_message("Digest: Invalid key type");
 
-        retVal = new Digest(md, (const char*)ko->data(), ko->length());
+        obj_ptr<Digest> digest = new Digest(md, ko->data(), ko->length());
+        if (digest->init_error().failed())
+            return digest->init_error();
+        retVal = digest;
         return result_t();
     }
 
@@ -116,16 +145,20 @@ result_t Digest_base::_new(exlib::string algorithm, Union_Digest_key key,
         key_buf = std::get<obj_ptr<Buffer_base>>(key);
 
     Buffer* buf = Buffer::Cast(key_buf);
-    retVal = new Digest(md, (const char*)buf->data(), buf->length());
+    obj_ptr<Digest> digest = new Digest(md, buf->data(), buf->length());
+    if (digest->init_error().failed())
+        return digest->init_error();
+    retVal = digest;
     return result_t();
 }
 
 result_t Digest::update_raw(const unsigned char* data, size_t len)
 {
-    if (m_bMac)
-        EVP_DigestSignUpdate(m_ctx, data, len);
-    else
-        EVP_DigestUpdate(m_ctx, data, len);
+    if (m_bMac) {
+        if (EVP_DigestSignUpdate(m_ctx, data, len) != 1)
+            return openssl_error();
+    } else if (EVP_DigestUpdate(m_ctx, data, len) != 1)
+        return openssl_error();
 
     return result_t();
 }
@@ -166,13 +199,26 @@ result_t Digest::finalize(obj_ptr<Buffer>& retVal)
 
     if (m_bMac) {
         size_t len = buf->length();
-        EVP_DigestSignFinal(m_ctx, buf->data(), &len);
+        if (EVP_DigestSignFinal(m_ctx, buf->data(), &len) != 1) {
+            EVP_MD_CTX_reset(m_ctx);
+            return openssl_error();
+        }
+        if (len != buf->length())
+            buf->resize(len);
     } else if (m_bXof) {
         /* OpenSSL 3.6 made EVP_DigestFinal() fail for XOF digests (SHAKE). */
-        EVP_DigestFinalXOF(m_ctx, buf->data(), buf->length());
+        if (EVP_DigestFinalXOF(m_ctx, buf->data(), buf->length()) != 1) {
+            EVP_MD_CTX_reset(m_ctx);
+            return openssl_error();
+        }
     } else {
-        uint32_t len = buf->length();
-        EVP_DigestFinal(m_ctx, buf->data(), &len);
+        unsigned int len = (unsigned int)buf->length();
+        if (EVP_DigestFinal(m_ctx, buf->data(), &len) != 1) {
+            EVP_MD_CTX_reset(m_ctx);
+            return openssl_error();
+        }
+        if ((size_t)len != buf->length())
+            buf->resize(len);
     }
 
     EVP_MD_CTX_reset(m_ctx);

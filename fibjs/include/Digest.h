@@ -16,7 +16,8 @@ namespace fibjs {
 class Digest : public Digest_base {
 public:
     Digest(const EVP_MD* md);
-    Digest(const EVP_MD* md, const char* key, int32_t sz);
+    Digest(const EVP_MD* md, const unsigned char* key, size_t sz);
+    result_t init_error() const { return m_initError; }
 
 public:
     // Digest_base
@@ -59,6 +60,7 @@ private:
     bool m_bReadDone = false;
     int32_t m_readOffset = 0;
     bool m_bDestroyed = false;
+    result_t m_initError;
     obj_ptr<Buffer> m_digest;
     exlib::string m_encoding;
     exlib::string m_encoded;

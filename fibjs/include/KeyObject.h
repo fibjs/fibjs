@@ -140,13 +140,13 @@ public:
 
 public:
     result_t TryParsePublicKey(const BIOPointer& bp, const char* name, const std::function<EVP_PKEY*(const unsigned char** p, long l)>& parse);
-    result_t ParsePublicKeyPEM(const char* key_pem, int key_pem_len);
+    result_t ParsePublicKeyPEM(const char* key_pem, size_t key_pem_len);
     result_t createPublicKeyFromKeyObject(KeyObject_base* key);
     result_t createPublicKeyFromPKey(EVP_PKEY* key);
     result_t fixSM2PublicKey();
 
 public:
-    result_t ParsePrivateKeyPEM(const char* key_pem, int key_pem_len, Buffer* passphrase);
+    result_t ParsePrivateKeyPEM(const char* key_pem, size_t key_pem_len, Buffer* passphrase);
 
 public:
     result_t ExportKey(keyEncodingParam* param, Variant& retVal);

@@ -298,7 +298,7 @@ static result_t aes_operation(bool encrypt, CryptoKey* key, AesAlg* alg,
         Buffer* in = Buffer::Cast(input);
         int32_t minimum = encrypt ? 16 : 24;
 
-        if (in->length() < minimum || in->length() % 8 != 0)
+        if (in->length() < (size_t)minimum || in->length() % 8 != 0)
             return errhelp::dom_error("OperationError",
                 encrypt ? "AES-KW plaintext must be at least 16 bytes and a multiple of 8 bytes"
                         : "AES-KW ciphertext must be at least 24 bytes and a multiple of 8 bytes");
@@ -368,7 +368,7 @@ static result_t aes_operation(bool encrypt, CryptoKey* key, AesAlg* alg,
 
     if (!encrypt && alg->name == "AES-GCM") {
         Buffer* in = Buffer::Cast(input);
-        if ((int32_t)in->length() < tagLen)
+        if (in->length() < (size_t)tagLen)
             return result_t::make(CALL_E_INVALID_DATA)
                 .with_type_name(errtype::kTypeError)
                 .with_code("ERR_INVALID_ARG_VALUE")

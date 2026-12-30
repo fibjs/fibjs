@@ -52,10 +52,10 @@ public:
 private:
     bool IsAuthenticatedMode() const;
     result_t InitAuthenticated(int iv_len, unsigned int auth_tag_len);
-    bool CheckCCMMessageLength(int message_len);
+    bool CheckCCMMessageLength(size_t message_len);
     bool MaybePassAuthTagToOpenSSL();
-    result_t setAuthTag(const char* tag, int tag_len);
-    result_t setAAD(const char* data, int data_len, int32_t plaintext_len);
+    result_t setAuthTag(const char* tag, size_t tag_len);
+    result_t setAAD(const char* data, size_t data_len, int32_t plaintext_len);
     result_t CommonInit(const EVP_CIPHER* cipher, const unsigned char* key, unsigned int key_len,
         const unsigned char* iv, unsigned int iv_len, int32_t auth_tag_len);
     result_t update(const unsigned char* data, size_t len, exlib::string outputEncoding, Union_update_ret& retVal);

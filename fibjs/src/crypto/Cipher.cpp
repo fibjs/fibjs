@@ -20,6 +20,11 @@
 
 namespace fibjs {
 
+static result_t cipher_too_large(const char* message)
+{
+    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message(message);
+}
+
 std::vector<exlib::string> g_ciphers;
 class cipher_initer {
 public:
@@ -290,12 +295,9 @@ bool Cipher::IsAuthenticatedMode() const
     return IsSupportedAuthenticatedMode(m_ctx);
 }
 
-bool Cipher::CheckCCMMessageLength(int message_len)
+bool Cipher::CheckCCMMessageLength(size_t message_len)
 {
-    if (message_len > max_message_size_)
-        return false;
-
-    return true;
+    return message_len <= (size_t)max_message_size_;
 }
 
 bool Cipher::MaybePassAuthTagToOpenSSL()
@@ -362,8 +364,13 @@ result_t Cipher::init(const exlib::string& name, Buffer_base* key, int32_t auth_
     unsigned char iv1[EVP_MAX_IV_LENGTH];
 
     Buffer* key_buf = Buffer::Cast(key);
+    if (key_buf->length() > (size_t)INT_MAX)
+        return cipher_too_large("Cipher: key is too large.");
+
     int key_len = EVP_BytesToKey(cipher, EVP_md5(), nullptr, key_buf->data(),
-        key_buf->length(), 1, key1, iv1);
+        (int)key_buf->length(), 1, key1, iv1);
+    if (key_len <= 0)
+        return openssl_error();
 
     return CommonInit(cipher, key1, key_len, iv1, EVP_CIPHER_iv_length(cipher), auth_tag_len);
 }
@@ -381,13 +388,16 @@ result_t Cipher::initiv(const exlib::string& name, const unsigned char* key, siz
     const bool is_authenticated_mode = IsSupportedAuthenticatedMode(cipher);
 
     Buffer* iv_buf = Buffer::Cast(iv);
-    const int iv_len = iv_buf ? iv_buf->length() : 0;
+    size_t iv_len = iv_buf ? iv_buf->length() : 0;
     const bool has_iv = iv_len > 0;
+
+    if (iv_len > (size_t)INT_MAX)
+        return cipher_too_large("Cipher: IV is too large.");
 
     if (!has_iv && expected_iv_len != 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_IV").with_message("Cipher: IV is required");
 
-    if (!is_authenticated_mode && has_iv && iv_len != expected_iv_len)
+    if (!is_authenticated_mode && has_iv && iv_len != (size_t)expected_iv_len)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_IV").with_message("Cipher: Invalid iv size");
 
     if (EVP_CIPHER_nid(cipher) == NID_chacha20_poly1305) {
@@ -397,7 +407,10 @@ result_t Cipher::initiv(const exlib::string& name, const unsigned char* key, siz
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_IV").with_message("Cipher: Invalid iv size");
     }
 
-    return CommonInit(cipher, key, size, (const unsigned char*)iv_buf->data(), iv_len, auth_tag_len);
+    if (size > (size_t)INT_MAX)
+        return cipher_too_large("Cipher: key is too large.");
+
+    return CommonInit(cipher, key, (unsigned int)size, (const unsigned char*)iv_buf->data(), (unsigned int)iv_len, auth_tag_len);
 }
 
 result_t Cipher::initiv(const exlib::string& name, Buffer_base* key, Buffer_base* iv, int32_t auth_tag_len)
@@ -423,13 +436,16 @@ result_t Cipher::CommonInit(const EVP_CIPHER* cipher, const unsigned char* key, 
     if (EVP_CipherInit_ex(m_ctx, cipher, nullptr, nullptr, nullptr, encrypt) != 1)
         return openssl_error();
 
+    if (key_len > (unsigned int)INT_MAX || iv_len > (unsigned int)INT_MAX)
+        return cipher_too_large("Cipher: key or IV is too large.");
+
     if (IsSupportedAuthenticatedMode(cipher)) {
-        hr = InitAuthenticated(iv_len, auth_tag_len);
+        hr = InitAuthenticated((int)iv_len, auth_tag_len);
         if (hr.failed())
             return hr;
     }
 
-    if (!EVP_CIPHER_CTX_set_key_length(m_ctx, key_len))
+    if (!EVP_CIPHER_CTX_set_key_length(m_ctx, (int)key_len))
         return openssl_error();
 
     if (EVP_CipherInit_ex(m_ctx, nullptr, nullptr, key, iv, encrypt) != 1)
@@ -438,22 +454,26 @@ result_t Cipher::CommonInit(const EVP_CIPHER* cipher, const unsigned char* key, 
     return result_t();
 }
 
-result_t Cipher::setAuthTag(const char* tag, int tag_len)
+result_t Cipher::setAuthTag(const char* tag, size_t tag_len)
 {
     if (!IsAuthenticatedMode() || kind_ != kDecipher || auth_tag_state_ != kAuthTagUnknown)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_AUTH_TAG").with_message("Cipher: Invalid setAuthTag");
 
+    if (tag_len > sizeof(auth_tag_))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_AUTH_TAG").with_message("Cipher: Invalid authTagLength");
+
+    const unsigned int len = (unsigned int)tag_len;
     const int mode = EVP_CIPHER_CTX_mode(m_ctx);
     bool is_valid;
     if (mode == EVP_CIPH_GCM_MODE)
-        is_valid = (auth_tag_len_ == kNoAuthTagLength || auth_tag_len_ == tag_len) && IsValidGCMTagLength(tag_len);
+        is_valid = (auth_tag_len_ == kNoAuthTagLength || auth_tag_len_ == len) && IsValidGCMTagLength(len);
     else
-        is_valid = auth_tag_len_ == tag_len;
+        is_valid = auth_tag_len_ == len;
 
     if (!is_valid)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_AUTH_TAG").with_message("Cipher: Invalid authTagLength");
 
-    auth_tag_len_ = tag_len;
+    auth_tag_len_ = len;
     auth_tag_state_ = kAuthTagKnown;
 
     memset(auth_tag_, 0, sizeof(auth_tag_));
@@ -499,10 +519,13 @@ result_t Cipher::getAuthTag(obj_ptr<Buffer_base>& retVal)
     return result_t();
 }
 
-result_t Cipher::setAAD(const char* data, int data_len, int32_t plaintext_len)
+result_t Cipher::setAAD(const char* data, size_t data_len, int32_t plaintext_len)
 {
     if (auth_tag_state_ == kAuthTagFinalized || !IsAuthenticatedMode())
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Cipher: Invalid setAAD");
+
+    if (data_len > (size_t)INT_MAX)
+        return cipher_too_large("Cipher: AAD is too large.");
 
     int outlen;
     const int mode = EVP_CIPHER_CTX_mode(m_ctx);
@@ -523,7 +546,7 @@ result_t Cipher::setAAD(const char* data, int data_len, int32_t plaintext_len)
             return openssl_error();
     }
 
-    if (EVP_CipherUpdate(m_ctx, nullptr, &outlen, (const unsigned char*)data, data_len) != 1)
+    if (EVP_CipherUpdate(m_ctx, nullptr, &outlen, (const unsigned char*)data, (int)data_len) != 1)
         return openssl_error();
 
     return result_t();
@@ -620,20 +643,54 @@ result_t Cipher::update(const unsigned char* data, size_t len, exlib::string out
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_AUTH_TAG").with_message("Cipher: Invalid authTag");
 
     const int block_size = EVP_CIPHER_CTX_block_size(m_ctx);
-    int buf_len = len + block_size;
 
-    if (kind_ == kCipher && mode == EVP_CIPH_WRAP_MODE
-        && EVP_CipherUpdate(m_ctx, nullptr, &buf_len, reinterpret_cast<const unsigned char*>(data), len) != 1)
-        return openssl_error();
+    if (len > (size_t)v8::ArrayBuffer::kMaxByteLength - (size_t)block_size)
+        return cipher_too_large("Cipher: input is too large.");
 
-    obj_ptr<Buffer> out = new Buffer(NULL, buf_len);
-    if (EVP_CipherUpdate(m_ctx, out->data(), &buf_len, data, len) != 1) {
-        if (kind_ != kDecipher || mode != EVP_CIPH_CCM_MODE)
+    size_t max_out = len + (size_t)block_size;
+
+    if (kind_ == kCipher && mode == EVP_CIPH_WRAP_MODE) {
+        if (len > (size_t)(INT_MAX - block_size))
+            return cipher_too_large("Cipher: input is too large.");
+
+        int wrap_len = (int)len + block_size;
+        if (EVP_CipherUpdate(m_ctx, nullptr, &wrap_len, reinterpret_cast<const unsigned char*>(data), (int)len) != 1)
             return openssl_error();
-        pending_auth_failed_ = true;
+
+        if (wrap_len < 0 || (size_t)wrap_len > (size_t)v8::ArrayBuffer::kMaxByteLength)
+            return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_message("Cipher: Invalid wrapped length");
+        if ((size_t)wrap_len > max_out)
+            max_out = (size_t)wrap_len;
     }
 
-    out->resize(buf_len);
+    obj_ptr<Buffer> out = new Buffer(NULL, max_out);
+    size_t in_pos = 0;
+    size_t out_pos = 0;
+    bool first = true;
+
+    while (first || in_pos < len) {
+        first = false;
+        size_t chunk = len - in_pos;
+        if (chunk > (size_t)INT_MAX)
+            chunk = (size_t)INT_MAX;
+
+        int produced = 0;
+        const unsigned char* in_ptr = (chunk > 0) ? (data + in_pos) : data;
+        if (EVP_CipherUpdate(m_ctx, out->data() + out_pos, &produced, in_ptr, (int)chunk) != 1) {
+            if (kind_ != kDecipher || mode != EVP_CIPH_CCM_MODE)
+                return openssl_error();
+            pending_auth_failed_ = true;
+            break;
+        }
+
+        if (produced < 0 || (size_t)produced > max_out - out_pos)
+            return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError).with_message("Cipher: Invalid output length");
+
+        out_pos += (size_t)produced;
+        in_pos += chunk;
+    }
+
+    out->resize(out_pos);
     return get_result(out, outputEncoding, retVal, false);
 }
 

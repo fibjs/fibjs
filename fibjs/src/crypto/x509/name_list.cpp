@@ -28,6 +28,11 @@ result_t add_subject_entry(X509_NAME* name, const exlib::string& type, const exl
     if (obj == nullptr)
         return invalid_subject("Invalid subject attribute name");
 
+    if (value.length() > (size_t)INT_MAX) {
+        ASN1_OBJECT_free(obj);
+        return invalid_subject("Subject attribute value is too large");
+    }
+
     int ok = X509_NAME_add_entry_by_OBJ(name, obj, MBSTRING_UTF8,
         (const unsigned char*)value.c_str(), (int)value.length(), -1, 0);
     ASN1_OBJECT_free(obj);

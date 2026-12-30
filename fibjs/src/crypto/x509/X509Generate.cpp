@@ -32,7 +32,10 @@ result_t parse_csr(Buffer_base* buf, X509ReqPointer& retVal)
     if (b->length() == 0)
         return invalid_arg("The \"options.csr\" argument is not a valid X.509 request");
 
-    BIOPointer bio(BIO_new_mem_buf(b->data(), b->length()));
+    if (b->length() > (size_t)INT_MAX)
+        return invalid_arg("The \"options.csr\" argument is too large");
+
+    BIOPointer bio(BIO_new_mem_buf(b->data(), (int)b->length()));
     if (bio == nullptr)
         return openssl_error();
 
@@ -180,7 +183,9 @@ result_t add_raw_extension(X509* cert, const X509ExtensionOptions* ext)
     result_t hr;
     if (std::holds_alternative<exlib::string>(ext->value.value())) {
         const exlib::string& s = std::get<exlib::string>(ext->value.value());
-        if (ASN1_OCTET_STRING_set(octets, (const unsigned char*)s.c_str(), (int)s.length()) != 1)
+        if (s.length() > (size_t)INT_MAX)
+            hr = invalid_arg("raw extension value is too large");
+        else if (ASN1_OCTET_STRING_set(octets, (const unsigned char*)s.c_str(), (int)s.length()) != 1)
             hr = openssl_error();
     } else {
         obj_ptr<Buffer_base> b = std::get<obj_ptr<Buffer_base>>(ext->value.value());
@@ -190,7 +195,9 @@ result_t add_raw_extension(X509* cert, const X509ExtensionOptions* ext)
             ASN1_OCTET_STRING_free(octets);
             return invalid_arg("raw extension value is invalid");
         }
-        if (ASN1_OCTET_STRING_set(octets, buf->data(), (int)buf->length()) != 1)
+        if (buf->length() > (size_t)INT_MAX)
+            hr = invalid_arg("raw extension value is too large");
+        else if (ASN1_OCTET_STRING_set(octets, buf->data(), (int)buf->length()) != 1)
             hr = openssl_error();
     }
 
@@ -343,6 +350,8 @@ result_t add_extensions(X509* cert, X509* issuer,
                     return hr;
             } else {
                 Buffer* b = Buffer::Cast(explicit_id);
+                if (b->length() > (size_t)INT_MAX)
+                    return invalid_arg("subjectKeyIdentifier value is too large");
                 ASN1_OCTET_STRING* id = ASN1_OCTET_STRING_new();
                 if (id == nullptr)
                     return openssl_error();
@@ -401,6 +410,8 @@ result_t add_extensions(X509* cert, X509* issuer,
                     return hr;
             } else {
                 Buffer* b = Buffer::Cast(explicit_id);
+                if (b->length() > (size_t)INT_MAX)
+                    return invalid_arg("authorityKeyIdentifier value is too large");
                 AUTHORITY_KEYID* aki = AUTHORITY_KEYID_new();
                 if (aki == nullptr)
                     return openssl_error();

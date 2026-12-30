@@ -243,11 +243,13 @@ result_t subtle_base::sign(Union_sign_algorithm algorithm, CryptoKey_base* key, 
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_DIGEST").with_message("Invalid hash algorithm: " + hash);
 
         KeyObject* key_obj = (KeyObject*)_key->m_key.get();
+        if (key_obj->length() > (size_t)INT_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("WebCrypto: HMAC key is too large.");
         EVPMDPointer context = EVP_MD_CTX_new();
         EVP_DigestInit_ex(context, md, NULL);
 
-        EVPKeyPointer pkey = EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, NULL, key_obj->data(), key_obj->length());
-        if (EVP_DigestSignInit(context, NULL, md, NULL, pkey) <= 0)
+        EVPKeyPointer pkey = EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, NULL, key_obj->data(), (int)key_obj->length());
+        if (!pkey || EVP_DigestSignInit(context, NULL, md, NULL, pkey) <= 0)
             return openssl_error();
 
         Buffer* buf = Buffer::Cast(data_buffer);
@@ -390,11 +392,13 @@ result_t subtle_base::verify(Union_verify_algorithm algorithm, CryptoKey_base* k
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_CRYPTO_INVALID_DIGEST").with_message("Invalid hash algorithm: " + hash);
 
         KeyObject* key_obj = (KeyObject*)_key->m_key.get();
+        if (key_obj->length() > (size_t)INT_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("WebCrypto: HMAC key is too large.");
         EVPMDPointer context = EVP_MD_CTX_new();
         EVP_DigestInit_ex(context, md, NULL);
 
-        EVPKeyPointer pkey = EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, NULL, key_obj->data(), key_obj->length());
-        if (EVP_DigestSignInit(context, NULL, md, NULL, pkey) <= 0)
+        EVPKeyPointer pkey = EVP_PKEY_new_mac_key(EVP_PKEY_HMAC, NULL, key_obj->data(), (int)key_obj->length());
+        if (!pkey || EVP_DigestSignInit(context, NULL, md, NULL, pkey) <= 0)
             return openssl_error();
 
         Buffer* buf = Buffer::Cast(data_buffer);

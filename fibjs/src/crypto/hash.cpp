@@ -57,7 +57,10 @@ result_t crypto_base::createHash(exlib::string algo, obj_ptr<Digest_base>& retVa
 {
     const EVP_MD* md = _evp_md_type(algo.c_str());
     if (md) {
-        retVal = new Digest(md);
+        obj_ptr<Digest> digest = new Digest(md);
+        if (digest->init_error().failed())
+            return digest->init_error();
+        retVal = digest;
         return result_t();
     }
 
@@ -78,7 +81,10 @@ static result_t _createHmac(exlib::string algo, const char* key, size_t keylen,
                 .with_code("ERR_CRYPTO_INVALID_DIGEST")
                 .with_format("createHmac: XOF hash '%s' is not supported.", algo.c_str());
 
-        retVal = new Digest(md, key, keylen);
+        obj_ptr<Digest> digest = new Digest(md, (const unsigned char*)key, keylen);
+        if (digest->init_error().failed())
+            return digest->init_error();
+        retVal = digest;
         return result_t();
     }
 
@@ -247,10 +253,17 @@ result_t crypto_base::pbkdf2(Union_pbkdf2_password password, Union_pbkdf2_salt s
 
     Buffer* buf = Buffer::Cast(passwordBuf);
     Buffer* saltBuf = Buffer::Cast(saltOut);
+
+    if (buf->length() > (size_t)INT_MAX || saltBuf->length() > (size_t)INT_MAX)
+        return result_t::make(CALL_E_OVERFLOW)
+            .with_type_name(errtype::kRangeError)
+            .with_code("ERR_OUT_OF_RANGE")
+            .with_message("pbkdf2: password or salt is too large.");
+
     obj_ptr<Buffer> ret = new Buffer(NULL, size);
 
-    int32_t hr2 = PKCS5_PBKDF2_HMAC((const char*)buf->data(), buf->length(),
-        (const unsigned char*)saltBuf->data(), saltBuf->length(),
+    int32_t hr2 = PKCS5_PBKDF2_HMAC((const char*)buf->data(), (int)buf->length(),
+        (const unsigned char*)saltBuf->data(), (int)saltBuf->length(),
         iterations, md, size, ret->data());
     if (hr2 != 1)
         return openssl_error();
@@ -310,10 +323,17 @@ result_t crypto_base::scrypt(Union_scrypt_password password, Union_scrypt_salt s
 
     Buffer* pwd = Buffer::Cast(passwordBuf);
     Buffer* saltBuf = Buffer::Cast(saltOut);
+
+    if (pwd->length() > (size_t)INT_MAX || saltBuf->length() > (size_t)INT_MAX)
+        return result_t::make(CALL_E_OVERFLOW)
+            .with_type_name(errtype::kRangeError)
+            .with_code("ERR_OUT_OF_RANGE")
+            .with_message("scrypt: password or salt is too large.");
+
     obj_ptr<Buffer> ret = new Buffer(NULL, keylen);
 
-    int32_t hr2 = EVP_PBE_scrypt((const char*)pwd->data(), pwd->length(),
-        (const unsigned char*)saltBuf->data(), saltBuf->length(),
+    int32_t hr2 = EVP_PBE_scrypt((const char*)pwd->data(), (int)pwd->length(),
+        (const unsigned char*)saltBuf->data(), (int)saltBuf->length(),
         opt->N.value(), opt->r.value(), opt->p.value(), opt->maxmem.value(),
         ret->data(), keylen);
 

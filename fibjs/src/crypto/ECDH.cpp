@@ -179,7 +179,10 @@ result_t ECDH::setPrivateKey(Union_setPrivateKey_privateKey privateKey, exlib::s
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("Invalid buffer type");
 
     // Convert buffer to BIGNUM
-    BignumPointer priv_bn = BN_bin2bn((const unsigned char*)key_buf->data(), key_buf->length(), nullptr);
+    if (key_buf->length() > (size_t)INT_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("ECDH: private key is too large.");
+
+    BignumPointer priv_bn = BN_bin2bn((const unsigned char*)key_buf->data(), (int)key_buf->length(), nullptr);
     if (!priv_bn)
         return openssl_error();
 

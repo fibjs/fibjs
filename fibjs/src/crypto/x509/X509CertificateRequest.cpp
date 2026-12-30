@@ -79,7 +79,10 @@ result_t crypto_base::createCertificateRequest(Union_createCertificateRequest_cs
 result_t X509CertificateRequest::load_csr(Buffer_base* csr)
 {
     Buffer* buf_csr = Buffer::Cast(csr);
-    BIOPointer bio = BIO_new_mem_buf(buf_csr->data(), buf_csr->length());
+    if (buf_csr->length() > (size_t)INT_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("X509CertificateRequest: certificate request is too large.");
+
+    BIOPointer bio = BIO_new_mem_buf(buf_csr->data(), (int)buf_csr->length());
     if (bio == nullptr)
         return openssl_error();
 

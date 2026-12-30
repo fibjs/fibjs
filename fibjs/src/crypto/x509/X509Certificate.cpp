@@ -421,7 +421,12 @@ result_t X509Certificate::load_cert(Buffer_base* cert)
 result_t X509Certificate::load_cert_buffer(Buffer_base* cert, X509Certificate*& now)
 {
     Buffer* buf_cert = Buffer::Cast(cert);
-    BIOPointer bio = BIO_new_mem_buf(buf_cert->data(), buf_cert->length());
+    if (buf_cert->length() > (size_t)INT_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("X509Certificate: certificate is too large.");
+
+    BIOPointer bio = BIO_new_mem_buf(buf_cert->data(), (int)buf_cert->length());
+    if (bio == nullptr)
+        return openssl_error();
     bool found = false;
 
     while (true) {

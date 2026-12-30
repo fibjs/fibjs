@@ -30,7 +30,7 @@ result_t crypto_base::createPrivateKey(Union_createPrivateKey_key key, obj_ptr<K
         // the PEM text itself
         exlib::string strKey = std::get<exlib::string>(key);
 
-        hr = keyObj->ParsePrivateKeyPEM(strKey.c_str(), (int)strKey.length(), NULL);
+        hr = keyObj->ParsePrivateKeyPEM(strKey.c_str(), strKey.length(), NULL);
     } else {
         Buffer* key_buf = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(key));
 
@@ -86,9 +86,14 @@ static int PasswordCallback(char* buf, int size, int rwflag, void* u)
     return -1;
 }
 
-result_t KeyObject::ParsePrivateKeyPEM(const char* key_pem, int key_pem_len, Buffer* passphrase)
+result_t KeyObject::ParsePrivateKeyPEM(const char* key_pem, size_t key_pem_len, Buffer* passphrase)
 {
-    BIOPointer bio(BIO_new_mem_buf(key_pem, key_pem_len));
+    if (key_pem_len > (size_t)INT_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("KeyObject: key is too large.");
+
+    BIOPointer bio(BIO_new_mem_buf(key_pem, (int)key_pem_len));
+    if (bio == nullptr)
+        return openssl_error();
     m_pkey = PEM_read_bio_PrivateKey(bio, nullptr, PasswordCallback, passphrase);
     if (m_pkey == nullptr)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Private key not recognized");
@@ -137,11 +142,14 @@ result_t KeyObject::ParsePrivateKey(exlib::string format, exlib::string type, ex
     if (format == "pem") {
         return ParsePrivateKeyPEM((const char*)_key->data(), _key->length(), _passphrase);
     } else if (format == "der") {
+        if (_key->length() > (size_t)INT_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("KeyObject: key is too large.");
+
         const unsigned char* p = (unsigned char*)_key->data();
         if (type == "pkcs1")
-            m_pkey = d2i_PrivateKey(EVP_PKEY_RSA, nullptr, &p, _key->length());
+            m_pkey = d2i_PrivateKey(EVP_PKEY_RSA, nullptr, &p, (long)_key->length());
         else if (type == "pkcs8") {
-            BIOPointer bio = BIO_new_mem_buf(p, _key->length());
+            BIOPointer bio = BIO_new_mem_buf(p, (int)_key->length());
 
             if (IsEncryptedPrivateKeyInfo(p, _key->length()))
                 m_pkey = d2i_PKCS8PrivateKey_bio(bio, nullptr, PasswordCallback, _passphrase);
@@ -151,7 +159,7 @@ result_t KeyObject::ParsePrivateKey(exlib::string format, exlib::string type, ex
                     m_pkey = EVP_PKCS82PKEY(p8inf);
             }
         } else if (type == "sec1")
-            m_pkey = d2i_PrivateKey(EVP_PKEY_EC, nullptr, &p, _key->length());
+            m_pkey = d2i_PrivateKey(EVP_PKEY_EC, nullptr, &p, (long)_key->length());
         else
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_TYPE").with_message("Invalid type: " + type);
     } else if (format == "raw") {
@@ -166,9 +174,15 @@ result_t KeyObject::ParsePrivateKey(exlib::string format, exlib::string type, ex
             if (ec == nullptr)
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("Invalid namedCurve: " + namedCurve);
 
-            BignumPointer d = BN_bin2bn(_key->data(), _key->length(), nullptr);
+            if (_key->length() > (size_t)INT_MAX)
+                return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("KeyObject: key is too large.");
+
+            BignumPointer d = BN_bin2bn(_key->data(), (int)_key->length(), nullptr);
             const EC_GROUP* group = EC_KEY_get0_group(ec);
             ECPointPointer point = EC_POINT_new(group);
+
+            if (!d || !point)
+                return openssl_error();
 
             if (EC_POINT_mul(group, point, d, nullptr, nullptr, nullptr) != 1)
                 return openssl_error();
@@ -260,6 +274,8 @@ result_t KeyObject::ExportPrivateKey(exlib::string format, exlib::string type, e
         if (cipher == nullptr)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("cipher is required when passphrase is set");
         pass_buf = Buffer::Cast(passphrase);
+        if (pass_buf->length() > (size_t)INT_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("KeyObject: passphrase is too large.");
     }
 
     BIOPointer bio(BIO_new(BIO_s_mem()));
