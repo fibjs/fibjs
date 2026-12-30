@@ -997,7 +997,7 @@ public:
             }
             if (m_chunk) {
                 Buffer* b = (Buffer*)m_chunk.get();
-                m_buf.append((const char*)b->data(), (int32_t)b->length());
+                m_buf.append((const char*)b->data(), b->length());
                 m_chunk = obj_ptr<Buffer_base>();
             }
             return next(doRead);

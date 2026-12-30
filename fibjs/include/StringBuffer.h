@@ -8,6 +8,7 @@
 #pragma once
 
 #include "QuickArray.h"
+#include <stdint.h>
 #include <string>
 #include <string.h>
 #include "Buffer.h"
@@ -24,7 +25,6 @@ public:
 public:
     exlib::string str()
     {
-        int32_t i, p = 0;
         exlib::string s;
 
         if (m_size > 0) {
@@ -33,13 +33,18 @@ public:
             else {
                 s.resize(m_size);
                 char* _s = s.data();
+                size_t p = 0;
 
-                for (i = 0; i < (int32_t)m_array.size(); i++) {
+                for (size_t i = 0; i < m_array.size(); i++) {
                     exlib::string& s1 = m_array[i];
                     size_t len = s1.length();
 
-                    memcpy(&_s[p], s1.c_str(), len);
-                    p += (int32_t)len;
+                    if (len > s.size() - p)
+                        len = s.size() - p;
+                    if (len > 0) {
+                        memcpy(&_s[p], s1.c_str(), len);
+                        p += len;
+                    }
                 }
             }
 
@@ -53,7 +58,6 @@ public:
     Buffer* buffer()
     {
         Buffer* buf;
-        int32_t i, p = 0;
 
         if (m_size > 0) {
             if (m_array.size() == 1)
@@ -61,13 +65,18 @@ public:
             else {
                 buf = new Buffer(nullptr, m_size);
                 uint8_t* _s = buf->data();
+                size_t p = 0;
 
-                for (i = 0; i < (int32_t)m_array.size(); i++) {
+                for (size_t i = 0; i < m_array.size(); i++) {
                     exlib::string& s1 = m_array[i];
                     size_t len = s1.length();
 
-                    memcpy(&_s[p], s1.c_str(), len);
-                    p += (int32_t)len;
+                    if (len > m_size - p)
+                        len = m_size - p;
+                    if (len > 0) {
+                        memcpy(&_s[p], s1.c_str(), len);
+                        p += len;
+                    }
                 }
             }
 
@@ -87,18 +96,22 @@ public:
 
     void append(exlib::string s)
     {
-        if (s.length() > 0) {
-            m_size += s.length();
+        size_t len = s.length();
+
+        if (len > 0 && len <= SIZE_MAX - m_size) {
+            m_size += len;
             m_array.append(s);
         }
     }
 
-    void append(const char* s, int32_t sz = -1)
+    void append(const char* s)
     {
-        if (sz < 0)
-            sz = (int32_t)qstrlen(s);
+        append(s, qstrlen(s));
+    }
 
-        if (sz > 0) {
+    void append(const char* s, size_t sz)
+    {
+        if (sz > 0 && sz <= SIZE_MAX - m_size) {
             m_size += sz;
             m_array.append(exlib::string(s, sz));
         }
@@ -106,6 +119,9 @@ public:
 
     void append(char ch)
     {
+        if (m_size == SIZE_MAX)
+            return;
+
         if (m_size == 0)
             m_array.resize(1);
 
