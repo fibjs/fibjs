@@ -499,8 +499,10 @@ result_t FormData::encode(exlib::string type, obj_ptr<Blob_base>& retVal)
                 totalSize += part.content_type.length();
                 totalSize += 4; // "\r\n\r\n"
 
-                int32_t fileSize;
-                part.data->get_length(fileSize);
+                Buffer* fileBuf = part.data.As<Buffer>();
+                size_t fileSize = fileBuf->length();
+                if (fileSize > SIZE_MAX - totalSize)
+                    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("FormData: total size is too large.");
                 totalSize += fileSize;
                 totalSize += 2; // "\r\n"
             }
@@ -563,10 +565,9 @@ result_t FormData::encode(exlib::string type, obj_ptr<Blob_base>& retVal)
                 offset += 4;
 
                 // Write file content (getBuffer is zero-copy)
-                int32_t fileSize;
-                part.data->get_length(fileSize);
+                Buffer* fileBuf = part.data.As<Buffer>();
+                size_t fileSize = fileBuf->length();
                 if (fileSize > 0) {
-                    Buffer* fileBuf = part.data.As<Buffer>();
                     memcpy(bufPtr + offset, fileBuf->data(), fileSize);
                     offset += fileSize;
                 }

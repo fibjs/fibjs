@@ -17,6 +17,20 @@
 
 namespace fibjs {
 
+static result_t buffer_too_large()
+{
+    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("Buffer: length is too large.");
+}
+
+static result_t buffer_length32(Buffer* b, int32_t& retVal)
+{
+    size_t len = b->length();
+    if (len > (size_t)INT32_MAX)
+        return buffer_too_large();
+    retVal = (int32_t)len;
+    return result_t();
+}
+
 // 定义在 class_byteLength 之后；这里前置声明给「未知编码按 utf8 计长」用
 inline bool is_native_codec(exlib::string codec);
 
@@ -110,31 +124,41 @@ result_t Buffer_base::from(Buffer_base* buffer, int32_t byteOffset, int32_t leng
     if (byteOffset < 0)
         byteOffset = 0;
 
+    size_t total = buffer1->length();
+    if ((size_t)byteOffset > total)
+        byteOffset = (int32_t)total;
+
+    size_t remaining = total - (size_t)byteOffset;
+    size_t len;
     if (length < 0)
-        length = buffer1->length() - byteOffset;
+        len = remaining;
+    else
+        len = (size_t)length <= remaining ? (size_t)length : 0;
 
-    if (length < 0 || length > buffer1->length() - byteOffset)
-        length = 0;
-
-    retVal = new Buffer(buffer1->data() + byteOffset, length);
+    retVal = new Buffer(buffer1->data() + byteOffset, len);
 
     return result_t();
 }
 
 // the backing-store form of Buffer.from: a negative offset clamps to 0 and an
 // out-of-range length becomes an empty buffer
-static result_t buffer_from_store(std::shared_ptr<v8::BackingStore> datas, int32_t byteOffset, int32_t length, obj_ptr<Buffer_base>& retVal)
+static result_t buffer_from_store(std::shared_ptr<v8::BackingStore> datas, size_t byteOffset, int64_t length, obj_ptr<Buffer_base>& retVal)
 {
-    if (byteOffset < 0)
-        byteOffset = 0;
+    size_t total = datas->ByteLength();
+    if (byteOffset > total)
+        byteOffset = total;
 
+    size_t remaining = total - byteOffset;
+    size_t len;
     if (length < 0)
-        length = datas->ByteLength() - byteOffset;
+        len = remaining;
+    else if ((uint64_t)length > remaining)
+        len = 0;
+    else
+        len = (size_t)length;
 
-    if (length < 0 || length > datas->ByteLength() - byteOffset)
-        length = 0;
-
-    retVal = new Buffer((uint8_t*)datas->Data() + byteOffset, length);
+    const uint8_t* base = (const uint8_t*)datas->Data();
+    retVal = new Buffer(len > 0 ? base + byteOffset : nullptr, len);
 
     return result_t();
 }
@@ -147,15 +171,22 @@ result_t Buffer_base::from(Union_from_datas datas, int32_t byteOffset, int32_t l
         if (byteOffset < 0)
             return result_t::invalid_arg();
 
-        if (length < 0)
-            length = view->ByteLength() - byteOffset;
-        else if (length > view->ByteLength() - byteOffset)
+        size_t viewLen = view->ByteLength();
+        if ((size_t)byteOffset > viewLen)
             return result_t::invalid_arg();
 
-        return buffer_from_store(view->Buffer()->GetBackingStore(), byteOffset + view->ByteOffset(), length, retVal);
+        size_t len;
+        if (length < 0)
+            len = viewLen - (size_t)byteOffset;
+        else if ((size_t)length > viewLen - (size_t)byteOffset)
+            return result_t::invalid_arg();
+        else
+            len = (size_t)length;
+
+        return buffer_from_store(view->Buffer()->GetBackingStore(), (size_t)view->ByteOffset() + (size_t)byteOffset, (int64_t)len, retVal);
     }
 
-    return buffer_from_store(std::get<std::shared_ptr<v8::BackingStore>>(datas), byteOffset, length, retVal);
+    return buffer_from_store(std::get<std::shared_ptr<v8::BackingStore>>(datas), byteOffset < 0 ? 0 : (size_t)byteOffset, length, retVal);
 }
 
 result_t Buffer_base::from(exlib::string str, exlib::string codec, obj_ptr<Buffer_base>& retVal)
@@ -296,8 +327,8 @@ v8::Local<v8::Object> Buffer::wrap(Isolate* isolate, v8::Local<v8::Object> This)
 
         v8::Local<v8::Value> args[3] = {
             buf,
-            v8::Integer::New(isolate->m_isolate, m_store.m_offset),
-            v8::Integer::New(isolate->m_isolate, m_store.m_length)
+            v8::Number::New(isolate->m_isolate, (double)m_store.m_offset),
+            v8::Number::New(isolate->m_isolate, (double)m_store.m_length)
         };
         v8::Local<v8::Function> js_buffer_class = context->GetEmbedderData(kBufferClassIndex).As<v8::Function>();
         v8::Local<v8::Value> js_buffer = js_buffer_class->CallAsConstructor(context, 3, args).FromMaybe(v8::Local<v8::Value>());
@@ -1688,19 +1719,19 @@ void Buffer::class_byteLength(const v8::FunctionCallbackInfo<v8::Value>& args)
         data = args[0].As<v8::StringObject>()->ValueOf();
     else if (args[0]->IsUint8Array()) {
         v8::Local<v8::Uint8Array> buf = args[0].As<v8::Uint8Array>();
-        args.GetReturnValue().Set(v8::Integer::New(isolate->m_isolate, buf->ByteLength()));
+        args.GetReturnValue().Set(v8::Number::New(isolate->m_isolate, (double)buf->ByteLength()));
         return;
     } else if (args[0]->IsArrayBuffer()) {
         v8::Local<v8::ArrayBuffer> buf = args[0].As<v8::ArrayBuffer>();
-        args.GetReturnValue().Set(v8::Integer::New(isolate->m_isolate, buf->ByteLength()));
+        args.GetReturnValue().Set(v8::Number::New(isolate->m_isolate, (double)buf->ByteLength()));
         return;
     } else if (args[0]->IsDataView()) {
         v8::Local<v8::DataView> view = args[0].As<v8::DataView>();
-        args.GetReturnValue().Set(v8::Integer::New(isolate->m_isolate, view->ByteLength()));
+        args.GetReturnValue().Set(v8::Number::New(isolate->m_isolate, (double)view->ByteLength()));
         return;
     } else if (args[0]->IsSharedArrayBuffer()) {
         v8::Local<v8::SharedArrayBuffer> buf = args[0].As<v8::SharedArrayBuffer>();
-        args.GetReturnValue().Set(v8::Integer::New(isolate->m_isolate, buf->ByteLength()));
+        args.GetReturnValue().Set(v8::Number::New(isolate->m_isolate, (double)buf->ByteLength()));
         return;
     } else {
         ThrowResult(result_t::type_mismatch());
@@ -1846,20 +1877,15 @@ result_t Buffer_base::byteLength(exlib::string str, exlib::string codec, int32_t
     if (hr.failed())
         return hr;
 
-    retVal = (int32_t)Buffer::Cast(buf)->length();
-
-    return result_t();
+    return buffer_length32(Buffer::Cast(buf), retVal);
 }
 
 result_t Buffer_base::byteLength(Union_byteLength_str str, int32_t& retVal)
 {
     obj_ptr<Buffer_base> buf;
 
-    if (std::holds_alternative<obj_ptr<Buffer_base>>(str)) {
-        retVal = (int32_t)Buffer::Cast(std::get<obj_ptr<Buffer_base>>(str))->length();
-
-        return result_t();
-    }
+    if (std::holds_alternative<obj_ptr<Buffer_base>>(str))
+        return buffer_length32(Buffer::Cast(std::get<obj_ptr<Buffer_base>>(str)), retVal);
 
     Union_from_datas datas = std::holds_alternative<v8::Local<v8::Uint8Array>>(str)
         ? Union_from_datas(std::get<v8::Local<v8::Uint8Array>>(str))
@@ -1869,15 +1895,12 @@ result_t Buffer_base::byteLength(Union_byteLength_str str, int32_t& retVal)
     if (hr.failed())
         return hr;
 
-    retVal = (int32_t)Buffer::Cast(buf)->length();
-
-    return result_t();
+    return buffer_length32(Buffer::Cast(buf), retVal);
 }
 
 result_t Buffer::get_length(int32_t& retVal)
 {
-    retVal = length();
-    return result_t();
+    return buffer_length32(this, retVal);
 }
 
 result_t Buffer_base::compare(Buffer_base* buf1, Buffer_base* buf2, int32_t& retVal)
@@ -1890,15 +1913,14 @@ result_t Buffer::write(exlib::string str, int32_t offset, int32_t length, exlib:
     if (!is_safe_codec(codec))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_UNKNOWN_ENCODING").with_format("Buffer: Unknown codec: '%s'.", codec.c_str());
 
-    int32_t max_length = 0;
-    int32_t buffer_length = (int32_t)Buffer::length();
-
     if (offset < 0 || length < -1)
         return result_t::invalid_arg();
-    if (buffer_length < offset)
+
+    size_t buffer_length = this->length();
+    if ((size_t)offset > buffer_length)
         return result_t::out_of_range();
 
-    if (buffer_length == offset || length == 0) {
+    if (buffer_length == (size_t)offset || length == 0) {
         retVal = 0;
         return result_t();
     }
@@ -1908,13 +1930,17 @@ result_t Buffer::write(exlib::string str, int32_t offset, int32_t length, exlib:
     if (hr.failed())
         return hr;
 
-    max_length = (int32_t)strBuf.length();
-    max_length = MIN(max_length, buffer_length - offset);
-    if (length > 0)
-        max_length = MIN(max_length, length);
+    size_t max_length = strBuf.length();
+    size_t avail = buffer_length - (size_t)offset;
+    if (max_length > avail)
+        max_length = avail;
+    if (length > 0 && max_length > (size_t)length)
+        max_length = (size_t)length;
+    if (max_length > (size_t)INT32_MAX)
+        max_length = (size_t)INT32_MAX;
 
     memcpy(data() + offset, strBuf.c_str(), max_length);
-    retVal = max_length;
+    retVal = (int32_t)max_length;
 
     return result_t();
 }
@@ -1931,19 +1957,13 @@ result_t Buffer::write(exlib::string str, exlib::string codec, int32_t& retVal)
 
 result_t Buffer::fill(Union_fill_v v, int32_t offset, int32_t end, obj_ptr<Buffer_base>& retVal)
 {
-    if (std::holds_alternative<int32_t>(v)) {
-        result_t hr = generateEnd((int32_t)length(), offset, end);
-        if (hr.failed())
-            return hr;
-
-        memset(data() + offset, std::get<int32_t>(v) & 255, end - offset);
-    } else {
-        Buffer* v_data = Buffer::Cast(std::get<obj_ptr<Buffer_base>>(v));
-
-        result_t hr = fill(v_data->data(), v_data->length(), offset, end);
-        if (hr.failed())
-            return hr;
-    }
+    result_t hr;
+    if (std::holds_alternative<int32_t>(v))
+        hr = fill(std::get<int32_t>(v), offset, end);
+    else
+        hr = fill(std::get<obj_ptr<Buffer_base>>(v).get(), offset, end);
+    if (hr.failed())
+        return hr;
 
     retVal = this;
     return result_t();
@@ -1954,23 +1974,30 @@ result_t Buffer::fill(const uint8_t* buf, size_t sz, int32_t offset, int32_t end
     if (sz == 0)
         return result_t();
 
+    if (length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+
     result_t hr = generateEnd((int32_t)length(), offset, end);
     if (hr.failed())
         return hr;
 
     uint8_t* _data = data();
-    if (sz == 1)
-        memset(_data + offset, *buf, end - offset);
-    else {
-        int32_t length = end - offset;
-        while (length > 0) {
-            memcpy(_data + offset, buf, MIN(sz, length));
-            length -= sz;
-            offset += sz;
+    size_t total = (size_t)(end - offset);
+    size_t pos = (size_t)offset;
+    if (sz == 1) {
+        memset(_data + pos, *buf, total);
+        return result_t();
+    }
 
-            buf = _data;
-            sz = offset;
-        }
+    const uint8_t* src = buf;
+    size_t src_len = sz;
+    while (total > 0) {
+        size_t n = src_len < total ? src_len : total;
+        memcpy(_data + pos, src, n);
+        total -= n;
+        pos += n;
+        src = _data;
+        src_len = pos;
     }
 
     return result_t();
@@ -2006,6 +2033,9 @@ result_t Buffer::fill(exlib::string v, exlib::string codec, obj_ptr<Buffer_base>
 
 result_t Buffer::fill(int32_t v, int32_t offset, int32_t end)
 {
+    if (length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+
     result_t hr = generateEnd((int32_t)length(), offset, end);
     if (hr.failed())
         return hr;
@@ -2055,6 +2085,9 @@ result_t Buffer::fill(exlib::string v, exlib::string codec)
 result_t Buffer::copy(Buffer_base* targetBuffer, int32_t targetStart, int32_t sourceStart,
     int32_t sourceEnd, int32_t& retVal)
 {
+    if (length() > (size_t)INT32_MAX || Buffer::Cast(targetBuffer)->length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+
     if (targetStart < 0 || sourceStart < 0)
         return result_t::out_of_range();
 
@@ -2062,7 +2095,7 @@ result_t Buffer::copy(Buffer_base* targetBuffer, int32_t targetStart, int32_t so
         return result_t::out_of_range();
 
     Buffer* buf = Buffer::Cast(targetBuffer);
-    int32_t bufLen = buf->length();
+    int32_t bufLen = (int32_t)buf->length();
 
     if (sourceEnd == -1)
         sourceEnd = (int32_t)length();
@@ -2077,7 +2110,8 @@ result_t Buffer::copy(Buffer_base* targetBuffer, int32_t targetStart, int32_t so
     int32_t sourceLen = sourceEnd - sourceStart;
     int32_t sz = MIN(MIN(sourceLen, targetSz), sourceSz);
 
-    memmove(buf->data() + targetStart, data() + sourceStart, sz);
+    if (sz > 0)
+        memmove(buf->data() + targetStart, data() + sourceStart, sz);
 
     retVal = sz;
 
@@ -2087,9 +2121,16 @@ result_t Buffer::copy(Buffer_base* targetBuffer, int32_t targetStart, int32_t so
 result_t Buffer::set(Buffer_base* src, int32_t start, int32_t& retVal)
 {
     Buffer* buf = Buffer::Cast(src);
-    int32_t len = buf->length();
-    if (len + start > (int32_t)length())
-        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_format("Buffer: Source is too large: %d bytes at offset %d exceeds buffer size %d.", len, start, (int32_t)length());
+    if (length() > (size_t)INT32_MAX || buf->length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+
+    if (start < 0)
+        return result_t::out_of_range();
+
+    int32_t len = (int32_t)buf->length();
+    int32_t targetLen = (int32_t)length();
+    if (start > targetLen || len > targetLen - start)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_format("Buffer: Source is too large: %d bytes at offset %d exceeds buffer size %d.", len, start, targetLen);
 
     return src->copy(this, start, 0, -1, retVal);
 }
@@ -2102,7 +2143,7 @@ result_t Buffer::readNumber(int32_t offset, char* buf, int32_t size,
     if (offset < 0 || (size_t)offset > data_len)
         return result_t::out_of_range();
 
-    if (offset + size > (int32_t)data_len)
+    if (size < 0 || (size_t)size > data_len - (size_t)offset)
         return result_t::out_of_range();
 
     const char* _data = (const char*)data() + offset;
@@ -2269,7 +2310,10 @@ result_t Buffer::writeNumber(int32_t offset, const char* buf, int32_t size,
     if (offset < 0 || (size_t)offset > length())
         return result_t::out_of_range();
 
-    if (offset + size > (int32_t)length())
+    if (size < 0 || (size_t)offset + (size_t)size > (size_t)INT32_MAX)
+        return buffer_too_large();
+
+    if ((size_t)size > length() - (size_t)offset)
         return result_t::out_of_range();
 
     retVal = size + offset;
@@ -2468,6 +2512,9 @@ result_t Buffer::indexOf(Union_indexOf_v v, int32_t offset, int32_t& retVal)
 
 result_t Buffer::indexOf(int32_t v, int32_t offset, int32_t& retVal)
 {
+    if (length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+
     int32_t buf_length = (int32_t)length();
 
     // Handle negative offset like Node.js: Math.max(0, buf.length + offset)
@@ -2498,12 +2545,16 @@ result_t Buffer::indexOf(int32_t v, int32_t offset, int32_t& retVal)
 result_t Buffer::indexOf(Buffer_base* v, int32_t offset, int32_t& retVal)
 {
     Buffer* v_data = Buffer::Cast(v);
-    return Buffer_indexOf(this, v_data->data(), v_data->length(), offset, retVal);
+    if (length() > (size_t)INT32_MAX || v_data->length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+    return Buffer_indexOf(this, v_data->data(), (int32_t)v_data->length(), offset, retVal);
 }
 
 result_t Buffer::indexOf(exlib::string v, int32_t offset, int32_t& retVal)
 {
-    return Buffer_indexOf(this, (const uint8_t*)v.c_str(), v.length(), offset, retVal);
+    if (length() > (size_t)INT32_MAX || v.length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+    return Buffer_indexOf(this, (const uint8_t*)v.c_str(), (int32_t)v.length(), offset, retVal);
 }
 
 result_t Buffer::lastIndexOf(Union_lastIndexOf_v v, int32_t offset, int32_t& retVal)
@@ -2519,6 +2570,9 @@ result_t Buffer::lastIndexOf(Union_lastIndexOf_v v, int32_t offset, int32_t& ret
 
 result_t Buffer::lastIndexOf(int32_t v, int32_t offset, int32_t& retVal)
 {
+    if (length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+
     int32_t buf_length = (int32_t)length();
 
     if (offset == -1)
@@ -2596,21 +2650,30 @@ static result_t Buffer_lastIndexOf(Buffer* buffer, const uint8_t* v, int32_t v_l
 result_t Buffer::lastIndexOf(Buffer_base* v, int32_t offset, int32_t& retVal)
 {
     Buffer* v_data = Buffer::Cast(v);
-    return Buffer_lastIndexOf(this, v_data->data(), v_data->length(), offset, retVal);
+    if (length() > (size_t)INT32_MAX || v_data->length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+    return Buffer_lastIndexOf(this, v_data->data(), (int32_t)v_data->length(), offset, retVal);
 }
 
 result_t Buffer::lastIndexOf(exlib::string v, int32_t offset, int32_t& retVal)
 {
-    return Buffer_lastIndexOf(this, (const uint8_t*)v.c_str(), v.length(), offset, retVal);
+    if (length() > (size_t)INT32_MAX || v.length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+    return Buffer_lastIndexOf(this, (const uint8_t*)v.c_str(), (int32_t)v.length(), offset, retVal);
 }
 
 result_t Buffer::slice(int32_t start, obj_ptr<Buffer_base>& retVal)
 {
+    if (length() > (size_t)INT32_MAX)
+        return buffer_too_large();
     return slice(start, (int32_t)length(), retVal);
 }
 
 result_t Buffer::slice(int32_t start, int32_t end, obj_ptr<Buffer_base>& retVal)
 {
+    if (length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+
     int32_t length = (int32_t)Buffer::length();
 
     if (start < 0)
@@ -2638,6 +2701,9 @@ result_t Buffer::slice(int32_t start, int32_t end, obj_ptr<Buffer_base>& retVal)
 
 result_t Buffer::subarray(int32_t start, int32_t end, obj_ptr<Buffer_base>& retVal)
 {
+    if (length() > (size_t)INT32_MAX)
+        return buffer_too_large();
+
     int32_t length = (int32_t)Buffer::length();
 
     // Normalize start
@@ -2690,14 +2756,17 @@ result_t Buffer::equals(object_base* expected, bool& retVal)
 result_t Buffer::compare(Buffer_base* buf, int32_t& retVal)
 {
     Buffer* cmpdata = Buffer::Cast(buf);
-    int32_t pos_length = (int32_t)length();
-    int32_t neg_length = (int32_t)cmpdata->length();
+    size_t pos_length = length();
+    size_t neg_length = cmpdata->length();
+    size_t min_length = pos_length < neg_length ? pos_length : neg_length;
 
-    retVal = memcmp(data(), cmpdata->data(), MIN(pos_length, neg_length));
-    if (retVal)
-        return result_t();
-
-    retVal = pos_length - neg_length;
+    int r = min_length > 0 ? memcmp(data(), cmpdata->data(), min_length) : 0;
+    if (r)
+        retVal = r;
+    else if (pos_length == neg_length)
+        retVal = 0;
+    else
+        retVal = pos_length < neg_length ? -1 : 1;
     return result_t();
 }
 
@@ -2712,21 +2781,17 @@ result_t Buffer::toString(exlib::string codec, int32_t offset, exlib::string& re
     if (!is_safe_codec(codec))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_UNKNOWN_ENCODING").with_format("Buffer: Unknown codec: '%s'.", codec.c_str());
 
-    int32_t sz = (int32_t)length();
+    size_t sz = length();
 
     if (offset < 0)
         offset = 0;
 
-    if (offset >= sz) {
+    if ((size_t)offset >= sz) {
         retVal = "";
         return result_t();
     }
 
-    if (offset > 0) {
-        return commonEncode(codec, (const char*)data() + offset, sz - offset, retVal);
-    } else {
-        return commonEncode(codec, (const char*)data(), sz, retVal);
-    }
+    return commonEncode(codec, (const char*)data() + offset, sz - (size_t)offset, retVal);
 }
 
 result_t Buffer::toString(exlib::string codec, int32_t offset, int32_t end, exlib::string& retVal)
@@ -2734,7 +2799,7 @@ result_t Buffer::toString(exlib::string codec, int32_t offset, int32_t end, exli
     if (!is_safe_codec(codec))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_UNKNOWN_ENCODING").with_format("Buffer: Unknown codec: '%s'.", codec.c_str());
 
-    int32_t sz = (int32_t)length();
+    size_t sz = length();
 
     if (offset < 0)
         offset = 0;
@@ -2744,20 +2809,23 @@ result_t Buffer::toString(exlib::string codec, int32_t offset, int32_t end, exli
         return result_t();
     }
 
-    if (end > sz)
-        end = sz;
+    size_t e = (size_t)end;
+    if (e > sz)
+        e = sz;
 
-    if (offset < end) {
-        return commonEncode(codec, (const char*)data() + offset, end - offset, retVal);
-    } else {
+    if ((size_t)offset < e)
+        return commonEncode(codec, (const char*)data() + offset, e - (size_t)offset, retVal);
+    else
         return commonEncode(codec, (const char*)data(), sz, retVal);
-    }
 }
 
 result_t Buffer::toArray(std::vector<int32_t>& retVal)
 {
     int32_t i;
     const uint8_t* _data = data();
+
+    if (length() > (size_t)INT32_MAX)
+        return buffer_too_large();
 
     for (i = 0; i < (int32_t)length(); i++)
         retVal.push_back(_data[i]);

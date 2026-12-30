@@ -93,15 +93,7 @@ result_t BlobImpl::get_size(int32_t& retVal)
 
 result_t BlobImpl::clone(BlobImpl& retVal)
 {
-    int32_t bufferSize;
-    m_buffer->get_length(bufferSize);
-
-    obj_ptr<Buffer_base> slicedBuffer;
-    result_t hr = m_buffer.As<Buffer>()->subarray(0, bufferSize, slicedBuffer);
-    if (hr.failed())
-        return hr;
-
-    retVal.m_buffer = slicedBuffer;
+    retVal.m_buffer = m_buffer;
     retVal.m_type = m_type;
     return result_t();
 }
@@ -149,7 +141,7 @@ result_t BlobImpl::arrayBuffer(std::shared_ptr<v8::BackingStore>& retVal, AsyncH
         return result_t::nosync();
 
     Buffer* buf = m_buffer.As<Buffer>();
-    int32_t bufSize = buf->length();
+    size_t bufSize = buf->length();
     const uint8_t* data = buf->data();
 
     // Create new backing store and copy data
@@ -172,7 +164,9 @@ result_t BlobImpl::bytes(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
     // slice() copies into a fresh store, which is what the member promises:
     // the result must not alias the Blob's bytes (subarray() would share the
     // backing store and let a write reach the Blob).
-    return m_buffer.As<Buffer>()->slice(0, retVal);
+    Buffer* buf = m_buffer.As<Buffer>();
+    retVal = new Buffer(buf->data(), buf->length());
+    return result_t();
 }
 
 result_t BlobImpl::initialize(v8::Local<v8::Array> blobParts, exlib::string type)
@@ -236,8 +230,9 @@ result_t BlobImpl::initialize(v8::Local<v8::Array> blobParts, exlib::string type
                     return hr;
             }
 
-            int32_t bufferSize;
-            buffer->get_length(bufferSize);
+            size_t bufferSize = Buffer::Cast(buffer)->length();
+            if (bufferSize > SIZE_MAX - totalSize)
+                return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("Blob: total size is too large.");
             totalSize += bufferSize;
             buffers.push_back(buffer);
         }
@@ -250,15 +245,17 @@ result_t BlobImpl::initialize(v8::Local<v8::Array> blobParts, exlib::string type
         m_buffer = buffers[0];
     } else {
         // Create concatenated buffer
-        Buffer_base::allocUnsafe(totalSize, m_buffer);
-        Buffer* result = m_buffer.As<Buffer>();
+        obj_ptr<Buffer> result = new Buffer(nullptr, totalSize);
+        Buffer* dst = result.get();
         size_t offset = 0;
 
         for (auto& buf : buffers) {
             Buffer* srcBuf = buf.As<Buffer>();
-            memcpy(result->data() + offset, srcBuf->data(), srcBuf->length());
+            memcpy(dst->data() + offset, srcBuf->data(), srcBuf->length());
             offset += srcBuf->length();
         }
+
+        m_buffer = result;
     }
 
     return result_t();
