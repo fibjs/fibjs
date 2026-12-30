@@ -16,8 +16,30 @@
 #include "RedisSortedSet.h"
 #include "errhelp.h"
 #include "Isolate.h"
+#include <errno.h>
+#include <stdlib.h>
 
 namespace fibjs {
+
+static result_t redis_invalid_response()
+{
+    return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_REDIS_INVALID_RESPONSE").with_message("Redis: Invalid response.");
+}
+
+static bool parse_resp_length(const char* s, int64_t& out)
+{
+    if (!s || !*s)
+        return false;
+
+    char* end = NULL;
+    errno = 0;
+    long long v = strtoll(s, &end, 10);
+    if (errno == ERANGE || end == s || *end != '\0')
+        return false;
+
+    out = v;
+    return true;
+}
 
 // The handle has been released: one helper so the call sites cannot drift
 // apart, and so the code string is stated once.
@@ -272,23 +294,33 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
             }
 
             if (ch == '$') {
-                int32_t sz = atoi(m_strLine.c_str() + 1);
+                int64_t sz = 0;
+                if (!parse_resp_length(m_strLine.c_str() + 1, sz))
+                    return redis_invalid_response();
 
                 if (sz < 0) {
                     m_val.setNull();
                     return setResult(result_t::return_null());
                 }
 
-                return m_stmBuffered->readBuffer(sz + 2, m_readBuf, next(bulk_ok));
+                if (sz > (int64_t)INT32_MAX - 2)
+                    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("Redis: reply is too large.");
+
+                return m_stmBuffered->readBuffer((int32_t)(sz + 2), m_readBuf, next(bulk_ok));
             }
 
             if (ch == '*') {
-                int32_t sz = atoi(m_strLine.c_str() + 1);
+                int64_t sz = 0;
+                if (!parse_resp_length(m_strLine.c_str() + 1, sz))
+                    return redis_invalid_response();
 
                 if (sz < 0) {
                     m_val.setNull();
                     return setResult(result_t::return_null());
                 }
+
+                if (sz > (int64_t)INT32_MAX)
+                    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("Redis: reply is too large.");
 
                 if (sz == 0) {
                     m_val = new NArray();
@@ -296,7 +328,7 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
                 }
 
                 m_lists.append(new NArray());
-                m_counts.append(sz);
+                m_counts.append((int32_t)sz);
 
                 return next(read);
             }
@@ -309,7 +341,9 @@ result_t Redis::_command(exlib::string& req, Variant& retVal, AsyncHandle ac)
             if (n.is_return_null())
                 return setResult(result_t::return_null());
 
-            int32_t sz = Buffer::Cast(m_readBuf)->length();
+            int32_t sz = (int32_t)Buffer::Cast(m_readBuf)->length();
+            if (sz < 2)
+                return redis_invalid_response();
             obj_ptr<Buffer_base> buf;
             m_readBuf->slice(0, sz - 2, buf);
             m_readBuf = obj_ptr<Buffer_base>();

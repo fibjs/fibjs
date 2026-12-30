@@ -112,13 +112,24 @@ public:
     public:
         result_t add(exlib::string& str)
         {
+            if (str.length() > (size_t)INT32_MAX)
+                return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("Redis: argument is too large.");
+
+            if (m_params.size() / 2 >= (size_t)INT32_MAX)
+                return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("Redis: too many arguments.");
+
             char numStr[64];
+            int hlen = snprintf(numStr, sizeof(numStr), "$%d", (int32_t)str.length());
+            if (hlen <= 0 || (size_t)hlen >= sizeof(numStr))
+                return result_t::make(CALL_E_INTERNAL).with_message("Redis: invalid argument header.");
 
-            m_size += snprintf(numStr, sizeof(numStr), "$%d", (int32_t)str.length());
+            if (str.length() > SIZE_MAX - 4 - (size_t)hlen
+                || (size_t)hlen + str.length() + 4 > SIZE_MAX - m_size)
+                return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("Redis: command is too large.");
+
+            m_size += (size_t)hlen + str.length() + 4;
             m_params.append(numStr);
-
             m_params.append(str);
-            m_size += (int32_t)str.length() + 4;
 
             return result_t();
         }
@@ -255,18 +266,20 @@ public:
         {
             exlib::string str;
             char numStr[64];
-            int32_t sz, i;
+            int32_t sz;
             char* p;
 
-            sz = snprintf(numStr, sizeof(numStr), "*%d\r\n", (int32_t)m_params.size() / 2);
+            sz = snprintf(numStr, sizeof(numStr), "*%d\r\n", (int32_t)(m_params.size() / 2));
+            if (sz <= 0 || (size_t)sz > SIZE_MAX - m_size)
+                return exlib::string();
 
-            str.resize(sz + m_size);
+            str.resize((size_t)sz + m_size);
             p = str.data();
 
             memcpy(p, numStr, sz);
             p += sz;
 
-            for (i = 0; i < (int32_t)m_params.size(); i++) {
+            for (size_t i = 0; i < m_params.size(); i++) {
                 exlib::string& str = m_params[i];
                 memcpy(p, str.c_str(), str.length());
                 p += str.length();
@@ -278,7 +291,7 @@ public:
         }
 
         QuickArray<exlib::string> m_params;
-        int32_t m_size;
+        size_t m_size;
     };
 
 public:

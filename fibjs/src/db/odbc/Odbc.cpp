@@ -68,6 +68,47 @@ static SQLLEN wstrlen_limited(const char16_t* str, SQLLEN maxChars)
     return len;
 }
 
+static size_t odbc_char_len(const char* buf, size_t bufsize, SQLLEN len)
+{
+    if (len == SQL_NULL_DATA || (len < 0 && len != SQL_NO_TOTAL))
+        return 0;
+    if (len == SQL_NO_TOTAL) {
+        const char* end = (const char*)memchr(buf, 0, bufsize);
+        return end ? (size_t)(end - buf) : bufsize;
+    }
+    if ((size_t)len > bufsize)
+        return bufsize;
+    return (size_t)len;
+}
+
+static size_t odbc_utf16_buflen_chars(SQLSMALLINT buflen, size_t maxChars)
+{
+    if (buflen <= 0)
+        return 0;
+    size_t chars = (size_t)buflen / sizeof(SQLWCHAR);
+    if (chars > maxChars)
+        chars = maxChars;
+    return chars;
+}
+
+static result_t odbc_invalid_length(const char* what)
+{
+    return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError)
+        .with_code("ERR_INTERNAL").with_format("odbc: invalid %s length.", what);
+}
+
+static result_t odbc_sql_too_large()
+{
+    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError)
+        .with_code("ERR_OUT_OF_RANGE").with_message("ODBC: SQL statement is too large.");
+}
+
+static result_t odbc_text_too_large()
+{
+    return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError)
+        .with_code("ERR_INTERNAL").with_message("odbc: text value is too large.");
+}
+
 void* g_odbc;
 
 static const OdbcConnectOptions s_default_connect_options = { "Server", true, false };
@@ -396,6 +437,8 @@ result_t odbc_connect(const char* driver, const char* host, int32_t port, const 
 
         auto try_connect = [&](const exlib::string& conn_str) -> SQLRETURN {
             exlib::wstring wstr(utf8to16String(conn_str));
+            if (wstr.length() > (size_t)32767)
+                return SQL_ERROR;
             return SQLDriverConnectW(conn, NULL, (SQLWCHAR*)wstr.c_str(), (SQLSMALLINT)wstr.length(),
                 NULL, 0, NULL, SQL_DRIVER_NOPROMPT);
         };
@@ -498,7 +541,7 @@ static void odbc_get_type_name(SQLHSTMT stmt, int32_t col, exlib::string& name)
     SQLRETURN hr = SQLColAttributeW(stmt, col, SQL_DESC_TYPE_NAME, buf,
         SQL_MAX_COLUMN_NAME_LEN * sizeof(SQLWCHAR), &buflen, NULL);
     if (hr >= 0 && buflen > 0)
-        name = utf16to8String((const char16_t*)buf, buflen / sizeof(SQLWCHAR));
+        name = utf16to8String((const char16_t*)buf, odbc_utf16_buflen_chars(buflen, SQL_MAX_COLUMN_NAME_LEN));
 }
 
 result_t odbc_execute(void* conn, int32_t* activeStmt, exlib::string sql, obj_ptr<NArray>& retVal, AsyncHandle ac)
@@ -524,6 +567,10 @@ result_t odbc_execute(void* conn, int32_t* activeStmt, exlib::string sql, obj_pt
         bool more = false;
 
         exlib::wstring wsql(utf8to16String(sql));
+        if (wsql.length() > (size_t)INT32_MAX) {
+            result = odbc_sql_too_large();
+            break;
+        }
         hr = SQLExecDirectW(stmt, (SQLWCHAR*)wsql.c_str(), (SQLINTEGER)wsql.length());
         if (hr < 0)
             break;
@@ -554,7 +601,7 @@ result_t odbc_execute(void* conn, int32_t* activeStmt, exlib::string sql, obj_pt
                 if (hr < 0)
                     break;
 
-                exlib::string fieldName = utf16to8String((const char16_t*)buf, buflen / sizeof(SQLWCHAR));
+                exlib::string fieldName = utf16to8String((const char16_t*)buf, odbc_utf16_buflen_chars(buflen, SQL_MAX_COLUMN_NAME_LEN));
                 res->setField(i, normalize_identifier(fieldName));
 
                 hr = SQLColAttributeW(stmt, i + 1, SQL_DESC_TYPE, NULL, 0, NULL, &types[i]);
@@ -641,9 +688,14 @@ static result_t odbc_fetch_text(SQLHSTMT stmt, int32_t col, Variant& v)
         return odbc_set_error(SQL_HANDLE_STMT, stmt);
     if (len == SQL_NULL_DATA)
         v.setNull();
+    else if (len == SQL_NO_TOTAL) {
+        if (hr == SQL_SUCCESS_WITH_INFO)
+            return odbc_text_too_large();
+        v = exlib::string(buf, odbc_char_len(buf, sizeof(buf), len));
+    } else if (len < 0)
+        return odbc_invalid_length("text");
     else if (len >= (SQLLEN)sizeof(buf))
-        return result_t::make(CALL_E_INTERNAL).with_type_name(errtype::kError)
-            .with_code("ERR_INTERNAL").with_message("odbc: text value is too large.");
+        return odbc_text_too_large();
     else
         v = exlib::string(buf, (int32_t)len);
     return result_t();
@@ -876,8 +928,12 @@ static void odbc_array_scalar(exlib::string token, bool quoted,
 }
 
 static result_t odbc_array_value(const char*& p, const exlib::string& elementType,
-    Variant& v)
+    Variant& v, int32_t depth = 0)
 {
+    if (depth > 64)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError)
+            .with_code("ERR_INVALID_DATA").with_message("odbc: array literal is nested too deeply.");
+
     odbc_array_skip_space(p);
     if (*p != '{')
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError)
@@ -899,7 +955,7 @@ static result_t odbc_array_value(const char*& p, const exlib::string& elementTyp
 
         if (*p == '{') {
             Variant child;
-            result_t hr = odbc_array_value(p, elementType, child);
+            result_t hr = odbc_array_value(p, elementType, child, depth + 1);
             if (hr.failed())
                 return hr;
             arr->append(child);
@@ -965,9 +1021,16 @@ static bool odbc_interval_to_iso(const exlib::string& text, exlib::string& iso)
     if (*p == 'P' || *p == 'p')
         return false;
 
-    int32_t years = 0, months = 0, days = 0, hours = 0, minutes = 0;
+    int64_t years = 0, months = 0, days = 0, hours = 0, minutes = 0;
     double seconds = 0;
     bool hasPart = false;
+
+    auto add_part = [](int64_t& acc, int64_t delta) -> bool {
+        if (delta > 0 ? acc > INT64_MAX - delta : acc < INT64_MIN - delta)
+            return false;
+        acc += delta;
+        return true;
+    };
 
     while (*p) {
         while (*p && qisspace(*p))
@@ -989,15 +1052,20 @@ static bool odbc_interval_to_iso(const exlib::string& text, exlib::string& iso)
         if (strchr(token.c_str(), ':')) {
             int32_t h = 0, m = 0;
             double sec = 0;
-            int32_t timeSign = token.c_str()[0] == '-' ? -1 : 1;
+            int64_t timeSign = token.c_str()[0] == '-' ? -1 : 1;
             int32_t n = sscanf(token.c_str(), "%d:%d:%lf", &h, &m, &sec);
             if (n < 2)
                 return false;
+            if (!(sec >= -1e308 && sec <= 1e308))
+                return false;
 
-            hours += timeSign * (h < 0 ? -h : h);
-            minutes += timeSign * (m < 0 ? -m : m);
+            if (!add_part(hours, timeSign * (h < 0 ? -(int64_t)h : (int64_t)h))
+                || !add_part(minutes, timeSign * (m < 0 ? -(int64_t)m : (int64_t)m)))
+                return false;
             if (n == 3)
-                seconds += timeSign * (sec < 0 ? -sec : sec);
+                seconds += (double)timeSign * (sec < 0 ? -sec : sec);
+            if (!(seconds >= -1e308 && seconds <= 1e308))
+                return false;
             hasPart = true;
             p = end;
             continue;
@@ -1017,27 +1085,36 @@ static bool odbc_interval_to_iso(const exlib::string& text, exlib::string& iso)
             p++;
 
         exlib::string unit(unitStart, (int32_t)(p - unitStart));
-        int32_t amount = (int32_t)value;
-        int32_t sign = value < 0 ? -1 : 1;
+        if (!(value >= -1e15 && value <= 1e15))
+            return false;
+        int64_t amount = (int64_t)value;
+        int64_t sign = value < 0 ? -1 : 1;
         if (amount < 0)
             amount = -amount;
 
-        if (!qstricmp(unit.c_str(), "year") || !qstricmp(unit.c_str(), "years"))
-            years += sign * amount;
-        else if (!qstricmp(unit.c_str(), "mon") || !qstricmp(unit.c_str(), "mons")
-            || !qstricmp(unit.c_str(), "month") || !qstricmp(unit.c_str(), "months"))
-            months += sign * amount;
-        else if (!qstricmp(unit.c_str(), "day") || !qstricmp(unit.c_str(), "days"))
-            days += sign * amount;
-        else if (!qstricmp(unit.c_str(), "hour") || !qstricmp(unit.c_str(), "hours"))
-            hours += sign * amount;
-        else if (!qstricmp(unit.c_str(), "min") || !qstricmp(unit.c_str(), "mins")
-            || !qstricmp(unit.c_str(), "minute") || !qstricmp(unit.c_str(), "minutes"))
-            minutes += sign * amount;
-        else if (!qstricmp(unit.c_str(), "sec") || !qstricmp(unit.c_str(), "secs")
-            || !qstricmp(unit.c_str(), "second") || !qstricmp(unit.c_str(), "seconds"))
-            seconds += sign * amount;
-        else
+        if (!qstricmp(unit.c_str(), "year") || !qstricmp(unit.c_str(), "years")) {
+            if (!add_part(years, sign * amount))
+                return false;
+        } else if (!qstricmp(unit.c_str(), "mon") || !qstricmp(unit.c_str(), "mons")
+            || !qstricmp(unit.c_str(), "month") || !qstricmp(unit.c_str(), "months")) {
+            if (!add_part(months, sign * amount))
+                return false;
+        } else if (!qstricmp(unit.c_str(), "day") || !qstricmp(unit.c_str(), "days")) {
+            if (!add_part(days, sign * amount))
+                return false;
+        } else if (!qstricmp(unit.c_str(), "hour") || !qstricmp(unit.c_str(), "hours")) {
+            if (!add_part(hours, sign * amount))
+                return false;
+        } else if (!qstricmp(unit.c_str(), "min") || !qstricmp(unit.c_str(), "mins")
+            || !qstricmp(unit.c_str(), "minute") || !qstricmp(unit.c_str(), "minutes")) {
+            if (!add_part(minutes, sign * amount))
+                return false;
+        } else if (!qstricmp(unit.c_str(), "sec") || !qstricmp(unit.c_str(), "secs")
+            || !qstricmp(unit.c_str(), "second") || !qstricmp(unit.c_str(), "seconds")) {
+            seconds += (double)(sign * amount);
+            if (!(seconds >= -1e308 && seconds <= 1e308))
+                return false;
+        } else
             return false;
 
         hasPart = true;
@@ -1087,8 +1164,10 @@ static bool odbc_interval_to_iso(const exlib::string& text, exlib::string& iso)
         if (minutes)
             iso.append(std::to_string(minutes)).append(1, 'M');
         if (seconds) {
-            char buf[64];
+            char buf[512];
             int32_t n = snprintf(buf, sizeof(buf), "%.6f", seconds);
+            if (n < 0 || (size_t)n >= sizeof(buf))
+                return false;
             while (n > 0 && buf[n - 1] == '0')
                 n--;
             if (n > 0 && buf[n - 1] == '.')
@@ -1325,18 +1404,39 @@ static result_t odbc_fetchValue(SQLHSTMT stmt, int32_t col, SQLLEN type,
     case SQL_VARBINARY:
     case SQL_LONGVARBINARY: {
         exlib::string value;
-        hr = SQLGetData(stmt, col, SQL_C_BINARY, value.data(), 0, &len);
-        if (hr < 0)
-            return odbc_set_error(SQL_HANDLE_STMT, stmt);
-        if (len == SQL_NULL_DATA)
-            v.setNull();
-        else {
-            value.resize(len);
-            hr = SQLGetData(stmt, col, SQL_C_BINARY, value.data(), len, &len);
+        char chunk[4096];
+        bool isNull = false;
+        while (true) {
+            SQLLEN chunkLen = 0;
+            hr = SQLGetData(stmt, col, SQL_C_BINARY, chunk, sizeof(chunk), &chunkLen);
             if (hr < 0)
                 return odbc_set_error(SQL_HANDLE_STMT, stmt);
-            v = new Buffer(value.c_str(), value.length());
+            if (chunkLen == SQL_NULL_DATA) {
+                isNull = true;
+                break;
+            }
+
+            if (hr == SQL_SUCCESS_WITH_INFO) {
+                size_t got = sizeof(chunk);
+                if (chunkLen >= 0 && (size_t)chunkLen < got)
+                    got = (size_t)chunkLen;
+                value.append(chunk, got);
+                continue;
+            }
+
+            if (chunkLen < 0)
+                return odbc_invalid_length("binary");
+            size_t got = (size_t)chunkLen;
+            if (got > sizeof(chunk))
+                got = sizeof(chunk);
+            if (got > 0)
+                value.append(chunk, got);
+            break;
         }
+        if (isNull)
+            v.setNull();
+        else
+            v = new Buffer(value.c_str(), value.length());
         break;
     }
     default: {
@@ -1364,10 +1464,14 @@ static result_t odbc_fetchValue(SQLHSTMT stmt, int32_t col, SQLLEN type,
                 v.setNull();
                 break;
             }
+            if (len < 0 && len != SQL_NO_TOTAL)
+                return odbc_invalid_length("text");
 
             SQLLEN copiedChars = len == SQL_NO_TOTAL
                 ? wstrlen_limited(chunk.data(), chunkChars)
                 : (hr == SQL_SUCCESS_WITH_INFO ? chunkChars : len / sizeof(SQLWCHAR));
+            if (copiedChars < 0)
+                return odbc_invalid_length("text");
             if (copiedChars > chunkChars)
                 copiedChars = chunkChars;
 
@@ -1401,10 +1505,10 @@ static exlib::string odbcEscapeString(exlib::string v)
 {
     exlib::string retVal;
     const char* str = v.c_str();
-    int32_t sz = (int32_t)v.length();
+    size_t sz = v.length();
 
     retVal.append(1, '\'');
-    for (int32_t i = 0; i < sz; i++) {
+    for (size_t i = 0; i < sz; i++) {
         if (str[i] == '\'')
             retVal.append(1, '\'');
         retVal.append(1, str[i]);
@@ -1549,6 +1653,11 @@ public:
             return odbc_set_error(SQL_HANDLE_DBC, m_conn);
 
         exlib::wstring wsql(utf8to16String(full));
+        if (wsql.length() > (size_t)INT32_MAX) {
+            SQLFreeStmt(m_stmt, SQL_DROP);
+            m_stmt = NULL;
+            return odbc_sql_too_large();
+        }
         sqlhr = SQLPrepareW(m_stmt, (SQLWCHAR*)wsql.c_str(),
             (SQLINTEGER)wsql.length());
         if (sqlhr < 0) {
@@ -1594,7 +1703,7 @@ public:
             }
 
             m_names[i] = normalize_identifier(
-                utf16to8String((const char16_t*)buf, buflen / sizeof(SQLWCHAR)));
+                utf16to8String((const char16_t*)buf, odbc_utf16_buflen_chars(buflen, SQL_MAX_COLUMN_NAME_LEN)));
 
             sqlhr = SQLColAttributeW(m_stmt, i + 1, SQL_DESC_TYPE, NULL, 0,
                 NULL, &m_types[i]);
@@ -1746,7 +1855,7 @@ result_t odbc_getTables(void* conn, std::vector<obj_ptr<NObject>>& retVal, Async
         hr = SQLGetData(stmt, 3, SQL_C_CHAR, tableName, sizeof(tableName), &len); // Column 3 is TABLE_NAME
         if (hr >= 0) {
             res->beginRow();
-            exlib::string name = exlib::string(tableName, len == SQL_NULL_DATA ? 0 : len);
+            exlib::string name = exlib::string(tableName, odbc_char_len(tableName, sizeof(tableName), len));
             Variant v = normalize_identifier(name);
             res->rowValue(0, v);
             res->endRow();
@@ -1797,17 +1906,17 @@ result_t odbc_getTableInfo(void* conn, exlib::string tableName, std::vector<obj_
             res->beginRow();
 
             // Column 4: COLUMN_NAME
-            SQLLEN len;
+            SQLLEN len = 0;
             char columnName[256];
             hr2 = SQLGetData(stmt, 4, SQL_C_CHAR, columnName, sizeof(columnName), &len);
-            exlib::string col = (hr2 >= 0 && len != SQL_NULL_DATA) ? exlib::string(columnName, len) : exlib::string("");
+            exlib::string col = (hr2 >= 0) ? exlib::string(columnName, odbc_char_len(columnName, sizeof(columnName), len)) : exlib::string("");
             Variant v1 = normalize_identifier(col);
             res->rowValue(0, v1);
 
             // Column 6: TYPE_NAME
             char typeName[256];
             hr2 = SQLGetData(stmt, 6, SQL_C_CHAR, typeName, sizeof(typeName), &len);
-            Variant v2 = (hr2 >= 0 && len != SQL_NULL_DATA) ? exlib::string(typeName, len) : exlib::string("");
+            Variant v2 = (hr2 >= 0) ? exlib::string(typeName, odbc_char_len(typeName, sizeof(typeName), len)) : exlib::string("");
             res->rowValue(1, v2);
 
             // Column 7: COLUMN_SIZE
@@ -1831,7 +1940,7 @@ result_t odbc_getTableInfo(void* conn, exlib::string tableName, std::vector<obj_
             hr2 = SQLGetData(stmt, 13, SQL_C_CHAR, columnDefault, sizeof(columnDefault), &len);
             Variant v5;
             if (hr2 >= 0 && len != SQL_NULL_DATA)
-                v5 = exlib::string(columnDefault, len);
+                v5 = exlib::string(columnDefault, odbc_char_len(columnDefault, sizeof(columnDefault), len));
             else
                 v5.setNull();
             res->rowValue(4, v5);

@@ -69,10 +69,10 @@ public:
     {
         exlib::string retVal;
         const char* str = v.c_str();
-        int32_t sz = (int32_t)v.length();
+        size_t sz = v.length();
 
         retVal.append(1, '\'');
-        for (int32_t i = 0; i < sz; i++) {
+        for (size_t i = 0; i < sz; i++) {
             if (str[i] == '\'')
                 retVal.append(1, '\'');
             retVal.append(1, str[i]);

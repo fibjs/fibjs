@@ -63,6 +63,14 @@ static result_t sqlite_failure(sqlite3* db)
         .with_message(sqlite3_errmsg(db));
 }
 
+static result_t sqlite_too_large(const char* message)
+{
+    return result_t::make(CALL_E_OVERFLOW)
+        .with_type_name(errtype::kRangeError)
+        .with_code("ERR_OUT_OF_RANGE")
+        .with_message(message);
+}
+
 result_t SQLite::open(const char* file)
 {
     if (sqlite3_open_v2(file, (sqlite3**)&m_conn, SQLITE_OPEN_FLAGS, 0)) {
@@ -144,7 +152,10 @@ result_t SQLite::setKey(exlib::string key, AsyncHandle ac)
             .with_message("SQLite: setKey requires a non-empty key.")
             .with_result(result_t::invalid_arg());
 
-    if (sqlite3_key((sqlite3*)m_conn, key.c_str(), (int32_t)key.length())
+    if (key.length() > (size_t)INT32_MAX)
+        return sqlite_too_large("SQLite: encryption key is too large.");
+
+    if (sqlite3_key((sqlite3*)m_conn, key.c_str(), (int)key.length())
         != SQLITE_OK)
         return sqlite_failure((sqlite3*)m_conn);
 
@@ -473,7 +484,9 @@ private:
             // thread; this is a defensive fallback
             exlib::string s;
             v.toString(s);
-            sqlite3_bind_text(stmt, idx, s.c_str(), (int32_t)s.length(),
+            if (s.length() > (size_t)INT32_MAX)
+                return sqlite_too_large("SQLite: value is too large.");
+            sqlite3_bind_text(stmt, idx, s.c_str(), (int)s.length(),
                 SQLITE_TRANSIENT);
             break;
         }
@@ -482,13 +495,17 @@ private:
             object_base* obj = v.object();
             if (obj && obj->class_info().isInstance(Buffer_base::class_info())) {
                 obj_ptr<Buffer> buf = (Buffer*)obj;
-                sqlite3_bind_blob(stmt, idx, buf->data(), (int32_t)buf->length(),
+                if (buf->length() > (size_t)INT32_MAX)
+                    return sqlite_too_large("SQLite: value is too large.");
+                sqlite3_bind_blob(stmt, idx, buf->data(), (int)buf->length(),
                     SQLITE_TRANSIENT);
                 break;
             }
             exlib::string s;
             v.toString(s);
-            sqlite3_bind_text(stmt, idx, s.c_str(), (int32_t)s.length(),
+            if (s.length() > (size_t)INT32_MAX)
+                return sqlite_too_large("SQLite: value is too large.");
+            sqlite3_bind_text(stmt, idx, s.c_str(), (int)s.length(),
                 SQLITE_TRANSIENT);
             break;
         }
@@ -496,7 +513,9 @@ private:
         default: {
             exlib::string s;
             v.toString(s);
-            sqlite3_bind_text(stmt, idx, s.c_str(), (int32_t)s.length(),
+            if (s.length() > (size_t)INT32_MAX)
+                return sqlite_too_large("SQLite: value is too large.");
+            sqlite3_bind_text(stmt, idx, s.c_str(), (int)s.length(),
                 SQLITE_TRANSIENT);
             break;
         }
@@ -525,8 +544,11 @@ result_t SQLite::prepareStmt(db_tmpl<SQLite_base, SQLite>* db,
     sqlite3_stmt* stmt = NULL;
     const char* pTail = NULL;
 
+    if (sql.length() > (size_t)INT32_MAX)
+        return sqlite_too_large("SQLite: SQL statement is too large.");
+
     if (sqlite3_prepare_v2((sqlite3*)db->m_conn, sql.c_str(),
-            (int32_t)sql.length(), &stmt, &pTail)) {
+            (int)sql.length(), &stmt, &pTail)) {
         result_t hr = sqlite_failure((sqlite3*)db->m_conn);
         if (stmt)
             sqlite3_finalize(stmt);
@@ -586,6 +608,9 @@ result_t SQLite::execute(exlib::string sql, obj_ptr<NArray>& retVal, AsyncHandle
     result_t initHr = ensureInitialized();
     if (initHr.failed())
         return initHr;
+
+    if (sql.length() > (size_t)INT32_MAX)
+        return sqlite_too_large("SQLite: SQL statement is too large.");
 
     const char* pStr = sql.c_str();
     int32_t sLen = (int32_t)sql.length();

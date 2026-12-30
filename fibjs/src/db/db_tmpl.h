@@ -347,8 +347,8 @@ public:
     static exlib::string escape_string(exlib::string v)
     {
         const char* str = v.c_str();
-        int32_t sz = (int32_t)v.length();
-        int32_t len, l;
+        size_t sz = v.length();
+        size_t len, l;
         const char* src;
         char* bstr;
         char ch;
