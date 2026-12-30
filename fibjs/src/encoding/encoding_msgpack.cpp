@@ -15,6 +15,14 @@ namespace fibjs {
 
 DECLARE_MODULE(msgpack);
 
+static result_t msgpack_too_large()
+{
+    return result_t::make(CALL_E_OVERFLOW)
+        .with_type_name(errtype::kRangeError)
+        .with_code("ERR_OUT_OF_RANGE")
+        .with_message("msgpack: data is too large.");
+}
+
 result_t msgpack_base::encode(v8::Local<v8::Value> data, obj_ptr<Buffer_base>& retVal)
 {
     class MsgpackPacker {
@@ -257,6 +265,9 @@ static result_t msgpack_decode_buffer(Buffer_base* data, v8::Local<v8::Value>& r
             v8::Local<v8::Context> context = isolate->context();
             v8::Local<v8::Value> v;
 
+            if (m_hr.failed())
+                return v8::Undefined(isolate->m_isolate);
+
             switch (o->type) {
             case MSGPACK_OBJECT_NIL:
                 v = v8::Null(isolate->m_isolate);
@@ -281,36 +292,58 @@ static result_t msgpack_decode_buffer(Buffer_base* data, v8::Local<v8::Value>& r
                     v = v8::BigInt::New(isolate->m_isolate, o->via.u64);
                 break;
             case MSGPACK_OBJECT_STR:
+                if (o->via.str.size > (uint32_t)v8::String::kMaxLength) {
+                    m_hr = msgpack_too_large();
+                    v = v8::Undefined(isolate->m_isolate);
+                    break;
+                }
                 v = isolate->NewString(o->via.str.ptr, (int32_t)o->via.str.size);
                 break;
             case MSGPACK_OBJECT_BIN: {
-                obj_ptr<Buffer_base> buf = new Buffer(o->via.bin.ptr, (int32_t)o->via.bin.size);
+                obj_ptr<Buffer_base> buf = new Buffer(o->via.bin.ptr, (size_t)o->via.bin.size);
                 v = buf->wrap();
                 break;
             }
             case MSGPACK_OBJECT_ARRAY: {
-                v8::Local<v8::Array> arr = v8::Array::New(isolate->m_isolate, (int32_t)o->via.array.size);
-                int32_t i;
+                if (o->via.array.size > (uint32_t)INT32_MAX) {
+                    m_hr = msgpack_too_large();
+                    v = v8::Undefined(isolate->m_isolate);
+                    break;
+                }
+                uint32_t count = o->via.array.size;
+                v8::Local<v8::Array> arr = v8::Array::New(isolate->m_isolate, (int32_t)count);
 
-                for (i = 0; i < (int32_t)o->via.array.size; i++)
+                for (uint32_t i = 0; i < count && m_hr.ok(); i++)
                     arr->Set(context, i, map_js_value(o->via.array.ptr + i)).IsJust();
                 v = arr;
                 break;
             }
             case MSGPACK_OBJECT_MAP: {
+                if (o->via.map.size > (uint32_t)INT32_MAX) {
+                    m_hr = msgpack_too_large();
+                    v = v8::Undefined(isolate->m_isolate);
+                    break;
+                }
                 v8::Local<v8::Object> obj = v8::Object::New(isolate->m_isolate);
-                int32_t i;
+                uint32_t count = o->via.map.size;
 
-                for (i = 0; i < (int32_t)o->via.map.size; i++) {
+                for (uint32_t i = 0; i < count && m_hr.ok(); i++) {
                     msgpack_object_kv* p = o->via.map.ptr + i;
 
                     if (p->key.type == MSGPACK_OBJECT_STR) {
+                        if (p->key.via.str.size > (uint32_t)v8::String::kMaxLength) {
+                            m_hr = msgpack_too_large();
+                            break;
+                        }
                         obj->Set(context, isolate->NewString(p->key.via.str.ptr, (int32_t)p->key.via.str.size),
                                map_js_value(&p->val))
                             .IsJust();
                     }
                 }
-                v = obj;
+                if (m_hr.failed())
+                    v = v8::Undefined(isolate->m_isolate);
+                else
+                    v = obj;
                 break;
             }
             case MSGPACK_OBJECT_EXT: {
@@ -322,7 +355,7 @@ static result_t msgpack_decode_buffer(Buffer_base* data, v8::Local<v8::Value>& r
                     d.set_timestamp(_d);
                     v = d.value(isolate->m_isolate);
                 } else {
-                    obj_ptr<Buffer_base> buf = new Buffer(o->via.ext.ptr, (int32_t)o->via.ext.size);
+                    obj_ptr<Buffer_base> buf = new Buffer(o->via.ext.ptr, (size_t)o->via.ext.size);
                     v = buf->wrap();
                 }
                 break;
@@ -344,6 +377,7 @@ static result_t msgpack_decode_buffer(Buffer_base* data, v8::Local<v8::Value>& r
         Isolate* isolate;
         msgpack_zone mempool;
         msgpack_object deserialized;
+        result_t m_hr;
     };
 
     MsgpackUnPacker mu;
@@ -353,6 +387,8 @@ static result_t msgpack_decode_buffer(Buffer_base* data, v8::Local<v8::Value>& r
         return result_t();
 
     retVal = mu.jsValue();
+    if (mu.m_hr.failed())
+        return mu.m_hr;
 
     return result_t();
 }

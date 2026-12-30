@@ -131,20 +131,21 @@ inline result_t _jsonDecode(exlib::string data,
                 if (IsDecimalDigit(c0_))
                     return ReportUnexpectedCharacter();
             } else {
-                int32_t i = 0;
+                int64_t i = 0;
                 int32_t digits = 0;
                 if (c0_ < '1' || c0_ > '9')
                     return ReportUnexpectedCharacter();
 
                 do {
-                    i = i * 10 + c0_ - '0';
+                    if (digits < 10)
+                        i = i * 10 + c0_ - '0';
                     digits++;
                     Advance();
                 } while (IsDecimalDigit(c0_));
 
                 if (c0_ != '.' && c0_ != 'e' && c0_ != 'E' && digits < 10) {
                     SkipWhitespace();
-                    retVal = factory()->NewNumberFromInt(negative ? -i : i);
+                    retVal = factory()->NewNumberFromInt((int32_t)(negative ? -i : i));
                     return result_t();
                 }
             }

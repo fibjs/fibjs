@@ -68,6 +68,9 @@ static std::shared_ptr<IcuConverters> get_converters(const exlib::string& charse
 static int32_t icu_convert(IcuConverters& entry, bool encode, char* target,
     int32_t targetCapacity, const char* source, int32_t sourceLength, UErrorCode& err)
 {
+    if (sourceLength < 0 || targetCapacity < 0)
+        return -1;
+
     UConverter* in = encode ? entry.utf8 : entry.charset;
     UConverter* out = encode ? entry.charset : entry.utf8;
 
@@ -79,7 +82,7 @@ static int32_t icu_convert(IcuConverters& entry, bool encode, char* target,
     UChar* pivot2 = pivotBuffer;
 
     const char* sourceLimit = source + sourceLength;
-    int32_t targetLength = 0;
+    int64_t targetLength = 0;
 
     if (source == sourceLimit)
         return 0;
@@ -93,7 +96,7 @@ static int32_t icu_convert(IcuConverters& entry, bool encode, char* target,
             pivotBuffer + 1024, false, true, &err);
         if (U_FAILURE(err) && err != U_BUFFER_OVERFLOW_ERROR)
             return -1;
-        targetLength = (int32_t)(myTarget - target);
+        targetLength = (int64_t)(myTarget - target);
     }
 
     // Same two-phase logic as ICU's ucnv_internalConvert(): when the caller
@@ -109,14 +112,24 @@ static int32_t icu_convert(IcuConverters& entry, bool encode, char* target,
             ucnv_convertEx(out, in, &myTarget, targetLimit,
                 &source, sourceLimit, pivotBuffer, &pivot, &pivot2,
                 pivotBuffer + 1024, false, true, &err);
-            targetLength += (int32_t)(myTarget - targetBuffer);
+            targetLength += (int64_t)(myTarget - targetBuffer);
+            if (targetLength > INT32_MAX)
+                return -2;
         } while (err == U_BUFFER_OVERFLOW_ERROR);
 
         if (U_FAILURE(err))
             return -1;
     }
 
-    return targetLength;
+    if (targetLength > INT32_MAX)
+        return -2;
+
+    return (int32_t)targetLength;
+}
+
+static result_t encoding_too_large(const char* message)
+{
+    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message(message);
 }
 
 static result_t encoding_error(const exlib::string& charset)
@@ -165,10 +178,15 @@ result_t encoding_conv::encode(exlib::string data, exlib::string& retVal)
 
     std::lock_guard<exlib::spinlock> lock(converters->lock);
 
+    if (data.length() > (size_t)INT32_MAX)
+        return encoding_too_large("encoding: input is too large.");
+
     int32_t sourceLength = (int32_t)data.length();
     UErrorCode errorCode = U_ZERO_ERROR;
 
     int32_t _sz = icu_convert(*converters, true, NULL, 0, data.c_str(), sourceLength, errorCode);
+    if (_sz == -2)
+        return encoding_too_large("encoding: output is too large.");
     if (_sz <= 0)
         return encoding_error(m_charset);
 
@@ -176,6 +194,8 @@ result_t encoding_conv::encode(exlib::string data, exlib::string& retVal)
 
     errorCode = U_ZERO_ERROR;
     int32_t written = icu_convert(*converters, true, retVal.data(), _sz, data.c_str(), sourceLength, errorCode);
+    if (written == -2)
+        return encoding_too_large("encoding: output is too large.");
     if (written < 0)
         return encoding_error(m_charset);
 
@@ -214,8 +234,13 @@ result_t encoding_conv::decode(const char* data, size_t sz, exlib::string& retVa
 
     std::lock_guard<exlib::spinlock> lock(converters->lock);
 
+    if (sz > (size_t)INT32_MAX)
+        return encoding_too_large("encoding: input is too large.");
+
     UErrorCode errorCode = U_ZERO_ERROR;
     int32_t _sz = icu_convert(*converters, false, NULL, 0, data, (int32_t)sz, errorCode);
+    if (_sz == -2)
+        return encoding_too_large("encoding: output is too large.");
     if (_sz <= 0)
         return encoding_error(m_charset);
 
@@ -227,6 +252,8 @@ result_t encoding_conv::decode(const char* data, size_t sz, exlib::string& retVa
 
     errorCode = U_ZERO_ERROR;
     int32_t written = icu_convert(*converters, false, strBuf.data(), _sz, data, (int32_t)sz, errorCode);
+    if (written == -2)
+        return encoding_too_large("encoding: output is too large.");
     if (written < 0)
         return encoding_error(m_charset);
 

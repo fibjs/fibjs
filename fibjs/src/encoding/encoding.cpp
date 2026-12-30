@@ -284,25 +284,25 @@ size_t hexDecodeTo(const char* data, size_t sz, char* dst, size_t cap)
     return hexDecodeImpl(data, sz, dst, cap, kStop);
 }
 
-static void hexDecode(const char* _data, int32_t len, exlib::string& retVal)
+static void hexDecode(const char* _data, size_t len, exlib::string& retVal)
 {
-    retVal.resize((size_t)len / 2);
-    size_t n = hexDecodeImpl(_data, (size_t)len, retVal.data(), retVal.length(), kSkip);
+    retVal.resize(len / 2);
+    size_t n = hexDecodeImpl(_data, len, retVal.data(), retVal.length(), kSkip);
     retVal.resize(n);
 }
 
-static void hexDecode(const char* _data, int32_t len, obj_ptr<Buffer_base>& retVal)
+static void hexDecode(const char* _data, size_t len, obj_ptr<Buffer_base>& retVal)
 {
-    size_t cap = (size_t)len / 2;
+    size_t cap = len / 2;
     Buffer* buf = new Buffer(NULL, cap);
-    size_t n = hexDecodeImpl(_data, (size_t)len, (char*)buf->data(), cap, kSkip);
+    size_t n = hexDecodeImpl(_data, len, (char*)buf->data(), cap, kSkip);
     if (n < cap)
         buf->resize(n);
     retVal = buf;
 }
 result_t hex_base::decode(exlib::string data, obj_ptr<Buffer_base>& retVal)
 {
-    hexDecode(data.c_str(), (int32_t)data.length(), retVal);
+    hexDecode(data.c_str(), data.length(), retVal);
     return result_t();
 }
 
@@ -1121,19 +1121,19 @@ result_t multibase_base::decode(exlib::string data, obj_ptr<Buffer_base>& retVal
 {
     const char* p = data.c_str();
     size_t sz = data.length();
-    char type = p[0];
+    char type = sz ? p[0] : 0;
 
     if (type == 'f' || type == 'F') {
-        hexDecode(p + 1, (int32_t)sz - 1, retVal);
+        hexDecode(p + 1, sz - 1, retVal);
         return result_t();
     } else if (type == 'b' || type == 'B' || type == 'c' || type == 'C') {
-        base32Decode(p + 1, (int32_t)sz - 1, retVal);
+        base32Decode(p + 1, sz - 1, retVal);
         return result_t();
     } else if (type == 'm' || type == 'M' || type == 'u' || type == 'U') {
-        base64Decode(p + 1, (int32_t)sz - 1, retVal);
+        base64Decode(p + 1, sz - 1, retVal);
         return result_t();
     } else if (type == 'z') {
-        return base58Decode(p + 1, (int32_t)sz - 1, retVal);
+        return base58Decode(p + 1, sz - 1, retVal);
     }
 
     return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_UNKNOWN_ENCODING").with_format("multibase: unknown codec: '%c'.", type);

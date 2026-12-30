@@ -46,36 +46,46 @@ static const b58_almostmaxint_t b58_almostmaxint_mask = ((((b58_maxint_t)1) << b
 bool b58tobin(void *bin, size_t *binszp, const char *b58, size_t b58sz)
 {
 	size_t binsz = *binszp;
+	if (binsz > SIZE_MAX - 3)
+		return false;
 	const unsigned char *b58u = (void*)b58;
 	unsigned char *binu = bin;
 	size_t outisz = (binsz + sizeof(b58_almostmaxint_t) - 1) / sizeof(b58_almostmaxint_t);
-	b58_almostmaxint_t *outi = alloca(outisz * sizeof(b58_almostmaxint_t));
+	if (outisz > SIZE_MAX / sizeof(b58_almostmaxint_t))
+		return false;
+	b58_almostmaxint_t *outi = malloc(outisz * sizeof(b58_almostmaxint_t));
+	if (!outi && outisz)
+		return false;
 	b58_maxint_t t;
 	b58_almostmaxint_t c;
 	size_t i, j;
 	uint8_t bytesleft = binsz % sizeof(b58_almostmaxint_t);
 	b58_almostmaxint_t zeromask = bytesleft ? (b58_almostmaxint_mask << (bytesleft * 8)) : 0;
-	unsigned zerocount = 0;
-	
+	size_t zerocount = 0;
+
 	if (!b58sz)
 		b58sz = strlen(b58);
-	
+
 	for (i = 0; i < outisz; ++i) {
 		outi[i] = 0;
 	}
-	
+
 	// Leading zeros, just count
 	for (i = 0; i < b58sz && b58u[i] == '1'; ++i)
 		++zerocount;
-	
+
 	for ( ; i < b58sz; ++i)
 	{
-		if (b58u[i] & 0x80)
+		if (b58u[i] & 0x80) {
 			// High-bit set on invalid digit
+			free(outi);
 			return false;
-		if (b58digits_map[b58u[i]] == -1)
+		}
+		if (b58digits_map[b58u[i]] == -1) {
 			// Invalid base58 digit
+			free(outi);
 			return false;
+		}
 		c = (unsigned)b58digits_map[b58u[i]];
 		for (j = outisz; j--; )
 		{
@@ -83,14 +93,18 @@ bool b58tobin(void *bin, size_t *binszp, const char *b58, size_t b58sz)
 			c = t >> b58_almostmaxint_bits;
 			outi[j] = t & b58_almostmaxint_mask;
 		}
-		if (c)
+		if (c) {
 			// Output number too big (carry to the next int32)
+			free(outi);
 			return false;
-		if (outi[0] & zeromask)
+		}
+		if (outi[0] & zeromask) {
 			// Output number too big (last int32 filled too far)
+			free(outi);
 			return false;
+		}
 	}
-	
+
 	j = 0;
 	if (bytesleft) {
 		for (i = bytesleft; i > 0; --i) {
@@ -98,13 +112,15 @@ bool b58tobin(void *bin, size_t *binszp, const char *b58, size_t b58sz)
 		}
 		++j;
 	}
-	
+
 	for (; j < outisz; ++j)
 	{
 		for (i = sizeof(*outi); i > 0; --i) {
 			*(binu++) = (outi[j] >> (8 * (i - 1))) & 0xff;
 		}
 	}
+
+	free(outi);
 	
 	// Count canonical base58 byte count
 	binu = bin;
@@ -159,8 +175,16 @@ bool b58enc(char *b58, size_t *b58sz, const void *data, size_t binsz)
 	while (zcount < binsz && !bin[zcount])
 		++zcount;
 	
+	if (binsz - zcount > (SIZE_MAX - 100) / 138) {
+		*b58sz = 0;
+		return false;
+	}
 	size = (binsz - zcount) * 138 / 100 + 1;
-	uint8_t *buf = alloca(size);
+	uint8_t *buf = malloc(size);
+	if (!buf) {
+		*b58sz = 0;
+		return false;
+	}
 	memset(buf, 0, size);
 	
 	for (i = zcount, high = size - 1; i < binsz; ++i, high = j)
@@ -182,31 +206,46 @@ bool b58enc(char *b58, size_t *b58sz, const void *data, size_t binsz)
 	if (*b58sz <= zcount + size - j)
 	{
 		*b58sz = zcount + size - j + 1;
+		free(buf);
 		return false;
 	}
-	
+
 	if (zcount)
 		memset(b58, '1', zcount);
 	for (i = zcount; j < size; ++i, ++j)
 		b58[i] = b58digits_ordered[buf[j]];
 	b58[i] = '\0';
 	*b58sz = i + 1;
-	
+
+	free(buf);
 	return true;
 }
 
 bool b58check_enc(char *b58c, size_t *b58c_sz, uint8_t ver, const void *data, size_t datasz)
 {
-	uint8_t *buf = alloca(1 + datasz + 0x20);
-	uint8_t *hash = &buf[1 + datasz];
-	
-	buf[0] = ver;
-	memcpy(&buf[1], data, datasz);
-	if (!my_dblsha256(hash, buf, datasz + 1))
+	if (datasz > SIZE_MAX - 0x21)
 	{
 		*b58c_sz = 0;
 		return false;
 	}
-	
-	return b58enc(b58c, b58c_sz, buf, 1 + datasz + 4);
+	uint8_t *buf = malloc(1 + datasz + 0x20);
+	if (!buf)
+	{
+		*b58c_sz = 0;
+		return false;
+	}
+	uint8_t *hash = &buf[1 + datasz];
+
+	buf[0] = ver;
+	memcpy(&buf[1], data, datasz);
+	if (!my_dblsha256(hash, buf, datasz + 1))
+	{
+		free(buf);
+		*b58c_sz = 0;
+		return false;
+	}
+
+	bool ok = b58enc(b58c, b58c_sz, buf, 1 + datasz + 4);
+	free(buf);
+	return ok;
 }

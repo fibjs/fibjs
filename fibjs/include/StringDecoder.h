@@ -92,6 +92,17 @@ private:
     result_t utf8Text(Buffer_base* buf, int32_t offset, exlib::string& retVal);
 
 private:
+    bool valid_state() const
+    {
+        return m_lastNeed >= 0 && m_lastNeed <= 4 && m_lastTotal >= m_lastNeed && m_lastTotal <= 4;
+    }
+
+    bool has_last_char(size_t min_len = 0)
+    {
+        return m_lastChar && Buffer::Cast(m_lastChar)->length() >= min_len;
+    }
+
+private:
     exlib::string m_encoding;
     int32_t m_lastNeed;
     int32_t m_lastTotal;
@@ -120,10 +131,13 @@ inline int32_t utf8CheckByte(int32_t byte)
 inline int32_t utf8CheckIncomplete(StringDecoder* decoder, Buffer_base* buf, int32_t i)
 {
     obj_ptr<Buffer> data = Buffer::Cast(buf);
-    int32_t bufLen = data->length();
+    size_t bufLen = data->length();
     const uint8_t* _data = data->data();
 
-    int32_t j = bufLen - 1;
+    if (i < 0 || (size_t)i > bufLen)
+        return 0;
+
+    int64_t j = (int64_t)bufLen - 1;
     if (j < i)
         return 0;
 
