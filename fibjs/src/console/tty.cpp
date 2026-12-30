@@ -156,9 +156,9 @@ result_t TTYOutputStream::cursorTo(int32_t x, int32_t y, AsyncHandle ac)
     char numStr[64];
 
     if (y >= 0)
-        snprintf(numStr, sizeof(numStr), "\x1b[%d;%dH", y + 1, x + 1);
+        snprintf(numStr, sizeof(numStr), "\x1b[%lld;%lldH", (long long)y + 1, (long long)x + 1);
     else
-        snprintf(numStr, sizeof(numStr), "\x1b[%dG", x + 1);
+        snprintf(numStr, sizeof(numStr), "\x1b[%lldG", (long long)x + 1);
 
     outLog(console_base::C_PRINT, numStr);
 
@@ -174,14 +174,14 @@ result_t TTYOutputStream::moveCursor(int32_t dx, int32_t dy, AsyncHandle ac)
     char* data = numStr;
 
     if (dx < 0)
-        data += snprintf(data, sizeof(numStr) / 2, "\x1b[%dD", -dx);
+        data += snprintf(data, sizeof(numStr) / 2, "\x1b[%lldD", -(long long)dx);
     else if (dx > 0)
-        data += snprintf(data, sizeof(numStr) / 2, "\x1b[%dC", dx);
+        data += snprintf(data, sizeof(numStr) / 2, "\x1b[%lldC", (long long)dx);
 
     if (dy < 0)
-        data += snprintf(data, sizeof(numStr) / 2, "\x1b[%dA", -dy);
+        data += snprintf(data, sizeof(numStr) / 2, "\x1b[%lldA", -(long long)dy);
     else if (dy > 0)
-        data += snprintf(data, sizeof(numStr) / 2, "\x1b[%dB", dy);
+        data += snprintf(data, sizeof(numStr) / 2, "\x1b[%lldB", (long long)dy);
 
     outLog(console_base::C_PRINT, numStr);
 

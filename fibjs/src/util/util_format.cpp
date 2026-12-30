@@ -39,8 +39,8 @@ public:
     v8::Local<v8::Value> val;
     v8::Local<v8::Array> keys;
     v8::Local<v8::Object> obj;
-    int32_t pos;
-    int32_t len;
+    int64_t pos;
+    int64_t len;
     int32_t mode;
     bool is_error = false;
 };
@@ -52,19 +52,20 @@ void string_format(Isolate* isolate, StringBuffer& strBuffer, v8::Local<v8::Valu
     exlib::string s = isolate->toString(v);
     exlib::wstring32 str32 = utf8to32String(s);
 
-    int32_t sz = (int32_t)str32.length();
-    if (sz > maxStringLength) {
+    int64_t sz = (int64_t)str32.length();
+    if (sz > (int64_t)maxStringLength) {
         char str_buf[256];
-        int32_t cnt = sz - maxStringLength;
+        int64_t cnt = sz - (int64_t)maxStringLength;
         if (cnt > 1)
-            snprintf(str_buf, sizeof(str_buf), "... %d more characters", cnt);
+            snprintf(str_buf, sizeof(str_buf), "... %lld more characters", (long long)cnt);
         else
             snprintf(str_buf, sizeof(str_buf), "... 1 more character");
 
-        if (maxStringLength < 0)
-            str32.resize(sz + maxStringLength);
-        else
-            str32 = str32.substr(0, maxStringLength);
+        if (maxStringLength < 0) {
+            int64_t n = sz + (int64_t)maxStringLength;
+            str32.resize(n > 0 ? (size_t)n : 0);
+        } else
+            str32 = str32.substr(0, (size_t)maxStringLength);
 
         s = utf32to8String(str32);
         json_base::encode(isolate->NewString(s), ret);
@@ -182,15 +183,15 @@ exlib::string json_format(Isolate* isolate, v8::Local<v8::Value> obj, bool color
                 if (buf) {
                     static char hexs[] = "0123456789abcdef";
                     exlib::string s;
-                    int32_t i, p;
+                    size_t i, p;
 
                     const uint8_t* data = buf->data();
-                    int32_t len = buf->length();
+                    size_t len = buf->length();
 
                     if (len <= MAX_BUFFER_ITEM)
                         s.resize(len * 3 + 8);
                     else
-                        s.resize(MAX_BUFFER_ITEM * 3 + 8 + 32);
+                        s.resize((size_t)MAX_BUFFER_ITEM * 3 + 8 + 64);
 
                     char* _s = s.data();
 
@@ -198,10 +199,12 @@ exlib::string json_format(Isolate* isolate, v8::Local<v8::Value> obj, bool color
 
                     for (i = 0, p = 7; i < len; i++) {
                         if (i >= MAX_BUFFER_ITEM) {
-                            int32_t cnt = len - i;
-                            if (cnt > 1)
-                                p += snprintf(_s + p, s.length() - p, " ... %d more bytes", cnt);
-                            else {
+                            size_t cnt = len - i;
+                            if (cnt > 1) {
+                                int written = snprintf(_s + p, s.length() - p, " ... %llu more bytes", (unsigned long long)cnt);
+                                if (written > 0)
+                                    p += (size_t)written < s.length() - p ? (size_t)written : s.length() - p - 1;
+                            } else {
                                 memcpy(_s + p, " ... 1 more byte", 16);
                                 p += 16;
                             }
@@ -309,7 +312,7 @@ exlib::string json_format(Isolate* isolate, v8::Local<v8::Value> obj, bool color
 
                 if (v->IsArray()) {
                     v8::Local<v8::Array> array = v.As<v8::Array>();
-                    int32_t len = array->Length();
+                    int64_t len = (int64_t)array->Length();
 
                     if (len == 0)
                         strBuffer.append("[]");
@@ -335,16 +338,17 @@ exlib::string json_format(Isolate* isolate, v8::Local<v8::Value> obj, bool color
 
                 if (v->IsTypedArray()) {
                     v8::Local<v8::TypedArray> typedarray = v.As<v8::TypedArray>();
-                    int32_t len = (int32_t)typedarray->Length();
+                    size_t tlen = typedarray->Length();
 
-                    if (len == 0)
+                    if (tlen == 0)
                         strBuffer.append("[]");
                     else {
-                        if (in_error || sz >= (depth + 1)) {
+                        if (in_error || sz >= (depth + 1) || tlen > (size_t)INT32_MAX) {
                             strBuffer.append(color_string(COLOR_CYAN, "[TypedArray]", color));
                             break;
                         }
 
+                        uint32_t len = (uint32_t)tlen;
                         v8::Local<v8::Array> array = v8::Array::New(isolate->m_isolate);
 
                         for (i = 0; i < len; i++)
@@ -364,7 +368,7 @@ exlib::string json_format(Isolate* isolate, v8::Local<v8::Value> obj, bool color
                     break;
                 }
 
-                int32_t len = keys->Length();
+                int64_t len = (int64_t)keys->Length();
 
                 if (len == 0) {
                     if (!isFunction && !isError)
@@ -410,9 +414,9 @@ exlib::string json_format(Isolate* isolate, v8::Local<v8::Value> obj, bool color
                     strBuffer.append(',');
                 newline(strBuffer, padding);
 
-                int32_t cnt = it->len - it->pos;
+                int64_t cnt = it->len - it->pos;
                 if (cnt > 1) {
-                    snprintf(str_buf, sizeof(str_buf), "... %d more items", cnt);
+                    snprintf(str_buf, sizeof(str_buf), "... %lld more items", (long long)cnt);
                     strBuffer.append(str_buf);
                 } else
                     strBuffer.append("... 1 more item");
@@ -441,7 +445,7 @@ exlib::string json_format(Isolate* isolate, v8::Local<v8::Value> obj, bool color
                 strBuffer.append(',');
             newline(strBuffer, padding);
 
-            v = JSValue(it->keys->Get(_context, it->pos++));
+            v = JSValue(it->keys->Get(_context, (uint32_t)it->pos++));
             in_error = it->is_error;
 
             if (!it->obj.IsEmpty()) {
