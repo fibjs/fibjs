@@ -11,6 +11,7 @@ run(__dirname + "/serialization_test.js");
 run(__dirname + "/query_test.js");
 run(__dirname + "/selector_basic_test.js");
 run(__dirname + "/selector_advanced_test.js");
+run(__dirname + "/int32_regression_test.js");
 
 if (process.env.CI)
     run(__dirname + "/xml_suite.js");

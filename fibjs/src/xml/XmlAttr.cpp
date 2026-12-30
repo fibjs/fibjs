@@ -113,12 +113,12 @@ result_t XmlAttr::toString(exlib::string& retVal)
     retVal.append("=\"");
 
     exlib::string str;
-    int32_t sz = (int32_t)m_value.length();
+    size_t sz = m_value.length();
 
     if (sz) {
         const char* data = m_value.c_str();
-        int32_t sz1 = 0;
-        int32_t i;
+        size_t sz1 = 0;
+        size_t i;
 
         for (i = 0; i < sz; i++) {
             switch (data[i]) {

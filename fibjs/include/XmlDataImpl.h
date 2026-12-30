@@ -45,21 +45,24 @@ public:
 
     result_t get_length(int32_t& retVal)
     {
-        retVal = (int32_t)utf8to16String(m_data).length();
+        size_t sz = utf8to16String(m_data).length();
+
+        if (sz > (size_t)INT32_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("XmlData: text is too long.");
+
+        retVal = (int32_t)sz;
         return result_t();
     }
 
     result_t substringData(int32_t offset, int32_t count, exlib::string& retVal)
     {
         exlib::wstring _data(utf8to16String(m_data));
+        size_t pos, cnt;
 
-        if (offset < 0 || offset > (int32_t)_data.length())
+        if (!clamp_range(_data.length(), offset, count, pos, cnt))
             return result_t::bad_index();
 
-        if (offset + count > (int32_t)_data.length())
-            count = (int32_t)_data.length() - offset;
-
-        retVal = utf16to8String(_data.substr(offset, count));
+        retVal = utf16to8String(_data.substr(pos, cnt));
         return result_t();
     }
 
@@ -73,10 +76,10 @@ public:
     {
         exlib::wstring _data(utf8to16String(m_data));
 
-        if (offset < 0 || offset > (int32_t)_data.length())
+        if (offset < 0 || (size_t)offset > _data.length())
             return result_t::bad_index();
 
-        _data = _data.substr(0, offset) + utf8to16String(arg) + _data.substr(offset);
+        _data = _data.substr(0, (size_t)offset) + utf8to16String(arg) + _data.substr((size_t)offset);
         m_data = utf16to8String(_data);
         return result_t();
     }
@@ -84,14 +87,12 @@ public:
     result_t deleteData(int32_t offset, int32_t count)
     {
         exlib::wstring _data(utf8to16String(m_data));
+        size_t pos, cnt;
 
-        if (offset < 0 || offset > (int32_t)_data.length())
+        if (!clamp_range(_data.length(), offset, count, pos, cnt))
             return result_t::bad_index();
 
-        if (offset + count > (int32_t)_data.length())
-            count = (int32_t)_data.length() - offset;
-
-        _data = _data.substr(0, offset) + _data.substr(offset + count);
+        _data = _data.substr(0, pos) + _data.substr(pos + cnt);
         m_data = utf16to8String(_data);
         return result_t();
     }
@@ -99,14 +100,12 @@ public:
     result_t replaceData(int32_t offset, int32_t count, exlib::string arg)
     {
         exlib::wstring _data(utf8to16String(m_data));
+        size_t pos, cnt;
 
-        if (offset < 0 || offset > (int32_t)_data.length())
+        if (!clamp_range(_data.length(), offset, count, pos, cnt))
             return result_t::bad_index();
 
-        if (offset + count > (int32_t)_data.length())
-            count = (int32_t)_data.length() - offset;
-
-        _data = _data.substr(0, offset) + utf8to16String(arg) + _data.substr(offset + count);
+        _data = _data.substr(0, pos) + utf8to16String(arg) + _data.substr(pos + cnt);
         m_data = utf16to8String(_data);
         return result_t();
     }
@@ -114,12 +113,13 @@ public:
     result_t splitText(int32_t offset, exlib::string& retVal)
     {
         exlib::wstring _data(utf8to16String(m_data));
+        size_t len = _data.length();
 
-        if (offset < 0 || offset > (int32_t)_data.length())
+        if (offset < 0 || (size_t)offset > len)
             return result_t::bad_index();
 
-        retVal = utf16to8String(_data.substr(offset));
-        _data = _data.substr(0, offset);
+        retVal = utf16to8String(_data.substr((size_t)offset));
+        _data = _data.substr(0, (size_t)offset);
         m_data = utf16to8String(_data);
         return result_t();
     }
@@ -127,14 +127,14 @@ public:
     exlib::string encodedText()
     {
         exlib::string str;
-        int32_t sz = (int32_t)m_data.length();
+        size_t sz = m_data.length();
 
         if (!sz)
             return exlib::string();
 
         const char* data = m_data.c_str();
-        int32_t sz1 = 0;
-        int32_t i;
+        size_t sz1 = 0;
+        size_t i;
 
         for (i = 0; i < sz; i++) {
             switch (data[i]) {
@@ -187,6 +187,18 @@ public:
     }
 
 private:
+    static bool clamp_range(size_t len, int32_t offset, int32_t count, size_t& pos, size_t& cnt)
+    {
+        if (offset < 0 || (size_t)offset > len || count < 0)
+            return false;
+
+        pos = (size_t)offset;
+        cnt = (size_t)count;
+        if (cnt > len - pos)
+            cnt = len - pos;
+        return true;
+    }
+
     exlib::string m_data;
 };
 

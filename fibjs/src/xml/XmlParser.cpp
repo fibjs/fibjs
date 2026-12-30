@@ -260,6 +260,9 @@ void XmlParser::OnEndCdataSection()
 
 result_t XmlParser::parse(XmlDocument* doc, exlib::string source, const XmlParseLimits& limits)
 {
+    if (source.length() > (size_t)INT32_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("XmlParser: document is too large.");
+
     XmlParser parser(doc, true, limits);
 
     parser.m_now = doc;

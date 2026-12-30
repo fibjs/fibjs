@@ -75,8 +75,19 @@ result_t getParseLimits(XmlParseOptions* options, XmlParseLimits& limits)
     if (hr.failed())
         return hr;
 
-    limits.max_element_depth = (int32_t)depth;
-    limits.max_node_count = (int64_t)nodes;
+    if (depth >= (double)INT32_MAX)
+        limits.max_element_depth = INT32_MAX;
+    else if (depth <= (double)INT32_MIN)
+        limits.max_element_depth = INT32_MIN;
+    else
+        limits.max_element_depth = (int32_t)depth;
+
+    if (nodes >= 9223372036854775808.0)
+        limits.max_node_count = INT64_MAX;
+    else if (nodes <= -9223372036854775808.0)
+        limits.max_node_count = INT64_MIN;
+    else
+        limits.max_node_count = (int64_t)nodes;
 
     return result_t();
 }
