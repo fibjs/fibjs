@@ -47,6 +47,30 @@ result_t file_not_open()
     return errhelp::closed("EBADF", "FileStream: file is not open.");
 }
 
+static result_t file_too_large()
+{
+    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("FileStream: file is too large.");
+}
+
+static result_t read_fd_all(int fd, const exlib::string& name, char* buf, int64_t total, int64_t& actual)
+{
+    int64_t remaining = total;
+
+    while (remaining > 0) {
+        int64_t n = (int64_t)::_read(fd, buf, (size_t)(remaining > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : remaining));
+        if (n < 0)
+            return ReadError("read", name);
+        if (n == 0)
+            break;
+
+        remaining -= n;
+        buf += n;
+    }
+
+    actual = total - remaining;
+    return result_t();
+}
+
 // Drives a file open through the standard AsyncState continuation protocol.
 // The open itself goes through fs_base::openFile, which already implements
 // path normalization, zip mount resolution, the FileSystem switch and the
@@ -379,9 +403,7 @@ result_t FileStream::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
 
     sz -= p;
 
-    int32_t bytes = (int32_t)sz;
-
-    if (bytes <= 0) {
+    if (sz <= 0) {
         char c;
         result_t hr = read_zero_size_probe(m_fd, name, c);
         if (hr.failed() || hr.is_return_null())
@@ -391,27 +413,25 @@ result_t FileStream::readAll(obj_ptr<Buffer_base>& retVal, AsyncHandle ac)
         return result_t();
     }
 
+    if (sz > (int64_t)v8::ArrayBuffer::kMaxByteLength)
+        return file_too_large();
+
     // Allocate Buffer directly and read into it to avoid extra copy
-    std::shared_ptr<v8::BackingStore> store = NewBackingStore(bytes);
-    char* buf = (char*)store->Data();
-    int32_t remaining = bytes;
-
-    while (remaining > 0) {
-        int32_t n = (int32_t)::_read(m_fd, buf, remaining > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : remaining);
-        if (n < 0)
-            return ReadError("read", name);
-        if (n == 0)
-            break;
-
-        remaining -= n;
-        buf += n;
+    std::shared_ptr<v8::BackingStore> store;
+    try {
+        store = NewBackingStore((size_t)sz);
+    } catch (const std::exception&) {
+        return file_too_large();
     }
 
-    int32_t actualBytes = bytes - remaining;
+    int64_t actualBytes;
+    result_t hr = read_fd_all(m_fd, name, (char*)store->Data(), sz, actualBytes);
+    if (hr.failed())
+        return hr;
     if (actualBytes == 0)
         return result_t::return_null();
 
-    retVal = new Buffer(store, 0, actualBytes);
+    retVal = new Buffer(store, 0, (size_t)actualBytes);
 
     return result_t();
 }
@@ -455,9 +475,7 @@ result_t FileStream::readAllText(exlib::string& retVal)
 
     sz -= p;
 
-    int32_t bytes = (int32_t)sz;
-
-    if (bytes <= 0) {
+    if (sz <= 0) {
         char c;
         result_t hr = read_zero_size_probe(m_fd, name, c);
         if (hr.failed())
@@ -472,29 +490,27 @@ result_t FileStream::readAllText(exlib::string& retVal)
         return result_t();
     }
 
+    if ((uint64_t)sz > (uint64_t)SIZE_MAX)
+        return file_too_large();
+
     // Allocate string buffer directly and read into it
-    retVal.resize(bytes);
-    char* buf = retVal.data();
-    int32_t remaining = bytes;
-
-    while (remaining > 0) {
-        int32_t n = (int32_t)::_read(m_fd, buf, remaining > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : remaining);
-        if (n < 0)
-            return ReadError("read", name);
-        if (n == 0)
-            break;
-
-        remaining -= n;
-        buf += n;
+    try {
+        retVal.resize((size_t)sz);
+    } catch (const std::exception&) {
+        return file_too_large();
     }
 
-    int32_t actualBytes = bytes - remaining;
-    retVal.resize(actualBytes);
+    int64_t actualBytes;
+    result_t hr = read_fd_all(m_fd, name, retVal.data(), sz, actualBytes);
+    if (hr.failed())
+        return hr;
+
+    retVal.resize((size_t)actualBytes);
 
     return result_t();
 }
 
-result_t FileStream::Write(const char* p, int32_t sz, int64_t diag_buffer_len)
+result_t FileStream::Write(const char* p, int64_t sz, int64_t diag_buffer_len)
 {
     result_t open_hr = checkOpen();
     if (open_hr.failed())
@@ -503,8 +519,9 @@ result_t FileStream::Write(const char* p, int32_t sz, int64_t diag_buffer_len)
     if (m_inner)
         return result_t::invalid_call();
 
-    while (sz) {
-        int32_t n = (int32_t)::_write(m_fd, p, sz > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : sz);
+    while (sz > 0) {
+        size_t chunk = (size_t)(sz > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : sz);
+        int64_t n = (int64_t)::_write(m_fd, p, chunk);
         if (n < 0) {
             int32_t err = LastError();
 
@@ -521,6 +538,8 @@ result_t FileStream::Write(const char* p, int32_t sz, int64_t diag_buffer_len)
 
             return result_t(err);
         }
+        if (n == 0)
+            return result_t::make(CALL_E_INTERNAL).with_message("write: zero bytes written");
 
         sz -= n;
         p += n;

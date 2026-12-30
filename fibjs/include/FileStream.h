@@ -139,17 +139,17 @@ public:
     // diag_buffer_len < 0 means "no buffer summary": the failing layer adds it
     // only for a caller that holds the Buffer (Write below passes its length
     // down; there is no upper-layer merge).
-    result_t Write(const char* p, int32_t sz, int64_t diag_buffer_len = -1);
+    result_t Write(const char* p, int64_t sz, int64_t diag_buffer_len = -1);
 
     result_t Write(exlib::string data)
     {
-        return Write(data.c_str(), (int32_t)data.length());
+        return Write(data.c_str(), (int64_t)data.length());
     }
 
     result_t Write(Buffer_base* data)
     {
         obj_ptr<Buffer> buf = Buffer::Cast(data);
-        int32_t len = (int32_t)buf->length();
+        int64_t len = (int64_t)buf->length();
 
         // The buffer summary travels with the write: only a real I/O failure
         // carries it, and it is built into the value at the failing layer.

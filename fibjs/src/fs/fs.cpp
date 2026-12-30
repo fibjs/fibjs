@@ -45,6 +45,24 @@ static inline void fd_binary_mode(int32_t fd)
 #endif
 }
 
+static result_t write_fd_all(int fd, const void* data, size_t len)
+{
+    const uint8_t* p = (const uint8_t*)data;
+    size_t pos = 0;
+
+    while (pos < len) {
+        size_t chunk = (len - pos) > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : (len - pos);
+        int64_t n = (int64_t)::_write(fd, p + pos, chunk);
+        if (n < 0)
+            return LastError("write");
+        if (n == 0)
+            return result_t::make(CALL_E_INTERNAL).with_message("write: zero bytes written");
+        pos += (size_t)n;
+    }
+
+    return result_t();
+}
+
 // ---------------------------------------------------------------------------
 // Node.js compatible argument helpers
 // ---------------------------------------------------------------------------
@@ -137,19 +155,14 @@ static result_t append_file_fd(FileHandle_base* fd, Buffer_base* data, int32_t& 
     if (_fd < 0)
         return result_t::invalid_call();
 
-    int32_t n = Buffer::Cast(data)->length();
+    Buffer* dataBuf = Buffer::Cast(data);
+    size_t n = dataBuf->length();
 
-    size_t pos = 0;
-    const uint8_t* p = (const uint8_t*)Buffer::Cast(data)->data();
+    hr = write_fd_all(_fd, dataBuf->data(), n);
+    if (hr.failed())
+        return hr;
 
-    while (pos < (size_t)n) {
-        int32_t len = (int32_t)::_write(_fd, p + pos, (size_t)n - pos);
-        if (len < 0)
-            return LastError("write");
-        pos += len;
-    }
-
-    retVal = n;
+    retVal = n > (size_t)INT32_MAX ? INT32_MAX : (int32_t)n;
 
     return result_t();
 }
@@ -237,7 +250,7 @@ result_t FileHandle::read(Buffer_base* buffer, int32_t offset, int32_t length, i
     if (ac.isSync())
         return result_t::nosync();
 
-    int32_t bufLength = Buffer::Cast(buffer)->length();
+    size_t bufLength = Buffer::Cast(buffer)->length();
 
     // Node.js validates the offset and length as integers first and then
     // reports the length bound relative to the offset (fs.read); the arguments
@@ -249,8 +262,9 @@ result_t FileHandle::read(Buffer_base* buffer, int32_t offset, int32_t length, i
     if (length < 0)
         return setOutOfRange("length", ">= 0", std::to_string(length));
 
-    if (length > bufLength - offset)
-        return setOutOfRange("length", ("<= " + std::to_string(bufLength - offset)).c_str(), std::to_string(length));
+    int64_t remain = (int64_t)bufLength - offset;
+    if (length > remain)
+        return setOutOfRange("length", ("<= " + std::to_string(remain)).c_str(), std::to_string(length));
 
     if (m_fd < 0)
         return result_t::invalid_call();
@@ -309,9 +323,13 @@ result_t FileHandle::read(FileHandleReadOptions* options, obj_ptr<ReadType>& ret
         buffer = new Buffer(NULL, 16384);
 
     int32_t offset = options ? options->offset.value_or(0) : 0;
-    int32_t length = options && options->length.has_value()
-        ? options->length.value()
-        : Buffer::Cast(buffer)->length() - offset;
+    int32_t length;
+    if (options && options->length.has_value())
+        length = options->length.value();
+    else {
+        int64_t remain = (int64_t)Buffer::Cast(buffer)->length() - offset;
+        length = remain > INT32_MAX ? INT32_MAX : (int32_t)remain;
+    }
     int32_t position = options ? options->position.value_or(-1) : -1;
 
     return read(buffer, offset, length, position, retVal, std::move(ac));
@@ -474,17 +492,11 @@ result_t FileHandle::write_file(fs_base::Union_writeFile_data data, exlib::strin
     exlib::string strBuf;
     Buffer::Cast(buf)->toString(strBuf);
 
-    const char* p = strBuf.c_str();
-    int32_t sz = (int32_t)strBuf.length();
-    retVal = sz;
+    result_t hr = write_fd_all(m_fd, strBuf.c_str(), strBuf.length());
+    if (hr.failed())
+        return hr;
 
-    while (sz > 0) {
-        int32_t n = (int32_t)::_write(m_fd, p, sz > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : sz);
-        if (n < 0)
-            return LastError("write");
-        sz -= n;
-        p += n;
-    }
+    retVal = strBuf.length() > (size_t)INT32_MAX ? INT32_MAX : (int32_t)strBuf.length();
 
     ftruncate64(m_fd, _lseeki64(m_fd, 0, SEEK_CUR));
 
@@ -934,7 +946,8 @@ static result_t write_file_fd(FileHandle_base* fd, Buffer_base* data, int32_t& r
     if (_fd < 0)
         return result_t::invalid_call();
 
-    int32_t n = Buffer::Cast(data)->length();
+    Buffer* dataBuf = Buffer::Cast(data);
+    size_t n = dataBuf->length();
 
     // Node.js: writeFile(fd) replaces the content of the file
     if (_lseeki64(_fd, 0, SEEK_SET) < 0)
@@ -947,17 +960,11 @@ static result_t write_file_fd(FileHandle_base* fd, Buffer_base* data, int32_t& r
             return result_t::from_system(ret).with_syscall("write");
     }
 
-    size_t pos = 0;
-    const uint8_t* p = (const uint8_t*)Buffer::Cast(data)->data();
+    hr = write_fd_all(_fd, dataBuf->data(), n);
+    if (hr.failed())
+        return hr;
 
-    while (pos < (size_t)n) {
-        int32_t len = (int32_t)::_write(_fd, p + pos, (size_t)n - pos);
-        if (len < 0)
-            return LastError("write");
-        pos += len;
-    }
-
-    retVal = n;
+    retVal = n > (size_t)INT32_MAX ? INT32_MAX : (int32_t)n;
 
     return result_t();
 }
@@ -1229,7 +1236,7 @@ result_t fs_base::read(Union_read_fd fd, Buffer_base* buffer, int32_t offset, in
     if (hr.failed())
         return hr;
 
-    int32_t bufLength = Buffer::Cast(buffer)->length();
+    size_t bufLength = Buffer::Cast(buffer)->length();
 
     // Node.js validates the offset and length as integers first and then
     // reports the length bound relative to the offset (fs.read).
@@ -1239,8 +1246,9 @@ result_t fs_base::read(Union_read_fd fd, Buffer_base* buffer, int32_t offset, in
     if (length < 0)
         return setOutOfRange("length", ">= 0", std::to_string(length));
 
-    if (length > bufLength - offset)
-        return setOutOfRange("length", ("<= " + std::to_string(bufLength - offset)).c_str(), std::to_string(length));
+    int64_t remain = (int64_t)bufLength - offset;
+    if (length > remain)
+        return setOutOfRange("length", ("<= " + std::to_string(remain)).c_str(), std::to_string(length));
 
     if (position > -1) {
         if (_lseeki64(_fd, position, SEEK_SET) < 0)
@@ -1287,7 +1295,7 @@ result_t fs_base::write(Union_write_fd fd, Buffer_base* buffer, int32_t offset, 
     if (hr.failed())
         return hr;
 
-    int32_t bufLength = Buffer::Cast(buffer)->length();
+    size_t bufLength = Buffer::Cast(buffer)->length();
 
     // Node.js validates the offset first (an out of range offset is reported
     // against the buffer length), then the length; a negative length means "to
@@ -1295,28 +1303,29 @@ result_t fs_base::write(Union_write_fd fd, Buffer_base* buffer, int32_t offset, 
     if (offset < 0)
         return setOutOfRange("offset", ">= 0 && <= 9007199254740991", std::to_string(offset));
 
-    if (offset > bufLength)
+    if ((size_t)offset > bufLength)
         return setOutOfRange("offset", ("<= " + std::to_string(bufLength)).c_str(), std::to_string(offset));
 
-    if (length < 0)
-        length = bufLength - offset;
+    int64_t remain = (int64_t)(bufLength - (size_t)offset);
+    int64_t actualLength = length < 0 ? remain : (int64_t)length;
 
-    if (length > bufLength - offset)
-        return setOutOfRange("length", ("<= " + std::to_string(bufLength - offset)).c_str(), std::to_string(length));
+    if (actualLength > remain)
+        return setOutOfRange("length", ("<= " + std::to_string(remain)).c_str(), std::to_string(length));
 
     if (position > -1) {
         if (_lseeki64(_fd, position, SEEK_SET) < 0)
             return LastError("write");
     }
 
-    if (length > 0) {
+    if (actualLength > 0) {
         fd_binary_mode(_fd);
         Buffer* buf = Buffer::Cast(buffer);
-        int32_t sz = length;
+        int64_t sz = actualLength;
         const uint8_t* p = buf->data() + offset;
 
-        while (sz) {
-            int32_t n = (int32_t)::_write(_fd, p, sz > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : sz);
+        while (sz > 0) {
+            size_t chunk = (size_t)(sz > STREAM_BUFF_SIZE ? STREAM_BUFF_SIZE : sz);
+            int64_t n = (int64_t)::_write(_fd, p, chunk);
             if (n < 0) {
                 int32_t err = LastError();
 
@@ -1324,18 +1333,20 @@ result_t fs_base::write(Union_write_fd fd, Buffer_base* buffer, int32_t offset, 
                     return result_t::from_system(err)
                         .with_syscall("write")
                         .arg("buffer", buffer)
-                        .arg("length", length)
+                        .arg("length", actualLength)
                         .arg("position", position);
 
                 return result_t(err);
             }
+            if (n == 0)
+                return result_t::make(CALL_E_INTERNAL).with_message("write: zero bytes written");
 
             sz -= n;
             p += n;
         }
     }
 
-    retVal = length;
+    retVal = actualLength > INT32_MAX ? INT32_MAX : (int32_t)actualLength;
 
     return result_t();
 }
