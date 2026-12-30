@@ -621,7 +621,14 @@ result_t zlib_base::crc32(Union_crc32_data data, double value, int64_t& retVal)
     // defaults to 0, which is what the first call starts from, and feeding a
     // returned value back continues the same checksum.
     uLong crc = (uLong)(uint32_t)value;
-    crc = ::crc32(crc, (const Bytef*)input->data(), (uInt)input->length());
+    const Bytef* p = (const Bytef*)input->data();
+    size_t remain = input->length();
+    while (remain > 0) {
+        uInt chunk = remain > (size_t)UINT_MAX ? UINT_MAX : (uInt)remain;
+        crc = ::crc32(crc, p, chunk);
+        p += chunk;
+        remain -= chunk;
+    }
 
     retVal = (int64_t)(uint32_t)crc;
     return result_t();
@@ -672,12 +679,8 @@ result_t zlib_base::zstdCompress(Union_zstdCompress_data data, ZstdOptions* opti
             if (bhr.failed())
                 return bhr;
 
-            int32_t len = 0;
-            result_t lhr = tmp->get_length(len);
-            if (lhr.failed())
-                return lhr;
-
-            ac.ctxv()[4] = (int64_t)len;
+            Buffer* tmpBuf = Buffer::Cast(tmp);
+            ac.ctxv()[4] = (int64_t)tmpBuf->length();
         }
 
         return result_t::nosync();

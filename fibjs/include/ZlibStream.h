@@ -42,8 +42,9 @@ private:
             , m_flush(Z_NO_FLUSH)
         {
             m_data = Buffer::Cast(data);
-            pThis->strm.avail_in = (int32_t)m_data->length();
-            pThis->strm.next_in = (unsigned char*)m_data->data();
+            m_dataLen = m_data->length();
+            m_pos = 0;
+            next_chunk();
 
             init(process);
         }
@@ -54,15 +55,30 @@ private:
             , m_stm(stm)
             , m_flush(flush)
         {
+            m_dataLen = 0;
+            m_pos = 0;
             pThis->strm.avail_in = 0;
             pThis->strm.next_in = (unsigned char*)m_strBuf.c_str();
 
             init(process);
         }
 
+        void next_chunk()
+        {
+            size_t remain = m_dataLen - m_pos;
+            size_t chunk = remain > (size_t)(1 << 30) ? (size_t)(1 << 30) : remain;
+            const uint8_t* base = m_data ? m_data->data() : nullptr;
+            m_pThis->strm.avail_in = (uInt)chunk;
+            m_pThis->strm.next_in = (unsigned char*)(base ? base + m_pos : nullptr);
+            m_pos += chunk;
+        }
+
         ON_STATE(asyncWrite, process)
         {
             int32_t err;
+
+            if (m_flush == Z_NO_FLUSH && m_pThis->strm.avail_in == 0 && m_pos < m_dataLen)
+                next_chunk();
 
             err = m_pThis->do_process(m_flush);
             if (err != Z_OK && err != Z_BUF_ERROR) {
@@ -92,11 +108,21 @@ private:
                     .with_message(name);
             }
 
-            if (m_pThis->strm.avail_out == ZLIB_CHUNK)
+            if (m_pThis->strm.avail_out == ZLIB_CHUNK) {
+                if (m_flush == Z_NO_FLUSH && m_pos < m_dataLen) {
+                    next_chunk();
+                    return next(process);
+                }
                 return next();
+            }
 
-            if (m_pThis->strm.avail_in == 0 && m_flush == Z_NO_FLUSH)
+            if (m_pThis->strm.avail_in == 0 && m_flush == Z_NO_FLUSH) {
+                if (m_pos < m_dataLen) {
+                    next_chunk();
+                    return next(process);
+                }
                 return next();
+            }
 
             int32_t size = ZLIB_CHUNK - m_pThis->strm.avail_out;
             if (m_pThis->m_maxSize >= 0) {
@@ -119,6 +145,8 @@ private:
         obj_ptr<Buffer> m_data;
         exlib::string m_strBuf;
         int32_t m_flush;
+        size_t m_dataLen = 0;
+        size_t m_pos = 0;
     };
 
 public:

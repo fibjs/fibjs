@@ -734,6 +734,11 @@ result_t ZipFile::extract(SeekableStream_base* strm, exlib::string password)
     return result_t();
 }
 
+static result_t zip_entry_too_large()
+{
+    return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_BUFFER_TOO_LARGE").with_message("ZipFile: entry is too large.");
+}
+
 // Read the current entry straight into a Buffer of its documented size. The
 // MemoryStream detour inflated in 8KB chunks, allocated one Buffer per chunk
 // and then copied the whole entry again on readAll; a single call into
@@ -772,30 +777,41 @@ result_t ZipFile::read(exlib::string password, obj_ptr<Buffer_base>& retVal, con
     if (err != UNZ_OK)
         return zip_error_result(err);
 
-    size_t size = (size_t)file_info.uncompressed_size;
-    std::shared_ptr<v8::BackingStore> store = NewBackingStore(size);
-    uint8_t* data = (uint8_t*)store->Data();
-    size_t remain = size;
+    if (file_info.uncompressed_size > (uint64_t)v8::ArrayBuffer::kMaxByteLength)
+        return zip_entry_too_large();
 
-    while (remain > 0) {
-        int32_t n = unzReadCurrentFile(m_unz, data, (unsigned)std::min<size_t>(remain, 0x40000000));
-        if (n < 0) {
-            unzCloseCurrentFile(m_unz);
-            return zip_error_result(n);
+    std::vector<uint8_t> output;
+    std::vector<uint8_t> chunk(256 * 1024);
+    try {
+        size_t hint = (size_t)(file_info.uncompressed_size < 16ULL * 1024 * 1024 ? file_info.uncompressed_size : 16ULL * 1024 * 1024);
+        output.reserve(hint);
+        while (true) {
+            int32_t n = unzReadCurrentFile(m_unz, chunk.data(), (unsigned)chunk.size());
+            if (n < 0) {
+                unzCloseCurrentFile(m_unz);
+                return zip_error_result(n);
+            }
+
+            if (n == 0)
+                break;
+
+            if ((size_t)n > (size_t)v8::ArrayBuffer::kMaxByteLength - output.size()) {
+                unzCloseCurrentFile(m_unz);
+                return zip_entry_too_large();
+            }
+
+            output.insert(output.end(), chunk.data(), chunk.data() + n);
         }
-
-        if (n == 0)
-            break;
-
-        data += n;
-        remain -= n;
+    } catch (const std::exception&) {
+        unzCloseCurrentFile(m_unz);
+        return zip_entry_too_large();
     }
 
     err = unzCloseCurrentFile(m_unz);
     if (err != UNZ_OK)
         return zip_error_result(err);
 
-    retVal = new Buffer(store, 0, size - remain);
+    retVal = new Buffer(output.data(), output.size());
     return result_t();
 }
 

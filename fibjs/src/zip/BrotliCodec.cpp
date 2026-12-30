@@ -277,8 +277,11 @@ public:
                 &available_out, &next_out, NULL);
 
             size_t produced = sizeof(outbuf) - available_out;
-            if (produced > 0)
-                output.insert(output.end(), outbuf, outbuf + produced);
+            if (produced > 0) {
+                result_t hr = append_output(output, outbuf, produced);
+                if (hr.failed())
+                    return hr;
+            }
 
             if (op == BROTLI_OPERATION_FINISH) {
                 if (BrotliEncoderIsFinished(m_state)) {
@@ -304,7 +307,7 @@ public:
         if (output.empty())
             retVal = new Buffer(NULL, 0);
         else
-            retVal = new Buffer((const char*)output.data(), (int32_t)output.size());
+            retVal = new Buffer((const char*)output.data(), output.size());
 
         return result_t();
     }
@@ -440,8 +443,11 @@ public:
                 &available_in, &next_in, &available_out, &next_out, NULL);
 
             size_t produced = sizeof(outbuf) - available_out;
-            if (produced > 0)
-                output.insert(output.end(), outbuf, outbuf + produced);
+            if (produced > 0) {
+                result_t hr = append_output(output, outbuf, produced);
+                if (hr.failed())
+                    return hr;
+            }
 
             if (result == BROTLI_DECODER_RESULT_ERROR)
                 return brotli_decoder_error(BrotliDecoderGetErrorCode(m_state));
@@ -462,7 +468,7 @@ public:
         if (output.empty())
             retVal = new Buffer(NULL, 0);
         else
-            retVal = new Buffer((const char*)output.data(), (int32_t)output.size());
+            retVal = new Buffer((const char*)output.data(), output.size());
 
         return result_t();
     }

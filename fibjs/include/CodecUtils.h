@@ -10,6 +10,8 @@
 
 #include "ifs/zlib.h"
 #include "utils.h"
+#include <exception>
+#include <vector>
 
 namespace fibjs {
 
@@ -23,6 +25,26 @@ inline result_t max_output_exceeded(int32_t maxSize)
         .with_type_name(errtype::kRangeError)
         .with_code("ERR_BUFFER_TOO_LARGE")
         .with_format("Cannot create a Buffer larger than %d bytes", maxSize);
+}
+
+inline result_t output_buffer_too_large()
+{
+    return result_t::make(CALL_E_OVERFLOW)
+        .with_type_name(errtype::kRangeError)
+        .with_code("ERR_BUFFER_TOO_LARGE")
+        .with_message("Cannot create a Buffer larger than maximum allowed size");
+}
+
+inline result_t append_output(std::vector<uint8_t>& output, const uint8_t* data, size_t size)
+{
+    if (size > (size_t)v8::ArrayBuffer::kMaxByteLength - output.size())
+        return output_buffer_too_large();
+    try {
+        output.insert(output.end(), data, data + size);
+    } catch (const std::exception&) {
+        return output_buffer_too_large();
+    }
+    return result_t();
 }
 
 // The compression level range zlib accepts. Node.js rejects anything outside

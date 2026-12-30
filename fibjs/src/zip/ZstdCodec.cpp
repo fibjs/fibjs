@@ -140,8 +140,11 @@ public:
             if (ZSTD_isError(ret))
                 return zstd_error(ret);
 
-            if (out.pos > 0)
-                output.insert(output.end(), outbuf, outbuf + out.pos);
+            if (out.pos > 0) {
+                result_t hr = append_output(output, outbuf, out.pos);
+                if (hr.failed())
+                    return hr;
+            }
 
             // ret is the number of bytes still pending for the directive: 0
             // means the directive is satisfied, which is the only condition
@@ -163,7 +166,7 @@ public:
         if (output.empty())
             retVal = new Buffer(NULL, 0);
         else
-            retVal = new Buffer((const char*)output.data(), (int32_t)output.size());
+            retVal = new Buffer((const char*)output.data(), output.size());
 
         return result_t();
     }
@@ -361,8 +364,11 @@ public:
             if (ZSTD_isError(ret))
                 return zstd_error(ret);
 
-            if (out.pos > 0)
-                output.insert(output.end(), outbuf, outbuf + out.pos);
+            if (out.pos > 0) {
+                result_t hr = append_output(output, outbuf, out.pos);
+                if (hr.failed())
+                    return hr;
+            }
 
             if (in.pos == in.size && out.pos < out.size)
                 break;
@@ -371,7 +377,7 @@ public:
         if (output.empty())
             retVal = new Buffer(NULL, 0);
         else
-            retVal = new Buffer((const char*)output.data(), (int32_t)output.size());
+            retVal = new Buffer((const char*)output.data(), output.size());
 
         return result_t();
     }
