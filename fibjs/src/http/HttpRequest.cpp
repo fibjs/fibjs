@@ -1331,13 +1331,15 @@ result_t HttpRequest::get_form(obj_ptr<FormData_base>& retVal)
                 return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_STATE").with_message("HttpRequest: body must be seekable.");
             _body->rewind();
             obj_ptr<Buffer_base> bodyBuf;
-            result_t hr = _body->cc_readBuffer((int32_t)len, bodyBuf);
+            result_t hr = _body->cc_readAll(bodyBuf);
             if (hr.failed())
                 return hr;
 
             obj_ptr<Buffer_base> buf = bodyBuf;
 
-            if (bUpload) {
+            if (!buf) {
+                created = new FormData();
+            } else if (bUpload) {
                 created = new FormData();
                 created->parseMultipart(buf, strType.c_str());
             } else {

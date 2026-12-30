@@ -16,8 +16,11 @@ namespace fibjs {
 
 result_t HttpCollection::parseCookie(exlib::string& str)
 {
+    if (str.length() > (size_t)INT32_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("HttpCollection: cookie string is too large.");
+
     const char* pstr = str.c_str();
-    int32_t nSize = (int32_t)str.length();
+    size_t nSize = str.length();
     const char* pstrTemp;
     exlib::string strKey, strValue;
 

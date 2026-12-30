@@ -752,8 +752,11 @@ public:
     // which is what Node's querystring.parse does with maxKeys: 0.
     result_t parse(exlib::string& str, const char* sep = "&", const char* eq = "=", int32_t max_keys = 0)
     {
+        if (str.length() > (size_t)INT32_MAX)
+            return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("HttpCollection: string is too large.");
+
         const char* pstr = str.c_str();
-        int32_t nSize = (int32_t)str.length();
+        size_t nSize = str.length();
         const char* pstrTemp;
         exlib::string strKey, strValue;
         int32_t sep_len = (int32_t)qstrlen(sep);
