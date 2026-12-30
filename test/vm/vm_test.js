@@ -152,6 +152,17 @@ describe("vm", () => {
         synthetic.writeInt32LE(1, synthetic.length - 12); // line_count
         assert.throws(() => new vm.SandBox().addScript("bad.jsc", zlib.gzipSync(synthetic)),
             { message: /code cache was rejected/ });
+
+        // A negative line-table delta used to move the newline marker before
+        // the source buffer.
+        var rawLine = zlib.gunzipSync(util.compile("bad-line.js", "module.exports = 1;"));
+        var lineCount = rawLine.readInt32LE(rawLine.length - 12);
+        assert.ok(lineCount > 0);
+        var lineTable = rawLine.length - 12 - lineCount * 4;
+        rawLine.writeInt32LE(-1, lineTable);
+        assert.throws(
+            () => new vm.SandBox().addScript("bad-line.jsc", zlib.gzipSync(rawLine)),
+            { message: /bad jsc file/ });
     });
 
     it("callback", () => {

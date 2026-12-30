@@ -50,13 +50,17 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
 
     Buffer* code = Buffer::Cast(unz);
 
+    size_t total_len = code->length();
+    if (total_len > (size_t)INT32_MAX || total_len < sizeof(int32_t) * 3)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
+
     // The file is laid out as [v8 code cache][line table][line_count][src_len]
     // [version], and every field in front of the version is trusted as it is
     // read, so a truncated or corrupt file makes the reads below run past the
     // buffer and the subtractions go negative.  A negative code_len then
     // reaches V8 as a huge length (see the kHeaderSize check below), which
     // aborts the process inside base::Vector::length().  Validate each step.
-    int32_t code_len = (int32_t)code->length() - sizeof(int32_t);
+    int32_t code_len = (int32_t)total_len - (int32_t)sizeof(int32_t);
 
     if (code_len < 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
@@ -73,7 +77,8 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
     int32_t src_len = jsc_read_i32(code->data() + code_len);
     int32_t i;
 
-    if (src_len < 0)
+    if (src_len < 0 || (size_t)src_len > (size_t)v8::String::kMaxLength
+        || (uint64_t)src_len > (uint64_t)code->length() * 64 + 1024 * 1024)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
 
     s_temp_source.resize(src_len);
@@ -94,14 +99,17 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
 
     code_len -= sizeof(int32_t) * line_count;
 
-    int32_t pos = 0;
+    int64_t pos = 0;
     const uint8_t* line_table = code->data() + code_len;
 
     for (i = 0; i < line_count; i++) {
-        pos += jsc_read_i32(line_table + (size_t)i * sizeof(int32_t));
+        int32_t delta = jsc_read_i32(line_table + (size_t)i * sizeof(int32_t));
+        if (delta < 0)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
+        pos += delta;
         if (pos >= src_len)
             break;
-        _temp_source[pos] = '\n';
+        _temp_source[(size_t)pos] = '\n';
         pos++;
     }
 
@@ -110,6 +118,8 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
 
         // Create placeholder source string
         v8::Local<v8::String> placeholder_source = isolate->NewString(s_temp_source);
+        if (placeholder_source.IsEmpty())
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
         
         // Calculate correct source hash using V8's internal API
         v8::internal::Isolate* i_isolate = reinterpret_cast<v8::internal::Isolate*>(isolate->m_isolate);
