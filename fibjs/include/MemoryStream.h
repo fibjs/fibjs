@@ -76,7 +76,7 @@ public:
         exlib::string m_buffer;
         obj_ptr<Buffer_base> m_data;
         date_t m_time;
-        int32_t m_pos;
+        int64_t m_pos;
     };
 
 public:

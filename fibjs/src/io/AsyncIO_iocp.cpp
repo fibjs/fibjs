@@ -531,17 +531,17 @@ result_t AsyncIO::write(Buffer_base* data, AsyncHandle ac, int32_t timeout)
         {
             m_buf = Buffer::Cast(data);
             m_p = (const char*)m_buf->data();
-            m_sz = (int32_t)m_buf->length();
+            m_sz = m_buf->length();
 
             if (g_tcpdump)
-                outLog(console_base::C_WARN, clean_string(m_p, m_sz));
+                outLog(console_base::C_WARN, clean_string(m_p, (int32_t)(m_sz > 0x7fffffff ? 0x7fffffff : m_sz)));
         }
 
         virtual result_t process()
         {
             int32_t nError;
 
-            DWORD len = (m_sz <= 65536) ? m_sz : 65536;
+            DWORD len = (DWORD)((m_sz <= 65536) ? m_sz : 65536);
             if (WriteFile((HANDLE)m_s, (LPCSTR)m_p, len, NULL, this))
                 return result_t::pending();
 
@@ -573,7 +573,7 @@ result_t AsyncIO::write(Buffer_base* data, AsyncHandle ac, int32_t timeout)
     public:
         obj_ptr<Buffer> m_buf;
         const char* m_p;
-        int32_t m_sz;
+        size_t m_sz;
     };
 
     if (ac.isSync())

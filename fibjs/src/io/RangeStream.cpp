@@ -315,9 +315,11 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
 
                 int64_t rest_sz = end_pos - m_pThis->real_pos;
 
-                if (m_bytes < 0 || m_bytes > rest_sz)
+                if (m_bytes < 0 || (int64_t)m_bytes > rest_sz) {
+                    if (rest_sz > (int64_t)INT32_MAX)
+                        return m_stream->readBuffer(INT32_MAX, m_retVal, next(ready));
                     return m_stream->readBuffer((int32_t)rest_sz, m_retVal, next(ready));
-                else
+                } else
                     return m_stream->readBuffer(m_bytes, m_retVal, next(ready));
             }
 
@@ -377,7 +379,7 @@ result_t RangeStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal, As
                 if (rest_sz <= 0)
                     return next(result_t::return_null());
 
-                int32_t to_read = (m_bytes < 0 || m_bytes > rest_sz) ? (int32_t)rest_sz : m_bytes;
+                int32_t to_read = (m_bytes < 0 || (int64_t)m_bytes > rest_sz) ? (rest_sz > (int64_t)INT32_MAX ? INT32_MAX : (int32_t)rest_sz) : m_bytes;
                 return m_stream->readBuffer(to_read, m_retVal, next(ready));
             }
 

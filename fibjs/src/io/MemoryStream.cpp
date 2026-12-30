@@ -35,23 +35,23 @@ result_t MemoryStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     if (sz < 0)
         sz = 0;
 
-    if (bytes < 0 || bytes > sz)
-        bytes = (int32_t)sz;
+    if (bytes >= 0 && (int64_t)bytes < sz)
+        sz = (int64_t)bytes;
 
-    if (bytes <= 0)
+    if (sz <= 0)
         return result_t::return_null();
 
     // Read straight into the returned Buffer: going through a temporary
     // string cost an allocation and a full copy of the body on every read.
-    obj_ptr<Buffer> buf = new Buffer(nullptr, bytes);
+    obj_ptr<Buffer> buf = new Buffer(nullptr, (size_t)sz);
 
-    m_buffer.read((char*)buf->data(), bytes);
+    m_buffer.read((char*)buf->data(), (std::streamsize)sz);
 
     int64_t got = (int64_t)m_buffer.gcount();
-    if (got != bytes) {
+    if (got != sz) {
         if (got <= 0)
             return result_t::return_null();
-        buf->resize(got);
+        buf->resize((size_t)got);
     }
 
     m_buffer.seekp(m_buffer.tellg(), std::ios::beg);
@@ -68,6 +68,9 @@ result_t MemoryStream::readAll(obj_ptr<Buffer_base>& retVal,
 
 result_t MemoryStream::truncate(int64_t bytes, AsyncHandle ac)
 {
+    if (bytes < 0)
+        return result_t::invalid_arg();
+
     std::string str = m_buffer.str();
     str.resize((size_t)bytes);
     m_buffer.str(str);

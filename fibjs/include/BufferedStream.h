@@ -47,10 +47,10 @@ public:
     virtual result_t set_EOL(exlib::string newVal);
 
 public:
-    void append(int32_t n)
+    void append(size_t n)
     {
         if (n > 0) {
-            if (m_pos == 0 && n == (int32_t)m_buf.length())
+            if (m_pos == 0 && n == m_buf.length())
                 m_strbuf.append(m_buf);
             else {
                 exlib::string s1(m_buf.substr(m_pos, n));
@@ -63,8 +63,8 @@ public:
 public:
     obj_ptr<Stream_base> m_stm;
     exlib::string m_buf;
-    int32_t m_pos;
-    int32_t m_temp;
+    size_t m_pos;
+    size_t m_temp;
     exlib::string m_eol;
     StringBuffer m_strbuf;
     encoding_conv m_iconv;

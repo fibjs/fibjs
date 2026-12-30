@@ -1074,8 +1074,7 @@ public:
         obj_ptr<Event_base> ev = new Event();
         ac.ctxv()[2] = ev;
 
-        int32_t len;
-        data->get_length(len);
+        size_t len = Buffer::Cast(data)->length();
 
         bool needStartWriter;
         m_writeLock.lock();
@@ -1329,8 +1328,7 @@ public:
             m_ac = std::move(m_pThis->m_writeQueue.front());
             m_pThis->m_writeQueue.pop_front();
             m_buf = (Buffer_base*)m_ac.ctxv()[0].object();
-            int32_t len;
-            m_buf->get_length(len);
+            size_t len = Buffer::Cast(m_buf)->length();
             m_pThis->m_writeBytes -= len;
             m_pThis->m_writeLock.unlock();
 

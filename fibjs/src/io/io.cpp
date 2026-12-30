@@ -56,11 +56,11 @@ result_t io_base::copyStream(Stream_base* from, Stream_base* to, int64_t bytes,
             if (n.is_return_null())
                 return next();
 
-            int32_t blen = Buffer::Cast(m_buf)->length();
-            m_retVal += blen;
+            size_t blen = Buffer::Cast(m_buf)->length();
+            m_retVal += (int64_t)blen;
 
             if (m_bytes > 0)
-                m_bytes -= blen;
+                m_bytes -= (int64_t)blen;
 
             return m_to->writeBuffer(m_buf, next(read));
         }

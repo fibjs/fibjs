@@ -28,29 +28,28 @@ result_t MemoryStream::CloneStream::readBuffer(int32_t bytes,
 {
     exlib::string strBuf;
 
-    int32_t sz;
-    sz = (int32_t)buffer_size() - m_pos;
+    int64_t sz = buffer_size() - m_pos;
 
-    if (bytes < 0 || bytes > sz)
-        bytes = sz;
+    if (bytes >= 0 && (int64_t)bytes < sz)
+        sz = (int64_t)bytes;
 
-    if (bytes > 0) {
+    if (sz > 0) {
         if (m_data) {
             // The cached bytes stay where they are; the caller gets its own
             // Buffer because a read result is writable from JavaScript.
             Buffer* data = Buffer::Cast(m_data);
 
-            retVal = new Buffer(data->data() + m_pos, bytes);
-            m_pos += bytes;
+            retVal = new Buffer(data->data() + m_pos, (size_t)sz);
+            m_pos += sz;
             return result_t();
         }
 
-        if (m_pos == 0 && bytes == sz) {
+        if (m_pos == 0 && sz == (int64_t)m_buffer.length()) {
             strBuf = m_buffer;
-            m_pos = (int32_t)m_buffer.length();
+            m_pos = (int64_t)m_buffer.length();
         } else {
-            strBuf = m_buffer.substr(m_pos, bytes);
-            m_pos += bytes;
+            strBuf = m_buffer.substr((size_t)m_pos, (size_t)sz);
+            m_pos += sz;
         }
     }
 
@@ -75,7 +74,7 @@ result_t MemoryStream::CloneStream::truncate(int64_t bytes, AsyncHandle ac)
 
 result_t MemoryStream::CloneStream::eof(bool& retVal)
 {
-    retVal = m_pos == (int32_t)buffer_size();
+    retVal = m_pos >= buffer_size();
     return result_t();
 }
 
@@ -113,18 +112,18 @@ result_t MemoryStream::CloneStream::stat(obj_ptr<Stat_base>& retVal,
 result_t MemoryStream::CloneStream::seek(int64_t offset, int32_t whence)
 {
     if (whence == fs_base::C_SEEK_SET)
-        m_pos = (int32_t)offset;
+        m_pos = offset;
     else if (whence == fs_base::C_SEEK_CUR)
-        m_pos += (int32_t)offset;
+        m_pos += offset;
     else if (whence == fs_base::C_SEEK_END)
-        m_pos = (int32_t)offset + (int32_t)buffer_size();
+        m_pos = offset + buffer_size();
     else
         return result_t::invalid_arg();
 
     if (m_pos < 0)
         m_pos = 0;
-    else if (m_pos > (int32_t)buffer_size())
-        m_pos = (int32_t)buffer_size();
+    else if (m_pos > buffer_size())
+        m_pos = buffer_size();
 
     return result_t();
 }

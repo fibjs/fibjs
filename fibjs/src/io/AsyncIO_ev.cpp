@@ -696,20 +696,23 @@ result_t AsyncIO::write(Buffer_base* data, AsyncHandle ac, int32_t timeout)
         virtual result_t process()
         {
             while (m_sz) {
-                int32_t n;
+                size_t chunk = m_sz > (1 << 20) ? (1 << 20) : m_sz;
+                int64_t n;
 
                 if (m_family)
-                    n = (int32_t)::send(m_sockfd, m_p, m_sz, MSG_NOSIGNAL);
+                    n = (int64_t)::send(m_sockfd, m_p, chunk, MSG_NOSIGNAL);
                 else
-                    n = (int32_t)::write(m_sockfd, m_p, m_sz);
+                    n = (int64_t)::write(m_sockfd, m_p, chunk);
                 if (n == SOCKET_ERROR) {
                     int32_t nError = errno;
                     if (nError == EWOULDBLOCK)
                         return result_t::pending();
                     return result_t::from_system(-nError);
                 }
+                if (n == 0)
+                    return result_t::from_system(-EIO);
 
-                m_sz -= n;
+                m_sz -= (size_t)n;
                 m_p += n;
             }
 
@@ -719,7 +722,7 @@ result_t AsyncIO::write(Buffer_base* data, AsyncHandle ac, int32_t timeout)
     public:
         obj_ptr<Buffer> m_data;
         const char* m_p;
-        int32_t m_sz;
+        size_t m_sz;
         int32_t m_family;
     };
 

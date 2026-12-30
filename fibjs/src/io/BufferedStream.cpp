@@ -30,7 +30,7 @@ public:
     ON_STATE(asyncBuffer, read)
     {
         result_t hr = process(m_streamEnd);
-        if (m_pThis->m_pos == (int32_t)m_pThis->m_buf.length()) {
+        if (m_pThis->m_pos == m_pThis->m_buf.length()) {
             m_pThis->m_buf.clear();
             m_pThis->m_pos = 0;
         }
@@ -90,15 +90,17 @@ result_t BufferedStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
         static result_t process(BufferedStream* pThis, int32_t bytes,
             obj_ptr<Buffer_base>& retVal, bool streamEnd)
         {
-            int32_t n = bytes - (int32_t)pThis->m_strbuf.size();
-            int32_t n1 = (int32_t)pThis->m_buf.length() - pThis->m_pos;
+            size_t target = bytes > 0 ? (size_t)bytes : 0;
+            size_t cur = pThis->m_strbuf.size();
+            size_t n = cur < target ? target - cur : 0;
+            size_t n1 = pThis->m_pos < pThis->m_buf.length() ? pThis->m_buf.length() - pThis->m_pos : 0;
 
             if (n > n1)
                 n = n1;
 
             pThis->append(n);
 
-            if (streamEnd || bytes == (int32_t)pThis->m_strbuf.size()) {
+            if (streamEnd || target == pThis->m_strbuf.size()) {
                 exlib::string s = pThis->m_strbuf.str();
 
                 if (s.length() == 0)
@@ -125,7 +127,7 @@ result_t BufferedStream::readBuffer(int32_t bytes, obj_ptr<Buffer_base>& retVal,
     // 受控同步快路径（C 类例外，见审计报告 §3-C）：bytes < 0 且缓冲有数据时
     // 直接同步返回；否则先做一次预扫描（process），未凑齐再进 async 相位。
     if (bytes < 0) {
-        int32_t n = (int32_t)m_buf.length() - m_pos;
+        size_t n = m_pos < m_buf.length() ? m_buf.length() - m_pos : 0;
         if (n > 0) {
             retVal = new Buffer(m_buf.c_str() + m_pos, n);
             m_pos += n;
@@ -177,15 +179,20 @@ result_t BufferedStream::readText(int32_t size, exlib::string& retVal,
         static result_t process(BufferedStream* pThis, int32_t size,
             exlib::string& retVal, bool streamEnd)
         {
-            int32_t n = size - (int32_t)pThis->m_strbuf.size();
-            int32_t n1 = (int32_t)pThis->m_buf.length() - pThis->m_pos;
+            if (size <= 0)
+                return result_t::return_null();
+
+            size_t target = (size_t)size;
+            size_t cur = pThis->m_strbuf.size();
+            size_t n = cur < target ? target - cur : 0;
+            size_t n1 = pThis->m_pos < pThis->m_buf.length() ? pThis->m_buf.length() - pThis->m_pos : 0;
 
             if (n > n1)
                 n = n1;
 
             pThis->append(n);
 
-            if (streamEnd || size == (int32_t)pThis->m_strbuf.size()) {
+            if (streamEnd || target == pThis->m_strbuf.size()) {
                 result_t hr = pThis->m_iconv.decode(pThis->m_strbuf.str(), retVal);
                 if (hr.failed())
                     return hr;
@@ -270,8 +277,8 @@ result_t BufferedStream::readUntil(exlib::string mk, int32_t maxlen,
         static result_t process(BufferedStream* pThis, exlib::string mk,
             int32_t maxlen, exlib::string& retVal, bool streamEnd)
         {
-            int32_t pos = pThis->m_pos;
-            int32_t mklen = (int32_t)mk.length();
+            size_t pos = pThis->m_pos;
+            size_t mklen = mk.length();
             const char* mkstr = mk.c_str();
             const bool auto_cr = mklen == 0;
 
@@ -280,12 +287,12 @@ result_t BufferedStream::readUntil(exlib::string mk, int32_t maxlen,
                 mkstr = "\r\n";
             }
 
-            while ((pos < (int32_t)pThis->m_buf.length())
+            while ((pos < pThis->m_buf.length())
                 && (pThis->m_temp < mklen)) {
                 if (pThis->m_temp == 0) {
                     char ch = mkstr[0];
 
-                    while (pos < (int32_t)pThis->m_buf.length()) {
+                    while (pos < pThis->m_buf.length()) {
                         char c = pThis->m_buf[pos++];
                         if (auto_cr && c == '\n') {
                             mklen = 1;
@@ -300,7 +307,7 @@ result_t BufferedStream::readUntil(exlib::string mk, int32_t maxlen,
                 }
 
                 if (pThis->m_temp > 0) {
-                    while ((pos < (int32_t)pThis->m_buf.length())
+                    while ((pos < pThis->m_buf.length())
                         && (pThis->m_temp < mklen)) {
                         if (pThis->m_buf[pos] != mkstr[pThis->m_temp]) {
                             pThis->m_temp = 0;
@@ -314,8 +321,8 @@ result_t BufferedStream::readUntil(exlib::string mk, int32_t maxlen,
             }
 
             if (maxlen > 0
-                && ((int32_t)pThis->m_strbuf.size() + (pos - pThis->m_pos)
-                    > maxlen + mklen))
+                && ((int64_t)pThis->m_strbuf.size() + (int64_t)(pos - pThis->m_pos)
+                    > (int64_t)maxlen + (int64_t)mklen))
                 return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("readUntil: input data too long");
 
             // A line that lies entirely in the current read buffer needs no
@@ -325,7 +332,7 @@ result_t BufferedStream::readUntil(exlib::string mk, int32_t maxlen,
             if (pThis->m_strbuf.size() == 0 && pThis->m_iconv.is_utf8()
                 && (streamEnd || pThis->m_temp == mklen)) {
                 bool matched = (pThis->m_temp == mklen);
-                int32_t len = pos - pThis->m_pos;
+                size_t len = pos - pThis->m_pos;
 
                 if (matched)
                     len -= pThis->m_temp;
@@ -393,6 +400,9 @@ result_t BufferedStream::writeText(exlib::string txt, int32_t& retVal, AsyncHand
     if (hr.failed())
         return hr;
 
+    if (strBuf.length() > (size_t)INT32_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("writeText: text is too large.");
+
     obj_ptr<Buffer_base> data = new Buffer(strBuf.c_str(), strBuf.length());
     retVal = (int32_t)strBuf.length();
     bool _retVal;
@@ -411,6 +421,9 @@ result_t BufferedStream::writeLine(exlib::string txt, int32_t& retVal, AsyncHand
         return hr;
 
     strBuf.append(m_eol.length() > 0 ? m_eol : exlib::string("\n", 1));
+    if (strBuf.length() > (size_t)INT32_MAX)
+        return result_t::make(CALL_E_OVERFLOW).with_type_name(errtype::kRangeError).with_code("ERR_OUT_OF_RANGE").with_message("writeLine: text is too large.");
+
     obj_ptr<Buffer_base> data = new Buffer(strBuf.c_str(), strBuf.length());
     retVal = (int32_t)strBuf.length();
     bool _retVal;
