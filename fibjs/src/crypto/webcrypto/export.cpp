@@ -9,6 +9,7 @@
 #include "ifs/subtle.h"
 #include "ifs/JwkOtherPrime.h"
 #include "errhelp.h"
+#include "encoding.h"
 #include "CryptoKey.h"
 
 #include <unordered_set>
@@ -246,6 +247,26 @@ result_t CryptoKey::export_bytes(exlib::string format, Isolate* isolate, obj_ptr
 // grant extractability, and use must fit the key family.
 result_t CryptoKey::check_jwk_metadata(Jwk& jwk)
 {
+    // An X25519 JWK is an OKP key with crv "X25519"
+    if (m_key_type == kKeyNameX25519) {
+        JwkValue* value = jwk.find("kty");
+        if (value == NULL)
+            return errhelp::dom_error("DataError", "Invalid keyData");
+
+        exlib::string* kty = std::get_if<exlib::string>(value);
+        if (kty == NULL || *kty != "OKP")
+            return errhelp::dom_error("DataError", "Invalid JWK \"kty\" Parameter");
+
+        value = jwk.find("crv");
+        exlib::string* crv = value ? std::get_if<exlib::string>(value) : NULL;
+        if (crv == NULL || *crv != "X25519")
+            return errhelp::dom_error("DataError", "JWK \"crv\" Parameter and algorithm name mismatch");
+
+        // a private JWK must carry the public point as well
+        if (jwk.find("d") != NULL && jwk.find("x") == NULL)
+            return errhelp::dom_error("DataError", "Invalid JWK");
+    }
+
     if (JwkValue* value = jwk.find("key_ops")) {
         std::vector<exlib::string>* ops = std::get_if<std::vector<exlib::string>>(value);
         if (ops == NULL)
@@ -339,7 +360,28 @@ result_t CryptoKey::import_bytes(exlib::string format, Buffer_base* buf, Jwk* jw
 
         hr = m_key->ImportJWKKey(*jwk, KeyObject::kKeyTypeUnknown);
         if (hr.failed())
-            return hr;
+            return m_key_type == kKeyNameX25519
+                ? errhelp::dom_error("DataError", "Invalid keyData")
+                : hr;
+
+        if (m_key_type == kKeyNameX25519 && jwk->find("d") != NULL) {
+            // the public point x must match the private scalar d
+            JwkValue* xv = jwk->find("x");
+            exlib::string* xs = xv ? std::get_if<exlib::string>(xv) : NULL;
+            if (xs == NULL)
+                return errhelp::dom_error("DataError", "Invalid keyData");
+
+            exlib::string xraw;
+            base64Decode(xs->c_str(), xs->length(), xraw);
+
+            unsigned char pub[32];
+            size_t pub_len = sizeof(pub);
+            if (m_key->pkey() == nullptr
+                || EVP_PKEY_get_raw_public_key(m_key->pkey(), pub, &pub_len) != 1
+                || pub_len != xraw.length()
+                || memcmp(pub, xraw.c_str(), pub_len) != 0)
+                return errhelp::dom_error("DataError", "Invalid keyData");
+        }
 
         hr = check_import_param();
         if (hr.failed())
@@ -358,7 +400,13 @@ result_t CryptoKey::import_bytes(exlib::string format, Buffer_base* buf, Jwk* jw
         hr = m_key->ParsePublicKey(format, "", m_algorithm->get("namedCurve").string(), nullptr, buf);
     else if (m_key_type == kKeyNameEd25519 && format == "raw")
         hr = m_key->ParsePublicKey(format, "", "Ed25519", nullptr, buf);
-    else if ((m_key_type == kKeyNameMLDsa || m_key_type == kKeyNameMLKem) && format == "raw-public")
+    else if (m_key_type == kKeyNameX25519 && format == "raw") {
+        Buffer* b = Buffer::Cast(buf);
+        if (b->length() != 32)
+            return errhelp::dom_error("DataError", "X25519 raw keys must be exactly 32-bytes");
+
+        hr = m_key->ParsePublicKey(format, "", "X25519", nullptr, buf);
+    } else if ((m_key_type == kKeyNameMLDsa || m_key_type == kKeyNameMLKem) && format == "raw-public")
         hr = m_key->ParseRawKey(format, m_algorithm->get("name").string(), "", buf, KeyObject::kKeyTypePublic);
     else if ((m_key_type == kKeyNameMLDsa || m_key_type == kKeyNameMLKem) && format == "raw-seed")
         hr = m_key->ParseRawKey(format, m_algorithm->get("name").string(), "", buf, KeyObject::kKeyTypePrivate);
@@ -377,8 +425,11 @@ result_t CryptoKey::import_bytes(exlib::string format, Buffer_base* buf, Jwk* jw
     } else
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: unknown key format: " + format);
 
-    if (hr.failed())
+    if (hr.failed()) {
+        if (m_key_type == kKeyNameX25519 && (format == "pkcs8" || format == "spki"))
+            return errhelp::dom_error("DataError", "Invalid keyData");
         return hr;
+    }
 
     if ((m_key_type == kKeyNameMLDsa || m_key_type == kKeyNameMLKem)
         && format == "pkcs8"

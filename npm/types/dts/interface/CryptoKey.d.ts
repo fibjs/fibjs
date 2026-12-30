@@ -11,9 +11,9 @@
  *
  *  Obtained from:
  *  - `subtle.generateKey` — one CryptoKey for HMAC/AES and a `{ publicKey, privateKey }` pair
- *    for ECDSA, Ed25519, ECDH and RSA; PBKDF2 and HKDF keys are import-only;
+ *    for ECDSA, Ed25519, X25519, ECDH and RSA; PBKDF2 and HKDF keys are import-only;
  *  - `subtle.importKey` — wraps existing raw, pkcs8, spki or JWK material;
- *  - `subtle.deriveKey` — creates a secret key from ECDH, PBKDF2 or HKDF output.
+ *  - `subtle.deriveKey` — creates a secret key from ECDH, X25519, PBKDF2 or HKDF output.
  *
  *  CryptoKey is not constructible (`new CryptoKey()` throws) and its four properties are
  *  read-only snapshots: mutating `algorithm` or `usages` has no effect on the key.
@@ -22,7 +22,7 @@
  *
  *  - **type**: 'secret' for HMAC keys, 'public' or 'private' for asymmetric keys.
  *  - **algorithm**: an object describing the key: `{ name: 'ECDSA', namedCurve: 'P-256' }`,
- *    `{ name: 'Ed25519' }`, `{ name: 'ECDH', namedCurve: 'P-256' }`,
+ *    `{ name: 'Ed25519' }`, `{ name: 'X25519' }`, `{ name: 'ECDH', namedCurve: 'P-256' }`,
  *    `{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }`,
  *    `{ name: 'AES-GCM', length: 256 }`, or a RSA key with `modulusLength`,
  *    `publicExponent` and `hash`; `length` in bits is present on HMAC/AES keys
@@ -93,7 +93,7 @@ declare class Class_CryptoKey extends Class_object {
      * @description The algorithm the key was created for, as a plain object
      *
      *      The shape depends on the key type: `{ name: 'ECDSA', namedCurve: 'P-256' }`,
-     *      `{ name: 'Ed25519' }`, `{ name: 'ECDH', namedCurve: 'P-256' }`,
+     *      `{ name: 'Ed25519' }`, `{ name: 'X25519' }`, `{ name: 'ECDH', namedCurve: 'P-256' }`,
      *      `{ name: 'HMAC', hash: { name: 'SHA-256' }, length: 512 }`,
      *      `{ name: 'AES-GCM', length: 256 }`, or a RSA key with `modulusLength`,
      *      `publicExponent` and `hash`. `length` is in bits and is present on generated and
@@ -158,10 +158,10 @@ declare class Class_CryptoKey extends Class_object {
      *      Each entry is one of 'sign', 'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey',
      *      'deriveKey' and 'deriveBits'; only the subset the algorithm supports can be requested
      *      (HMAC keys accept 'sign'/'verify', ECDSA and Ed25519 private keys accept 'sign', their
-     *      public keys 'verify', and ECDH private keys 'deriveKey'/'deriveBits'). Duplicates are
-     *      removed and the result uses a canonical order (for example AES keys report
-     *      'encrypt', 'decrypt', 'wrapKey', 'unwrapKey' regardless of the input order). The
-     *      property is read-only and returns a fresh array; using the key outside its usages
+     *      public keys 'verify', and ECDH and X25519 private keys 'deriveKey'/'deriveBits').
+     *      Duplicates are removed and the result uses a canonical order (for example AES keys
+     *      report 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey' regardless of the input order).
+     *      The property is read-only and returns a fresh array; using the key outside its usages
      *      throws.
      *
      *      Example - a key imported with both usages:

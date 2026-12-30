@@ -16,6 +16,7 @@ run(__dirname + "/webcrypto_basic_test.js");
 run(__dirname + "/webcrypto_digest_test.js");
 run(__dirname + "/webcrypto_ecdsa_test.js");
 run(__dirname + "/webcrypto_ed25519_test.js");
+run(__dirname + "/webcrypto_x25519_test.js");
 run(__dirname + "/webcrypto_ecdh_test.js");
 run(__dirname + "/webcrypto_hmac_test.js");
 run(__dirname + "/webcrypto_aes_test.js");

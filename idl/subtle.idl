@@ -1,4 +1,4 @@
-/*! @brief Promise-based Web Crypto operations: digests, keys, signatures and ECDH agreement
+/*! @brief Promise-based Web Crypto operations: digests, keys, signatures and ECDH/X25519 agreement
 
  The subtle module is the operation surface of the Web Crypto API (the MDN SubtleCrypto
  interface). Every method returns a Promise; fibjs also generates a blocking `...Sync` alias
@@ -15,18 +15,18 @@
  - **Algorithm identifiers**: every method takes an algorithm that is either a string or an
    object with a `name`; the extra members differ per operation: `namedCurve` (ECDSA,
    ECDH), `hash` (HMAC/ECDSA signing/RSA keys), `length` in bits (HMAC/AES generation,
-   AES-CTR, HMAC derived keys), `public` (the peer key of ECDH agreement),
+   AES-CTR, HMAC derived keys), `public` (the peer key of ECDH and X25519 agreement),
    `iv`/`counter`/`additionalData`/`tagLength` (AES modes), `label` (RSA-OAEP) and
    `saltLength` (RSA-PSS). Names match case-insensitively.
  - **Supported algorithms**: digest accepts every OpenSSL digest name; key generation,
-   import and export cover ECDSA, Ed25519, ECDH (P-256/P-384/P-521), HMAC
+   import and export cover ECDSA, Ed25519, X25519, ECDH (P-256/P-384/P-521), HMAC
    (SHA-1/SHA-256/SHA-384/SHA-512), AES (AES-CTR/AES-CBC/AES-GCM/AES-KW) and RSA
    (RSASSA-PKCS1-v1_5/RSA-PSS/RSA-OAEP); PBKDF2 and HKDF keys are import-only. encrypt,
    decrypt, wrapKey and unwrapKey cover the AES modes and RSA-OAEP, while sign, verify
-   and deriveKey cover the signing, KDF and ECDH paths.
+   and deriveKey cover the signing, KDF and ECDH/X25519 paths.
  - **Key usages**: a key can only perform operations listed in its usages, otherwise the
    returned promise rejects. ECDSA and Ed25519 pairs distribute 'sign' to the private key
-   and 'verify' to the public key; ECDH public keys carry no usages.
+   and 'verify' to the public key; ECDH and X25519 public keys carry no usages.
  - **extractable**: only extractable keys can be exported. Public keys are always
    extractable; a private or secret key is extractable only when the caller asks for it.
  - **Data and encodings**: data and key material accept a Buffer, a typed array, an
@@ -121,14 +121,15 @@ module subtle
 
      The formats work as follows:
      - `raw` - the key material itself: the uncompressed EC point (65 bytes for P-256), the
-       32-byte Ed25519 public key or the secret bytes of an HMAC key; public EC/Ed25519 keys
-       and secret keys only;
-     - `pkcs8` - DER-encoded private key (EC and Ed25519);
-     - `spki` - DER-encoded public key (EC and Ed25519);
+       32-byte Ed25519 or X25519 public key or the secret bytes of an HMAC key; public
+       EC/Ed25519/X25519 keys and secret keys only;
+     - `pkcs8` - DER-encoded private key (EC, Ed25519 and X25519);
+     - `spki` - DER-encoded public key (EC, Ed25519 and X25519);
      - `jwk` - a plain object: EC keys expose `kty`, `crv`, `x`, `y` and, when private, `d`;
-       Ed25519 keys use `kty: 'OKP'`; HMAC keys use `kty: 'oct'`, the base64url key `k` and
-       an `alg` field such as `HS256`; PQC/hybrid KEM keys use `kty: 'AKP'`, and hybrid
-       KEM exports also carry `key_ops` and `ext`.
+       Ed25519 and X25519 keys use `kty: 'OKP'` with their curve name in `crv`; HMAC keys
+       use `kty: 'oct'`, the base64url key `k` and an `alg` field such as `HS256`;
+       PQC/hybrid KEM keys use `kty: 'AKP'`, and hybrid KEM exports also carry `key_ops` and
+       `ext`.
 
      The key must be extractable, otherwise the promise rejects with `Key is not extractable`
      (ERR_INVALID_STATE); public keys are always extractable.
@@ -161,19 +162,20 @@ module subtle
      The algorithm selects the key type and its parameters:
      - `ECDSA` with namedCurve - an EC signing key pair;
      - `Ed25519` - an Ed25519 signing key pair (no extra parameter);
+     - `X25519` - an X25519 key-agreement key pair (no extra parameter);
      - `ECDH` with namedCurve - an EC key-agreement key pair;
      - `HMAC` with hash, and optionally length in bits - one secret key.
 
      A CryptoKey is returned for HMAC and a CryptoKeyPair - a record with
-     `publicKey` and `privateKey` - for ECDSA, Ed25519 and ECDH. The private key is extractable only when the
-     extractable argument is true; public keys are always extractable. usages is the
-     allow-list the key will accept: ECDSA and Ed25519 need 'sign' (the pair then gets
-     'verify' on the public key); ECDH needs 'deriveKey' or 'deriveBits'; HMAC accepts
-     'sign' and/or 'verify'. An HMAC key generated without length uses the hash block size
-     (512 bits for SHA-256), reported in `key.algorithm.length`. An explicit HMAC length may
-     be any positive bit count (9, 130, ...); the unused trailing bits of the last byte are
-     zero. Unsupported names, curves,
-     hashes or usages reject with ERR_INVALID_STATE.
+     `publicKey` and `privateKey` - for ECDSA, Ed25519, X25519 and ECDH. The private key is
+     extractable only when the extractable argument is true; public keys are always
+     extractable. usages is the allow-list the key will accept: ECDSA and Ed25519 need
+     'sign' (the pair then gets 'verify' on the public key); ECDH and X25519 need
+     'deriveKey' or 'deriveBits'; HMAC accepts 'sign' and/or 'verify'. An HMAC key generated
+     without length uses the hash block size (512 bits for SHA-256), reported in
+     `key.algorithm.length`. An explicit HMAC length may be any positive bit count
+     (9, 130, ...); the unused trailing bits of the last byte are zero. Unsupported names,
+     curves, hashes or usages reject with ERR_INVALID_STATE.
 
      Example 1 - generate an Ed25519 pair and use it:
      ```JavaScript
@@ -216,23 +218,24 @@ module subtle
 
      The keyData depends on the format:
      - `raw` - the key bytes as a Buffer, typed array or ArrayBuffer: the uncompressed EC
-       point, the 32-byte Ed25519 public key or the HMAC secret; the algorithm's namedCurve
-       is required for EC keys and must match the data;
+       point, the 32-byte Ed25519 or X25519 public key or the HMAC secret; the algorithm's
+       namedCurve is required for EC keys and must match the data;
      - `pkcs8` - a DER private key; `spki` - a DER public key;
      - `jwk` - the object exported by exportKey (or a compatible one); `kty` is
        required. The RFC 7517 metadata is validated when present: `key_ops` must not
        repeat and must cover the requested usages, `ext: false` cannot be combined with
        an extractable import, and `use` must be 'sig' for HMAC/ECDSA/Ed25519/RSA signing
-       keys and 'enc' for AES/ECDH/RSA-OAEP keys; `alg`, when present, must match the
-       requested algorithm.
+       keys and 'enc' for AES/ECDH/X25519/RSA-OAEP keys; `alg`, when present, must match
+       the requested algorithm.
 
      The algorithm must match the material: an EC key on a different curve is rejected.
      An HMAC key's explicit `length` must not exceed the material; a shorter length
      truncates the material and masks the trailing bits.
      usages must be consistent with the key type: a private key needs 'sign' and must not
-     have 'verify'; a public key needs 'verify' and must not have 'sign'; ECDH private keys
-     need 'deriveKey' or 'deriveBits' while ECDH public keys must have no usages; HMAC keys
-     need 'sign' or 'verify'. Violations and malformed material reject with ERR_INVALID_STATE.
+     have 'verify'; a public key needs 'verify' and must not have 'sign'; ECDH and X25519
+     private keys need 'deriveKey' or 'deriveBits' while ECDH and X25519 public keys must
+     have no usages; HMAC keys need 'sign' or 'verify'. Violations and malformed material
+     reject with ERR_INVALID_STATE.
 
      Example - import a fixed HMAC key and match the RFC 4231 test vector:
      ```JavaScript
@@ -470,11 +473,11 @@ module subtle
     /*! @brief Derives a key from a base key and imports it
 
      The counterpart of deriveBits for key material: algorithm is the derivation algorithm
-     ('ECDH', 'PBKDF2' or 'HKDF') with its parameters, baseKey must have the 'deriveKey'
-     usage, and derivedKeyType describes the key to create ('AES-*' with length, or 'HMAC'
-     with hash and an optional length). The derived key is a secret key; extractable and
-     usages apply to it. For HMAC without a length the hash block size is used, as the
-     specification requires.
+     ('ECDH', 'X25519', 'PBKDF2' or 'HKDF') with its parameters, baseKey must have the
+     'deriveKey' usage, and derivedKeyType describes the key to create ('AES-*' with
+     length, or 'HMAC' with hash and an optional length). The derived key is a secret key;
+     extractable and usages apply to it. For HMAC without a length the hash block size is
+     used, as the specification requires.
 
      Example - derive an AES-GCM key from ECDH and a password:
      ```JavaScript
@@ -502,19 +505,20 @@ module subtle
      */
     static CryptoKey deriveKey(Object|String algorithm, CryptoKey baseKey, Object|String derivedKeyType, Boolean extractable, String usages[]) promise;
 
-    /*! @brief Derives bits with ECDH, PBKDF2 or HKDF
+    /*! @brief Derives bits with ECDH, X25519, PBKDF2 or HKDF
 
      The algorithm selects the derivation: `ECDH` takes the peer `public` key and derives a
-     shared secret from the private baseKey; `PBKDF2` takes `salt`, `iterations` and `hash`;
-     `HKDF` takes `hash` and the optional `salt` and `info`. baseKey must include the
-     'deriveBits' usage (an ECDH private key or a PBKDF2/HKDF secret key).
+     shared secret from the private baseKey; `X25519` does the same with X25519 keys;
+     `PBKDF2` takes `salt`, `iterations` and `hash`; `HKDF` takes `hash` and the optional
+     `salt` and `info`. baseKey must include the 'deriveBits' usage (an ECDH/X25519 private
+     key or a PBKDF2/HKDF secret key).
 
-     length is the number of bits to return. For ECDH, when it is omitted, null or negative
-     the whole shared secret is returned (32 bytes for P-256, 66 bytes for P-521); a
-     positive length truncates the result and masks the trailing bits when it is not a
-     multiple of 8. For PBKDF2 and HKDF the length is required and must be a multiple of 8;
-     zero returns an empty result. A length larger than the secret, a missing public key or
-     peer key on another curve rejects.
+     length is the number of bits to return. For ECDH and X25519, when it is omitted, null
+     or negative the whole shared secret is returned (32 bytes for P-256 and X25519, 66
+     bytes for P-521); a positive length truncates the result and masks the trailing bits
+     when it is not a multiple of 8. For PBKDF2 and HKDF the length is required and must
+     be a multiple of 8; zero returns an empty result. A length larger than the secret, a
+     missing public key or peer key on another curve rejects.
 
      Example - the full secret and a truncated half share the same prefix:
      ```JavaScript
@@ -536,10 +540,9 @@ module subtle
      })();
      ```
 
-     @param algorithm an object with name 'ECDH' and the peer public key in public, or
-     PBKDF2/HKDF with salt/iterations/info
-     @param baseKey the ECDH private key or PBKDF2/HKDF secret key with deriveBits usage
-     @param length the number of bits to derive; for ECDH the whole secret when omitted or -1
+     @param algorithm an object with name 'ECDH' or 'X25519' and the peer public key in public, or PBKDF2/HKDF with salt/iterations/info
+     @param baseKey the ECDH/X25519 private key or PBKDF2/HKDF secret key with deriveBits usage
+     @param length the number of bits to derive; for ECDH/X25519 the whole secret when omitted or -1
      @return the derived bits as an ArrayBuffer
      */
     static ArrayBuffer deriveBits(Object|String algorithm, CryptoKey baseKey, Integer length = -1) promise;

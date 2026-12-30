@@ -27,6 +27,8 @@ result_t CryptoKey::generate()
         return generate_ecdsa();
     if (m_key_type == kKeyNameEd25519)
         return generate_ed25519();
+    if (m_key_type == kKeyNameX25519)
+        return generate_x25519();
     if (m_key_type == kKeyNameECDH)
         return generate_ecdh();
     if (m_key_type == kKeyNameHMAC)
@@ -278,6 +280,20 @@ result_t CryptoKey::generate_ed25519()
 
     m_key = new KeyObject();
     result_t hr = m_key->generateKey("Ed25519", nullptr);
+    if (hr.failed())
+        return hr;
+
+    return createPublicKey();
+}
+
+result_t CryptoKey::generate_x25519()
+{
+    if (m_usageMap.find("deriveKey") == m_usageMap.end()
+        && m_usageMap.find("deriveBits") == m_usageMap.end())
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: X25519 key must have 'deriveKey' or 'deriveBits' usage");
+
+    m_key = new KeyObject();
+    result_t hr = m_key->generateKey("X25519", nullptr);
     if (hr.failed())
         return hr;
 

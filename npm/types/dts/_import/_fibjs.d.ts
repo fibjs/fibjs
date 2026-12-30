@@ -793,7 +793,7 @@ declare namespace FIBJS {
      * @description One generated key pair: the two keys of an asymmetric algorithm
      *
      *  CryptoKeyPair is what subtle.generateKey returns for an asymmetric algorithm
-     *  (ECDSA, ECDH, Ed25519, RSA): publicKey is the key that verifies, encrypts or
+     *  (ECDSA, ECDH, Ed25519, X25519, RSA): publicKey is the key that verifies, encrypts or
      *  derives, privateKey the one that signs, decrypts or is used as the private
      *  half. The pair is built by the generator and never accepted as an input; the
      *  two fields are CryptoKey objects.

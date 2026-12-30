@@ -13,10 +13,27 @@
 #include "Buffer.h"
 #include "v8_api.h"
 #include "webcrypto_util.h"
+#include "errhelp.h"
 #include <openssl/kdf.h>
 #include <cstring>
 
 namespace fibjs {
+
+// The key agreement algorithms: ECDH over the named curves and X25519.
+static bool is_key_agreement(const exlib::string& name, const char*& canonical)
+{
+    if (qstricmp(name.c_str(), "ecdh") == 0) {
+        canonical = "ECDH";
+        return true;
+    }
+
+    if (qstricmp(name.c_str(), "x25519") == 0) {
+        canonical = "X25519";
+        return true;
+    }
+
+    return false;
+}
 
 // The KDF parameters are resolved in the sync phase; the password itself is
 // the key material of baseKey.
@@ -110,11 +127,12 @@ static result_t get_derive_options(v8::Local<v8::Object> algorithm, CryptoKey* b
     if (hr.failed())
         return hr;
 
-    if (qstricmp(name.c_str(), "ecdh") == 0) {
-        // Get the public key for ECDH
+    const char* canonical = nullptr;
+    if (is_key_agreement(name, canonical)) {
+        // Get the public key for ECDH/X25519
         v8::Local<v8::Value> _public = algorithm->Get(context, isolate->NewString("public")).FromMaybe(v8::Local<v8::Value>());
         if (_public.IsEmpty() || !_public->IsObject())
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_MISSING_OPTION").with_message("WebCrypto: ECDH algorithm must have 'public' property");
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_MISSING_OPTION").with_format("WebCrypto: %s algorithm must have 'public' property", canonical);
 
         obj_ptr<CryptoKey_base> publicKey;
         hr = GetArgumentValue(isolate, _public, publicKey);
@@ -276,19 +294,24 @@ result_t subtle_base::deriveBits(Union_deriveBits_algorithm algorithm, CryptoKey
         return result_t();
     }
 
-    // For ECDH, baseKey must be a private key
-    if (qstricmp(name.c_str(), "ecdh") == 0 && _baseKey->type() != KeyObject::kKeyTypePrivate)
-        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ECDH baseKey must be a private key");
+    // For ECDH/X25519, baseKey must be a private key
+    const char* ka_name = nullptr;
+    bool is_ka = is_key_agreement(name, ka_name);
 
-    if (qstricmp(name.c_str(), "ecdh") == 0) {
+    if (is_ka && _baseKey->type() != KeyObject::kKeyTypePrivate)
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: %s baseKey must be a private key", ka_name);
+
+    if (is_ka) {
+        bool is_x25519 = _baseKey->m_key_type == kKeyNameX25519;
+
         // the public key is carried in ctx[1]; the string form of the algorithm
-        // has no 'public' member, which is an error for ECDH
+        // has no 'public' member, which is an error for key agreement
         if (std::holds_alternative<exlib::string>(algorithm))
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_MISSING_OPTION").with_message("WebCrypto: ECDH algorithm must have 'public' property");
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_MISSING_OPTION").with_format("WebCrypto: %s algorithm must have 'public' property", ka_name);
 
         result_t ctx_hr = ac.ctx(1);
         if (ctx_hr.failed() || ac.ctxv()[1].object() == NULL)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_MISSING_OPTION").with_message("WebCrypto: ECDH algorithm must have 'public' property");
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_MISSING_OPTION").with_format("WebCrypto: %s algorithm must have 'public' property", ka_name);
 
         CryptoKey* publicKey = (CryptoKey*)ac.ctxv()[1].object();
 
@@ -296,21 +319,26 @@ result_t subtle_base::deriveBits(Union_deriveBits_algorithm algorithm, CryptoKey
         if (publicKey->type() != KeyObject::kKeyTypePublic)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: algorithm.public must be a public key");
 
-        // Validate that both keys are ECDH keys
-        if (publicKey->m_key_type != kKeyNameECDH)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: algorithm.public must be an ECDH key");
+        // Validate that both keys are key agreement keys of the same kind
+        if (publicKey->m_key_type != _baseKey->m_key_type)
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("WebCrypto: algorithm.public must be an %s key", ka_name);
 
-        // Validate that both keys use the same curve
-        exlib::string baseCurve = _baseKey->m_algorithm->get("namedCurve").string();
-        exlib::string publicCurve = publicKey->m_algorithm->get("namedCurve").string();
-        if (qstricmp(baseCurve.c_str(), publicCurve.c_str()) != 0)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: key curves must match");
+        if (!is_x25519) {
+            // Validate that both keys use the same curve
+            exlib::string baseCurve = _baseKey->m_algorithm->get("namedCurve").string();
+            exlib::string publicCurve = publicKey->m_algorithm->get("namedCurve").string();
+            if (qstricmp(baseCurve.c_str(), publicCurve.c_str()) != 0)
+                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: key curves must match");
+        }
 
-        // Perform ECDH key agreement, then apply the requested length
+        // Perform the key agreement, then apply the requested length
         obj_ptr<Buffer_base> derivedBits;
         result_t hr = ecdh_derive(_baseKey, publicKey, derivedBits);
-        if (hr.failed())
+        if (hr.failed()) {
+            if (is_x25519)
+                return errhelp::dom_error("OperationError", "The operation failed for an operation-specific reason");
             return hr;
+        }
 
         Buffer* src = Buffer::Cast(derivedBits);
 
@@ -395,6 +423,8 @@ result_t subtle_base::deriveKey(Union_deriveKey_algorithm algorithm, CryptoKey_b
     exlib::string canonical;
     if (qstricmp(name.c_str(), "ECDH") == 0)
         canonical = "ECDH";
+    else if (qstricmp(name.c_str(), "X25519") == 0)
+        canonical = "X25519";
     else if (qstricmp(name.c_str(), "PBKDF2") == 0)
         canonical = "PBKDF2";
     else if (qstricmp(name.c_str(), "HKDF") == 0)
@@ -483,12 +513,14 @@ result_t subtle_base::deriveKey(Union_deriveKey_algorithm algorithm, CryptoKey_b
     ctx->bits = bits;
     ctx->isHmac = isHmac;
 
-    if (canonical == "ECDH") {
+    if (canonical == "ECDH" || canonical == "X25519") {
+        bool is_x25519 = canonical == "X25519";
+
         if (!hasObj)
             return result_t::make(CALL_E_INVALID_DATA)
                 .with_type_name(errtype::kTypeError)
                 .with_code("ERR_MISSING_OPTION")
-                .with_message("WebCrypto: ECDH algorithm must have 'public' property");
+                .with_format("WebCrypto: %s algorithm must have 'public' property", canonical.c_str());
 
         v8::Local<v8::Value> _public = algObj->Get(isolate->context(), isolate->NewString("public"))
                                            .FromMaybe(v8::Local<v8::Value>());
@@ -496,7 +528,7 @@ result_t subtle_base::deriveKey(Union_deriveKey_algorithm algorithm, CryptoKey_b
             return result_t::make(CALL_E_INVALID_DATA)
                 .with_type_name(errtype::kTypeError)
                 .with_code("ERR_MISSING_OPTION")
-                .with_message("WebCrypto: ECDH algorithm must have 'public' property");
+                .with_format("WebCrypto: %s algorithm must have 'public' property", canonical.c_str());
 
         obj_ptr<CryptoKey_base> publicBase;
         hr = GetArgumentValue(isolate, _public, publicBase);
@@ -504,26 +536,29 @@ result_t subtle_base::deriveKey(Union_deriveKey_algorithm algorithm, CryptoKey_b
             return hr;
 
         CryptoKey* publicKey = (CryptoKey*)publicBase.get();
-        if (publicKey == NULL || publicKey->m_key_type != kKeyNameECDH
+        if (publicKey == NULL
+            || publicKey->m_key_type != (is_x25519 ? kKeyNameX25519 : kKeyNameECDH)
             || publicKey->type() != KeyObject::kKeyTypePublic)
             return result_t::make(CALL_E_INVALID_DATA)
                 .with_type_name(errtype::kTypeError)
                 .with_code("ERR_INVALID_ARG_VALUE")
-                .with_message("WebCrypto: algorithm.public must be an ECDH public key");
+                .with_format("WebCrypto: algorithm.public must be an %s public key", canonical.c_str());
 
         if (base->type() != KeyObject::kKeyTypePrivate)
             return result_t::make(CALL_E_INVALID_DATA)
                 .with_type_name(errtype::kTypeError)
                 .with_code("ERR_INVALID_ARG_VALUE")
-                .with_message("WebCrypto: ECDH baseKey must be a private key");
+                .with_format("WebCrypto: %s baseKey must be a private key", canonical.c_str());
 
-        exlib::string baseCurve = base->m_algorithm->get("namedCurve").string();
-        exlib::string publicCurve = publicKey->m_algorithm->get("namedCurve").string();
-        if (qstricmp(baseCurve.c_str(), publicCurve.c_str()) != 0)
-            return result_t::make(CALL_E_INVALID_DATA)
-                .with_type_name(errtype::kTypeError)
-                .with_code("ERR_INVALID_ARG_VALUE")
-                .with_message("WebCrypto: key curves must match");
+        if (!is_x25519) {
+            exlib::string baseCurve = base->m_algorithm->get("namedCurve").string();
+            exlib::string publicCurve = publicKey->m_algorithm->get("namedCurve").string();
+            if (qstricmp(baseCurve.c_str(), publicCurve.c_str()) != 0)
+                return result_t::make(CALL_E_INVALID_DATA)
+                    .with_type_name(errtype::kTypeError)
+                    .with_code("ERR_INVALID_ARG_VALUE")
+                    .with_message("WebCrypto: key curves must match");
+        }
 
         if (bits % 8 != 0)
             return result_t::make(CALL_E_INVALID_DATA)
@@ -568,10 +603,14 @@ result_t subtle_base::deriveKey(Union_deriveKey_algorithm algorithm, CryptoKey_b
     obj_ptr<Buffer_base> material;
 
     if (ctx->publicKey) {
+        CryptoKey* peer = (CryptoKey*)ctx->publicKey.get();
         obj_ptr<Buffer_base> secret;
-        result_t hr = ecdh_derive(base, (CryptoKey*)ctx->publicKey.get(), secret);
-        if (hr.failed())
+        result_t hr = ecdh_derive(base, peer, secret);
+        if (hr.failed()) {
+            if (peer->m_key_type == kKeyNameX25519)
+                return errhelp::dom_error("OperationError", "The operation failed for an operation-specific reason");
             return hr;
+        }
 
         int32_t bytes = ctx->bits / 8;
         Buffer* s = Buffer::Cast(secret);

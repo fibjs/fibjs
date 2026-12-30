@@ -23,6 +23,7 @@ enum KeyName {
     kKeyNameRSA,
     kKeyNameECDSA,
     kKeyNameEd25519,
+    kKeyNameX25519,
     kKeyNameECDH,
     kKeyNamePBKDF2,
     kKeyNameHKDF,
@@ -43,6 +44,7 @@ public:
     result_t get_param(v8::Local<v8::Object> params, bool extractable, std::vector<exlib::string>& usages);
     result_t get_ecdsa_param(v8::Local<v8::Object> params);
     result_t get_ed25519_param(v8::Local<v8::Object> params);
+    result_t get_x25519_param(v8::Local<v8::Object> params);
     result_t get_ecdh_param(v8::Local<v8::Object> params);
     result_t get_hmac_param(v8::Local<v8::Object> params);
     result_t get_aes_param(v8::Local<v8::Object> params);
@@ -52,6 +54,8 @@ public:
     result_t get_ml_kem_param(exlib::string name, v8::Local<v8::Object> params);
     result_t get_hybrid_kem_param(exlib::string name);
     result_t check_asymmetric_usage(const char* algorithm);
+    result_t check_key_agreement_usage(const char* algorithm);
+    result_t check_key_agreement_import_usage(const char* algorithm);
     result_t check_ml_kem_usage();
 
 public:
@@ -59,6 +63,7 @@ public:
     result_t check_ec_curve();
     result_t check_ecdsa_import_param();
     result_t check_ed25519_import_param();
+    result_t check_x25519_import_param();
     result_t check_ecdh_import_param();
     result_t check_hmac_import_param();
     result_t check_aes_import_param();
@@ -75,6 +80,7 @@ public:
     result_t generate();
     result_t generate_ecdsa();
     result_t generate_ed25519();
+    result_t generate_x25519();
     result_t generate_ecdh();
     result_t generate_hmac();
     result_t generate_aes();

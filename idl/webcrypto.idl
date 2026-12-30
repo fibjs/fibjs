@@ -13,7 +13,7 @@
  - **Key objects**: `CryptoKey` holds key material together with its algorithm,
    `extractable` flag and `usages`;
  - **Cryptographic operations**: `subtle` exposes digest, key generation, import and export,
-   signatures and ECDH key agreement as promise-based methods.
+   signatures and ECDH/X25519 key agreement as promise-based methods.
 
  Concepts:
 
@@ -22,14 +22,14 @@
    configure it: `namedCurve` for ECDSA and ECDH, `hash` for HMAC/ECDSA signing/RSA keys,
    `length` in bits for HMAC and AES generation, AES-CTR and derived HMAC keys,
    `iv`/`counter`/`additionalData`/`tagLength` for the AES modes, `label` for RSA-OAEP,
-   `saltLength` for RSA-PSS and `public` for ECDH key agreement. Names match
+   `saltLength` for RSA-PSS and `public` for ECDH and X25519 key agreement. Names match
    case-insensitively.
  - **Supported algorithms**: `subtle.digest` accepts every digest name known to OpenSSL
    (SHA-1, SHA-256, SHA-384, SHA-512, SHA3-256, MD5, SM3, ...). Keys can be ECDSA, Ed25519,
-   ECDH (P-256/P-384/P-521), HMAC (SHA-1/SHA-256/SHA-384/SHA-512), AES
+   X25519, ECDH (P-256/P-384/P-521), HMAC (SHA-1/SHA-256/SHA-384/SHA-512), AES
    (AES-CTR/AES-CBC/AES-GCM/AES-KW) and RSA (RSASSA-PKCS1-v1_5/RSA-PSS/RSA-OAEP); PBKDF2
    and HKDF are import-only base keys. encrypt, decrypt, wrapKey and unwrapKey cover AES and
-   RSA-OAEP; deriveKey covers ECDH, PBKDF2 and HKDF.
+   RSA-OAEP; deriveKey covers ECDH, X25519, PBKDF2 and HKDF.
  - **Key lifecycle**: `subtle.generateKey` creates key material and `subtle.importKey` loads
    existing material into a CryptoKey; `subtle.exportKey` serializes a key as raw, pkcs8,
    spki or jwk; `subtle.sign`, `subtle.verify` and `subtle.deriveBits` consume keys. A key
@@ -37,7 +37,7 @@
  - **extractable and usages**: usages is the allow-list of operations a key accepts ('sign',
    'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey', 'deriveKey', 'deriveBits'); using
    a key for an operation outside the list throws. ECDSA and Ed25519 pairs keep 'sign' on
-   the private key and 'verify' on the public key, while ECDH public keys have no usages.
+   the private key and 'verify' on the public key, while ECDH and X25519 public keys have no usages.
  - **Inputs and outputs**: data and key material are accepted as a Buffer, a typed array, an
    ArrayBuffer or a string (read as utf8). digest, sign and deriveBits resolve to an
    ArrayBuffer, JWK exports to a plain object; the subtle methods return promises and fibjs

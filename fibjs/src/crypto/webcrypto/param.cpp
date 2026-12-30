@@ -47,6 +47,9 @@ result_t CryptoKey::get_param(v8::Local<v8::Object> params, bool extractable, st
     if (qstricmp(name.c_str(), "Ed25519") == 0)
         return get_ed25519_param(params);
 
+    if (qstricmp(name.c_str(), "X25519") == 0)
+        return get_x25519_param(params);
+
     if (qstricmp(name.c_str(), "ECDH") == 0)
         return get_ecdh_param(params);
 
@@ -178,6 +181,14 @@ result_t CryptoKey::get_ed25519_param(v8::Local<v8::Object> params)
     return check_asymmetric_usage("Ed25519");
 }
 
+result_t CryptoKey::get_x25519_param(v8::Local<v8::Object> params)
+{
+    m_key_type = kKeyNameX25519;
+    m_algorithm->add("name", "X25519");
+
+    return check_key_agreement_usage("X25519");
+}
+
 result_t CryptoKey::get_ecdh_param(v8::Local<v8::Object> params)
 {
     m_key_type = kKeyNameECDH;
@@ -187,11 +198,15 @@ result_t CryptoKey::get_ecdh_param(v8::Local<v8::Object> params)
     if (hr.failed())
         return hr;
 
-    // Check ECDH specific usages
+    return check_key_agreement_usage("ECDH");
+}
+
+result_t CryptoKey::check_key_agreement_usage(const char* algorithm)
+{
     for (auto& it : m_usageMap) {
         if (qstrcmp(it.first.c_str(), "deriveKey")
             && qstrcmp(it.first.c_str(), "deriveBits"))
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for ECDH key");
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: usage " + it.first + " is not allowed for " + algorithm + " key");
     }
 
     return result_t();
@@ -466,33 +481,33 @@ result_t CryptoKey::check_ed25519_import_param()
     return check_asymmetric_import_usage();
 }
 
+result_t CryptoKey::check_x25519_import_param()
+{
+    EVP_PKEY* pkey = m_key ? m_key->pkey() : nullptr;
+    if (pkey == nullptr || !EVP_PKEY_is_a(pkey, "X25519"))
+        return errhelp::dom_error("DataError", "Invalid key type");
+
+    return check_key_agreement_import_usage("X25519");
+}
+
 result_t CryptoKey::check_ecdh_import_param()
 {
     result_t hr = check_ec_curve();
     if (hr.failed())
         return hr;
 
-    // Check ECDH specific import usages
+    return check_key_agreement_import_usage("ECDH");
+}
+
+result_t CryptoKey::check_key_agreement_import_usage(const char* algorithm)
+{
     if (m_key->type() == KeyObject::kKeyTypePrivate) {
-        bool hasValidUsage = false;
-        if (m_usageMap.find("deriveKey") != m_usageMap.end())
-            hasValidUsage = true;
-        if (m_usageMap.find("deriveBits") != m_usageMap.end())
-            hasValidUsage = true;
-
-        if (!hasValidUsage)
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ECDH private key must have 'deriveKey' or 'deriveBits' usage");
-
-        // Check for invalid usages
-        for (auto& it : m_usageMap) {
-            if (qstrcmp(it.first.c_str(), "deriveKey")
-                && qstrcmp(it.first.c_str(), "deriveBits"))
-                return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ECDH private key must not have '" + it.first + "' usage");
-        }
-    } else {
-        // Public keys for ECDH should have no usages
-        if (!m_usageMap.empty())
-            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message("WebCrypto: ECDH public key must not have any usages");
+        if (m_usageMap.find("deriveKey") == m_usageMap.end()
+            && m_usageMap.find("deriveBits") == m_usageMap.end())
+            return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message(exlib::string("WebCrypto: ") + algorithm + " private key must have 'deriveKey' or 'deriveBits' usage");
+    } else if (!m_usageMap.empty()) {
+        // Public key agreement keys carry no usages
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_message(exlib::string("WebCrypto: ") + algorithm + " public key must not have any usages");
     }
 
     return result_t();
@@ -577,6 +592,9 @@ result_t CryptoKey::check_import_param()
 
     if (m_key_type == kKeyNameEd25519)
         return check_ed25519_import_param();
+
+    if (m_key_type == kKeyNameX25519)
+        return check_x25519_import_param();
 
     if (m_key_type == kKeyNameECDH)
         return check_ecdh_import_param();
@@ -761,6 +779,9 @@ result_t CryptoKey::check_name(exlib::string name)
 
     if (m_key_type == kKeyNameEd25519 && qstricmp(name.c_str(), "ed25519"))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("CryptoKey: invalid key algorithm, expected 'Ed25519' but got '%s'.", name.c_str());
+
+    if (m_key_type == kKeyNameX25519 && qstricmp(name.c_str(), "x25519"))
+        return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("CryptoKey: invalid key algorithm, expected 'X25519' but got '%s'.", name.c_str());
 
     if (m_key_type == kKeyNameECDH && qstricmp(name.c_str(), "ecdh"))
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kTypeError).with_code("ERR_INVALID_ARG_VALUE").with_format("CryptoKey: invalid key algorithm, expected 'ECDH' but got '%s'.", name.c_str());
