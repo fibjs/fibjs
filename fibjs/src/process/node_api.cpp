@@ -345,15 +345,26 @@ protected:
     {
         // Drain any remaining items. No external thread can push new items
         // because is_closing is true and slots->Post() woke them up already.
+        // Every drained item still holds the queue slot Push() took for it:
+        // return that slot just like DispatchOne() does when it pops an item.
+        // Leaving the slots semaphore below its initial value makes
+        // dispatch_release() abort on macOS ("Semaphore object deallocated
+        // while in use", SIGTRAP) when the shared state is destroyed.
         for (;;) {
-            void* data;
+            void* data = nullptr;
+            bool popped = false;
             {
                 std::lock_guard<std::mutex> lock(state->mutex);
-                if (state->queue.empty())
-                    break;
-                data = state->queue.front();
-                state->queue.pop();
+                if (!state->queue.empty()) {
+                    data = state->queue.front();
+                    state->queue.pop();
+                    popped = true;
+                }
             }
+            if (!popped)
+                break;
+            if (max_queue_size > 0)
+                state->slots->Post();
             call_js_cb(nullptr, nullptr, context, data);
         }
         // Release the shared state (external threads may still hold their own copy).

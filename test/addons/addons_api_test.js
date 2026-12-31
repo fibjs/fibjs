@@ -1286,6 +1286,45 @@ describe('native values and references', () => {
         }
     });
 
+    it('test_threadsafe_function_abort_queued', () => {
+        var module = {
+            exports: {}
+        }
+        process.dlopen(module, path.join(bin_path, 'test_threadsafe_function.node'));
+        const binding = module.exports;
+
+        // Fill a bounded queue from the JS thread and abort before dispatch
+        // runs, so the queued items are drained by the finalizer. The drain
+        // path has to return the queue slots each item took, otherwise the
+        // slots semaphore is released below its initial value and macOS
+        // libdispatch aborts the process on dispose (SIGTRAP).
+        const ev = new coroutine.Event();
+        let calls = 0;
+        let finalized = 0;
+
+        binding.StartThreadQueued(
+            function (value) { calls += value; },
+            function () {
+                finalized++;
+                ev.set();
+            },
+            binding.MAX_QUEUE_SIZE
+        );
+        assert.strictEqual(binding.PushSync(1), binding.NAPI_OK);
+        assert.strictEqual(binding.PushSync(2), binding.NAPI_OK);
+
+        // The queue is full now: a non-blocking push is rejected.
+        assert.strictEqual(binding.PushSync(3), binding.NAPI_QUEUE_FULL);
+
+        binding.StopThread(true);
+        ev.wait();
+
+        assert.strictEqual(finalized, 1);
+        // Drained items reach the C marshaller with a NULL env, so the JS
+        // callback must never have been invoked.
+        assert.strictEqual(calls, 0);
+    });
+
     // fibjs runs the JS fibers of one isolate on a pool of worker threads, so an
     // addon that keeps state in OS thread-local storage sees that state only on
     // the thread that wrote it. This addon models the napi-rs pattern of caching
