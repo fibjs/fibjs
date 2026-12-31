@@ -15,6 +15,7 @@
 #include <brotli/decode.h>
 #include <brotli/encode.h>
 #include <zlib/include/zlib.h>
+#include <memory>
 
 namespace fibjs {
 
@@ -266,19 +267,19 @@ public:
             : (flushFlag == Z_NO_FLUSH ? BROTLI_OPERATION_PROCESS : BROTLI_OPERATION_FLUSH);
 
         std::vector<uint8_t> output;
+        std::unique_ptr<uint8_t[]> outbuf(new uint8_t[BROTLI_CODEC_CHUNK]);
 
         while (true) {
-            uint8_t outbuf[BROTLI_CODEC_CHUNK];
-            size_t available_out = sizeof(outbuf);
-            uint8_t* next_out = outbuf;
+            size_t available_out = BROTLI_CODEC_CHUNK;
+            uint8_t* next_out = outbuf.get();
 
             size_t before = available_in;
             BrotliEncoderCompressStream(m_state, op, &available_in, &next_in,
                 &available_out, &next_out, NULL);
 
-            size_t produced = sizeof(outbuf) - available_out;
+            size_t produced = BROTLI_CODEC_CHUNK - available_out;
             if (produced > 0) {
-                result_t hr = append_output(output, outbuf, produced);
+                result_t hr = append_output(output, outbuf.get(), produced);
                 if (hr.failed())
                     return hr;
             }
@@ -293,7 +294,7 @@ public:
                     reinit();
                     break;
                 }
-            } else if (available_in == 0 && produced < sizeof(outbuf)) {
+            } else if (available_in == 0 && produced < BROTLI_CODEC_CHUNK) {
                 // Nothing left to consume and the encoder did not fill the
                 // buffer: the directive is satisfied.
                 break;
@@ -433,18 +434,18 @@ public:
         size_t available_in = (size_t)input->length();
 
         std::vector<uint8_t> output;
+        std::unique_ptr<uint8_t[]> outbuf(new uint8_t[BROTLI_CODEC_CHUNK]);
 
         while (true) {
-            uint8_t outbuf[BROTLI_CODEC_CHUNK];
-            size_t available_out = sizeof(outbuf);
-            uint8_t* next_out = outbuf;
+            size_t available_out = BROTLI_CODEC_CHUNK;
+            uint8_t* next_out = outbuf.get();
 
             BrotliDecoderResult result = BrotliDecoderDecompressStream(m_state,
                 &available_in, &next_in, &available_out, &next_out, NULL);
 
-            size_t produced = sizeof(outbuf) - available_out;
+            size_t produced = BROTLI_CODEC_CHUNK - available_out;
             if (produced > 0) {
-                result_t hr = append_output(output, outbuf, produced);
+                result_t hr = append_output(output, outbuf.get(), produced);
                 if (hr.failed())
                     return hr;
             }
@@ -461,7 +462,7 @@ public:
 
             // Needs more input and there is none, or needs more output and the
             // buffer was not filled: this call has done all it can.
-            if (available_in == 0 && produced < sizeof(outbuf))
+            if (available_in == 0 && produced < BROTLI_CODEC_CHUNK)
                 break;
         }
 

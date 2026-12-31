@@ -91,11 +91,11 @@ public:
         m_strm.next_in = (Bytef*)input->data();
 
         std::vector<uint8_t> output;
+        std::vector<uint8_t> outbuf(ZLIB_CODEC_CHUNK);
 
         do {
-            uint8_t outbuf[ZLIB_CODEC_CHUNK];
             m_strm.avail_out = ZLIB_CODEC_CHUNK;
-            m_strm.next_out = outbuf;
+            m_strm.next_out = outbuf.data();
 
             int ret;
             if (is_deflate())
@@ -117,7 +117,7 @@ public:
 
             uInt have = ZLIB_CODEC_CHUNK - m_strm.avail_out;
             if (have > 0)
-                output.insert(output.end(), outbuf, outbuf + have);
+                output.insert(output.end(), outbuf.data(), outbuf.data() + have);
 
             if (ret == Z_STREAM_END) {
                 if (is_deflate())

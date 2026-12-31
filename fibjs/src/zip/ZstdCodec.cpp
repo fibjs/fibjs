@@ -13,6 +13,7 @@
 #include "Buffer.h"
 #include "CodecUtils.h"
 #include "ZstdStream.h"
+#include <memory>
 
 namespace fibjs {
 
@@ -124,16 +125,16 @@ public:
 
         ZSTD_EndDirective end = zstd_end_directive(flushFlag);
         std::vector<uint8_t> output;
+        std::unique_ptr<uint8_t[]> outbuf(new uint8_t[ZSTD_CHUNK]);
 
         // ZSTD_compressStream2 keeps producing output until it returns 0 for
         // the current directive, so the loop stops when it reports completion
         // rather than when the input ran out: a flush directive is satisfied
         // only after the pending data has been written.
         while (true) {
-            uint8_t outbuf[ZSTD_CHUNK];
             ZSTD_outBuffer out;
-            out.dst = outbuf;
-            out.size = sizeof(outbuf);
+            out.dst = outbuf.get();
+            out.size = ZSTD_CHUNK;
             out.pos = 0;
 
             size_t ret = ZSTD_compressStream2(m_cctx, &out, &in, end);
@@ -141,7 +142,7 @@ public:
                 return zstd_error(ret);
 
             if (out.pos > 0) {
-                result_t hr = append_output(output, outbuf, out.pos);
+                result_t hr = append_output(output, outbuf.get(), out.pos);
                 if (hr.failed())
                     return hr;
             }
@@ -349,15 +350,15 @@ public:
         in.pos = 0;
 
         std::vector<uint8_t> output;
+        std::unique_ptr<uint8_t[]> outbuf(new uint8_t[ZSTD_CHUNK]);
 
         // decompressStream returns the number of bytes still expected for the
         // current frame: 0 means the frame ended and the next call starts a new
         // one, which is how concatenated frames are decoded in one chain.
         while (true) {
-            uint8_t outbuf[ZSTD_CHUNK];
             ZSTD_outBuffer out;
-            out.dst = outbuf;
-            out.size = sizeof(outbuf);
+            out.dst = outbuf.get();
+            out.size = ZSTD_CHUNK;
             out.pos = 0;
 
             size_t ret = ZSTD_decompressStream(m_dctx, &out, &in);
@@ -365,7 +366,7 @@ public:
                 return zstd_error(ret);
 
             if (out.pos > 0) {
-                result_t hr = append_output(output, outbuf, out.pos);
+                result_t hr = append_output(output, outbuf.get(), out.pos);
                 if (hr.failed())
                     return hr;
             }
