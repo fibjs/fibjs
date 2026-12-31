@@ -28,6 +28,7 @@
 #include "encoding.h"
 #include "union_helpers.h"
 #include "builtin_types_runtime.h"
+#include <memory>
 
 namespace fibjs {
 
@@ -413,15 +414,15 @@ result_t FileHandle::read_file(exlib::string encoding, Union_readFile_ret& retVa
         return LastError("read");
 
     exlib::string strBuf;
-    char tmp[STREAM_BUFF_SIZE];
+    std::unique_ptr<char[]> tmp(new char[STREAM_BUFF_SIZE]);
 
     while (true) {
-        int32_t n = (int32_t)::_read(m_fd, tmp, STREAM_BUFF_SIZE);
+        int32_t n = (int32_t)::_read(m_fd, tmp.get(), STREAM_BUFF_SIZE);
         if (n < 0)
             return ReadError("read");
         if (n == 0)
             break;
-        strBuf.append(tmp, n);
+        strBuf.append(tmp.get(), n);
     }
 
     if (encoding != "") {
@@ -913,15 +914,15 @@ static result_t read_file_fd(FileHandle_base* fd, exlib::string encoding, fs_bas
 
     // Node.js: read the whole content, the descriptor is neither closed nor repositioned
     exlib::string strBuf;
-    char tmp[STREAM_BUFF_SIZE];
+    std::unique_ptr<char[]> tmp(new char[STREAM_BUFF_SIZE]);
 
     while (true) {
-        int32_t n = (int32_t)::_read(_fd, tmp, STREAM_BUFF_SIZE);
+        int32_t n = (int32_t)::_read(_fd, tmp.get(), STREAM_BUFF_SIZE);
         if (n < 0)
             return ReadError("read");
         if (n == 0)
             break;
-        strBuf.append(tmp, n);
+        strBuf.append(tmp.get(), n);
     }
 
     if (encoding == "") {

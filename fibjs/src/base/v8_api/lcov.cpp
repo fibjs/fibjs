@@ -15,6 +15,7 @@
 #include "../../fs/match/path_match.h"
 
 #include <set>
+#include <vector>
 
 #ifdef _WIN32
 #include <io.h>
@@ -152,10 +153,10 @@ inline int32_t ReadFileLineCount(const std::string& file_name)
 
     int32_t count = 0;
     bool last_is_eol = false;
-    char buf[65536];
+    std::vector<char> buf(65536);
     size_t len;
 
-    while ((len = fread(buf, 1, sizeof(buf), fp)) > 0) {
+    while ((len = fread(buf.data(), 1, buf.size(), fp)) > 0) {
         for (size_t i = 0; i < len; i++) {
             if (buf[i] == '\n') {
                 count++;
