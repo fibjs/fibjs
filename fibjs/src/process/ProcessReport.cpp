@@ -15,6 +15,7 @@
 #include <cerrno>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <direct.h>
@@ -51,11 +52,11 @@ static void set_prop_num(Isolate* isolate, v8::Local<v8::Object> obj,
 
 static exlib::string current_cwd()
 {
-    char buf[4096];
-    size_t size = sizeof(buf);
-    if (uv_cwd(buf, &size) != 0)
+    std::vector<char> buf(4096);
+    size_t size = buf.size();
+    if (uv_cwd(buf.data(), &size) != 0)
         return "";
-    return exlib::string(buf, size);
+    return exlib::string(buf.data(), size);
 }
 
 static exlib::string iso_time(const uv_timeval64_t& tv)

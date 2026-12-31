@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <chrono>
 #include <random>
+#include <memory>
 #include <cstring>
 #include <openssl/rand.h>
 #include <openssl/md5.h>
@@ -94,10 +95,10 @@ static void get_random_bytes(uint8_t* buffer, size_t size)
     if (RAND_bytes(buffer, size) != 1) {
         // Fallback to system random if OpenSSL fails
         std::random_device rd;
-        std::mt19937 gen(rd());
+        std::unique_ptr<std::mt19937> gen(new std::mt19937(rd()));
         std::uniform_int_distribution<> dis(0, 255);
         for (size_t i = 0; i < size; i++) {
-            buffer[i] = dis(gen);
+            buffer[i] = dis(*gen);
         }
     }
 }

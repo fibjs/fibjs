@@ -67,12 +67,12 @@ static bool readEnvFile(const exlib::string& path, exlib::string& retVal)
     if (fp == nullptr)
         return false;
 
-    char buffer[8192];
+    std::vector<char> buffer(8192);
     size_t bytes_read;
 
     retVal.clear();
-    while ((bytes_read = fread(buffer, 1, sizeof(buffer), fp)) > 0)
-        retVal.append(buffer, bytes_read);
+    while ((bytes_read = fread(buffer.data(), 1, buffer.size(), fp)) > 0)
+        retVal.append(buffer.data(), bytes_read);
 
     bool ok = ferror(fp) == 0;
     fclose(fp);

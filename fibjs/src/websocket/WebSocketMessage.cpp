@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
+#include <vector>
 #include "ifs/io.h"
 #include "ifs/zlib.h"
 #include "WebSocketMessage.h"
@@ -502,14 +503,14 @@ result_t WebSocketMessage::readFrom(Stream_base* stm, WebSocket* wss, AsyncHandl
                 return true;
 
             ms->rewind();
-            char buf[4096];
+            std::vector<char> buf(4096);
             wsproto::Utf8Validator v;
 
             for (;;) {
-                int64_t n = ms->readInto(buf, sizeof(buf));
+                int64_t n = ms->readInto(buf.data(), buf.size());
                 if (n <= 0)
                     break;
-                if (!v.feed((const uint8_t*)buf, (size_t)n))
+                if (!v.feed((const uint8_t*)buf.data(), (size_t)n))
                     return false;
             }
 
