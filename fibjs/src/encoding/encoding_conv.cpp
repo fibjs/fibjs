@@ -77,9 +77,9 @@ static int32_t icu_convert(IcuConverters& entry, bool encode, char* target,
     ucnv_reset(in);
     ucnv_reset(out);
 
-    UChar pivotBuffer[1024];
-    UChar* pivot = pivotBuffer;
-    UChar* pivot2 = pivotBuffer;
+    std::unique_ptr<UChar[]> pivotBuffer(new UChar[1024]);
+    UChar* pivot = pivotBuffer.get();
+    UChar* pivot2 = pivotBuffer.get();
 
     const char* sourceLimit = source + sourceLength;
     int64_t targetLength = 0;
@@ -92,8 +92,8 @@ static int32_t icu_convert(IcuConverters& entry, bool encode, char* target,
         char* targetLimit = target + targetCapacity;
 
         ucnv_convertEx(out, in, &myTarget, targetLimit,
-            &source, sourceLimit, pivotBuffer, &pivot, &pivot2,
-            pivotBuffer + 1024, false, true, &err);
+            &source, sourceLimit, pivotBuffer.get(), &pivot, &pivot2,
+            pivotBuffer.get() + 1024, false, true, &err);
         if (U_FAILURE(err) && err != U_BUFFER_OVERFLOW_ERROR)
             return -1;
         targetLength = (int64_t)(myTarget - target);
@@ -103,16 +103,16 @@ static int32_t icu_convert(IcuConverters& entry, bool encode, char* target,
     // only wants the size (capacity 0) or the buffer overflowed, count the
     // remaining output in chunks.
     if (err == U_BUFFER_OVERFLOW_ERROR || targetCapacity == 0) {
-        char targetBuffer[1024];
+        std::unique_ptr<char[]> targetBuffer(new char[1024]);
 
         do {
             err = U_ZERO_ERROR;
-            char* myTarget = targetBuffer;
-            char* targetLimit = targetBuffer + 1024;
+            char* myTarget = targetBuffer.get();
+            char* targetLimit = targetBuffer.get() + 1024;
             ucnv_convertEx(out, in, &myTarget, targetLimit,
-                &source, sourceLimit, pivotBuffer, &pivot, &pivot2,
-                pivotBuffer + 1024, false, true, &err);
-            targetLength += (int64_t)(myTarget - targetBuffer);
+                &source, sourceLimit, pivotBuffer.get(), &pivot, &pivot2,
+                pivotBuffer.get() + 1024, false, true, &err);
+            targetLength += (int64_t)(myTarget - targetBuffer.get());
             if (targetLength > INT32_MAX)
                 return -2;
         } while (err == U_BUFFER_OVERFLOW_ERROR);
