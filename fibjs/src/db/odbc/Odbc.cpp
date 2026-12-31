@@ -175,12 +175,13 @@ static OdbcDiagInfo odbc_error_info(int32_t handleType, void* handle)
     if (SQLGetDiagFieldA(handleType, handle, 0, SQL_DIAG_NUMBER, &statusRecCount, SQL_IS_INTEGER, &len) < 0)
         return info;
 
+    std::vector<char> errorMessage(2048);
+
     for (int32_t i = 0; i < statusRecCount; i++) {
         char errorSQLState[14];
-        char errorMessage[2048];
         SQLINTEGER native;
         hr = SQLGetDiagRecA(handleType, handle, (SQLSMALLINT)(i + 1), (SQLCHAR*)errorSQLState, &native,
-            (SQLCHAR*)errorMessage, sizeof(errorMessage), &len);
+            (SQLCHAR*)errorMessage.data(), (SQLSMALLINT)errorMessage.size(), &len);
         if (hr == SQL_NO_DATA || hr < 0)
             break;
 
@@ -194,7 +195,7 @@ static OdbcDiagInfo odbc_error_info(int32_t handleType, void* handle)
 
         if (!info.message.empty())
             info.message.append("\n    ", 5);
-        info.message.append(errorMessage);
+        info.message.append(errorMessage.data());
     }
 
     return info;
@@ -681,9 +682,9 @@ result_t odbc_execute(void* conn, int32_t* activeStmt, exlib::string sql, obj_pt
 
 static result_t odbc_fetch_text(SQLHSTMT stmt, int32_t col, Variant& v)
 {
-    char buf[4096];
+    std::vector<char> buf(4096);
     SQLLEN len = 0;
-    SQLRETURN hr = SQLGetData(stmt, col, SQL_C_CHAR, buf, sizeof(buf), &len);
+    SQLRETURN hr = SQLGetData(stmt, col, SQL_C_CHAR, buf.data(), (SQLLEN)buf.size(), &len);
     if (hr < 0)
         return odbc_set_error(SQL_HANDLE_STMT, stmt);
     if (len == SQL_NULL_DATA)
@@ -691,13 +692,13 @@ static result_t odbc_fetch_text(SQLHSTMT stmt, int32_t col, Variant& v)
     else if (len == SQL_NO_TOTAL) {
         if (hr == SQL_SUCCESS_WITH_INFO)
             return odbc_text_too_large();
-        v = exlib::string(buf, odbc_char_len(buf, sizeof(buf), len));
+        v = exlib::string(buf.data(), odbc_char_len(buf.data(), buf.size(), len));
     } else if (len < 0)
         return odbc_invalid_length("text");
-    else if (len >= (SQLLEN)sizeof(buf))
+    else if (len >= (SQLLEN)buf.size())
         return odbc_text_too_large();
     else
-        v = exlib::string(buf, (int32_t)len);
+        v = exlib::string(buf.data(), (int32_t)len);
     return result_t();
 }
 
@@ -1404,11 +1405,11 @@ static result_t odbc_fetchValue(SQLHSTMT stmt, int32_t col, SQLLEN type,
     case SQL_VARBINARY:
     case SQL_LONGVARBINARY: {
         exlib::string value;
-        char chunk[4096];
+        std::vector<char> chunk(4096);
         bool isNull = false;
         while (true) {
             SQLLEN chunkLen = 0;
-            hr = SQLGetData(stmt, col, SQL_C_BINARY, chunk, sizeof(chunk), &chunkLen);
+            hr = SQLGetData(stmt, col, SQL_C_BINARY, chunk.data(), (SQLLEN)chunk.size(), &chunkLen);
             if (hr < 0)
                 return odbc_set_error(SQL_HANDLE_STMT, stmt);
             if (chunkLen == SQL_NULL_DATA) {
@@ -1417,20 +1418,20 @@ static result_t odbc_fetchValue(SQLHSTMT stmt, int32_t col, SQLLEN type,
             }
 
             if (hr == SQL_SUCCESS_WITH_INFO) {
-                size_t got = sizeof(chunk);
+                size_t got = chunk.size();
                 if (chunkLen >= 0 && (size_t)chunkLen < got)
                     got = (size_t)chunkLen;
-                value.append(chunk, got);
+                value.append(chunk.data(), got);
                 continue;
             }
 
             if (chunkLen < 0)
                 return odbc_invalid_length("binary");
             size_t got = (size_t)chunkLen;
-            if (got > sizeof(chunk))
-                got = sizeof(chunk);
+            if (got > chunk.size())
+                got = chunk.size();
             if (got > 0)
-                value.append(chunk, got);
+                value.append(chunk.data(), got);
             break;
         }
         if (isNull)
