@@ -143,9 +143,14 @@ describe('crypto', () => {
 
         // A single sample can absorb a GC pause or scheduler preemption on a
         // loaded CI runner; the best of a few attempts measures the call
-        // itself. Generating in place is slow on every attempt.
+        // itself.  Collect the previous 16MB result before each sample so the
+        // external-memory pressure of the waiting buffer cannot trigger a GC
+        // pause inside the timed region, and generating in place is slow on
+        // every attempt.
         let callMs = Infinity;
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 5; i++) {
+            if (typeof global.gc === 'function')
+                global.gc();
             let returned = false;
             let ms;
             const t0 = now();
@@ -249,10 +254,14 @@ describe('crypto', () => {
 
             // A single timing sample can absorb a GC pause or scheduler
             // preemption on a loaded CI runner; the best of a few attempts
-            // measures the call itself. Generating in place is slow on every
-            // attempt.
+            // measures the call itself.  Collect the previous 16MB result
+            // before each sample so external-memory pressure cannot trigger a
+            // GC pause inside the timed region.  Generating in place is slow
+            // on every attempt.
             let callMs = Infinity;
-            for (let i = 0; i < 3; i++) {
+            for (let i = 0; i < 5; i++) {
+                if (typeof global.gc === 'function')
+                    global.gc();
                 const start = now();
                 const p = make(size);
                 const ms = now() - start;
