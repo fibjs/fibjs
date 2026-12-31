@@ -60,7 +60,11 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
     // buffer and the subtractions go negative.  A negative code_len then
     // reaches V8 as a huge length (see the kHeaderSize check below), which
     // aborts the process inside base::Vector::length().  Validate each step.
-    int32_t code_len = (int32_t)total_len - (int32_t)sizeof(int32_t);
+    // Keep these subtractions in int32_t: `sizeof(int32_t)` promotes the
+    // compound assignment to size_t, and clang 18 on mips64 then kept a
+    // 33-bit intermediate for the later subtraction (producing a wild
+    // line_table pointer).
+    int32_t code_len = (int32_t)total_len - 4;
 
     if (code_len < 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
@@ -68,7 +72,7 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
     if (jsc_read_i32(code->data() + code_len) != jsc_version)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc version.");
 
-    code_len -= sizeof(int32_t);
+    code_len -= 4;
 
     if (code_len < 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
@@ -87,23 +91,23 @@ result_t jsc_Loader::compile(SandBox::Context* ctx, Buffer_base* src, exlib::str
     for (i = 0; i < src_len; i++)
         _temp_source[i] = '.';
 
-    code_len -= sizeof(int32_t);
+    code_len -= 4;
 
     if (code_len < 0)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
 
     int32_t line_count = jsc_read_i32(code->data() + code_len);
 
-    if (line_count < 0 || (int64_t)line_count * (int64_t)sizeof(int32_t) > (int64_t)code_len)
+    if (line_count < 0 || (int64_t)line_count * 4 > (int64_t)code_len)
         return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
 
-    code_len -= sizeof(int32_t) * line_count;
+    code_len -= 4 * line_count;
 
     int64_t pos = 0;
     const uint8_t* line_table = code->data() + code_len;
 
     for (i = 0; i < line_count; i++) {
-        int32_t delta = jsc_read_i32(line_table + (size_t)i * sizeof(int32_t));
+        int32_t delta = jsc_read_i32(line_table + (size_t)i * 4);
         if (delta < 0)
             return result_t::make(CALL_E_INVALID_DATA).with_type_name(errtype::kError).with_code("ERR_INVALID_ARG_VALUE").with_message("SandBox: bad jsc file.");
         pos += delta;
