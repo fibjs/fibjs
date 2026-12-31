@@ -93,7 +93,8 @@ public:
         blst_p1_affine aa;
         blst_p1_to_affine(&aa, &abar);
 
-        blst_pairing* pairing = (blst_pairing*)alloca(blst_pairing_sizeof());
+        std::vector<uint8_t> pairing_storage(blst_pairing_sizeof());
+        blst_pairing* pairing = (blst_pairing*)pairing_storage.data();
 
         blst_pairing_init(pairing, false);
 
