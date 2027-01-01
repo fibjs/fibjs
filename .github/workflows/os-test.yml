@@ -1,4 +1,5 @@
 name: OS compatibility
+run-name: OS compatibility (${{ github.event_name }} · ${{ github.ref_name }})
 
 # Builds the Linux x64/arm64 release binaries in parallel with Build/release
 # (right after the push, without waiting for the main CI run) and runs the
