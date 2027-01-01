@@ -101,8 +101,7 @@ baselines and the full CI matrix.
   [Object manual](https://fibjs.org/docs/manual/object/readme.md.html)
 - Built-in manual: `fibjs --man` reads the same IDL comments the runtime is
   generated from
-- [Awesome fibjs](https://fibjs.org/docs/awesome/readme.md.html): community
-  modules
+- [Awesome fibjs](https://github.com/fibjs/awesome): community modules
 - [fibjs.org](https://fibjs.org/) · [Download](https://fibjs.org/download/) ·
   [DeepWiki](https://deepwiki.com/fibjs/fibjs)
 

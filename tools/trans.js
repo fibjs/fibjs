@@ -45,17 +45,14 @@ function translate(fname, lang) {
         visible: false
     });
 
-    page.loadFile(fname);
-    coroutine.sleep(1000);
-
-    for (var i = 0; i < 500 && !page.isReady(); i++)
-        coroutine.sleep(100);
-
-    if (!page.isReady()) {
-        console.error("page not ready");
+    try {
+        page.loadFile(fname);
+    } catch (e) {
+        console.error("page load failed", e);
         pages.push(page);
         return false;
     }
+    coroutine.sleep(1000);
 
     page.eval('document.body.style.transform = "scale(0.1)";');
     page.eval('document.body.style.transformOrigin = "0 0";');
@@ -67,13 +64,19 @@ function translate(fname, lang) {
     page.eval(`var node = document.createElement('script');node.id="google_translate_callback";node.text="function googleTranslateElementInit() {var tr = new google.translate.TranslateElement({ pageLanguage: 'zh-CN', autoDisplay: false }, 'google_translate_element');}";document.body.appendChild(node);`);
     page.eval(`var node = document.createElement('script');node.id="google_translate_script";node.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';document.body.appendChild(node);`);
 
-    page.querySelector("select.goog-te-combo");
+    for (var i = 0; i < 100; i++) {
+        try {
+            if (page.eval('!!document.querySelector("select.goog-te-combo")'))
+                break;
+        } catch (e) { }
+        coroutine.sleep(100);
+    }
     coroutine.sleep(1000);
 
     page.eval(`var e = document.querySelector("select.goog-te-combo");var eo=e.options;for(i=0;i<eo.length;i++)if(eo[i].value="${lang}")e.selectedIndex=i;e.dispatchEvent(new Event('change'))`);
 
     for (var i = 0; i < 500; i++) {
-        var footer = page.querySelector("div.footer").innerHTML;
+        var footer = page.eval('var f = document.querySelector("div.footer"); f ? f.innerHTML : ""');
         if (footer.indexOf("支持我们") == -1)
             break;
         else
@@ -81,7 +84,7 @@ function translate(fname, lang) {
 
     }
 
-    if (page.querySelector("div.footer").innerHTML.indexOf("支持我们") != -1) {
+    if (page.eval('var f = document.querySelector("div.footer"); f ? f.innerHTML : ""').indexOf("支持我们") != -1) {
         console.error("translate failed.", lang, fname);
         pages.push(page);
         return false;
@@ -196,7 +199,6 @@ try {
 }
 
 queue_one("index.html");
-queue_one("support.html");
 
 queue_docs("docs");
 

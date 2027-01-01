@@ -380,7 +380,7 @@ module.exports = function (defs, docsFolder, records) {
         var docsRoot = path.resolve(docsFolder, '..');
         var summary = ['# Summary'];
 
-        // An INDEX.md lives in a group sub-directory (guide/, awesome/), so its links are relative
+        // An INDEX.md lives in a group sub-directory (e.g. guide/), so its links are relative
         // to that directory; prefix them when merging into the master SUMMARY.md at the root,
         // otherwise the links point to the wrong place
         function rewriteLinks(content, name) {
@@ -406,7 +406,6 @@ module.exports = function (defs, docsFolder, records) {
         summary.push('## Modules\n\n' + moduleSummary.trim());
         summary.push('## Built-in Objects\n\n' + objectSummary.trim());
         summary.push('## Records\n\n' + recordSummary.trim());
-        appendIndex('awesome', 'Community Modules');
 
         fs.writeFileSync(path.join(docsRoot, 'SUMMARY.md'), summary.join('\n\n') + '\n');
     }

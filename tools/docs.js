@@ -30,7 +30,8 @@ console.log('📚 Generating documentation...');
 gen_docs(narrowed.runtimeDefs(resolvedDefs), docsFolder, structs);
 
 console.log('🏗️ Building documentation site...');
-process.chdir(path.join(__dirname, '../docs'));
-child_process.execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
+var docsDir = path.join(__dirname, '../docs');
+process.chdir(docsDir);
+child_process.execFileSync(process.execPath, [path.join(docsDir, 'web/build/build.mjs')], { stdio: 'inherit' });
 
 console.log('🎉 Documentation generation completed successfully!');
