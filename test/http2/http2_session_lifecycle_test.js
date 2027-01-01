@@ -714,9 +714,11 @@ describe('http2 session lifecycle', () => {
         var rawCtx = makeServerContext();
         var settingsSvr = tls.createServer(rawCtx, function (conn) {
             rawConns.push(conn);
-            coroutine.start(function () {
-                try { while (conn.read() !== null) { } } catch (_) { }
-            });
+            // Keep the TLS connection open and drain client bytes without
+            // ever sending a server SETTINGS frame. The read loop must stay
+            // inline: returning from the handler closes the accepted socket,
+            // which would destroy the session while the limit loop below runs.
+            try { while (conn.read() !== null) { } } catch (_) { }
         });
         rawServers.push(settingsSvr);
         settingsSvr.listen(0);
