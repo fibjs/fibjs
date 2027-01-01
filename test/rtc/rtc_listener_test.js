@@ -183,6 +183,11 @@ describe('rtc listener', function () {
         assert.equal(events.lastRequest.remoteAddress, '127.0.0.1');
         assert.equal(events.lastRequest.remotePort > 0, true);
         assert.equal(events.lastRequest.localPort, 4351);
+        // The listener's secure event travels through libdatachannel's
+        // processor thread and the isolate job queue, so under a loaded CI
+        // runner it can trail the echoed data-channel reply observed on the
+        // client. Wait for it instead of asserting it synchronously.
+        assert.equal(waitFor(() => events.secure === 1), true);
         assert.equal(events.secure, 1);
         assert.equal(events.fingerprints.length, 1);
         assert.equal(events.fingerprints[0].algorithm, 'SHA-256');
