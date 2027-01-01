@@ -32,12 +32,12 @@ GOAWAY. Instances are created by fibjs, never by `new Http2Session()`.
    milliseconds synchronously (up to 10 outstanding pings, 10s timeout with
    `ERR_HTTP2_PING_CANCEL`); peer PING frames emit the `ping` event. There is no
    settings callback, no `type`/`originSet`/`connecting` properties and server
-   push is disabled (ENABLE_PUSH=0, PUSH_PROMISE is refused). Node-only members
-   such as `pendingSettingsAck`, `state`, `goawayCode`/`goawayLastStreamID`,
+   push is disabled (ENABLE_PUSH=0, PUSH_PROMISE is refused). Members such as
+   `pendingSettingsAck`, `state`, `goawayCode`/`goawayLastStreamID`,
    `altsvc`/`origin`, `setNextStreamID()`, `setLocalWindowSize()` and
-   `setTimeout()` are not exposed, and `request()` on a session that received a
-   GOAWAY or was closed throws `ERR_HTTP2_INVALID_SESSION` (Node uses
-   `ERR_HTTP2_GOAWAY_SESSION`). Both client and server require TLS ALPN `h2`.
+   `setTimeout()` are not provided, and `request()` on a session that received a
+   GOAWAY or was closed throws `ERR_HTTP2_INVALID_SESSION`. Both client and
+   server require TLS ALPN `h2`.
 
  Obtained from:
  - `http2.connect(authority, options)` — the client session of a new connection;

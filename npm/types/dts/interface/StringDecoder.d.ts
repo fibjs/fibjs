@@ -124,7 +124,7 @@ declare class Class_StringDecoder extends Class_object {
     /**
      * @description Decodes a chunk starting at the given offset; this is the internal per-chunk routine
      *
-     *      The write method uses it after consuming the bytes held from the previous chunk; offset selects where the still-undecoded part of buf starts. It reads and updates the same state as write (`lastNeed`, `lastTotal`, `lastChar`), so calling it by hand on a decoder that is also being written leaves the state inconsistent. It is exposed for compatibility with code that mirrors the internals; use write instead.
+     *      The write method uses it after consuming the bytes held from the previous chunk; offset selects where the still-undecoded part of buf starts. It reads and updates the same state as write (`lastNeed`, `lastTotal`, `lastChar`), so calling it by hand on a decoder that is also being written leaves the state inconsistent. It is exposed for inspection of the decoder state; use write instead.
      *      @param buf the chunk to decode
      *      @param offset the index in buf where decoding starts
      *      @return the decoded part of the chunk, '' while a character is incomplete
@@ -145,7 +145,7 @@ declare class Class_StringDecoder extends Class_object {
     /**
      * @description Number of bytes still needed to complete the character held from the previous chunk
      *
-     *      Zero when no partial character is pending, otherwise 1-3 for utf8, 1-2 for base64 and 1-2 for utf16le. The value is maintained by write and exposed for compatibility with the internals; it is not cleared by end, and changing it by hand breaks the decoder.
+     *      Zero when no partial character is pending, otherwise 1-3 for utf8, 1-2 for base64 and 1-2 for utf16le. The value is maintained by write; it is not cleared by end, and changing it by hand breaks the decoder.
      *
      */
     lastNeed: number;
@@ -153,7 +153,7 @@ declare class Class_StringDecoder extends Class_object {
     /**
      * @description Total number of bytes of the character held from the previous chunk
      *
-     *      Pairs with `lastNeed`: for utf8 a character that needs 3 bytes in total and still needs 2 reports `lastTotal` 3 and `lastNeed` 2; for utf16le a split surrogate reports 4 and 2; for base64 a held two-byte group reports 3. Internal state exposed for compatibility; do not modify.
+     *      Pairs with `lastNeed`: for utf8 a character that needs 3 bytes in total and still needs 2 reports `lastTotal` 3 and `lastNeed` 2; for utf16le a split surrogate reports 4 and 2; for base64 a held two-byte group reports 3. Internal state; do not modify.
      *
      */
     lastTotal: number;
@@ -161,7 +161,7 @@ declare class Class_StringDecoder extends Class_object {
     /**
      * @description Scratch buffer holding the bytes of the character kept for the next chunk
      *
-     *      The Buffer is allocated once with the maximum size of the encoding's state (4 bytes for utf8 and utf16le, 3 for base64), and only the bytes counted by `lastNeed` are meaningful while a character is pending; the rest is uninitialized. Internal state exposed for compatibility; do not modify.
+     *      The Buffer is allocated once with the maximum size of the encoding's state (4 bytes for utf8 and utf16le, 3 for base64), and only the bytes counted by `lastNeed` are meaningful while a character is pending; the rest is uninitialized. Internal state; do not modify.
      *
      */
     lastChar: Class_Buffer;

@@ -69,7 +69,7 @@
    There is no manual session object API (`getSession`/`setSession` do not exist); a resumed
    session is only selected for the same key, so trust-policy or SNI changes perform a full
    handshake.
- - **Compatibility behavior**: `tls.connect()` sends the target host as SNI by default; an
+ - **Connection defaults**: `tls.connect()` sends the target host as SNI by default; an
    explicit IP `servername` verifies IP SANs instead of being rejected; the legacy CN fallback
    is retained even when SANs do not match; server `rejectUnauthorized` defaults to false and
    `sessionTimeout` defaults to 7200; metadata snapshots stay readable after close; there is

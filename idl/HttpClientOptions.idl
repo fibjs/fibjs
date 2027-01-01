@@ -96,7 +96,7 @@ struct HttpClientOptions {
     /*! @brief colon-separated TLS/ECDH group list, or 'auto' for the default */
     String ecdhCurve;
 
-    /*! @brief session lifetime in seconds; accepted for compatibility (server sessions use the server ticket settings) */
+    /*! @brief session lifetime in seconds; accepted but not used (server sessions use the server ticket settings) */
     Integer sessionTimeout;
 
     /*! @brief protocols offered through ALPN */

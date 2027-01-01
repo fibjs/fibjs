@@ -44,7 +44,7 @@
    counterpart;
  - `crypto.createCipher(algorithm, password[, options])` and
    `crypto.createDecipher(algorithm, password[, options])` — legacy password-derived
-   keys, kept for compatibility only.
+   keys; prefer the explicit-key forms above.
 
  Example 1 — AES-256-CBC with a fixed key and IV:
  ```JavaScript

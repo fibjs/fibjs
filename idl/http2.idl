@@ -306,7 +306,7 @@ module http2
      ```
 
      @param options the TLS options or the SecureContext object
-     @param hdlr the request handler, accepted for compatibility
+     @param hdlr the request handler; accepted but not invoked
      @return an Http2Server object; call listen() to bind and serve
     */
     static Http2Server createServer(TlsOptions|SecureContext options, Handler|HttpRouteMap|String|HttpServerHandler|(Handler|HttpRouteMap|String|HttpServerHandler)[] hdlr);

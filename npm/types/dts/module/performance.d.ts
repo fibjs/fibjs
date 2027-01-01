@@ -7,10 +7,10 @@
  *
  *  - **Clock**: `now` reads the monotonic high-resolution clock;
  *  - **Marks**: `mark` records a named timestamp and `clearMarks` removes them;
- *  - **Measures**: `measure` computes a duration; `clearMeasures` is a compatibility no-op;
+ *  - **Measures**: `measure` computes a duration; `clearMeasures` is a no-op;
  *  - **Timeline queries**: `getEntries`, `getEntriesByType` and `getEntriesByName` read the marks;
  *  - **Observation**: `PerformanceObserver` receives marks and measures as they are recorded;
- *  - **Resource timing**: `markResourceTiming` is a compatibility stub that records nothing.
+ *  - **Resource timing**: `markResourceTiming` is a stub that records nothing.
  *
  *  The module is available as `require('perf_hooks').performance` and as the global `performance`;
  *  both names refer to the same object.
@@ -121,11 +121,10 @@ declare module 'performance' {
     function clearMarks(name?: string): void;
 
     /**
-     * @description Compatibility no-op
+     * @description Does nothing
      *
      *      Measures are not retained in the timeline, so there is nothing to remove and the call
-     *      always returns undefined. It exists so code written against the member keeps working;
-     *      observer delivery is not affected.
+     *      always returns undefined; observer delivery is not affected.
      *
      *      @param name the measure name; ignored
      *
@@ -310,7 +309,7 @@ declare module 'performance' {
     function getEntriesByName(name: string, type?: string): Class_PerformanceEntry[];
 
     /**
-     * @description Compatibility stub of the resource timing hook
+     * @description Stub of the resource timing hook
      *
      *      Accepts the markResourceTiming(timingInfo, requestedUrl, initiatorType, global,
      *      cacheState, bodyInfo, responseStatus) call and does nothing: no resource entry is created and

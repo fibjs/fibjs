@@ -119,7 +119,7 @@ struct HttpRequestOptions {
     /*! @brief redirect mode: 'follow' (default), 'manual' or 'error' */
     String redirect;
 
-    /*! @brief accepted for interface compatibility; the response body is always exposed as a stream */
+    /*! @brief accepted but ignored; the response body is always exposed as a stream */
     Boolean streaming;
 
     /*! @brief signal used to cancel the request */

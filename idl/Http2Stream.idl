@@ -54,7 +54,7 @@
    a session destroy() reads null. A local read() waiting when a reset arrives throws
    the same stream-reset error.
  - **Limits**: there is no `pushStream()` and no `headersSent`/`sentHeaders`
-   properties; respond() has no Node options record (`endStream`, `waitForTrailers`,
+   properties; respond() accepts no options record (`endStream`, `waitForTrailers`,
    `sendDate`), respondWithFile()/respondWithFD()/priority() are not provided, and
    close() takes no error code or callback; server push is disabled.
 

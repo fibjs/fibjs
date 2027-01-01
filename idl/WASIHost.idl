@@ -60,7 +60,6 @@
    host instance in the constructor and stored as an own property of the instance.
    `getImportObject()` and the `wasiImport` property therefore return the host itself:
    `wasiImport === wasi`, and the value stays recognizable by `instanceof` and `getInstance()`.
-   This differs from Node, where `wasiImport` is a separate wrapper object.
 
  Import:
  ```JavaScript
@@ -102,10 +101,10 @@
    ready, the fiber suspends on `uv_poll` handles (one per host descriptor, watching only the
    subscribed direction) and/or a `uv_timer` for the earliest clock subscription. A clock timeout
    reports one clock event; ready descriptors win over a concurrent timeout.
- - Two behaviors are deliberately more permissive than Node/uvwasi: `fd_renumber` may target a
-   free descriptor (the preview1 specification allows it while uvwasi returns BADF), and
+ - Two behaviors are deliberately more permissive: `fd_renumber` may target a free
+   descriptor (the preview1 specification allows it while uvwasi returns BADF), and
    `path_open` can open a directory read-only (uvwasi rejects it with INVAL on macOS).
- - The host follows the preview1 specification and current uvwasi where Node 23.x still differs:
+ - The host follows the preview1 specification and current uvwasi:
    an absolute guest path or a `..` that escapes the preopen reports NOTCAPABLE (`76`) instead of
    opening it or reporting NOENT, an embedded NUL reports INVAL (`28`), and guest pointer range
    failures report OVERFLOW (`61`) instead of INVAL. `fd_fdstat_get` reports the WASI
@@ -334,7 +333,7 @@ interface WASIHost
     /*! @brief Implements the WASI `clock_time_get` syscall
 
      Writes the current time of the requested clock in nanoseconds. The precision argument is
-     accepted for compatibility and ignored; the realtime clock uses the system wall clock and the
+     accepted and ignored; the realtime clock uses the system wall clock and the
      others use the monotonic high-resolution timer.
      @param clock_id the WASI clock identifier
      @param precision the requested precision in nanoseconds (ignored)

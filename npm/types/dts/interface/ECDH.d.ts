@@ -103,8 +103,8 @@ declare class Class_ECDH extends Class_object {
      *      'buffer', 'hex', 'base64' and 'base58'. format is 'uncompressed' (default),
      *      'compressed' or 'hybrid'. The key must be a valid point on the curve, otherwise
      *      an Error is thrown. The helper is static; call it through the class object
-     *      (`crypto.ECDH.convertKey`, the Node spelling) or through the constructor of an
-     *      instance returned by createECDH, as in the example. See the class documentation
+     *      (`crypto.ECDH.convertKey`) or through the constructor of an instance returned by
+     *      createECDH, as in the example. See the class documentation
      *      for the point formats.
      *
      *      Example: uncompressing a compressed secp256k1 point:

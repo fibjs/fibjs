@@ -4,7 +4,7 @@
  *
  *  It builds a `require()` bound to a known location, lists the built-in modules and
  *  probes the compile cache; useful when a script loads code from a file it locates
- *  itself, enumerates the built-ins, or answers compatibility checks.
+ *  itself, enumerates the built-ins, or checks compile-cache availability.
  *
  *  Main capabilities:
  *
@@ -12,8 +12,8 @@
  *    start next to a given file, directory or file: URL;
  *  - **Built-in inventory**: `builtinModules` lists every module that can be required
  *    without a path, once as a bare name and once with the `node:` prefix;
- *  - **Compile cache probe**: `enableCompileCache` is a compatibility entry point;
- *    the bytecode cache is not implemented, so the call reports status 2.
+ *  - **Compile cache probe**: `enableCompileCache` reports whether a compile cache
+ *    is available; no bytecode cache is implemented, so the call reports status 2.
  *
  *  Concepts:
  *
@@ -32,7 +32,7 @@
  *  - **Built-in modules**: modules compiled into the binary or embedded as JavaScript
  *    can be required by bare name or with the `node:` prefix; the inventory also covers
  *    sub-path modules such as `fs/promises`, `path/posix` and `timers/promises`.
- *  - **Compile cache**: the call is accepted for compatibility but no cache is kept, so
+ *  - **Compile cache**: the call is accepted, but no cache is implemented, so
  *    `enableCompileCache` never changes startup or the code that runs afterwards.
  *
  *  Import:
@@ -73,7 +73,7 @@
  *  console.log(mod.builtinModules === original); // true
  *  ```
  *
- *  Example 3 — the compile cache probe used by compatibility checks:
+ *  Example 3 — the compile cache probe:
  *  ```JavaScript
  *  const mod = require('module');
  *
@@ -195,10 +195,10 @@ declare module 'module' {
     function isBuiltin(id?: any): boolean;
 
     /**
-     * @description Compatibility entry point for the compile cache; always a no-op
+     * @description Probes the compile cache; always a no-op in this build
      *
-     *      The call is a probe: it performs no work, ignores its argument (including invalid
-     *      values and extra arguments), and always returns a new object
+     *      The call performs no work, ignores its argument (including invalid values and extra
+     *      arguments), and always returns a new object
      *      `{ "status": 2, "message": "Compile cache is not supported in fibjs" }`, where status 2
      *      means "not available". Nothing about startup or about the code that runs afterwards
      *      changes, and the companions `module.getCompileCacheDir` and

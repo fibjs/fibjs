@@ -5,12 +5,11 @@
  * @description ZlibCodec is the base class of the zlib codec classes; build
  *  one through Gzip, Gunzip, Deflate, Inflate, DeflateRaw, InflateRaw or Unzip
  *
- *  The codec classes are synchronous state machines kept for the npm ecosystem (minizlib and
- *  tar use them): they process one chunk at a time with an explicit zlib flush flag and are
- *  not streams. New code that moves data between fibjs streams should prefer the stream
- *  factories (`zlib.createGzip(to)` and friends) or the one-shot functions. ZlibCodec itself
- *  is abstract: it has no public constructor, and every example below obtains an instance
- *  from a concrete subclass.
+ *  The codec classes are synchronous state machines: they process one chunk at a time with
+ *  an explicit zlib flush flag and are not streams. New code that moves data between fibjs
+ *  streams should prefer the stream factories (`zlib.createGzip(to)` and friends) or the
+ *  one-shot functions. ZlibCodec itself is abstract: it has no public constructor, and every
+ *  example below obtains an instance from a concrete subclass.
  *
  *  Concepts:
  *  - **State machine**: `_processChunk(chunk, flushFlag)` feeds one chunk and returns the
@@ -28,11 +27,9 @@
  *    `params(level, strategy)` changes the parameters of a deflating codec after creation.
  *  - **Close semantics**: `close` releases the zlib state and is idempotent; afterwards
  *    `_processChunk` and `params` throw ERR_ZLIB_BINDING_CLOSED while `reset` becomes a
- *    no-op. The `_handle` property is a compatibility shim whose `close()` method does
- *    nothing.
- *  - **No events**: the class inherits EventEmitter for API compatibility, but no codec
- *    emits events: there are no 'data'/'end'/'error' events,
- *    no pipe and no readable side.
+ *    no-op. The `_handle` property is a shim whose `close()` method does nothing.
+ *  - **No events**: the class inherits EventEmitter, but no codec emits events: there are
+ *    no 'data'/'end'/'error' events, no pipe and no readable side.
  *
  *  Obtained from:
  *  - `new zlib.Gzip(opts)` — compress to the gzip container;
@@ -166,12 +163,11 @@ declare class Class_ZlibCodec extends Class_EventEmitter {
     reset(): void;
 
     /**
-     * @description A compatibility handle object
+     * @description A handle shim object
      *
-     *      `_handle` returns a plain object
-     *      that only carries a no-op `close()` method, and the property can be read or
-     *      overwritten without affecting the codec; it exists so packages that probe
-     *      `_handle.close` keep working.
+     *      `_handle` returns a plain object that only carries a no-op `close()` method, and
+     *      the property can be read or overwritten without affecting the codec; it exists so
+     *      code that probes `_handle.close` keeps working.
      *
      */
     _handle: any;

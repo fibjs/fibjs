@@ -152,7 +152,7 @@ declare class Class_Stream extends Class_EventEmitter {
     /**
      * @description Queries whether the stream is readable
      *
-     *      Compatibility flag with the same caveats as `writable`: true until the
+     *      The flag follows the same caveats as `writable`: true until the
      *      flowing read loop reaches the end of the stream or destroy() is called.
      *      It does not track pause(), close(), or pull-mode reads that reached the
      *      end of the stream.
@@ -163,7 +163,7 @@ declare class Class_Stream extends Class_EventEmitter {
     /**
      * @description Queries the readable state object of the stream
      *
-     *      A minimal compatibility view: an object with one `ended` property that
+     *      A minimal state view: an object with one `ended` property that
      *      mirrors the internal ended flag, which becomes true when the flowing read
      *      loop finishes or the stream is destroyed.
      *
@@ -173,7 +173,7 @@ declare class Class_Stream extends Class_EventEmitter {
     /**
      * @description Queries the writable state object of the stream
      *
-     *      Compatibility stub: it returns an empty object. Use the return value of write() and the `drain` event for
+     *      Stub: it returns an empty object. Use the return value of write() and the `drain` event for
      *      back pressure instead.
      *
      */
@@ -805,7 +805,7 @@ declare class Class_Stream extends Class_EventEmitter {
     /**
      * @description Removes all pipe destinations, or only the specified destination
      *
-     *      Compatibility no-op in fibjs: a piped copy stops by itself when the source
+     *      No-op in fibjs: a piped copy stops by itself when the source
      *      ends/errors/closes or the destination closes, and there is no way to
      *      detach one destination from an active pipe. The argument is accepted and
      *      ignored, and no `unpipe` event is emitted.
@@ -1053,7 +1053,7 @@ declare class Class_Stream extends Class_EventEmitter {
     /**
      * @description Writes the file buffer content to the physical device
      *
-     *      Compatibility call: MemoryStream and Socket return immediately, and for a
+     *      Best-effort flush: MemoryStream and Socket return immediately, and for a
      *      FileStream the implementation only checks that the handle is still open
      *      (the underlying fflush is disabled), so it does not force data to disk.
      *      Buffered transports such as the process standard streams wait for their
@@ -1068,7 +1068,7 @@ declare class Class_Stream extends Class_EventEmitter {
     /**
      * @description Writes the file buffer content to the physical device
      *
-     *      Compatibility call: MemoryStream and Socket return immediately, and for a
+     *      Best-effort flush: MemoryStream and Socket return immediately, and for a
      *      FileStream the implementation only checks that the handle is still open
      *      (the underlying fflush is disabled), so it does not force data to disk.
      *      Buffered transports such as the process standard streams wait for their
@@ -1081,7 +1081,7 @@ declare class Class_Stream extends Class_EventEmitter {
     /**
      * @description Writes the file buffer content to the physical device
      *
-     *      Compatibility call: MemoryStream and Socket return immediately, and for a
+     *      Best-effort flush: MemoryStream and Socket return immediately, and for a
      *      FileStream the implementation only checks that the handle is still open
      *      (the underlying fflush is disabled), so it does not force data to disk.
      *      Buffered transports such as the process standard streams wait for their
@@ -1576,7 +1576,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
     /**
      * @description Queries whether the stream is readable
      *
-     *      Compatibility flag with the same caveats as `writable`: true until the
+     *      The flag follows the same caveats as `writable`: true until the
      *      flowing read loop reaches the end of the stream or destroy() is called.
      *      It does not track pause(), close(), or pull-mode reads that reached the
      *      end of the stream.
@@ -1587,7 +1587,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
     /**
      * @description Queries the readable state object of the stream
      *
-     *      A minimal compatibility view: an object with one `ended` property that
+     *      A minimal state view: an object with one `ended` property that
      *      mirrors the internal ended flag, which becomes true when the flowing read
      *      loop finishes or the stream is destroyed.
      *
@@ -1597,7 +1597,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
     /**
      * @description Queries the writable state object of the stream
      *
-     *      Compatibility stub: it returns an empty object. Use the return value of write() and the `drain` event for
+     *      Stub: it returns an empty object. Use the return value of write() and the `drain` event for
      *      back pressure instead.
      *
      */
@@ -2205,7 +2205,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
     /**
      * @description Removes all pipe destinations, or only the specified destination
      *
-     *      Compatibility no-op in fibjs: a piped copy stops by itself when the source
+     *      No-op in fibjs: a piped copy stops by itself when the source
      *      ends/errors/closes or the destination closes, and there is no way to
      *      detach one destination from an active pipe. The argument is accepted and
      *      ignored, and no `unpipe` event is emitted.
@@ -2443,7 +2443,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
     /**
      * @description Writes the file buffer content to the physical device
      *
-     *      Compatibility call: MemoryStream and Socket return immediately, and for a
+     *      Best-effort flush: MemoryStream and Socket return immediately, and for a
      *      FileStream the implementation only checks that the handle is still open
      *      (the underlying fflush is disabled), so it does not force data to disk.
      *      Buffered transports such as the process standard streams wait for their
@@ -2456,7 +2456,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
     /**
      * @description Writes the file buffer content to the physical device
      *
-     *      Compatibility call: MemoryStream and Socket return immediately, and for a
+     *      Best-effort flush: MemoryStream and Socket return immediately, and for a
      *      FileStream the implementation only checks that the handle is still open
      *      (the underlying fflush is disabled), so it does not force data to disk.
      *      Buffered transports such as the process standard streams wait for their
@@ -2469,7 +2469,7 @@ declare class Class_StreamPromise extends Class_EventEmitter {
     /**
      * @description Writes the file buffer content to the physical device
      *
-     *      Compatibility call: MemoryStream and Socket return immediately, and for a
+     *      Best-effort flush: MemoryStream and Socket return immediately, and for a
      *      FileStream the implementation only checks that the handle is still open
      *      (the underlying fflush is disabled), so it does not force data to disk.
      *      Buffered transports such as the process standard streams wait for their

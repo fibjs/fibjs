@@ -97,7 +97,7 @@ interface TTYInputStream : Stream
      last two are coerced to an integer descriptor), and the direction of the descriptor is not
      checked, so a terminal descriptor opened for output can be wrapped as well.
 
-     opts is accepted for interface compatibility and ignored: it is not forwarded to the Stream
+     opts is accepted but ignored: it is not forwarded to the Stream
      base.
 
      Example — wrap descriptor 0 inside a pty child:
@@ -117,7 +117,7 @@ interface TTYInputStream : Stream
      ```
 
      @param fd the file descriptor; an integer descriptor or a FileHandle object
-     @param opts options object, accepted for compatibility and ignored
+     @param opts options object; accepted but ignored
      */
     TTYInputStream(Integer|FileHandle fd, Object opts = {});
 

@@ -100,7 +100,7 @@ declare class Class_TTYOutputStream extends Class_Stream {
      *      last two are coerced to an integer descriptor), and the direction of the descriptor is not
      *      checked, so a terminal descriptor opened for input can be wrapped as well.
      *
-     *      opts is accepted for interface compatibility and ignored: it is not forwarded to the Stream
+     *      opts is accepted but ignored: it is not forwarded to the Stream
      *      base.
      *
      *      Example — construct a second write stream for the terminal of a pty child:
@@ -124,7 +124,7 @@ declare class Class_TTYOutputStream extends Class_Stream {
      *      ```
      *
      *      @param fd the file descriptor; an integer descriptor or a FileHandle object
-     *      @param opts options object, accepted for compatibility and ignored
+     *      @param opts options object; accepted but ignored
      *
      */
     constructor(fd: number | Class_FileHandle | Class_FileHandlePromise, opts?: FIBJS.GeneralObject);
@@ -613,7 +613,7 @@ declare class Class_TTYOutputStreamPromise extends Class_StreamPromise {
      *      last two are coerced to an integer descriptor), and the direction of the descriptor is not
      *      checked, so a terminal descriptor opened for input can be wrapped as well.
      *
-     *      opts is accepted for interface compatibility and ignored: it is not forwarded to the Stream
+     *      opts is accepted but ignored: it is not forwarded to the Stream
      *      base.
      *
      *      Example — construct a second write stream for the terminal of a pty child:
@@ -637,7 +637,7 @@ declare class Class_TTYOutputStreamPromise extends Class_StreamPromise {
      *      ```
      *
      *      @param fd the file descriptor; an integer descriptor or a FileHandle object
-     *      @param opts options object, accepted for compatibility and ignored
+     *      @param opts options object; accepted but ignored
      *
      */
     constructor(fd: number | Class_FileHandle | Class_FileHandlePromise, opts?: FIBJS.GeneralObject);

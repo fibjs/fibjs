@@ -140,9 +140,8 @@ interface BlockList : object
     /*! @brief Returns a readable snapshot of the entries in reverse insertion order
 
      Each line has the form `Address: IPv4 <addr>`, `Range: IPv4 <start>-<end>`
-     or `Subnet: IPv6 <net>/<prefix>`, matching the Node ecosystem block-list
-     convention. The returned array is a copy; changing it does not modify the
-     list.
+     or `Subnet: IPv6 <net>/<prefix>`. The returned array is a copy; changing it does
+     not modify the list.
      */
     readonly String[] rules;
 

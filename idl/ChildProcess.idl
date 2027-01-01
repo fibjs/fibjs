@@ -100,7 +100,7 @@ interface ChildProcess : EventEmitter
      */
     Boolean kill(String|Integer signal = "SIGTERM");
 
-    /*! @brief Waits for the process this object refers to to exit and returns the exit code
+    /*! @brief Waits for the child process to exit and returns the exit code
 
       Blocks the current fiber until the process exits; the return value is 0-255 for a normal
       exit or the negative signal number (-15 for SIGTERM) for a signal death. Calling join after

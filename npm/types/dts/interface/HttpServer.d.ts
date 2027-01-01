@@ -187,7 +187,7 @@ declare class Class_HttpServer extends Class_TcpServer {
      *
      *      Turns on the embedded handler's CORS mode. Requests carrying an Origin header are
      *      matched against options.origins (a string or array; `*` matches any; omitted means
-     *      reflect any origin for compatibility) and, when allowed, receive
+     *      reflect any origin) and, when allowed, receive
      *      Access-Control-Allow-Origin plus Vary: Origin. Access-Control-Allow-Credentials is
      *      sent only when options.credentials is true. An OPTIONS preflight is answered directly
      *      (200) with Access-Control-Allow-Methods echoing Access-Control-Request-Method (or
@@ -295,8 +295,7 @@ declare class Class_HttpServer extends Class_TcpServer {
      *
      *      True after `start()` or `listen()` has bound the listening socket and while
      *      the accept loop is running, false before it starts and after `stop()`,
-     *      `close()` or a terminating error. This mirrors the Node server `listening`
-     *      flag.
+     *      `close()` or a terminating error.
      *
      *      Example — observe the listening flag around the lifecycle:
      *      ```JavaScript
@@ -340,7 +339,7 @@ declare class Class_HttpServer extends Class_TcpServer {
      *      Closes all sockets currently tracked by the server while leaving the
      *      listening socket open, so new connections can still be accepted after the
      *      call. The listening server itself is not stopped; use stop()/close() to stop
-     *      accepting as well. Equivalent to the Node `http.Server.closeAllConnections`.
+     *      accepting as well.
      *
      *      Example — drop connected clients while keeping the listener alive:
      *      ```JavaScript
@@ -382,10 +381,9 @@ declare class Class_HttpServer extends Class_TcpServer {
      * @description Sets the socket timeout in milliseconds and returns the server
      *
      *      Sets the timeout copied to accepted connections (the same value as the
-     *      `timeout` property). The optional callback is accepted for Node API
-     *      compatibility; when provided it is registered as a one-shot handler for the
-     *      next timeout event of the server if that event is emitted. Values below zero
-     *      are stored as given, while 0 disables the timeout.
+     *      `timeout` property). The optional callback, when provided, is registered as a
+     *      one-shot handler for the next timeout event of the server if that event is
+     *      emitted. Values below zero are stored as given, while 0 disables the timeout.
      *
      *      Example — configure a per-connection idle timeout:
      *      ```JavaScript
@@ -478,7 +476,7 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *
      *      Turns on the embedded handler's CORS mode. Requests carrying an Origin header are
      *      matched against options.origins (a string or array; `*` matches any; omitted means
-     *      reflect any origin for compatibility) and, when allowed, receive
+     *      reflect any origin) and, when allowed, receive
      *      Access-Control-Allow-Origin plus Vary: Origin. Access-Control-Allow-Credentials is
      *      sent only when options.credentials is true. An OPTIONS preflight is answered directly
      *      (200) with Access-Control-Allow-Methods echoing Access-Control-Request-Method (or
@@ -586,8 +584,7 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *
      *      True after `start()` or `listen()` has bound the listening socket and while
      *      the accept loop is running, false before it starts and after `stop()`,
-     *      `close()` or a terminating error. This mirrors the Node server `listening`
-     *      flag.
+     *      `close()` or a terminating error.
      *
      *      Example — observe the listening flag around the lifecycle:
      *      ```JavaScript
@@ -631,7 +628,7 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      *      Closes all sockets currently tracked by the server while leaving the
      *      listening socket open, so new connections can still be accepted after the
      *      call. The listening server itself is not stopped; use stop()/close() to stop
-     *      accepting as well. Equivalent to the Node `http.Server.closeAllConnections`.
+     *      accepting as well.
      *
      *      Example — drop connected clients while keeping the listener alive:
      *      ```JavaScript
@@ -673,10 +670,9 @@ declare class Class_HttpServerPromise extends Class_TcpServerPromise {
      * @description Sets the socket timeout in milliseconds and returns the server
      *
      *      Sets the timeout copied to accepted connections (the same value as the
-     *      `timeout` property). The optional callback is accepted for Node API
-     *      compatibility; when provided it is registered as a one-shot handler for the
-     *      next timeout event of the server if that event is emitted. Values below zero
-     *      are stored as given, while 0 disables the timeout.
+     *      `timeout` property). The optional callback, when provided, is registered as a
+     *      one-shot handler for the next timeout event of the server if that event is
+     *      emitted. Values below zero are stored as given, while 0 disables the timeout.
      *
      *      Example — configure a per-connection idle timeout:
      *      ```JavaScript

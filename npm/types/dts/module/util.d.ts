@@ -416,11 +416,11 @@ declare module 'util' {
     function debug(section: string, fn: (log: Class_ConsoleObject)=>void): Class_ConsoleObject;
 
     /**
-     * @description Returns the function unchanged; kept for API compatibility
+     * @description Returns the function unchanged; a no-op wrapper
      *
-     *      The current implementation is a no-op wrapper: the returned value is the
-     *      same function, calling it never emits a deprecation warning and `msg` and
-     *      `code` are ignored. Do not rely on it for deprecation reporting.
+     *      The returned value is the same function, calling it never emits a deprecation
+     *      warning and `msg` and `code` are ignored. Do not rely on it for deprecation
+     *      reporting.
      *
      *      @param fn the function to wrap
      *      @param msg the warning message
@@ -1428,11 +1428,11 @@ declare module 'util' {
     /**
      * @description Returns build and component version information for the engine
      *
-     *      The result carries `fibjs`, `node` (the embedded Node API version),
-     *      `platform`, `arch`, the compiler key (`clang`, `gcc` or `msvc`), `date`,
-     *      `modules` and a `vender` object with the versions of the bundled libraries
-     *      (`v8`, `uv`, `openssl`, `sqlite`, `zlib`, ...). `builtins` lists the
-     *      registered module names.
+     *      The result carries `fibjs`, `node` (the version string of the bundled Node-API
+     *      headers), `platform`, `arch`, the compiler key (`clang`, `gcc` or `msvc`),
+     *      `date`, `modules`, `napi` (the Node-API module version) and a `vender` object
+     *      with the versions of the bundled libraries (`v8`, `uv`, `openssl`, `sqlite`,
+     *      `zlib`, ...). `builtins` lists the registered module names.
      *
      *      Example:
      *      ```JavaScript

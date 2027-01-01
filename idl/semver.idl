@@ -1,6 +1,6 @@
 /*! @brief Semantic Versioning 2.0.0 parsing, comparison and range matching
 
-The module implements the algorithm of the `semver` package used by npm: a version is
+The module parses, compares and matches Semantic Versioning 2.0.0 versions: a version is
 `major.minor.patch` with an optional prerelease and build metadata, and a range combines
 comparators with `||`. Version precedence ignores build metadata; prerelease identifiers are
 compared numerically when both are numeric and a version without a prerelease outranks one
@@ -12,11 +12,11 @@ Concepts:
 - **Version**: `major.minor.patch`, each a non-negative integer no larger than
   `9007199254740991`; a leading `v` is accepted. The optional prerelease follows `-` and the
   optional build metadata follows `+`.
-- **Options**: every function takes a `SemVerOptions` object, or the boolean shorthand
-  node-semver accepts (`true` means `{ loose: true }`, `false` means the default). `loose` accepts leading zeros
-  and a prerelease without the hyphen (`1.2.3beta`), `includePrerelease` lets prereleases
-  match ranges that would otherwise exclude them, and `rtl` makes `coerce` scan from the
-  right. Omitted fields use their defaults.
+- **Options**: every function takes a `SemVerOptions` object, or a boolean shorthand
+  (`true` means `{ loose: true }`, `false` means the default). `loose` accepts leading
+  zeros and a prerelease without the hyphen (`1.2.3beta`), `includePrerelease` lets
+  prereleases match ranges that would otherwise exclude them, and `rtl` makes `coerce`
+  scan from the right. Omitted fields use their defaults.
 - **Ranges**: an empty string, `*` and `x` match any version. A comparator set is the
   conjunction of its comparators and `||` is disjunction. By default a prerelease only
   satisfies a range when a comparator with the same major, minor and patch also carries a

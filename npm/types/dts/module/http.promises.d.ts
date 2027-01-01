@@ -3101,7 +3101,7 @@ declare module 'http/promises' {
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // accepted for interface compatibility; the response body is always a stream
+     *          streaming: false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -3185,7 +3185,7 @@ declare module 'http/promises' {
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // accepted for interface compatibility; the response body is always a stream
+     *          streaming: false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -3269,7 +3269,7 @@ declare module 'http/promises' {
      *          timeout: undefined, // request timeout in ms, uses the client default settings by default
      *          redirect: 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          signal: null, // AbortSignal object used to cancel the request
-     *          streaming: false // accepted for interface compatibility; the response body is always a stream
+     *          streaming: false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is

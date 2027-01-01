@@ -5,7 +5,7 @@
  * @description The url module parses, formats and resolves URLs; it provides the WHATWG URL and URLSearchParams classes together with the legacy UrlObject API, file path conversion and internationalized domain name conversion
  *
  * The WHATWG classes are aliases of the global `URL` and `URLSearchParams`, and the legacy
- * functions (parse, format and resolve) are kept for compatibility.
+ * functions (parse, format and resolve) remain available as legacy helpers.
  *
  * Concepts:
  *
@@ -157,8 +157,8 @@ declare module 'url' {
      *      The returned object follows the legacy API with the fields protocol, slashes,
      *      auth, host, port, hostname, hash, search, query, pathname, path and href. By default
      *      query is the raw query text without the leading `?`; with parseQueryString it is a
-     *      URLSearchParams built from the query. The slashesDenoteHost argument is accepted for
-     *      compatibility but ignored, so a protocol-relative reference such as `//host/path` is
+     *      URLSearchParams built from the query. The slashesDenoteHost argument is accepted but
+     *      ignored, so a protocol-relative reference such as `//host/path` is
      *      parsed with `host` as the host. Invalid percent-encoding throws `url: URI malformed`
      *      and an unparsable URL throws `url: Invalid URL '<input>'.` (ERR_INVALID_STATE).
      *

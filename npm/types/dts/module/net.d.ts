@@ -20,9 +20,9 @@
  *  - **IP detection**: `isIP`, `isIPv4` and `isIPv6` classify address literals without any lookup;
  *  - **Engine control**: `backend` reports the asynchronous engine in use and `use_uv_socket` switches
  *    the sockets created afterwards between the platform engine and libuv;
- *  - **Compatibility accessors**: `getDefaultAutoSelectFamily`, `setDefaultAutoSelectFamily` and the
- *    attempt-timeout pair exist so that existing consumers can load unmodified, but they only
- *    store values;
+ *  - **Stored network options**: `getDefaultAutoSelectFamily`, `setDefaultAutoSelectFamily` and
+ *    the attempt-timeout pair only store values; connecting still resolves one IPv4-first
+ *    address;
  *  - **Aliases**: `Socket`, `TcpServer`, `Smtp` and `Url` expose the classes of the module.
  *
  *  Concepts:
@@ -62,8 +62,8 @@
  *  - **Unix sockets and pipes**: a path connection is available through `new net.Socket(net.AF_UNIX)`,
  *    the `unix:/path` URL form and the `pipe://./name` Windows form; `AF_UNIX` and `AF_PIPE` have the
  *    same value.
- *  - **Names and limits**: `net.Server` is an alias of `TcpServer` and `net.createConnection` is the
- *    Node compatibility name of `connect` (same options and listener forms); a URL string must carry a
+ *  - **Names and limits**: `net.Server` is an alias of `TcpServer` and `net.createConnection` is an
+ *    alias of `connect` with the same options and listener forms; a URL string must carry a
  *    scheme (`tcp://host:port`, `ssl://host:port`,
  *    `unix:/path`, `pipe://...`) and a bare path throws a TypeError on the module entry while
  *    `Socket.connect(path)` accepts it; the options object of connect reads `host`, `port`, `timeout`,
@@ -724,7 +724,7 @@ declare module 'net' {
     function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(options, connectListener): the target may be the options object, the remote
      *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
@@ -737,7 +737,7 @@ declare module 'net' {
     function createConnection(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(options, connectListener): the target may be the options object, the remote
      *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
@@ -750,7 +750,7 @@ declare module 'net' {
     function createConnectionSync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(options, connectListener): the target may be the options object, the remote
      *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
@@ -763,7 +763,7 @@ declare module 'net' {
     function createConnectionAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, connectListener): the connection continues in the background and
      *      the result arrives through 'connect'/'error'.
@@ -777,7 +777,7 @@ declare module 'net' {
     function createConnection(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, connectListener): the connection continues in the background and
      *      the result arrives through 'connect'/'error'.
@@ -791,7 +791,7 @@ declare module 'net' {
     function createConnectionSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, connectListener): the connection continues in the background and
      *      the result arrives through 'connect'/'error'.
@@ -805,7 +805,7 @@ declare module 'net' {
     function createConnectionAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
      *      'error' as the event object rather than thrown.
@@ -820,7 +820,7 @@ declare module 'net' {
     function createConnection(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
      *      'error' as the event object rather than thrown.
@@ -835,7 +835,7 @@ declare module 'net' {
     function createConnectionSync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
      *      'error' as the event object rather than thrown.
@@ -850,7 +850,7 @@ declare module 'net' {
     function createConnectionAsync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
      *
@@ -863,7 +863,7 @@ declare module 'net' {
     function createConnection(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
      *
@@ -876,7 +876,7 @@ declare module 'net' {
     function createConnectionSync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
      *
@@ -889,7 +889,7 @@ declare module 'net' {
     function createConnectionAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a TCP connection, the Node compatibility name of connect
+     * @description Establishes a TCP connection
      *
      *      Alias of connect(options): the fiber waits until the connection is established and returns
      *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
@@ -907,7 +907,7 @@ declare module 'net' {
     }): Class_Stream;
 
     /**
-     * @description Establishes a TCP connection, the Node compatibility name of connect
+     * @description Establishes a TCP connection
      *
      *      Alias of connect(options): the fiber waits until the connection is established and returns
      *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
@@ -925,7 +925,7 @@ declare module 'net' {
     }): Class_Stream;
 
     /**
-     * @description Establishes a TCP connection, the Node compatibility name of connect
+     * @description Establishes a TCP connection
      *
      *      Alias of connect(options): the fiber waits until the connection is established and returns
      *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
@@ -943,7 +943,7 @@ declare module 'net' {
     }): Promise<Class_StreamPromise>;
 
     /**
-     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     * @description Creates a Socket object and establishes a TCP connection
      *
      *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
      *      for send/recv. See connect for the error behavior of the resolution step.
@@ -957,7 +957,7 @@ declare module 'net' {
     function createConnection(port: number, host?: string, timeout?: number): Class_Stream;
 
     /**
-     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     * @description Creates a Socket object and establishes a TCP connection
      *
      *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
      *      for send/recv. See connect for the error behavior of the resolution step.
@@ -971,7 +971,7 @@ declare module 'net' {
     function createConnectionSync(port: number, host?: string, timeout?: number): Class_Stream;
 
     /**
-     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     * @description Creates a Socket object and establishes a TCP connection
      *
      *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
      *      for send/recv. See connect for the error behavior of the resolution step.
@@ -985,7 +985,7 @@ declare module 'net' {
     function createConnectionAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
-     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     * @description Creates a Socket or SslSocket object and establishes a connection
      *
      *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
      *
@@ -997,7 +997,7 @@ declare module 'net' {
     function createConnection(url: string, timeout?: number): Class_Stream;
 
     /**
-     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     * @description Creates a Socket or SslSocket object and establishes a connection
      *
      *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
      *
@@ -1009,7 +1009,7 @@ declare module 'net' {
     function createConnectionSync(url: string, timeout?: number): Class_Stream;
 
     /**
-     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     * @description Creates a Socket or SslSocket object and establishes a connection
      *
      *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
      *
@@ -1204,10 +1204,9 @@ declare module 'net' {
     /**
      * @description Queries whether net.connect enables automatic address selection by default
      *
-     *      Compatibility accessor: the value is stored so consumers that read it at module load
-     *      (for example playwright-core) work unmodified, but connect does not perform multi-address
-     *      Happy Eyeballs; it resolves one IPv4-first address. The companion timeout is
-     *      getDefaultAutoSelectFamilyAttemptTimeout.
+     *      The value is stored for callers that read it, but connect does not perform
+     *      multi-address Happy Eyeballs; it resolves one IPv4-first address. The companion
+     *      timeout is getDefaultAutoSelectFamilyAttemptTimeout.
      *      @return the current default value, default is true
      *
      */
@@ -1227,8 +1226,7 @@ declare module 'net' {
     /**
      * @description Queries the default automatic address selection timeout
      *
-     *      Compatibility accessor; see setDefaultAutoSelectFamily. It is only stored
-     *      and is never used by connect.
+     *      The value is stored and is never used by connect; see setDefaultAutoSelectFamily.
      *      @return the current default timeout in milliseconds, default is 250
      *
      */

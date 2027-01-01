@@ -2,7 +2,7 @@
 
  fibjs listeners are plain functions; an object exposing a `handleEvent`
  method is not invoked by the EventEmitter-backed EventTarget. The alias is
- kept so Node and Web declarations using the name resolve cleanly.
+ provided so Web-style declarations using the name resolve cleanly.
 
  Example — pass a plain callback with a boolean capture option:
  ```JavaScript

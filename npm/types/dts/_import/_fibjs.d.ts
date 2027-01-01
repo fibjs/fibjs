@@ -2720,7 +2720,7 @@ declare namespace FIBJS {
          */
         ecdhCurve?: string;
         /**
-         * @description session lifetime in seconds; accepted for compatibility (server sessions use the server ticket settings)
+         * @description session lifetime in seconds; accepted but not used (server sessions use the server ticket settings)
          */
         sessionTimeout?: number;
         /**
@@ -3010,7 +3010,7 @@ declare namespace FIBJS {
          */
         redirect?: string;
         /**
-         * @description accepted for interface compatibility; the response body is always exposed as a stream
+         * @description accepted but ignored; the response body is always exposed as a stream
          */
         streaming?: boolean;
         /**
@@ -7274,16 +7274,16 @@ declare namespace FIBJS {
     /**
      * @description Returns version information of fibjs and its components
      *
-     *      The fields are `fibjs`, `node` (the Node-API version of the bundled
+     *      The fields are `fibjs`, `node` (the version string of the bundled Node-API
      *      headers), `platform`, `arch`, `date`, `modules` (the module ABI version),
-     *      `napi` (the Node-API module version) and `builtins` (the
-     *      names of the embedded modules); `vender` carries the bundled library
+     *      `napi` (the Node-API module version) and `builtins` (the names of the
+     *      embedded modules); `vender` carries the bundled library
      *      versions as a dictionary, and the common component versions (`v8`, `uv`,
      *      `openssl`, `zlib`, `icu`, `sqlite`, `unicode`, `expat`, `msgpack`, `pcre2`
      *      and `ev`) are also exposed directly under their conventional names when the
      *      build reports them. `git` appears in release builds, the compiler field
      *      (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc and
-     *      `debug` on the build type. Optional compatibility fields such as
+     *      `debug` on the build type. Optional fields such as
      *      `electron`, `bun`, `deno`, `chrome`, `nw`, `ares`, `llhttp`, `undici`,
      *      `nghttp2`, `zstd` and `brotli` are declared for consumers that probe them
      *      and remain absent (undefined) when the runtime does not provide them.

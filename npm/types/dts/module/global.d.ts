@@ -1019,7 +1019,7 @@ declare module 'global' {
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
+     *          "streaming": false    // accepted but ignored; the body is always a stream
      *      })
      *      ```
      *
@@ -1117,7 +1117,7 @@ declare module 'global' {
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
+     *          "streaming": false    // accepted but ignored; the body is always a stream
      *      })
      *      ```
      *
@@ -1215,7 +1215,7 @@ declare module 'global' {
      *          "timeout": 0,         // request timeout in milliseconds, 0 uses the client default
      *          "redirect": "follow", // "follow" | "error" | "manual"
      *          "signal": null,       // AbortSignal used to cancel the request
-     *          "streaming": false    // accepted for interface compatibility; the body is always a stream
+     *          "streaming": false    // accepted but ignored; the body is always a stream
      *      })
      *      ```
      *

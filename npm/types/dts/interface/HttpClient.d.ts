@@ -30,9 +30,9 @@
  *    reuses them for later requests to the same host. `poolTimeout` (default 10000 ms) expires an
  *    idle connection and `maxFreeSockets` (default 256) caps the number of idle connections kept
  *    by the client as a whole, not per host. `maxSockets` and `maxTotalSockets` are
- *    accepted but are not enforced. `freeSockets`, `sockets` and
- *    `totalSocketCount` are compatibility accessors: they return an empty object or 0 instead of
- *    exposing the pool contents, and `destroy()` releases the pooled connections.
+ *    accepted but are not enforced. `freeSockets`, `sockets` and `totalSocketCount` are stubs:
+ *    they return an empty object or 0 instead of exposing the pool contents, and `destroy()`
+ *    releases the pooled connections.
  *  - **Cookies**: the client keeps its own cookie jar (`cookies`). With `enableCookie` enabled
  *    (the default) the Set-Cookie headers of every response are stored and matching cookies are
  *    sent with later requests; two clients never share cookies.
@@ -388,8 +388,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
     /**
      * @description Returns the map of idle connections keyed by host:port
      *
-     *      Compatibility accessor: always returns an empty object because the internal
-     *      pool is not exposed. Use `destroy()` to release the real pooled connections.
+     *      Stub accessor: always returns an empty object because the internal pool is
+     *      not exposed. Use `destroy()` to release the real pooled connections.
      *
      */
     readonly freeSockets: FIBJS.SocketPool;
@@ -397,8 +397,8 @@ declare class Class_HttpClient extends Class_EventEmitter {
     /**
      * @description Returns the map of connections in use keyed by host:port
      *
-     *      Compatibility accessor: always returns an empty object because the internal
-     *      pool is not exposed.
+     *      Stub accessor: always returns an empty object because the internal pool is not
+     *      exposed.
      *
      */
     readonly sockets: FIBJS.SocketPool;
@@ -406,7 +406,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
     /**
      * @description Returns the total number of connections in use across all hosts
      *
-     *      Compatibility accessor: always returns 0 because the internal pool is not
+     *      Stub accessor: always returns 0 because the internal pool is not
      *      exposed.
      *
      */
@@ -2716,7 +2716,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
      *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          "signal": null, // AbortSignal object used to cancel the request
-     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
+     *          "streaming": false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -2836,7 +2836,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
      *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          "signal": null, // AbortSignal object used to cancel the request
-     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
+     *          "streaming": false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -2921,7 +2921,7 @@ declare class Class_HttpClient extends Class_EventEmitter {
      *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
      *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          "signal": null, // AbortSignal object used to cancel the request
-     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
+     *          "streaming": false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -3240,8 +3240,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
     /**
      * @description Returns the map of idle connections keyed by host:port
      *
-     *      Compatibility accessor: always returns an empty object because the internal
-     *      pool is not exposed. Use `destroy()` to release the real pooled connections.
+     *      Stub accessor: always returns an empty object because the internal pool is
+     *      not exposed. Use `destroy()` to release the real pooled connections.
      *
      */
     readonly freeSockets: FIBJS.SocketPool;
@@ -3249,8 +3249,8 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
     /**
      * @description Returns the map of connections in use keyed by host:port
      *
-     *      Compatibility accessor: always returns an empty object because the internal
-     *      pool is not exposed.
+     *      Stub accessor: always returns an empty object because the internal pool is not
+     *      exposed.
      *
      */
     readonly sockets: FIBJS.SocketPool;
@@ -3258,7 +3258,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
     /**
      * @description Returns the total number of connections in use across all hosts
      *
-     *      Compatibility accessor: always returns 0 because the internal pool is not
+     *      Stub accessor: always returns 0 because the internal pool is not
      *      exposed.
      *
      */
@@ -5568,7 +5568,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
      *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          "signal": null, // AbortSignal object used to cancel the request
-     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
+     *          "streaming": false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -5653,7 +5653,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
      *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          "signal": null, // AbortSignal object used to cancel the request
-     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
+     *          "streaming": false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is
@@ -5738,7 +5738,7 @@ declare class Class_HttpClientPromise extends Class_EventEmitter {
      *          "timeout": undefined, // request timeout in ms, uses the client default settings by default
      *          "redirect": 'follow', // redirect mode: 'follow' (default) | 'error' | 'manual'
      *          "signal": null, // AbortSignal object used to cancel the request
-     *          "streaming": false // accepted for interface compatibility; the response body is always a stream
+     *          "streaming": false // accepted but ignored; the response body is always a stream
      *      })
      *      ```
      *      Following the Fetch standard a GET or HEAD request must not carry a body (a TypeError is

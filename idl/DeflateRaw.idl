@@ -4,8 +4,8 @@
  deflate data with no header and no checksum. Raw deflate is the payload of protocols
  such as WebSocket permessage-deflate and of the deflate entries inside zip archives;
  only `InflateRaw` and `zlib.inflateRaw` decode it, while `inflate` and `unzip` reject
- it. For the fibjs stream API use `zlib.createDeflateRaw(to)`; the codec class exists for
- packages such as minizlib and tar. It inherits the members of ZlibCodec.
+ it. For the fibjs stream API use `zlib.createDeflateRaw(to)`. It inherits the members of
+ ZlibCodec.
 
  Concepts:
  - **Options**: `level` (default Z_DEFAULT_COMPRESSION; a value outside -1..9 throws a

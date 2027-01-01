@@ -6,8 +6,7 @@
  *  `new zlib.Gzip(opts)` builds a synchronous codec; feed chunks with `_processChunk` and
  *  the zlib flush flags. The gzip container is what `zlib.gzip` writes and `zlib.gunzip`
  *  reads, with the 1f 8b magic and a CRC-32 trailer. For the fibjs stream API use
- *  `zlib.createGzip(to)` instead; the codec class exists for packages such as minizlib and
- *  tar. It inherits the members of ZlibCodec.
+ *  `zlib.createGzip(to)` instead. It inherits the members of ZlibCodec.
  *
  *  Concepts:
  *  - **Options**: `level` (default Z_DEFAULT_COMPRESSION, and unlike `zlib.gzip` it is not

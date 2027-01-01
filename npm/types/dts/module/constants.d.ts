@@ -95,7 +95,7 @@
  *  // Use os.constants for values that cross an API boundary.
  *  ```
  *
- *  The module is kept for compatibility only; prefer os.constants and fs.constants in new code.
+ *  The constants are legacy values; prefer os.constants and fs.constants in new code.
  *
  */
 declare module 'constants' {

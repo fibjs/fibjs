@@ -351,7 +351,7 @@ declare module 'path/win32' {
     function resolve(...ps: any[]): string;
 
     /**
-     * @description Returns the relative win32 path from _from to to
+     * @description Returns the relative win32 path between two paths
      *
      *      Both arguments are resolved against the working directory first. '' is returned for the
      *      same location; otherwise the result uses '..' segments as needed and has no trailing

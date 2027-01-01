@@ -23,8 +23,8 @@
    listener before it is added; removing one emits `removeListener` after it is removed.
  - **error event**: emitting `error` with no listener throws from `emit`; an Error argument is
    thrown as-is and any other value is wrapped in `Error("Unhandled error. (...)")`.
- - **Listener limit**: `defaultMaxListeners` (10) and `setMaxListeners`/`getMaxListeners` are kept
-   for compatibility; the limit never produces a warning.
+ - **Listener limit**: `defaultMaxListeners` (10) and `setMaxListeners`/`getMaxListeners` store
+   and return the limit; the limit never produces a warning.
  - **Not provided**: the `captureRejections` option is accepted but ignored;
    symbol events are omitted from `eventNames()` and are not removed by `removeAllListeners()`
    without arguments.

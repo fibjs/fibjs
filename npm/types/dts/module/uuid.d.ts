@@ -99,8 +99,8 @@
  *    two calls never return the same string.
  *  - `validate` returns false for a malformed string, while `parse`, `version`, `v3`, `v5`,
  *    `v1ToV6` and `v6ToV1` throw a TypeError (20004) for invalid input.
- *  - The `node` option of `v1`/`v6` and the `random` option of `v4` are accepted for
- *    compatibility with the npm uuid package but are not applied by this implementation.
+ *  - The `node` option of `v1`/`v6` and the `random` option of `v4` are accepted but
+ *    are not applied by this implementation.
  *  - The string form is accepted in upper-case hexadecimal, but every generated id and every
  *    string returned by `stringify` is lower-case.
  *
@@ -242,7 +242,7 @@ declare module 'uuid' {
      *          "msecs": null, // Integer, Unix epoch milliseconds; fixes the time part of the id
      *          "nsecs": null, // Integer, nanoseconds added to msecs (divided by 100); needs msecs
      *          "clockseq": null, // Integer, 14-bit clock sequence; the low 14 bits are used
-     *          "node": null // Buffer, 6-byte node id; accepted for npm compatibility, not applied
+     *          "node": null // Buffer, 6-byte node id; accepted but not applied
      *      })
      *      ```
      *
@@ -286,15 +286,14 @@ declare module 'uuid' {
      * @description Creates a version 4 UUID from random bytes
      *
      *      The bytes come from the OpenSSL random generator and the version and variant bits
-     *      are set afterwards; the `random` option is accepted for compatibility with the npm
-     *      uuid package but is not applied by this implementation. `random` returns the same
-     *      kind of id in binary form.
+     *      are set afterwards; the `random` option is accepted but not applied by this
+     *      implementation. `random` returns the same kind of id in binary form.
      *
      *      options supports the following options:
      *      ```JavaScript
      *      // fragment: options
      *      ({
-     *          "random": null // Buffer, 16 bytes; accepted for npm compatibility, not applied
+     *          "random": null // Buffer, 16 bytes; accepted but not applied
      *      })
      *      ```
      *

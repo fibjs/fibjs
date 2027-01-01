@@ -20,7 +20,7 @@
  *  - **File types and modes**: S_IFMT extracts the type bits of Stat#mode and S_IF* name them;
  *    the S_IRWXU/S_IRUSR/... groups are the permission bits of chmod and of the mode argument
  *    of fs.open.
- *  - **Seek modes**: SEEK_SET/SEEK_CUR/SEEK_END (0/1/2) are exported for compatibility, but no
+ *  - **Seek modes**: SEEK_SET/SEEK_CUR/SEEK_END (0/1/2) are exported as legacy constants, but no
  *    current fibjs API takes a whence argument: positioned reads and writes take an absolute
  *    position, and a position of -1 means the current position.
  *  - **Copy flags**: COPYFILE_EXCL, COPYFILE_FICLONE and COPYFILE_FICLONE_FORCE (1/2/4) select

@@ -134,8 +134,7 @@ declare class Class_HttpMessage extends Class_Message {
      *      Builds the base message shared by HttpRequest and HttpResponse: protocol defaults to
      *      HTTP/1.1, keepAlive to true, the header collection is empty and there is no body, so the
      *      header methods work before a start line or a body exists. HttpRequest and HttpResponse are
-     *      the two concrete kinds; the bare object is what the Node compatibility name
-     *      `http.OutgoingMessage` constructs.
+     *      the two concrete kinds; the bare object is what `http.OutgoingMessage` constructs.
      *
      *      Example — an empty message and its defaults:
      *      ```JavaScript
@@ -595,8 +594,7 @@ declare class Class_HttpMessagePromise extends Class_MessagePromise {
      *      Builds the base message shared by HttpRequest and HttpResponse: protocol defaults to
      *      HTTP/1.1, keepAlive to true, the header collection is empty and there is no body, so the
      *      header methods work before a start line or a body exists. HttpRequest and HttpResponse are
-     *      the two concrete kinds; the bare object is what the Node compatibility name
-     *      `http.OutgoingMessage` constructs.
+     *      the two concrete kinds; the bare object is what `http.OutgoingMessage` constructs.
      *
      *      Example — an empty message and its defaults:
      *      ```JavaScript

@@ -383,7 +383,7 @@ declare module 'path' {
     function resolve(...ps: any[]): string;
 
     /**
-     * @description Returns the relative path from _from to to
+     * @description Returns the relative path between two paths
      *
      *      Both arguments are resolved against the working directory first, so the result does not
      *      depend on whether they are relative or absolute. An empty string is returned when both

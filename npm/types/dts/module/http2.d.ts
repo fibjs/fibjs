@@ -318,7 +318,7 @@ declare module 'http2' {
      *      ```
      *
      *      @param options the TLS options or the SecureContext object
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *      @return an Http2Server object; call listen() to bind and serve
      *
      */
@@ -392,7 +392,7 @@ declare module 'http2' {
      *      ```
      *
      *      @param options the TLS options or the SecureContext object
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *      @return an Http2Server object; call listen() to bind and serve
      *
      */

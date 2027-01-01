@@ -54,9 +54,9 @@
    listener is not kept alive by the channel.
  - **Fields with a specific meaning**: `uptime` measures the system uptime, not the time since the
    process started; `version`/`versions` describe the runtime (the bundled Node-API version is
-   `versions.napi`); `release.name` stays `'node'` and
-   `release.venderUrl` is an extension; `title` is writable but does not change the
-   operating system process name; `binding` is an internal compatibility shim;
+   `versions.napi`); `release.name` is always `'node'` and `release.venderUrl` is an
+   extension; `title` is writable but does not change the operating system process name;
+   `binding` is an internal shim, not public API;
    `getuid`/`getgid` return 0 and `setuid`/`setgid` do nothing on Windows. `emitWarning`
    is dropped silently when no `warning` listener is attached.
 
@@ -73,7 +73,7 @@
  console.log(process.execPath);
  console.log(process.version, process.versions.fibjs, process.versions.node);
  console.log(process.pid, process.ppid, process.arch, process.platform);
- console.log(process.release.name); // node, kept for compatibility
+ console.log(process.release.name); // node
  ```
 
  Example 2 — read, set and delete environment variables:
@@ -195,22 +195,23 @@ module process : EventEmitter
     /*! @brief Returns the fibjs version string
 
      The value carries a leading `v` (for example `v0.38.0-dev`) and describes the runtime;
-     `versions.node` carries the bundled Node-API version.
+     `versions.node` carries the version string of the bundled Node-API headers, and
+     `versions.napi` carries the Node-API module version.
      */
     static readonly String version;
 
     /*! @brief Returns version information of fibjs and its components
 
-     The fields are `fibjs`, `node` (the Node-API version of the bundled
+     The fields are `fibjs`, `node` (the version string of the bundled Node-API
      headers), `platform`, `arch`, `date`, `modules` (the module ABI version),
-     `napi` (the Node-API module version) and `builtins` (the
-     names of the embedded modules); `vender` carries the bundled library
+     `napi` (the Node-API module version) and `builtins` (the names of the
+     embedded modules); `vender` carries the bundled library
      versions as a dictionary, and the common component versions (`v8`, `uv`,
      `openssl`, `zlib`, `icu`, `sqlite`, `unicode`, `expat`, `msgpack`, `pcre2`
      and `ev`) are also exposed directly under their conventional names when the
      build reports them. `git` appears in release builds, the compiler field
      (`clang`/`gcc`/`msvc`) depends on the toolchain, `musl` on the libc and
-     `debug` on the build type. Optional compatibility fields such as
+     `debug` on the build type. Optional fields such as
      `electron`, `bun`, `deno`, `chrome`, `nw`, `ares`, `llhttp`, `undici`,
      `nghttp2`, `zstd` and `brotli` are declared for consumers that probe them
      and remain absent (undefined) when the runtime does not provide them.
@@ -293,7 +294,7 @@ module process : EventEmitter
      */
     static readonly String platform;
 
-    /*! @brief Returns the release metadata of the current build; name is set to 'node'
+    /*! @brief Returns the release metadata of the current build; name is always 'node'
 
      The object has three fields: `name` is always 'node', `sourceUrl` points to the fibjs
      repository and `venderUrl` to the dependency mirror (an extension).
@@ -423,7 +424,7 @@ module process : EventEmitter
      First the dynamic library is opened with flags (the default is 1, i.e. os.constants.dlopen.RTLD_LAZY), then the extension's registration function completes initialization:
      A Node-API extension exports napi_register_module_v1; the exports object registered by this function is written to module.exports, and requiring a .node file ultimately goes through this path as well.
 
-     Compatibility notes:
+     Extension notes:
      - fibjs pins all JS of an isolate to one dedicated OS thread, which is the Node-API contract that "one napi_env corresponds to one OS thread";
        therefore extensions that cache class constructors or runtime handles in thread-local storage (TLS) when the module is loaded work correctly;
      - If an extension uses napi_tsfn_blocking on a full threadsafe function inside a callback coming from JS, it blocks the isolate's only
@@ -683,7 +684,7 @@ module process : EventEmitter
      `'process'` returns the process module itself, `'EventEmitter'` and `'Buffer'` return
      those classes, and any other name is looked up among the registered native modules
      (for example `'fs'` or `'net'`); an unknown name returns undefined. This is an internal
-     compatibility shim.
+     shim and is not part of the public API.
      @param name specifies the name of the internal module to query
      @return the specified internal module
      */

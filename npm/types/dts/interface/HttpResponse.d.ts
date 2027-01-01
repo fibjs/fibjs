@@ -521,8 +521,8 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      *
      *      Sets the destroyed flag so writable reports false and writableFinished
      *      reports false; a body stream attached to the response is closed when this is
-     *      safe. The call accepts an optional error value for compatibility with
-     *      stream.destroy(error), ignores it and returns the response itself. It does
+     *      safe. The call accepts an optional error value like `stream.destroy(error)`,
+     *      ignores it and returns the response itself. It does
      *      not stop the server or close other connections.
      *
      *      Example — destroy a response built in memory:
@@ -600,8 +600,7 @@ declare class Class_HttpResponse extends Class_HttpMessage {
      * @description Whether the response has finished sending or ending, read-only
      *
      *      True once the response has been sent to its destination or marked as ended;
-     *      a destroyed response before sending reports false. This mirrors the Node
-     *      stream writableFinished flag for server responses.
+     *      a destroyed response before sending reports false.
      *
      *      Example — observe writableFinished on a sent response:
      *      ```JavaScript
@@ -1039,8 +1038,8 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      *
      *      Sets the destroyed flag so writable reports false and writableFinished
      *      reports false; a body stream attached to the response is closed when this is
-     *      safe. The call accepts an optional error value for compatibility with
-     *      stream.destroy(error), ignores it and returns the response itself. It does
+     *      safe. The call accepts an optional error value like `stream.destroy(error)`,
+     *      ignores it and returns the response itself. It does
      *      not stop the server or close other connections.
      *
      *      Example — destroy a response built in memory:
@@ -1118,8 +1117,7 @@ declare class Class_HttpResponsePromise extends Class_HttpMessagePromise {
      * @description Whether the response has finished sending or ending, read-only
      *
      *      True once the response has been sent to its destination or marked as ended;
-     *      a destroyed response before sending reports false. This mirrors the Node
-     *      stream writableFinished flag for server responses.
+     *      a destroyed response before sending reports false.
      *
      *      Example — observe writableFinished on a sent response:
      *      ```JavaScript

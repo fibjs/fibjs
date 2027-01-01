@@ -6,11 +6,12 @@
 /// <reference path="../interface/PerformanceObserverEntryList.d.ts" />
 /// <reference path="../module/performance.d.ts" />
 /**
- * @description Compatibility entry point that exposes the performance measurement API
+ * @description Exposes the performance measurement API as a module entry point
  *
  *  `require('perf_hooks')` returns a module with exactly two members, `performance` and
  *  `PerformanceObserver`; both are the same objects as the globals `performance` and
- * `PerformanceObserver`, so the module exists so that `require('perf_hooks')` destructuring keeps working.
+ *  `PerformanceObserver`. The module exists so that destructuring `require('perf_hooks')`
+ *  keeps working.
  *
  *  Concepts:
  *

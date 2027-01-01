@@ -6,13 +6,12 @@
  *  `new zlib.Gunzip(opts)` builds a synchronous codec; feed gzip chunks with `_processChunk`
  *  and the zlib flush flags and it returns the decoded bytes. It decodes the container
  *  written by `zlib.gzip` and `zlib.createGzip`. For the fibjs stream API use
- *  `zlib.createGunzip(to)`; the codec class exists for packages such as minizlib and tar.
- *  It inherits the members of ZlibCodec.
+ *  `zlib.createGunzip(to)`. It inherits the members of ZlibCodec.
  *
  *  Concepts:
  *  - **Options**: only `windowBits` (default 31, the gzip container) affects decoding;
- *    `level`, `memLevel` and `strategy` are accepted for constructor compatibility and
- *    ignored, because the level is recorded in the compressed header. An invalid windowBits
+ *    `level`, `memLevel` and `strategy` are accepted but ignored, because the level is
+ *    recorded in the compressed header. An invalid windowBits
  *    leaves the codec closed.
  *  - **Behavior**: the codec decodes one gzip member per message: when the member ends the
  *    codec resets and ignores the remaining bytes, so feed concatenated members member by
@@ -51,9 +50,9 @@ declare class Class_Gunzip extends Class_ZlibCodec {
      * @description Creates a gunzip codec
      *
      *      `opts` may be omitted or empty. Only `windowBits` is used (default 31 for the gzip
-     *      container); `level`, `memLevel` and `strategy` are accepted for compatibility with
-     *      the other codecs and ignored. An invalid windowBits leaves the codec closed and the
-     *      first `_processChunk` throws ERR_ZLIB_BINDING_CLOSED.
+     *      container); `level`, `memLevel` and `strategy` are accepted and ignored. An invalid
+     *      windowBits leaves the codec closed and the first `_processChunk` throws
+     *      ERR_ZLIB_BINDING_CLOSED.
      *
      *      @param opts decompression options
      *

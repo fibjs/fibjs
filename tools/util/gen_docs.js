@@ -374,9 +374,9 @@ module.exports = function (defs, docsFolder, records) {
         });
 
         // Merge the manually maintained INDEX.md files into the master SUMMARY.md:
-        // the file is # Summary + ## group titles + lists, following the GitBook SUMMARY.md shape
-        // (the leading # Summary is the book title, ## headings are parts; docs/webpack.config.js
-        // splits the navigation into those ## groups)
+        // the file is # Summary + ## group titles + lists (### sub-sections are passed through),
+        // following the GitBook SUMMARY.md shape; docs/web/build/config.mjs
+        // splits the navigation into those ## groups
         var docsRoot = path.resolve(docsFolder, '..');
         var summary = ['# Summary'];
 

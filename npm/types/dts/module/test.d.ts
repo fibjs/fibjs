@@ -86,8 +86,8 @@
  *    matches; `--test-skip-pattern=<regex>` drops the cases matched the same way and takes
  *    precedence over the name pattern. Both options are repeatable (the values are OR-ed) and
  *    also accept a regular expression literal with flags (`/re/i`); a filtered run reports only
- *    the cases it executed. `--test-concurrency` and `--test-isolation` are
- *    accepted for compatibility (files always run in-process and sequentially).
+ *    the cases it executed. `--test-concurrency` and `--test-isolation` are accepted
+ *    but ignored (files always run in-process and sequentially).
  *    `--test-reporter=json` writes the whole result tree as one JSON document: every case
  *    carries `status` (`passed`/`failed`/`skipped`/`todo`/`cancelled`), `file`, `duration` and a
  *    `trace` when it failed, and suites nest their `tests` and totals. Children removed by
@@ -238,8 +238,7 @@ declare module 'test' {
          *      block)`, `it.skip`, `it.only` and `it.todo` behave exactly like the module-level
          *      functions
          *
-         *      `it` and `test` are the same callable object, matching the `node:test`
-         *      aliases; `it.it` is therefore `it` again.
+         *      `it` and `test` are the same callable object; `it.it` is therefore `it` again.
          *
          */
         const it: typeof import ('test');
@@ -259,8 +258,8 @@ declare module 'test' {
          * @description The describe alias of suite; `describe(name, block)` defines a suite that can
          *      be nested, and `describe.skip`/`describe.only`/`describe.todo` are the marked variants
          *
-         *      `describe` and `suite` are the same object, matching the `node:test`
-         *      aliases. See the test_suite module for the suite semantics.
+         *      `describe` and `suite` are the same object. See the test_suite module for the
+         *      suite semantics.
          *
          */
         const describe: typeof import ('test_suite');

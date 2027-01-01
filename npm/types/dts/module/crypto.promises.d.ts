@@ -48,7 +48,7 @@ declare module 'crypto/promises' {
     type X509Certificate = Class_X509Certificate;
 
     /**
-     * @description The Hash class, the compatibility name of Digest, see Digest
+     * @description The Hash class, an alias of Digest, see Digest
      *
      *      The unkeyed digest class: createHash and `new crypto.Hash(algorithm)` build a
      *      Digest; use `value instanceof crypto.Hash` to test whether a value is one.
@@ -59,7 +59,7 @@ declare module 'crypto/promises' {
     type Hash = Class_Digest;
 
     /**
-     * @description The Hmac class, the compatibility name of Digest, see Digest
+     * @description The Hmac class, an alias of Digest, see Digest
      *
      *      The keyed digest class: createHmac and `new crypto.Hmac(algorithm, key)` build one;
      *      use `value instanceof crypto.Hmac` to test whether a value is one.
@@ -1083,7 +1083,7 @@ declare module 'crypto/promises' {
      *      The value is built from 16 random bytes with the version and variant bits set,
      *      so it matches 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx' with y in [89ab]. The same
      *      function is available as `crypto.webcrypto.randomUUID`. `options` is accepted
-     *      for compatibility but ignored, including `disableEntropyCache` on this member.
+     *      but ignored, including `disableEntropyCache` on this member.
      *      @param options reserved; not used
      *      @return the UUID string
      *

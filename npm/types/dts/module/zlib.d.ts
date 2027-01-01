@@ -30,8 +30,7 @@
  *    `createInflateRaw`, `createGunzip` and `createUnzip` decompress into another stream and
  *    accept an output size limit;
  *  - **Codec objects**: `Gzip`, `Gunzip`, `Deflate`, `Inflate`, `DeflateRaw`, `InflateRaw`
- *    and `Unzip` are synchronous codec classes with explicit flush
- *    control, kept for packages such as minizlib and tar;
+ *    and `Unzip` are synchronous codec classes with explicit flush control;
  *  - **zstd**: `zstdCompress`/`zstdDecompress` and their `...To` forms, the
  *    `createZstdCompress`/`createZstdDecompress` stream wrappers and the `ZstdCompress`/
  *    `ZstdDecompress` codec classes cover the zstd frame format through the bundled

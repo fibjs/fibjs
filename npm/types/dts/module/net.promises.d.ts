@@ -592,7 +592,7 @@ declare module 'net/promises' {
     function connectAsync(url: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(options, connectListener): the target may be the options object, the remote
      *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
@@ -605,7 +605,7 @@ declare module 'net/promises' {
     function createConnection(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(options, connectListener): the target may be the options object, the remote
      *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
@@ -618,7 +618,7 @@ declare module 'net/promises' {
     function createConnectionSync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(options, connectListener): the target may be the options object, the remote
      *      port or the unix socket path, and the listener is registered as a once 'connect' listener.
@@ -631,7 +631,7 @@ declare module 'net/promises' {
     function createConnectionAsync(options: string | number | FIBJS.ConnectOptions, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, connectListener): the connection continues in the background and
      *      the result arrives through 'connect'/'error'.
@@ -645,7 +645,7 @@ declare module 'net/promises' {
     function createConnection(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, connectListener): the connection continues in the background and
      *      the result arrives through 'connect'/'error'.
@@ -659,7 +659,7 @@ declare module 'net/promises' {
     function createConnectionSync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, connectListener): the connection continues in the background and
      *      the result arrives through 'connect'/'error'.
@@ -673,7 +673,7 @@ declare module 'net/promises' {
     function createConnectionAsync(port: number, host: string, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
      *      'error' as the event object rather than thrown.
@@ -688,7 +688,7 @@ declare module 'net/promises' {
     function createConnection(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
      *      'error' as the event object rather than thrown.
@@ -703,7 +703,7 @@ declare module 'net/promises' {
     function createConnectionSync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(port, host, timeout, connectListener); an expired attempt is delivered to
      *      'error' as the event object rather than thrown.
@@ -718,7 +718,7 @@ declare module 'net/promises' {
     function createConnectionAsync(port: number, host: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
      *
@@ -731,7 +731,7 @@ declare module 'net/promises' {
     function createConnection(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
      *
@@ -744,7 +744,7 @@ declare module 'net/promises' {
     function createConnectionSync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Class_Stream;
 
     /**
-     * @description Establishes a connection and triggers the connect event, the Node compatibility name of connect
+     * @description Establishes a connection and triggers the connect event
      *
      *      Alias of connect(path, timeout, connectListener): path is taken literally (no scheme).
      *
@@ -757,7 +757,7 @@ declare module 'net/promises' {
     function createConnectionAsync(path: string, timeout: number, connectListener: (ev: FIBJS.GeneralObject)=>void): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a TCP connection, the Node compatibility name of connect
+     * @description Establishes a TCP connection
      *
      *      Alias of connect(options): the fiber waits until the connection is established and returns
      *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
@@ -775,7 +775,7 @@ declare module 'net/promises' {
     }): Promise<Class_StreamPromise>;
 
     /**
-     * @description Establishes a TCP connection, the Node compatibility name of connect
+     * @description Establishes a TCP connection
      *
      *      Alias of connect(options): the fiber waits until the connection is established and returns
      *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
@@ -793,7 +793,7 @@ declare module 'net/promises' {
     }): Class_Stream;
 
     /**
-     * @description Establishes a TCP connection, the Node compatibility name of connect
+     * @description Establishes a TCP connection
      *
      *      Alias of connect(options): the fiber waits until the connection is established and returns
      *      the connected Socket, or throws. See connect for the accepted options and the error behavior.
@@ -811,7 +811,7 @@ declare module 'net/promises' {
     }): Promise<Class_StreamPromise>;
 
     /**
-     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     * @description Creates a Socket object and establishes a TCP connection
      *
      *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
      *      for send/recv. See connect for the error behavior of the resolution step.
@@ -825,7 +825,7 @@ declare module 'net/promises' {
     function createConnection(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
-     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     * @description Creates a Socket object and establishes a TCP connection
      *
      *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
      *      for send/recv. See connect for the error behavior of the resolution step.
@@ -839,7 +839,7 @@ declare module 'net/promises' {
     function createConnectionSync(port: number, host?: string, timeout?: number): Class_Stream;
 
     /**
-     * @description Creates a Socket object and establishes a TCP connection, the Node compatibility name of connect
+     * @description Creates a Socket object and establishes a TCP connection
      *
      *      Alias of connect(port, host, timeout): the returned Socket is already connected and ready
      *      for send/recv. See connect for the error behavior of the resolution step.
@@ -853,7 +853,7 @@ declare module 'net/promises' {
     function createConnectionAsync(port: number, host?: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
-     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     * @description Creates a Socket or SslSocket object and establishes a connection
      *
      *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
      *
@@ -865,7 +865,7 @@ declare module 'net/promises' {
     function createConnection(url: string, timeout?: number): Promise<Class_StreamPromise>;
 
     /**
-     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     * @description Creates a Socket or SslSocket object and establishes a connection
      *
      *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
      *
@@ -877,7 +877,7 @@ declare module 'net/promises' {
     function createConnectionSync(url: string, timeout?: number): Class_Stream;
 
     /**
-     * @description Creates a Socket or SslSocket object and establishes a connection, the Node compatibility name of connect
+     * @description Creates a Socket or SslSocket object and establishes a connection
      *
      *      Alias of connect(url, timeout): accepts tcp://, ssl://, unix: and pipe:// urls.
      *
@@ -1068,10 +1068,9 @@ declare module 'net/promises' {
     /**
      * @description Queries whether net.connect enables automatic address selection by default
      *
-     *      Compatibility accessor: the value is stored so consumers that read it at module load
-     *      (for example playwright-core) work unmodified, but connect does not perform multi-address
-     *      Happy Eyeballs; it resolves one IPv4-first address. The companion timeout is
-     *      getDefaultAutoSelectFamilyAttemptTimeout.
+     *      The value is stored for callers that read it, but connect does not perform
+     *      multi-address Happy Eyeballs; it resolves one IPv4-first address. The companion
+     *      timeout is getDefaultAutoSelectFamilyAttemptTimeout.
      *      @return the current default value, default is true
      *
      */
@@ -1091,8 +1090,7 @@ declare module 'net/promises' {
     /**
      * @description Queries the default automatic address selection timeout
      *
-     *      Compatibility accessor; see setDefaultAutoSelectFamily. It is only stored
-     *      and is never used by connect.
+     *      The value is stored and is never used by connect; see setDefaultAutoSelectFamily.
      *      @return the current default timeout in milliseconds, default is 250
      *
      */

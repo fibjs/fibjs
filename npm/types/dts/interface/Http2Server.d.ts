@@ -17,8 +17,8 @@
  *    session: `session.on('stream', (stream, headers) => ...)`. Register the `stream`
  *    listener synchronously inside the `session` event, before the session starts reading
  *    (the server emits `session` before starting the loops on purpose). The `hdlr`
- *    argument of the constructors and of http2.createServer is accepted for API
- *    compatibility but is not invoked by the current implementation.
+ *    argument of the constructors and of http2.createServer is accepted but is not
+ *    invoked by the current implementation.
  *  - **Serving a stream**: a server stream carries the request headers (`stream.headers`
  *    and the `headers` argument of the `stream` event); answer with `stream.respond`
  *    (a missing `:status` is sent as 200), write the body with `stream.write`/`end` and
@@ -168,10 +168,9 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      - a routing map object whose keys are match patterns (see mq.Routing);
      *      - a path/address string.
      *
-     *      The handler is accepted for compatibility, but the HTTP/2 implementation does not
-     *      invoke it: requests are delivered as `stream` events on the session emitted by the
-     *      `session` event, so pass a no-op handler and register
-     *      `session.on('stream', ...)` instead.
+     *      The handler is accepted but ignored: the HTTP/2 implementation does not invoke it.
+     *      Requests are delivered as `stream` events on the session emitted by the `session`
+     *      event, so pass a no-op handler and register `session.on('stream', ...)` instead.
      *
      *      The four forms differ in how the server is created and bound:
      *      - `new http2.Server(ctx, hdlr)`: no port, call listen(port[, addr]) before start();
@@ -181,7 +180,7 @@ declare class Class_Http2Server extends Class_TcpServer {
      *        tls.createSecureContext options first, also without binding a port.
      *
      *      @param context SecureContext secure context
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *
      */
     constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput);
@@ -197,7 +196,7 @@ declare class Class_Http2Server extends Class_TcpServer {
      *
      *      @param context SecureContext secure context
      *      @param port listening port
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *
      */
     constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpServerInput);
@@ -214,7 +213,7 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      @param context SecureContext secure context
      *      @param addr listening address
      *      @param port listening port
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *
      */
     constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpServerInput);
@@ -260,7 +259,7 @@ declare class Class_Http2Server extends Class_TcpServer {
      *      handler forms; the handler is accepted but not invoked.
      *
      *      @param options the options for creating the SecureContext
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *
      */
     constructor(options: {
@@ -449,10 +448,9 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      - a routing map object whose keys are match patterns (see mq.Routing);
      *      - a path/address string.
      *
-     *      The handler is accepted for compatibility, but the HTTP/2 implementation does not
-     *      invoke it: requests are delivered as `stream` events on the session emitted by the
-     *      `session` event, so pass a no-op handler and register
-     *      `session.on('stream', ...)` instead.
+     *      The handler is accepted but ignored: the HTTP/2 implementation does not invoke it.
+     *      Requests are delivered as `stream` events on the session emitted by the `session`
+     *      event, so pass a no-op handler and register `session.on('stream', ...)` instead.
      *
      *      The four forms differ in how the server is created and bound:
      *      - `new http2.Server(ctx, hdlr)`: no port, call listen(port[, addr]) before start();
@@ -462,7 +460,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *        tls.createSecureContext options first, also without binding a port.
      *
      *      @param context SecureContext secure context
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *
      */
     constructor(context: Class_SecureContext | Class_SecureContextPromise, hdlr: FIBJS.HttpServerInput);
@@ -478,7 +476,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *
      *      @param context SecureContext secure context
      *      @param port listening port
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *
      */
     constructor(context: Class_SecureContext | Class_SecureContextPromise, port: number, hdlr: FIBJS.HttpServerInput);
@@ -495,7 +493,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      @param context SecureContext secure context
      *      @param addr listening address
      *      @param port listening port
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *
      */
     constructor(context: Class_SecureContext | Class_SecureContextPromise, addr: string, port: number, hdlr: FIBJS.HttpServerInput);
@@ -541,7 +539,7 @@ declare class Class_Http2ServerPromise extends Class_TcpServerPromise {
      *      handler forms; the handler is accepted but not invoked.
      *
      *      @param options the options for creating the SecureContext
-     *      @param hdlr the request handler, accepted for compatibility
+     *      @param hdlr the request handler; accepted but not invoked
      *
      */
     constructor(options: {

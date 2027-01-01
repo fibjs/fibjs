@@ -6,8 +6,7 @@
  *  `new zlib.Deflate(opts)` builds a synchronous codec; feed chunks with `_processChunk`
  *  and the zlib flush flags. The zlib format starts with the 0x78 byte and ends with an
  *  Adler-32 checksum; `zlib.inflate`, `zlib.unzip` and `new zlib.Inflate` decode it. For
- *  the fibjs stream API use `zlib.createDeflate(to)`; the codec class exists for packages
- *  such as minizlib and tar. It inherits the members of ZlibCodec.
+ *  the fibjs stream API use `zlib.createDeflate(to)`. It inherits the members of ZlibCodec.
  *
  *  Concepts:
  *  - **Options**: `level` (default Z_DEFAULT_COMPRESSION; a value outside -1..9 throws a

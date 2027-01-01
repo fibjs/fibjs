@@ -314,7 +314,7 @@ module path_win32 as "path/win32"
      */
     static String resolve(...ps);
 
-    /*! @brief Returns the relative win32 path from _from to to
+    /*! @brief Returns the relative win32 path between two paths
 
      Both arguments are resolved against the working directory first. '' is returned for the
      same location; otherwise the result uses '..' segments as needed and has no trailing

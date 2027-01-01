@@ -8,13 +8,12 @@
  *  decoder for `zlib.deflateRaw`, `zlib.createDeflateRaw` and protocol payloads such as
  *  WebSocket permessage-deflate and the deflate entries inside zip archives; zlib-format
  *  input is rejected with `Z_DATA_ERROR`. For the fibjs stream API use
- *  `zlib.createInflateRaw(to)`; the codec class exists for packages such as minizlib and
- *  tar. It inherits the members of ZlibCodec.
+ *  `zlib.createInflateRaw(to)`. It inherits the members of ZlibCodec.
  *
  *  Concepts:
  *  - **Options**: only `windowBits` (default -15 for raw deflate; 15 decodes the zlib
  *    format and 31 the gzip container) affects decoding; `level`, `memLevel` and `strategy`
- *    are accepted for compatibility and ignored.
+ *    are accepted and ignored.
  *  - **Behavior**: input that ends early is decoded up to its last complete output without
  *    an error, and a zero-byte result is an empty Buffer. Chunks can be fed incrementally
  *    with Z_NO_FLUSH; Z_FINISH ends the message and resets the codec.
@@ -49,8 +48,8 @@ declare class Class_InflateRaw extends Class_ZlibCodec {
      *
      *      `opts` may be omitted or empty. Only `windowBits` is used (default -15 for raw
      *      deflate; 15 decodes the zlib format and 31 the gzip container); `level`, `memLevel`
-     *      and `strategy` are accepted for compatibility with the other codecs and ignored. An
-     *      invalid windowBits leaves the codec closed and the first `_processChunk` throws
+     *      and `strategy` are accepted and ignored. An invalid windowBits leaves the codec
+     *      closed and the first `_processChunk` throws
      *      ERR_ZLIB_BINDING_CLOSED.
      *
      *      @param opts decompression options

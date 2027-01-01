@@ -18,7 +18,7 @@
  *    `receiveMessageOnPort` dequeues a queued message synchronously;
  *  - **Context information**: `isMainThread`, `threadId` and `workerData` describe the current
  *    execution context;
- *  - **Clone-control compatibility helpers**: `markAsUncloneable`, `markAsUntransferable` and
+ *  - **Clone-control no-ops**: `markAsUncloneable`, `markAsUntransferable` and
  *    `isMarkedAsUntransferable` are accepted but have no effect.
  *
  *  Concepts:
@@ -284,8 +284,8 @@ declare module 'worker_threads' {
     /**
      * @description Marks an object as uncloneable, a no-op in fibjs
      *
-     *      The mark is not honored: serialization uses V8's ValueSerializer, which ignores it, so the call has no
-     *      effect and never throws. It is provided because packages such as undici call it in Web API
+     *      The mark is not honored: serialization uses V8's ValueSerializer, which ignores it, so
+     *      the call has no effect and never throws. It is provided for code that calls it in Web API
      *      constructors; primitives are accepted and ignored exactly like objects.
      *      @param object the object to mark
      *
@@ -296,7 +296,7 @@ declare module 'worker_threads' {
      * @description Marks an object as untransferable, a no-op in fibjs
      *
      *      Only ArrayBuffer entries of a transfer list are detached, so the mark has nothing to
-     *      affect. The call is accepted for compatibility with existing callers and returns undefined.
+     *      affect. The call is accepted and ignored, and returns undefined.
      *      @param object the object to mark
      *
      */

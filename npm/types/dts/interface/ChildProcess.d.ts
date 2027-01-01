@@ -107,7 +107,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
     kill(signal?: string | number): boolean;
 
     /**
-     * @description Waits for the process this object refers to to exit and returns the exit code
+     * @description Waits for the child process to exit and returns the exit code
      *
      *       Blocks the current fiber until the process exits; the return value is 0-255 for a normal
      *       exit or the negative signal number (-15 for SIGTERM) for a signal death. Calling join after
@@ -131,7 +131,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
     join(callback: (err: Error | undefined | null, retVal: number)=>any): void;
 
     /**
-     * @description Waits for the process this object refers to to exit and returns the exit code
+     * @description Waits for the child process to exit and returns the exit code
      *
      *       Blocks the current fiber until the process exits; the return value is 0-255 for a normal
      *       exit or the negative signal number (-15 for SIGTERM) for a signal death. Calling join after
@@ -153,7 +153,7 @@ declare class Class_ChildProcess extends Class_EventEmitter {
     joinSync(): number;
 
     /**
-     * @description Waits for the process this object refers to to exit and returns the exit code
+     * @description Waits for the child process to exit and returns the exit code
      *
      *       Blocks the current fiber until the process exits; the return value is 0-255 for a normal
      *       exit or the negative signal number (-15 for SIGTERM) for a signal death. Calling join after
@@ -638,7 +638,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
     kill(signal?: string | number): boolean;
 
     /**
-     * @description Waits for the process this object refers to to exit and returns the exit code
+     * @description Waits for the child process to exit and returns the exit code
      *
      *       Blocks the current fiber until the process exits; the return value is 0-255 for a normal
      *       exit or the negative signal number (-15 for SIGTERM) for a signal death. Calling join after
@@ -660,7 +660,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
     join(): Promise<number>;
 
     /**
-     * @description Waits for the process this object refers to to exit and returns the exit code
+     * @description Waits for the child process to exit and returns the exit code
      *
      *       Blocks the current fiber until the process exits; the return value is 0-255 for a normal
      *       exit or the negative signal number (-15 for SIGTERM) for a signal death. Calling join after
@@ -682,7 +682,7 @@ declare class Class_ChildProcessPromise extends Class_EventEmitter {
     joinSync(): number;
 
     /**
-     * @description Waits for the process this object refers to to exit and returns the exit code
+     * @description Waits for the child process to exit and returns the exit code
      *
      *       Blocks the current fiber until the process exits; the return value is 0-255 for a normal
      *       exit or the negative signal number (-15 for SIGTERM) for a signal death. Calling join after
