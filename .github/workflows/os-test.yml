@@ -1,7 +1,9 @@
 name: OS compatibility
 
-# Runs the Linux release binary built by Build/release on the userlands of
-# mainstream and domestic Linux distributions with the full test suite.
+# Builds the Linux x64/arm64 release binaries in parallel with Build/release
+# (right after the push, without waiting for the main CI run) and runs the
+# full test suite on the userlands of mainstream and domestic Linux
+# distributions.
 #
 # Architecture coverage (x64, ia32, arm, arm64, mips64, ppc64, riscv64,
 # loong64, loong64ow, ...) stays in build.yml; this workflow is about the
@@ -9,31 +11,30 @@ name: OS compatibility
 # the matrix is x86_64 apart from a small set of domestic arm64 entries.  The
 # distributions are listed in os-matrix.json.
 #
-# The binary is never rebuilt here: the workflow downloads the
-# fibjs-linux-<arch>-release artifact uploaded by the triggering Build/release
-# run (or by the most recent successful run on the default branch).
-#
 # Triggers:
-#   * after a Build/release run for pushed commits and tags (pull_request
-#     builds are skipped, build.yml already tests those); dev/master,
-#     releases/** and tags run the full matrix, other branches a quick set;
-#   * weekly schedule: full matrix of the latest successful build on the
-#     default branch;
-#   * manual dispatch: pick a run id and/or a scope.
+#   * push to dev/master/releases/** and tags: full matrix;
+#   * push to other monitored branches: quick subset;
+#   * weekly schedule: full matrix of the default branch;
+#   * manual dispatch: pick a scope (and branch/ref in the UI).
 
 on:
-  workflow_run:
-    workflows: ['Build/release']
-    types: [completed]
+  push:
+    branches:
+      - 'ci/**'
+      - 'ci-**'
+      - 'releases/**'
+      - 'feat/**'
+      - 'bugfix/**'
+      - 'dev'
+      - 'master'
+    tags:
+      - v0.*.*
+      - v1.*.*
   schedule:
     # Weekly, Sunday 03:00 UTC.
     - cron: '0 3 * * 0'
   workflow_dispatch:
     inputs:
-      run_id:
-        description: 'Build/release run id to test (default: latest successful run on the default branch)'
-        required: false
-        type: string
       scope:
         description: 'Which part of the matrix to run'
         required: false
@@ -46,46 +47,112 @@ on:
           - domestic
 
 permissions:
-  actions: read
   contents: read
 
 concurrency:
-  group: os-compatibility-${{ github.event.workflow_run.id || github.run_id }}
-  cancel-in-progress: false
+  group: os-compatibility-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.resolve.outputs.matrix }}
-      run_id: ${{ steps.resolve.outputs.run_id }}
-      sha: ${{ steps.resolve.outputs.sha }}
+      matrix_x64: ${{ steps.resolve.outputs.matrix_x64 }}
+      matrix_arm64: ${{ steps.resolve.outputs.matrix_arm64 }}
+      has_x64: ${{ steps.resolve.outputs.has_x64 }}
+      has_arm64: ${{ steps.resolve.outputs.has_arm64 }}
     steps:
       - name: Check out the OS matrix
         uses: actions/checkout@v7
         with:
           sparse-checkout: .github/workflows
 
-      - name: Resolve the build run and the matrix
+      - name: Resolve the distribution matrices
         id: resolve
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
-          WR_EVENT: ${{ github.event.workflow_run.event }}
-          WR_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-          WR_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          WR_RUN_ID: ${{ github.event.workflow_run.id }}
-          WR_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          INPUT_RUN_ID: ${{ inputs.run_id }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
           INPUT_SCOPE: ${{ inputs.scope }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: bash ./.github/workflows/os-matrix.sh
 
-  test:
+  build-x64:
     needs: prepare
-    if: ${{ needs.prepare.outputs.run_id != '' }}
+    if: ${{ needs.prepare.outputs.has_x64 == 'true' }}
+    name: build-linux-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Build the Linux x64 release binary
+        # Same build as build.yml (build image, 'ci' selects the prebuilt
+        # vender dist); four parallel jobs match the 4 vCPU runner.
+        shell: bash
+        run: |
+          CUR=$(pwd)
+          docker run --rm -v "${CUR}:${CUR}" -w "${CUR}" fibjs/linux-build-env:x64 \
+            bash -c "git config --global --add safe.directory '${CUR}'; bash build -j4 x64 release ci"
+
+      - name: Package the Linux x64 release binary
+        shell: bash
+        run: |
+          mkdir -p os-artifact
+          (cd bin/Linux_x64_release && tar -czf "${GITHUB_WORKSPACE}/os-artifact/fibjs-linux-x64.tar.gz" fibjs *.node)
+
+      - name: Upload the Linux x64 release binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: fibjs-linux-x64-release
+          path: os-artifact/fibjs-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  build-arm64:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.has_arm64 == 'true' }}
+    name: build-linux-arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Build the Linux arm64 release binary
+        # The arm64 build image is an amd64 cross toolchain, so it runs
+        # natively on ubuntu-latest as in build.yml.
+        shell: bash
+        run: |
+          CUR=$(pwd)
+          docker run --rm -v "${CUR}:${CUR}" -w "${CUR}" fibjs/linux-build-env:arm64 \
+            bash -c "git config --global --add safe.directory '${CUR}'; bash build -j4 arm64 release ci"
+
+      - name: Package the Linux arm64 release binary
+        shell: bash
+        run: |
+          mkdir -p os-artifact
+          (cd bin/Linux_arm64_release && tar -czf "${GITHUB_WORKSPACE}/os-artifact/fibjs-linux-arm64.tar.gz" fibjs *.node)
+
+      - name: Upload the Linux arm64 release binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: fibjs-linux-arm64-release
+          path: os-artifact/fibjs-linux-arm64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  test-x64:
+    needs: [prepare, build-x64]
+    if: ${{ needs.prepare.outputs.has_x64 == 'true' }}
     name: os-${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
@@ -93,28 +160,84 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJson(needs.prepare.outputs.matrix) }}
+        include: ${{ fromJson(needs.prepare.outputs.matrix_x64) }}
     steps:
       - name: Check out the tested commit
         uses: actions/checkout@v7
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 1
 
-      - name: Download the Linux release binary
+      - name: Download the Linux x64 release binary
         uses: actions/download-artifact@v4
         with:
-          name: fibjs-linux-${{ matrix.arch }}-release
+          name: fibjs-linux-x64-release
           path: ${{ runner.temp }}/fibjs-artifact
-          run-id: ${{ needs.prepare.outputs.run_id }}
-          github-token: ${{ github.token }}
 
       - name: Unpack the binary
         shell: bash
         run: |
           mkdir -p "${RUNNER_TEMP}/fibjs-bin"
-          tar -xzf "${RUNNER_TEMP}/fibjs-artifact/fibjs-linux-${{ matrix.arch }}.tar.gz" -C "${RUNNER_TEMP}/fibjs-bin"
+          tar -xzf "${RUNNER_TEMP}/fibjs-artifact/fibjs-linux-x64.tar.gz" -C "${RUNNER_TEMP}/fibjs-bin"
           ls -l "${RUNNER_TEMP}/fibjs-bin"
+
+      - name: Install busybox for the container shims
+        # Minimal base images lack tools the suite calls (tar, gzip, pgrep,
+        # more); a statically linked busybox is mounted into the container and
+        # only the missing applets are exposed (see os-test-container.sh).
+        shell: bash
+        run: |
+          if ! dpkg -s busybox-static >/dev/null 2>&1; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq busybox-static
+          fi
+          command -v busybox
+
+      - name: Test on ${{ matrix.name }}
+        shell: bash
+        env:
+          TEST_IMAGE: ${{ matrix.image }}
+          TEST_PLATFORM: ${{ matrix.platform }}
+          TEST_BIN_DIR: ${{ runner.temp }}/fibjs-bin
+        run: bash ./.github/workflows/os-test.sh
+
+  test-arm64:
+    needs: [prepare, build-arm64]
+    if: ${{ needs.prepare.outputs.has_arm64 == 'true' }}
+    name: os-${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    continue-on-error: ${{ matrix.optional }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.prepare.outputs.matrix_arm64) }}
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Download the Linux arm64 release binary
+        uses: actions/download-artifact@v4
+        with:
+          name: fibjs-linux-arm64-release
+          path: ${{ runner.temp }}/fibjs-artifact
+
+      - name: Unpack the binary
+        shell: bash
+        run: |
+          mkdir -p "${RUNNER_TEMP}/fibjs-bin"
+          tar -xzf "${RUNNER_TEMP}/fibjs-artifact/fibjs-linux-arm64.tar.gz" -C "${RUNNER_TEMP}/fibjs-bin"
+          ls -l "${RUNNER_TEMP}/fibjs-bin"
+
+      - name: Install busybox for the container shims
+        shell: bash
+        run: |
+          if ! dpkg -s busybox-static >/dev/null 2>&1; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq busybox-static
+          fi
+          command -v busybox
 
       - name: Test on ${{ matrix.name }}
         shell: bash

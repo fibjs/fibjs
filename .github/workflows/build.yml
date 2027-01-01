@@ -193,28 +193,6 @@ jobs:
         shell: bash
         run: sh tools/check_idl_artifacts.sh
 
-      - name: Package the Linux release binary for the OS compatibility suite
-        # os-test.yml runs the release binary on other distributions'
-        # userlands; only what the suite needs travels: the binary and the
-        # N-API addons it loads from next to process.execPath (addons and
-        # worker_threads suites).  Packaged before Test so a failing test step
-        # does not hide the artifact from the compatibility run.
-        if: ${{ runner.os == 'Linux' && github.event_name != 'pull_request' && matrix.type == 'release' && matrix.target != 'alpine' && matrix.target != 'android' && (matrix.arch == 'x64' || matrix.arch == 'arm64') }}
-        shell: bash
-        run: |
-          mkdir -p os-artifact
-          (cd "bin/Linux_${{ matrix.arch }}_release" && \
-            tar -czf "${GITHUB_WORKSPACE}/os-artifact/fibjs-linux-${{ matrix.arch }}.tar.gz" fibjs *.node)
-
-      - name: Upload the Linux release binary
-        uses: actions/upload-artifact@v4
-        if: ${{ runner.os == 'Linux' && github.event_name != 'pull_request' && matrix.type == 'release' && matrix.target != 'alpine' && matrix.target != 'android' && (matrix.arch == 'x64' || matrix.arch == 'arm64') }}
-        with:
-          name: fibjs-linux-${{ matrix.arch }}-release
-          path: os-artifact/fibjs-linux-${{ matrix.arch }}.tar.gz
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Release the project
         if: env.BUILD_TAG != '' && matrix.type == 'release'
         uses: svenstaro/upload-release-action@v2

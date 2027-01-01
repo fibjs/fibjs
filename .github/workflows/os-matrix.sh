@@ -1,73 +1,42 @@
 #!/bin/bash
 #
-# Resolve which Build/release run supplies the binary for os-test.yml and
-# render the distribution matrix (os-matrix.json) for the requested scope.
+# Render the distribution matrices of the OS compatibility workflow
+# (os-test.yml) from os-matrix.json for the event/scope of this run.
 #
-# Outputs (GITHUB_OUTPUT): matrix, run_id, sha.
+# Outputs (GITHUB_OUTPUT): matrix_x64, matrix_arm64, has_x64, has_arm64.
 #
-# A pull_request build run is skipped: PR builds are covered by build.yml and
-# the OS compatibility suite runs for pushed commits, tags, the weekly
-# schedule and manual dispatches.
+# Scope:
+#   * push to dev, master, releases/** or a tag: the full matrix;
+#   * push to other monitored branches: the quick subset;
+#   * schedule: the full matrix;
+#   * workflow_dispatch: the requested scope (default full).
 
 set -ev
 
 MATRIX_FILE="$(cd "$(dirname "$0")" && pwd)/os-matrix.json"
 
 scope=""
-run_id=""
-sha=""
-
-emit() {
-    echo "matrix=$1" >> "$GITHUB_OUTPUT"
-    echo "run_id=${run_id}" >> "$GITHUB_OUTPUT"
-    echo "sha=${sha}" >> "$GITHUB_OUTPUT"
-}
-
-if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
-    if [[ "${WR_EVENT}" == "pull_request" ]]; then
-        echo "pull_request build: skipping the OS compatibility suite"
-        emit "[]"
-        exit 0
-    fi
-    if [[ "${WR_CONCLUSION}" == "cancelled" ]]; then
-        echo "cancelled build run: skipping the OS compatibility suite"
-        emit "[]"
-        exit 0
-    fi
-    run_id="${WR_RUN_ID}"
-    sha="${WR_HEAD_SHA}"
-    case "${WR_BRANCH}" in
-        "${DEFAULT_BRANCH}" | master | releases/* | v[0-9]* | "")
+case "${EVENT_NAME}" in
+    push)
+        if [[ "${REF_TYPE}" == "tag" ]]; then
             scope="full"
-            ;;
-        *)
+        elif [[ "${REF_NAME}" == "${DEFAULT_BRANCH}" || "${REF_NAME}" == "master" || "${REF_NAME}" == releases/* ]]; then
+            scope="full"
+        else
             scope="quick"
-            ;;
-    esac
-    echo "Build/release run ${run_id} (${WR_EVENT} ${WR_BRANCH}): scope ${scope}"
-else
-    # schedule or workflow_dispatch: test the binary of the given run, or of
-    # the most recent successful Build/release run on the default branch.
-    if [[ -n "${INPUT_RUN_ID}" ]]; then
-        run_id="${INPUT_RUN_ID}"
-        if ! run=$(gh run view "${run_id}" --json headSha); then
-            echo "::error::Build/release run ${run_id} not found"
-            exit 1
         fi
-        sha=$(echo "${run}" | jq -r '.headSha // empty')
-    else
-        run=$(gh run list --workflow build.yml --branch "${DEFAULT_BRANCH}" \
-            --status success --limit 1 --json databaseId,headSha)
-        run_id=$(echo "${run}" | jq -r '.[0].databaseId // empty')
-        sha=$(echo "${run}" | jq -r '.[0].headSha // empty')
-    fi
-    if [[ -z "${run_id}" || -z "${sha}" ]]; then
-        echo "::error::no successful Build/release run found on ${DEFAULT_BRANCH}"
+        ;;
+    schedule)
+        scope="full"
+        ;;
+    workflow_dispatch)
+        scope="${INPUT_SCOPE:-full}"
+        ;;
+    *)
+        echo "::error::unsupported event: ${EVENT_NAME}"
         exit 1
-    fi
-    scope="${INPUT_SCOPE:-full}"
-    echo "Build/release run ${run_id} (${sha}): scope ${scope}"
-fi
+        ;;
+esac
 
 case "${scope}" in
     full)
@@ -88,4 +57,21 @@ case "${scope}" in
         ;;
 esac
 
-emit "$(jq -c "${filter}" "${MATRIX_FILE}")"
+selected=$(jq -c "${filter}" "${MATRIX_FILE}")
+x64=$(printf '%s' "${selected}" | jq -c 'map(select(.arch == "x64"))')
+arm64=$(printf '%s' "${selected}" | jq -c 'map(select(.arch == "arm64"))')
+
+echo "scope=${scope}" >> "${GITHUB_OUTPUT}"
+echo "matrix_x64=${x64}" >> "${GITHUB_OUTPUT}"
+echo "matrix_arm64=${arm64}" >> "${GITHUB_OUTPUT}"
+if [[ "${x64}" != "[]" ]]; then
+    echo "has_x64=true" >> "${GITHUB_OUTPUT}"
+else
+    echo "has_x64=false" >> "${GITHUB_OUTPUT}"
+fi
+if [[ "${arm64}" != "[]" ]]; then
+    echo "has_arm64=true" >> "${GITHUB_OUTPUT}"
+else
+    echo "has_arm64=false" >> "${GITHUB_OUTPUT}"
+fi
+echo "scope ${scope}: x64=$(printf '%s' "${x64}" | jq 'length'), arm64=$(printf '%s' "${arm64}" | jq 'length')"
