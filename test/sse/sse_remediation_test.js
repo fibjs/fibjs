@@ -187,7 +187,11 @@ describe('sse remediation', () => {
             es.close();
         };
         try {
-            await sleep(250);
+            // Wait for the first message instead of a fixed delay: under a
+            // loaded CI runner a GC pause can push delivery past a short sleep.
+            assert.ok(await waitUntil(() => count >= 1, 3000), 'first message not received');
+            // Let any queued events that survived close() finish dispatching.
+            await sleep(50);
             assert.strictEqual(count, 1);
             assert.strictEqual(es.readyState, sse.CLOSED);
         } finally {
