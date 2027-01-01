@@ -6,10 +6,14 @@
 # The binary under test is the Linux release build produced by build.yml.  It
 # is mounted from TEST_BIN_DIR together with the N-API addons it loads from
 # next to process.execPath (addons and worker_threads suites).  The repository
-# itself is mounted read-only: test/, tools/, idl/, npm/ and fibjs/scripts/ are
-# copied into the container, because the suite writes scratch files (http
-# fixtures, temp/test) and needs tools/, idl/, npm/types and fibjs/scripts for
-# the registration, IDL and declaration checks.
+# itself is mounted read-only and os-test-container.sh copies test/, tools/,
+# idl/, npm/ and fibjs/scripts/ into /tmp/repo inside the container: the suite
+# writes scratch files (http fixtures, temp/test) and needs tools/, idl/,
+# npm/types and fibjs/scripts for the registration, IDL and declaration checks.
+#
+# A statically linked busybox (installed by os-test.yml) is mounted at
+# /opt/fibjs-test/busybox so os-test-container.sh can supply tools missing
+# from minimal base images (tar, gzip, pgrep, more, ...).
 #
 # Environment:
 #   TEST_IMAGE      container image, e.g. openeuler/openeuler:22.03-lts
@@ -35,6 +39,14 @@ fi
 
 TEST_CONTAINER="fibjs-os-test-$(echo "${TEST_IMAGE}" | tr '/:' '--')"
 
+BUSYBOX=$(command -v busybox || true)
+docker_args=()
+if [[ -n "${BUSYBOX}" ]]; then
+    docker_args+=(-v "${BUSYBOX}:/opt/fibjs-test/busybox:ro")
+else
+    echo "notice: busybox not found on the host; images missing basic tools may fail"
+fi
+
 docker pull --platform "${TEST_PLATFORM}" "${TEST_IMAGE}"
 
 TEST_EXIT=0
@@ -42,21 +54,9 @@ timeout --preserve-status -s KILL "${TEST_TIMEOUT}" docker run --rm \
     --name "${TEST_CONTAINER}" --privileged --platform "${TEST_PLATFORM}" \
     -v "${CUR}:${CUR}:ro" \
     -v "${TEST_BIN_DIR}:${TEST_BIN_DIR}:ro" \
-    "${TEST_IMAGE}" sh -c "
-        cat /etc/os-release 2>/dev/null || true
-        uname -a 2>/dev/null || true
-        ldd '${TEST_BIN_DIR}/fibjs' 2>/dev/null || true
-        # The scripts-execution suite pipes through a pager; images without
-        # more still have cat, which is all the suite needs from it.
-        if ! command -v more >/dev/null 2>&1; then
-            ln -sf \"\$(command -v cat)\" /usr/bin/more 2>/dev/null || ln -sf \"\$(command -v cat)\" /bin/more 2>/dev/null || true
-        fi
-        mkdir -p /tmp/repo/fibjs
-        cp -a '${CUR}/test' '${CUR}/tools' '${CUR}/idl' '${CUR}/npm' /tmp/repo/
-        cp -a '${CUR}/fibjs/scripts' /tmp/repo/fibjs/
-        cd /tmp/repo
-        '${TEST_BIN_DIR}/fibjs' test
-    " || TEST_EXIT=$?
+    "${docker_args[@]}" \
+    "${TEST_IMAGE}" sh "${CUR}/.github/workflows/os-test-container.sh" \
+    "${TEST_BIN_DIR}" "${CUR}" || TEST_EXIT=$?
 
 if [[ ${TEST_EXIT} == 137 ]]; then
     # timeout killed the client, not the container; drop the stuck container
