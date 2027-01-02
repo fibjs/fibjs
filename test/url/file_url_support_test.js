@@ -276,13 +276,45 @@ describe('file url path-like inputs', () => {
                 assert.strictEqual(global.__workerFileUrlLoaded, undefined);
             });
 
-            it('accepts file:// string in v8.saveSnapshot and v8.loadSnapshot', () => {
+            it('accepts file:// string in v8.saveSnapshot and v8.loadSnapshot', async () => {
                 const snapshotFile = path.join(fixtureRoot, 'heap.heapsnapshot');
                 const snapshotUrl = toFileURL(snapshotFile).href;
 
-                v8.saveSnapshot(snapshotUrl);
+                // Snapshot inside a fresh worker isolate: v8.saveSnapshot and
+                // v8.loadSnapshot materialize the entire heap graph in memory,
+                // and in the full-suite process that heap is large enough for
+                // the transient graph to get memory-constrained runners (the
+                // iOS simulator job) killed by jetsam.
+                const script = `
+                    const v8 = require('v8');
+                    const fs = require('fs');
+                    const { parentPort } = require('worker_threads');
+                    const snapshotUrl = ${JSON.stringify(snapshotUrl)};
+                    const snapshotFile = ${JSON.stringify(snapshotFile)};
+                    v8.saveSnapshot(snapshotUrl);
+                    if (!fs.existsSync(snapshotFile))
+                        throw new Error('snapshot file was not written');
+                    if (!v8.loadSnapshot(snapshotUrl))
+                        throw new Error('snapshot file could not be loaded');
+                    parentPort.postMessage('ok');
+                `;
+
+                await new Promise((resolve, reject) => {
+                    const worker = new workerThreads.Worker(script, { eval: true });
+                    let result = null;
+                    worker.on('message', (message) => { result = message; });
+                    worker.on('error', reject);
+                    worker.on('exit', (code) => {
+                        if (code !== 0)
+                            reject(new Error('snapshot worker exited with code ' + code));
+                        else if (result !== 'ok')
+                            reject(new Error('snapshot worker did not confirm the snapshot roundtrip'));
+                        else
+                            resolve();
+                    });
+                });
+
                 assert.strictEqual(fs.existsSync(snapshotFile), true);
-                assert.ok(v8.loadSnapshot(snapshotUrl));
             });
 
             it('accepts file:// string in v8.start', () => {

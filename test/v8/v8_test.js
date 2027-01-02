@@ -9,6 +9,7 @@ var path = require("path");
 var util = require("util");
 var crypto = require("crypto");
 var tmp = require('../_helpers/tmp');
+var workerThreads = require("worker_threads");
 
 var vmid = coroutine.vmid;
 
@@ -72,6 +73,50 @@ function sameFileContent(a, b) {
     }
 }
 
+// A heap snapshot captures the whole isolate heap, so taking one in the main
+// test-runner isolate allocates a graph whose size scales with every suite and
+// module loaded so far. In the full suite that transient graph reaches
+// hundreds of megabytes or more, which is enough to get the process killed on
+// memory-constrained CI targets (the iOS simulator job). Run the snapshot
+// operations in a fresh worker isolate instead: they still exercise the same
+// v8 APIs on a small heap, and the isolate is torn down before the next case.
+function runInIsolatedHeap(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var source = [
+        "const { parentPort } = require('worker_threads');",
+        "try {",
+        "  const fn = (" + fn.toString() + ");",
+        "  const value = fn.apply(null, " + JSON.stringify(args) + ");",
+        "  parentPort.postMessage({ ok: true, value: value === undefined ? null : value });",
+        "} catch (e) {",
+        "  parentPort.postMessage({ ok: false, error: String((e && e.message) || e) });",
+        "}"
+    ].join("\n");
+
+    return new Promise(function (resolve, reject) {
+        var worker = new workerThreads.Worker(source, { eval: true });
+        var outcome = null;
+
+        worker.on("message", function (message) {
+            outcome = message;
+        });
+        worker.on("error", function (err) {
+            reject(err);
+        });
+        worker.on("exit", function (code) {
+            if (code !== 0) {
+                reject(new Error("snapshot worker exited with code " + code));
+                return;
+            }
+            if (!outcome || !outcome.ok) {
+                reject(new Error((outcome && outcome.error) || "snapshot worker failed"));
+                return;
+            }
+            resolve(outcome.value);
+        });
+    });
+}
+
 describe("v8", () => {
     var snapshot = tmp.path('v8-test-' + vmid);
     var snapshot1 = tmp.path('v8-test1-' + vmid);
@@ -83,32 +128,49 @@ describe("v8", () => {
         unlink(snapshot2);
     });
 
-    it("take snapshot & dispose", () => {
-        var ss = v8.takeSnapshot();
+    it("take snapshot & dispose", async () => {
+        var ok = await runInIsolatedHeap(function () {
+            var v8 = require("v8");
+            var ss = v8.takeSnapshot();
+            return !!ss;
+        });
+        assert.strictEqual(ok, true);
     });
 
-    it("crash when double take", () => {
-        v8.takeSnapshot();
-        v8.takeSnapshot();
+    it("crash when double take", async () => {
+        var ok = await runInIsolatedHeap(function () {
+            var v8 = require("v8");
+            v8.takeSnapshot();
+            v8.takeSnapshot();
+            return true;
+        });
+        assert.strictEqual(ok, true);
     });
 
-    it("serialize", () => {
-        v8.saveSnapshot(snapshot);
+    it("serialize", async () => {
+        await runInIsolatedHeap(function (file, file1, file2) {
+            var v8 = require("v8");
+            v8.saveSnapshot(file);
 
-        var ss = v8.loadSnapshot(snapshot);
-        ss.save(snapshot1);
+            var ss = v8.loadSnapshot(file);
+            ss.save(file1);
 
-        var ss = v8.loadSnapshot(snapshot1);
-        ss.save(snapshot2);
+            ss = v8.loadSnapshot(file1);
+            ss.save(file2);
+        }, snapshot, snapshot1, snapshot2);
 
         assert.equal(sameFileContent(snapshot1, snapshot2), true);
     });
 
-    it("diff", () => {
-        var ss = v8.loadSnapshot(snapshot);
-        var ss1 = v8.loadSnapshot(snapshot);
+    it("diff", async () => {
+        var change = await runInIsolatedHeap(function (file) {
+            var v8 = require("v8");
+            var ss = v8.loadSnapshot(file);
+            var ss1 = v8.loadSnapshot(file);
+            return ss.diff(ss1).change;
+        }, snapshot);
 
-        assert.deepEqual(ss.diff(ss1).change, {
+        assert.deepEqual(change, {
             "size_bytes": 0,
             "size": "0 bytes",
             "freed_nodes": 0,

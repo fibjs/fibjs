@@ -770,7 +770,6 @@ describe('the mq parameter unions', () => {
     });
 
     it('roots handler wrappers across the async phase', () => {
-        var v8_ = require('v8');
         var N = 32;
         var seen = {};
         var pending = 0;
@@ -806,7 +805,10 @@ describe('the mq parameter unions', () => {
         // (object_base::wrap). Force a full GC while the calls are pending: an
         // unrooted wrapper is collected here and its handler dispatches nothing
         // when the continuation resumes.
-        v8_.takeSnapshot();
+        // Use gc(), not v8.takeSnapshot(): a heap snapshot of the whole
+        // full-suite isolate costs hundreds of megabytes of transient graph
+        // objects on memory-constrained runners.
+        gc();
 
         assert.ok(test_util_.waitUntil(function () { return settled === pending; }, 3000),
             'every concurrent invoke completed');
@@ -814,7 +816,6 @@ describe('the mq parameter unions', () => {
     });
 
     it('releases a handler wrapper once it is no longer referenced', () => {
-        var v8_ = require('v8');
         var coroutine_ = require('coroutine');
         var ref;
 
@@ -832,7 +833,7 @@ describe('the mq parameter unions', () => {
 
         // leave the job that created the WeakRef, then force a full GC
         coroutine_.sleep(1);
-        v8_.takeSnapshot();
+        gc();
         coroutine_.sleep(1);
 
         assert.strictEqual(ref.deref(), undefined,
