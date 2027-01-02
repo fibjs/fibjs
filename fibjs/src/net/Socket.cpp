@@ -227,7 +227,7 @@ result_t Socket::close(AsyncHandle ac)
     cancelConnectEvent();
     releaseKeepAlive();
 
-    if (ac.isSync())
+    if (ac && ac.isSync())
         return result_t::nosync();
 
     if (m_aio.m_fd == INVALID_SOCKET)

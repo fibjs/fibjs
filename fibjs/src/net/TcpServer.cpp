@@ -218,13 +218,13 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
             if (m_pThis->holder()->is_terminating()) {
                 if (m_pThis->m_running) {
                     obj_ptr<TcpServer_base> r;
-                    return m_pThis->stop(r, next());
+                    return m_pThis->stop(r, next(terminate));
                 }
                 m_pThis->isolate_unref();
                 return next();
             }
 
-            return m_pThis->m_socket->accept(m_accept, next(invoke));
+            return acceptNext();
         }
 
         ON_STATE(asyncAccept, invoke)
@@ -233,7 +233,7 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
                 if (m_accept)
                     m_accept->cc_close();
                 obj_ptr<TcpServer_base> r;
-                return m_pThis->stop(r, next());
+                return m_pThis->stop(r, next(terminate));
             }
 
             if (m_accept) {
@@ -246,15 +246,48 @@ result_t TcpServer::start(obj_ptr<TcpServer_base>& retVal)
                 m_accept.Release();
             }
 
-            return m_pThis->m_socket->accept(m_accept, next(invoke));
+            return acceptNext();
+        }
+
+        // Register the next accept. Termination can race with this call: the
+        // is_terminating() check above may already have passed when
+        // TcpServer::stop() (from quiesce) aborted the socket - the abort has
+        // nothing to cancel because this operation did not exist yet, and the
+        // accept would park forever with the isolate's activity and holder
+        // still held. Re-check after registering: when the server was stopped
+        // or the isolate is terminating, abort again so the operation
+        // completes through error() and the loop ends.
+        result_t acceptNext()
+        {
+            result_t hr = m_pThis->m_socket->accept(m_accept, next(invoke));
+            if (hr.is_pending()
+                && (!m_pThis->m_running || m_pThis->holder()->is_terminating()))
+                m_pThis->m_socket->stop();
+            return hr;
+        }
+
+        // stop() completes asynchronously under termination and the machine
+        // ends on that completion: the isolate_ref() taken in the constructor
+        // has to be returned here. Ending through the plain next() (m_next ==
+        // NULL) deleted the machine without the unref - the TcpServer stayed
+        // registered with activity 1 and the worker isolate never reached
+        // onIsolateIdle, so terminate() never emitted 'exit'.
+        ON_STATE(asyncAccept, terminate)
+        {
+            m_pThis->isolate_unref();
+            return next();
         }
 
         virtual result_t error(result_t v)
         {
             if (m_pThis->holder()->is_terminating()) {
                 if (m_pThis->m_running) {
-                    obj_ptr<TcpServer_base> r;
-                    m_pThis->stop(r, NULL);
+                    // Stop through the no-argument virtual (flag + socket
+                    // abort) instead of the two-argument JS entry: the latter
+                    // runs the close-event path and an empty-handle close from
+                    // the pool fiber, racing the teardown's stopHoldingObjects
+                    // on the worker thread.
+                    m_pThis->stop();
                 }
                 m_pThis->isolate_unref();
                 return next();

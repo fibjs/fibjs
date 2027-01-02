@@ -591,6 +591,64 @@ describe('worker_threads fibjs target behavior', () => {
         }, done);
     });
 
+    it('terminates a worker with a listening HTTP server across repeated rounds', (ctx, done) => {
+        // Regression for the termination race around the accept loop: when
+        // terminate() landed between the machine's is_terminating() check and
+        // the accept registration (or before the teardown's abort reached
+        // it), the accept loop either leaked the TcpServer isolate_ref or
+        // parked forever, so 'exit' never fired and the worker never became
+        // idle. Repeat the single-round case so the race gets a window on
+        // fast and slow runners alike; the watchdog turns a regression into
+        // one failed round instead of a hung suite.
+        const totalRounds = 64;
+        const finish = doneOnce(done);
+        let round = 0;
+
+        function next() {
+            const worker = new Worker([
+                "const http = require('http');",
+                "const { parentPort } = require('worker_threads');",
+                'const server = new http.Server(0, (req) => { req.response.end("ok"); });',
+                'server.start();',
+                'parentPort.postMessage({ type: "ready" });'
+            ].join('\n'), { eval: true });
+
+            let terminated = false;
+            const guard = setTimeout(() => {
+                finish(new Error(`round ${round + 1}/${totalRounds}: terminate() did not settle`));
+            }, settleBudgetMs);
+
+            worker.once('error', (err) => {
+                clearTimeout(guard);
+                finish(err);
+            });
+            worker.on('message', (message) => {
+                if (terminated || !message || message.type !== 'ready')
+                    return;
+
+                terminated = true;
+                worker.once('exit', (exitCode) => {
+                    clearTimeout(guard);
+                    try {
+                        assert.strictEqual(exitCode, 1);
+                    } catch (err) {
+                        finish(err);
+                        return;
+                    }
+
+                    if (++round >= totalRounds) {
+                        finish();
+                        return;
+                    }
+                    next();
+                });
+                worker.terminate();
+            });
+        }
+
+        next();
+    });
+
     it('terminates a worker with fs.watch in order', (ctx, done) => {
         const worker = new Worker([
             "const fs = require('fs');",
